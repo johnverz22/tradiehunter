@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +21,7 @@ import 'ui/shared/notification_center.dart'; // notificationCenterProvider (H20)
 import 'viewmodels/incoming_offer_coordinator.dart';
 import 'viewmodels/jobs_viewmodel.dart'; // jobsViewModelProvider, quotesProvider
 import 'viewmodels/locale_viewmodel.dart'; // localeConfigProvider
+import 'viewmodels/profile_viewmodel.dart'; // profileViewModelProvider
 import 'viewmodels/theme_mode_viewmodel.dart'; // themeModeProvider
 
 // ─── FCM background handler ─────────────────────────────────────────────────
@@ -53,10 +56,19 @@ void main() async {
   // google_sign_in 7.x requires exactly one initialize() call before any
   // authenticate() / signOut() calls. serverClientId must match the backend's
   // Authentication:Google:ClientId and the value in mobile/.env.json.
+  //
+  // On iOS/macOS the native SDK must use the platform client ID from
+  // GoogleService-Info.plist, so we pass no clientId there (a runtime clientId
+  // would override the plist). The web client is only the ID-token audience.
+  const webClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
+  final usePlistClientId = !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.macOS);
   try {
     await GoogleSignIn.instance
         .initialize(
-          serverClientId: const String.fromEnvironment('GOOGLE_CLIENT_ID'),
+          clientId: usePlistClientId || webClientId.isEmpty ? null : webClientId,
+          serverClientId: webClientId.isEmpty ? null : webClientId,
         )
         .timeout(const Duration(seconds: 5));
   } catch (_) {
@@ -125,7 +137,7 @@ class _ThAppState extends ConsumerState<ThApp> {
   void _wireFcmListeners() {
     // Token refresh — FCM rotates the token after reinstalls, data clears, etc.
     // Always sync the new token to the backend.
-    FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
+    FirebaseMessaging.instance.onRegistered.listen((newToken) async {
       debugPrint('FCM token refreshed');
       final repo = ref.read(authRepositoryProvider);
       await repo.registerDeviceToken(newToken);
@@ -167,6 +179,13 @@ class _ThAppState extends ConsumerState<ThApp> {
       if (jobId != null && jobId.isNotEmpty) {
         ref.invalidate(quotesProvider(jobId));
       }
+    }
+
+    // Credential decision (approved / rejected): re-fetch the tradie profile so
+    // that isVerified and the verification banner update immediately without
+    // requiring a manual pull-to-refresh.
+    if (message.data['type'] == 'credential_decision') {
+      ref.read(profileViewModelProvider.notifier).loadProfile();
     }
 
     // Incoming job request (QA §3): the full-screen alert owns it, so no

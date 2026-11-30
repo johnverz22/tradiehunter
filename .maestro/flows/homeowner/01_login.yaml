@@ -1,4 +1,4 @@
-appId: nz.co.fixo.fixo
+appId: com.tradiehunter.app
 ---
 # Flow 1: Homeowner Login & Home Dock Verification
 - launchApp:

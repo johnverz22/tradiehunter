@@ -22,6 +22,7 @@ public class AdminController : ControllerBase
 {
     private readonly IAdminService _admin;
     private readonly IPlatformSettings _platformSettings;
+    private readonly ICancellationFeeService _cancellationFees;
     private readonly IPaymentService _payments;
     private readonly FixoApi.Services.Payout.IPayoutService _payouts;
     private readonly ILogger<AdminController> _logger;
@@ -33,6 +34,7 @@ public class AdminController : ControllerBase
     public AdminController(
         IAdminService admin,
         IPlatformSettings platformSettings,
+        ICancellationFeeService cancellationFees,
         IPaymentService payments,
         FixoApi.Services.Payout.IPayoutService payouts,
         ILogger<AdminController> logger,
@@ -43,6 +45,7 @@ public class AdminController : ControllerBase
     {
         _admin = admin;
         _platformSettings = platformSettings;
+        _cancellationFees = cancellationFees;
         _payments = payments;
         _payouts = payouts;
         _logger = logger;
@@ -466,6 +469,130 @@ public class AdminController : ControllerBase
         catch (ArgumentOutOfRangeException ex)
         {
             return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    // ── P4 (§5): Cancellation policy settings (Staff + Superadmin) ────────────
+
+    /// <summary>Get current cancellation policy parameters (effective values, DB or defaults).</summary>
+    [HttpGet("settings/cancellation")]
+    [ProducesResponseType<CancellationSettingsDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetCancellationSettings(CancellationToken ct)
+    {
+        var p = await _platformSettings.GetCancellationPolicyAsync(ct);
+        return Ok(new CancellationSettingsDto
+        {
+            GraceMinutes          = p.GraceMinutes,
+            FreeBeforeStartHours  = p.FreeBeforeStartHours,
+            BookedFeePercent      = p.BookedFeePercent,
+            BookedFeeMin          = p.BookedFeeMin,
+            BookedFeeMax          = p.BookedFeeMax,
+            MinBillableHours      = p.MinBillableHours,
+            HoursRounding         = p.HoursRounding,
+            CapPercentOfEstimate  = p.CapPercentOfEstimate,
+            TradieSharePercent    = p.TradieSharePercent,
+            WaivedReasonCodes     = p.WaivedReasonCodes,
+        });
+    }
+
+    /// <summary>Update cancellation policy parameters (Staff + Superadmin, audited). Applies to new bookings.</summary>
+    [HttpPut("settings/cancellation")]
+    [ProducesResponseType<CancellationSettingsDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> UpdateCancellationSettings([FromBody] CancellationSettingsDto dto, CancellationToken ct)
+    {
+        try
+        {
+            var saved = await _platformSettings.SetCancellationPolicyAsync(new CancellationPolicySettings
+            {
+                GraceMinutes         = dto.GraceMinutes,
+                FreeBeforeStartHours = dto.FreeBeforeStartHours,
+                BookedFeePercent     = dto.BookedFeePercent,
+                BookedFeeMin         = dto.BookedFeeMin,
+                BookedFeeMax         = dto.BookedFeeMax,
+                MinBillableHours     = dto.MinBillableHours,
+                HoursRounding        = dto.HoursRounding,
+                CapPercentOfEstimate = dto.CapPercentOfEstimate,
+                TradieSharePercent   = dto.TradieSharePercent,
+                WaivedReasonCodes    = dto.WaivedReasonCodes,
+            }, CurrentUserId, ct);
+
+            return Ok(new CancellationSettingsDto
+            {
+                GraceMinutes          = saved.GraceMinutes,
+                FreeBeforeStartHours  = saved.FreeBeforeStartHours,
+                BookedFeePercent      = saved.BookedFeePercent,
+                BookedFeeMin          = saved.BookedFeeMin,
+                BookedFeeMax          = saved.BookedFeeMax,
+                MinBillableHours      = saved.MinBillableHours,
+                HoursRounding         = saved.HoursRounding,
+                CapPercentOfEstimate  = saved.CapPercentOfEstimate,
+                TradieSharePercent    = saved.TradieSharePercent,
+                WaivedReasonCodes     = saved.WaivedReasonCodes,
+            });
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // CANCELLATION FEES (P4 §5)
+    // ══════════════════════════════════════════════════════════════════════════
+
+    [HttpGet("cancellation-fees")]
+    [ProducesResponseType<PagedResult<AdminCancellationFeeDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetCancellationFees(
+        [FromQuery] string? status = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken ct = default)
+    {
+        if (page < 1) page = 1;
+        if (pageSize < 1 || pageSize > 100) pageSize = 20;
+        var result = await _cancellationFees.GetFeesAsync(status, page, pageSize, ct);
+        return Ok(result);
+    }
+
+    [HttpPost("cancellation-fees/{id:int}/waive")]
+    [ProducesResponseType<AdminCancellationFeeDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> WaiveCancellationFee(
+        int id, [FromBody] WaiveCancellationFeeRequest request, CancellationToken ct = default)
+    {
+        try
+        {
+            var dto = await _cancellationFees.WaiveAsync(id, request.Reason, CurrentUserId, ct);
+            return dto == null ? NotFound(new { message = "Cancellation fee not found." }) : Ok(dto);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("cancellation-fees/{id:int}/mark-paid")]
+    [ProducesResponseType<AdminCancellationFeeDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> MarkCancellationFeePaid(
+        int id, [FromBody] MarkCancellationFeePaidRequest? request = null, CancellationToken ct = default)
+    {
+        try
+        {
+            var dto = await _cancellationFees.MarkPaidAsync(id, request?.Note, CurrentUserId, ct);
+            return dto == null ? NotFound(new { message = "Cancellation fee not found." }) : Ok(dto);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
         }
     }
 

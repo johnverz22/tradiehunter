@@ -27,47 +27,51 @@ class DefaultFirebaseOptions {
     }
   }
 
+  // TODO(firebase): The web app (API key + appId) is not registered in the
+  // new Firebase project yet. Fill these from Firebase console →
+  // Project settings → Your apps → Web app. `flutterfire configure` will
+  // regenerate this file correctly once the web app exists.
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyCNrba2doZ1IAnw0JhBta723VDL9JuQaJE',
-    appId: '1:951181066529:web:b2a40c24281469f557be60',
-    messagingSenderId: '951181066529',
-    projectId: 'fixo-dev-75df4',
-    authDomain: 'fixo-dev-75df4.firebaseapp.com',
-    storageBucket: 'fixo-dev-75df4.firebasestorage.app',
+    apiKey: 'REPLACE_WITH_WEB_API_KEY',
+    appId: 'REPLACE_WITH_WEB_APP_ID',
+    messagingSenderId: '854493777706',
+    projectId: 'tradiehunter-nz',
+    authDomain: 'tradiehunter-nz.firebaseapp.com',
+    storageBucket: 'tradiehunter-nz.firebasestorage.app',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyC2p9pkVHHmp2klyX_oOHzLrbTJWl-0s50',
-    appId: '1:951181066529:android:ad5056fdb530673c57be60',
-    messagingSenderId: '951181066529',
-    projectId: 'fixo-dev-75df4',
-    storageBucket: 'fixo-dev-75df4.firebasestorage.app',
+    apiKey: 'AIzaSyCyyvslBXQe4kKvX1PMvTovdSYjI59df28',
+    appId: '1:854493777706:android:b1f1c37b764407cc6c1853',
+    messagingSenderId: '854493777706',
+    projectId: 'tradiehunter-nz',
+    storageBucket: 'tradiehunter-nz.firebasestorage.app',
   );
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyAUux6O1YykdhhJVdqZbpe34DQLlYk7vIs',
-    appId: '1:951181066529:ios:6b0e7ca73d982b2b57be60',
-    messagingSenderId: '951181066529',
-    projectId: 'fixo-dev-75df4',
-    storageBucket: 'fixo-dev-75df4.firebasestorage.app',
-    androidClientId: '951181066529-qtdomsvfngs18581g3j4cs11jsr7267h.apps.googleusercontent.com',
-    iosClientId: '951181066529-plpht1sdoj0ttjqc1bjma68vas3mikcq.apps.googleusercontent.com',
-    iosBundleId: 'nz.co.fixo.fixo',
+    apiKey: 'AIzaSyD3ogdEg7IbbWvaiVAvzrY-Q1ZGOm6Vu28',
+    appId: '1:854493777706:ios:64db877ce927ed396c1853',
+    messagingSenderId: '854493777706',
+    projectId: 'tradiehunter-nz',
+    storageBucket: 'tradiehunter-nz.firebasestorage.app',
+    iosClientId: '854493777706-d2git5vudusb7lm0g9at5h4f766scg02.apps.googleusercontent.com',
+    iosBundleId: 'com.tradiehunter.app',
   );
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyAUux6O1YykdhhJVdqZbpe34DQLlYk7vIs',
-    appId: '1:951181066529:ios:6b0e7ca73d982b2b57be60',
-    messagingSenderId: '951181066529',
-    projectId: 'fixo-dev-75df4',
-    storageBucket: 'fixo-dev-75df4.firebasestorage.app',
-    iosBundleId: 'nz.co.fixo.fixo',
+    apiKey: 'AIzaSyD3ogdEg7IbbWvaiVAvzrY-Q1ZGOm6Vu28',
+    appId: '1:854493777706:ios:64db877ce927ed396c1853',
+    messagingSenderId: '854493777706',
+    projectId: 'tradiehunter-nz',
+    storageBucket: 'tradiehunter-nz.firebasestorage.app',
+    iosBundleId: 'com.tradiehunter.app',
   );
 
+  // TODO(firebase): Web app not registered — same placeholders as `web`.
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyCNrba2doZ1IAnw0JhBta723VDL9JuQaJE',
-    appId: '1:951181066529:web:9fe3826dc5ab7a1f57be60',
-    messagingSenderId: '951181066529',
-    projectId: 'fixo-dev-75df4',
-    authDomain: 'fixo-dev-75df4.firebaseapp.com',
-    storageBucket: 'fixo-dev-75df4.firebasestorage.app',
+    apiKey: 'REPLACE_WITH_WEB_API_KEY',
+    appId: 'REPLACE_WITH_WEB_APP_ID',
+    messagingSenderId: '854493777706',
+    projectId: 'tradiehunter-nz',
+    authDomain: 'tradiehunter-nz.firebaseapp.com',
+    storageBucket: 'tradiehunter-nz.firebasestorage.app',
   );
 }

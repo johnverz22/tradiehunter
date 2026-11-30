@@ -177,7 +177,7 @@ get_ios_device() {
   fi
 }
 
-IOS_BUNDLE_ID="nz.co.fixo.fixo"
+IOS_BUNDLE_ID="com.tradiehunter.app"
 IOS_APP_PATH="$MOBILE_DIR/build/ios/iphonesimulator/Runner.app"
 IOS_UDIDS=(); IOS_NAMES=()
 

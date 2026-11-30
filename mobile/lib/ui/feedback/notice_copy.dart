@@ -30,6 +30,8 @@ abstract class NoticeCopy {
       'Could not report no-show. Please try again.';
   static const String cancelFailed =
       'Could not cancel the job. Please try again.';
+  static const String cancellationFeeChanged =
+      'The cancellation fee has changed — please review the updated amount.';
 
   // ── Tradie job detail ─────────────────────────────────────────────────────
   static const String checkInFailed = 'Check-in failed. Please try again.';

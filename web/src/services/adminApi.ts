@@ -241,6 +241,7 @@ export interface AdminJobDetail extends AdminJobSummary {
   photos: JobPhoto[];
   chatTranscript: AdminChatMessage[];
   statusHistory: AdminStatusHistory[];
+  cancellationFee?: AdminCancellationFee | null;
 }
 
 export interface JobListParams {
@@ -752,3 +753,54 @@ export const markStaffNotificationRead = (id: number): Promise<void> =>
 
 export const markAllStaffNotificationsRead = (): Promise<void> =>
   api.post('/admin/notifications/read-all').then(() => undefined);
+
+// ── P4: Cancellation policy & fees ────────────────────────────────────────────
+
+export interface CancellationSettings {
+  graceMinutes: number;
+  freeBeforeStartHours: number;
+  bookedFeePercent: number;
+  bookedFeeMin: number;
+  bookedFeeMax: number;
+  minBillableHours: number;
+  hoursRounding: number;
+  capPercentOfEstimate: number;
+  tradieSharePercent: number;
+  waivedReasonCodes?: string | null;
+}
+
+export interface FeeBreakdownLine {
+  label: string;
+  amount: number;
+}
+
+export interface AdminCancellationFee {
+  id: number;
+  jobId: number;
+  jobTitle: string;
+  homeownerId: string;
+  matchedTradieId?: string | null;
+  fee: number;
+  tradieShare: number;
+  platformShare: number;
+  status: 'Pending' | 'Paid' | 'Waived' | string;
+  waivedReason?: string | null;
+  createdAtUtc: string;
+  dueAtUtc?: string | null;
+  breakdown: FeeBreakdownLine[];
+}
+
+export const fetchCancellationSettings = (): Promise<CancellationSettings> =>
+  api.get('/admin/settings/cancellation').then((r) => r.data);
+
+export const updateCancellationSettings = (dto: CancellationSettings): Promise<CancellationSettings> =>
+  api.put('/admin/settings/cancellation', dto).then((r) => r.data);
+
+export const fetchCancellationFees = (params: { status?: string; page?: number; pageSize?: number } = {}): Promise<PagedResult<AdminCancellationFee>> =>
+  api.get('/admin/cancellation-fees', { params }).then((r) => r.data);
+
+export const waiveCancellationFee = (id: number, reason: string): Promise<AdminCancellationFee> =>
+  api.post(`/admin/cancellation-fees/${id}/waive`, { reason }).then((r) => r.data);
+
+export const markCancellationFeePaid = (id: number, note?: string): Promise<AdminCancellationFee> =>
+  api.post(`/admin/cancellation-fees/${id}/mark-paid`, { note }).then((r) => r.data);

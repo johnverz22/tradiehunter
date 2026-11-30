@@ -153,16 +153,38 @@ class JobsRepository {
     }
   }
 
-  // ── POST /api/jobs/:id/cancel ─────────────────────────────────────────────
-  // P6-03: Cancel with reason code and optional notes.
+  // ── GET /api/jobs/:id/cancellation-quote ──────────────────────────────────
+  // P4 (§5): Preview cancellation fee for v2 jobs before confirming.
 
-  /// Cancels a job with a [reasonCode] (snake_case enum value, e.g.
-  /// `homeowner_changed_mind`) and optional [notes].
-  /// Returns true on success, false on failure (e.g. terminal status).
+  Future<CancellationQuote?> getCancellationQuote(
+    String jobId, {
+    String? reasonCode,
+  }) async {
+    final token = await _token();
+    if (token == null) return null;
+    try {
+      final res = await _dio.get(
+        '/api/jobs/$jobId/cancellation-quote',
+        queryParameters: {'reasonCode': ?reasonCode},
+        options: _authOptions(token),
+      );
+      return CancellationQuote.fromJson(res.data as Map<String, dynamic>);
+    } catch (e) {
+      debugPrint('[Jobs] getCancellationQuote failed: $e');
+      return null;
+    }
+  }
+
+  // ── POST /api/jobs/:id/cancel ─────────────────────────────────────────────
+  // P6-03 / P4 (§5): Cancel with reason code, optional notes, and optional
+  // acknowledgedFee for v2 jobs. Throws CancellationFeeChangedException on
+  // 409 cancellation_fee_changed so the caller can re-show the updated quote.
+
   Future<bool> cancelJobWithReason(
     String jobId, {
     required String reasonCode,
     String? notes,
+    double? acknowledgedFee,
   }) async {
     final token = await _token();
     if (token == null) return false;
@@ -172,11 +194,21 @@ class JobsRepository {
         data: {
           'reasonCode': reasonCode,
           if (notes != null && notes.isNotEmpty) 'notes': notes,
+          'acknowledgedFee': ?acknowledgedFee,
         },
         options: _authOptions(token),
       );
       return true;
     } on DioException catch (e) {
+      final body = e.response?.data;
+      if (e.response?.statusCode == 409 &&
+          body is Map<String, dynamic> &&
+          body['code'] == 'cancellation_fee_changed' &&
+          body['quote'] is Map<String, dynamic>) {
+        throw CancellationFeeChangedException(
+          CancellationQuote.fromJson(body['quote'] as Map<String, dynamic>),
+        );
+      }
       debugPrint(
         '[Jobs] cancelJobWithReason failed: ${friendlyDioError(e, tag: "Cancel")}',
       );

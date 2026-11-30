@@ -62,8 +62,23 @@ void main() {
   testWidgets('Booked cancellation action discloses fee and requires reason', (
     tester,
   ) async {
+    final legacyJob = Job(
+      id: _job.id,
+      title: _job.title,
+      category: _job.category,
+      suburb: _job.suburb,
+      status: _job.status,
+      stage: _job.stage,
+      address: _job.address,
+      matchedTradieId: _job.matchedTradieId,
+      matchedTradieName: _job.matchedTradieName,
+      scheduledStartUtc: _job.scheduledStartUtc,
+      hours: _job.hours,
+      timingPreference: _job.timingPreference,
+      flowVersion: Job.flowVersionLegacy,
+    );
     await tester.pumpWidget(
-      _app(HoBookedScreen(job: _job, tradie: null, contact: null)),
+      _app(HoBookedScreen(job: legacyJob, tradie: null, contact: null)),
     );
     await tester.tap(find.byKey(const Key('cancel_job_button')));
     await tester.pumpAndSettle();

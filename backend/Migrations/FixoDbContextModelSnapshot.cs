@@ -222,6 +222,65 @@ namespace FixoApi.Migrations
                     b.ToTable("AuditLogs");
                 });
 
+            modelBuilder.Entity("FixoApi.Models.CancellationFee", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ActionedByUserId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("BreakdownJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DueAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Fee")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("JobId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("PlatformShare")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("PolicySnapshotJson")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal>("TradieShare")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("WaivedReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobId")
+                        .IsUnique();
+
+                    b.ToTable("CancellationFees");
+                });
+
             modelBuilder.Entity("FixoApi.Models.ChatMessage", b =>
                 {
                     b.Property<int>("Id")
@@ -444,6 +503,10 @@ namespace FixoApi.Migrations
 
                     b.Property<string>("CancelReasonCode")
                         .HasColumnType("text");
+
+                    b.Property<string>("CancellationPolicySnapshotJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
 
                     b.Property<string>("CancelledByUserId")
                         .HasColumnType("text");
@@ -1751,6 +1814,17 @@ namespace FixoApi.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("FixoApi.Models.CancellationFee", b =>
+                {
+                    b.HasOne("FixoApi.Models.Job", "Job")
+                        .WithOne("CancellationFee")
+                        .HasForeignKey("FixoApi.Models.CancellationFee", "JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Job");
+                });
+
             modelBuilder.Entity("FixoApi.Models.ChatMessage", b =>
                 {
                     b.HasOne("FixoApi.Models.Job", "Job")
@@ -2150,6 +2224,8 @@ namespace FixoApi.Migrations
             modelBuilder.Entity("FixoApi.Models.Job", b =>
                 {
                     b.Navigation("Adjustments");
+
+                    b.Navigation("CancellationFee");
 
                     b.Navigation("ChatMessages");
 

@@ -34,38 +34,54 @@ class HoBookedScreen extends ConsumerStatefulWidget {
 class _HoBookedScreenState extends ConsumerState<HoBookedScreen> {
   bool _busy = false;
 
-  Future<void> _cancel() async {
-    final result = await showModalBottomSheet<({String reason, String? notes})>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => ThScope(
-        themeMode: ref.read(themeModeProvider),
-        child: const HoCancelJobSheet(),
-      ),
-    );
+  Future<void> _cancel({CancellationQuote? initialQuote}) async {
+    final repo = ref.read(jobsRepositoryProvider);
+    final result =
+        await showModalBottomSheet<
+          ({String reason, String? notes, double? acknowledgedFee})
+        >(
+          context: context,
+          isScrollControlled: true,
+          builder: (context) => ThScope(
+            themeMode: ref.read(themeModeProvider),
+            child: HoCancelJobSheet(
+              flowVersion: widget.job.flowVersion,
+              initialQuote: initialQuote,
+              fetchQuote: (reasonCode) => repo.getCancellationQuote(
+                widget.job.id,
+                reasonCode: reasonCode,
+              ),
+            ),
+          ),
+        );
     if (result == null || !mounted || _busy) return;
     setState(() => _busy = true);
     try {
-      final ok = await ref
-          .read(jobsRepositoryProvider)
-          .cancelJobWithReason(
-            widget.job.id,
-            reasonCode: result.reason,
-            notes: result.notes,
-          );
+      final ok = await repo.cancelJobWithReason(
+        widget.job.id,
+        reasonCode: result.reason,
+        notes: result.notes,
+        acknowledgedFee: result.acknowledgedFee,
+      );
       if (!mounted) return;
       if (ok) {
         ref
             .read(jobsViewModelProvider.notifier)
             .applyStatusUpdate(widget.job.id, 'Cancelled');
         ref.invalidate(hoJobDetailProvider(widget.job.id));
-        THNotice.success(context, 'Job cancelled.');
+        THNotice.success(context, NoticeCopy.jobCancelled);
       } else {
-        THNotice.error(context, 'Could not cancel this job. Please try again.');
+        THNotice.error(context, NoticeCopy.cancelFailed);
       }
+    } on CancellationFeeChangedException catch (e) {
+      if (!mounted) return;
+      THNotice.info(context, NoticeCopy.cancellationFeeChanged);
+      setState(() => _busy = false);
+      await _cancel(initialQuote: e.updatedQuote);
+      return;
     } catch (_) {
       if (mounted) {
-        THNotice.error(context, 'Could not cancel this job. Please try again.');
+        THNotice.error(context, NoticeCopy.cancelFailed);
       }
     } finally {
       if (mounted) setState(() => _busy = false);

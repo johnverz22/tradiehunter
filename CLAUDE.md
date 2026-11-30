@@ -1,6 +1,6 @@
 # CLAUDE.md — working on TradieHunter
 
-TradieHunter is a NZ tradie marketplace: .NET 10 API + Flutter app (homeowner/tradie) + React admin. It was developed as *Fixo*; user-facing text says **TradieHunter**, while code identifiers keep `Fixo` (`FixoApi`, `Fixo*` widgets, package `fixo`, `nz.co.fixo.fixo`, DB `fixo`, containers `fixo-*`). Do not rename them.
+TradieHunter is a NZ tradie marketplace: .NET 10 API + Flutter app (homeowner/tradie) + React admin. It was developed as *Fixo*; user-facing text says **TradieHunter**, while code identifiers keep `Fixo` (`FixoApi`, `Fixo*` widgets, package `fixo`, bundle `com.tradiehunter.app`, DB `fixo`, containers `fixo-*`). Do not rename them.
 
 ## Read first
 `docs/README.md` is the map. Then, by task:

@@ -1,4 +1,4 @@
-appId: nz.co.fixo.fixo
+appId: com.tradiehunter.app
 ---
 # Reusable shared login flow for the tradie persona.
 # Assumes the app is already launched. Skips onboarding splash if shown,

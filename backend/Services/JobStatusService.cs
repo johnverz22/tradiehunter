@@ -32,6 +32,7 @@ public class JobStatusService : IJobStatusService
     private readonly IServiceProvider _serviceProvider;
     private readonly INotificationService _notifications;
     private readonly BrandOptions _brand;
+    private readonly ICancellationFeeService? _cancellationFee;
 
     public JobStatusService(
         FixoDbContext context,
@@ -44,7 +45,8 @@ public class JobStatusService : IJobStatusService
         IAccountFlagService accountFlagService,
         IServiceProvider serviceProvider,
         INotificationService notifications,
-        IOptions<BrandOptions> brandOptions)
+        IOptions<BrandOptions> brandOptions,
+        ICancellationFeeService? cancellationFee = null)
     {
         _context = context;
         _jobHub = jobHub;
@@ -57,6 +59,7 @@ public class JobStatusService : IJobStatusService
         _serviceProvider = serviceProvider;
         _notifications = notifications;
         _brand = brandOptions.Value;
+        _cancellationFee = cancellationFee;
     }
 
     /// <summary>E8 email notice for a closed job (§4.2) — reason + "post it again" CTA
@@ -115,6 +118,13 @@ public class JobStatusService : IJobStatusService
         {
             // Booked / Cancelled / Completed — nothing outstanding to expire.
             job.PaymentDueAtUtc = null;
+        }
+
+        // P4 (§5): stamp the cancellation policy snapshot when a v2 job is booked,
+        // so a later admin policy change never alters this job's cancellation terms.
+        if (newStatus == JobStatus.Booked && job.FlowVersion >= 2 && _cancellationFee != null)
+        {
+            await _cancellationFee.StampPolicySnapshotAsync(jobId);
         }
 
         // P5-03: Schedule pre-job reminder when job becomes Booked. v1.7
@@ -453,6 +463,38 @@ public class JobStatusService : IJobStatusService
     }
 
     /// <summary>
+    /// P4 (§5): v2-aware homeowner cancel that checks AcknowledgedFee against the
+    /// server-computed quote before proceeding. If the fee has changed (time moved
+    /// or policy updated since the homeowner viewed the quote) a typed 409 is thrown
+    /// so the mobile client can re-show the new amount.
+    /// </summary>
+    public async Task<JobDto> CancelJobV2Async(int jobId, string userId, UserRole actorRole, CancelJobV2Request request)
+    {
+        if (actorRole == UserRole.Tradie)
+            return await CancelJobAsync(jobId, userId, actorRole, request);
+
+        // For homeowners on v2 jobs, verify the acknowledged fee matches the current quote.
+        var job = await _context.Jobs
+            .Include(j => j.Photos)
+            .Include(j => j.Payment)
+            .FirstOrDefaultAsync(j => j.Id == jobId)
+            ?? throw new KeyNotFoundException($"Job {jobId} not found.");
+
+        if (job.FlowVersion >= 2 && request.AcknowledgedFee.HasValue
+            && job.Status is JobStatus.Booked or JobStatus.InProgress
+            && _cancellationFee != null)
+        {
+            var quote = await _cancellationFee.GetQuoteAsync(jobId, userId, request.ReasonCode);
+            if (!quote.Waived && Math.Abs(quote.Fee - request.AcknowledgedFee.Value) > 0.01m)
+            {
+                throw new CancellationFeeChangedException(quote.Fee, quote);
+            }
+        }
+
+        return await HandleHomeownerCancellationAsync(job, userId, request);
+    }
+
+    /// <summary>
     /// Homeowner cancellation. v1 (legacy): cancel and create a Pending refund;
     /// penalty applied if work has started. v2 (P12-14 / D4): nothing was paid
     /// upfront, so there is NO refund — the job simply cancels. Consequences are
@@ -592,6 +634,20 @@ public class JobStatusService : IJobStatusService
             },
             JobClosedNotice(job, request.ReasonCode.ToString()),
             critical: true);
+
+        // P4 (§5): Assess cancellation fee for v2 jobs (Booked or InProgress).
+        if (job.FlowVersion >= 2 && from is JobStatus.Booked or JobStatus.InProgress && _cancellationFee != null)
+        {
+            try
+            {
+                await _cancellationFee.AssessAndSaveAsync(job.Id, from, request.ReasonCode, userId, DateTime.UtcNow);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to assess cancellation fee for job {JobId}.", job.Id);
+                // Best-effort: a failure here does not roll back the cancellation.
+            }
+        }
 
         return MapToDto(job);
     }

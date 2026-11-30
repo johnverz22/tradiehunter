@@ -101,6 +101,9 @@ services:
       EmailSender__Host: "mailhog"
       EmailSender__Port: "1025"
       EmailSender__FromEmail: "noreply@fixo.nz"
+      # Dev only: logo via URL (not cid:) so MailHog's HTML preview renders —
+      # it can't parse the nested multipart/related that CID images require.
+      Brand__EmailLogoUrl: "http://localhost:${API_PORT:-5000}/email-assets/th-mark.png"
       EmailSender__SandboxMode: "true"
       EmailSender__UseTemplates: "true"
     depends_on:

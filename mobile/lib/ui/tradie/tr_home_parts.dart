@@ -25,6 +25,8 @@ class TrHomeHero extends StatelessWidget {
     required this.onRetryEarnings,
     this.onOpenEarnings,
     this.rating,
+    required this.onOpenNotifications,
+    this.unreadCount = 0,
   });
 
   final String greeting;
@@ -41,6 +43,13 @@ class TrHomeHero extends StatelessWidget {
   /// Opens the earnings page; null while `tr_earnings` is not enabled.
   final VoidCallback? onOpenEarnings;
   final ({String score, int count})? rating;
+
+  /// Opens the notifications inbox.
+  final VoidCallback onOpenNotifications;
+
+  /// How many unread notifications the tradie has. Shows a red dot on the
+  /// bell when > 0.
+  final int unreadCount;
 
   @override
   Widget build(BuildContext context) {
@@ -121,12 +130,25 @@ class TrHomeHero extends StatelessWidget {
                 ],
               ),
             ),
-            if (rating != null)
+            // Notification bell — opposite the Net this week label, inside the
+            // hero card. Shows a red dot when the tradie has unread items.
+            THIconButton(
+              icon: Icons.notifications_rounded,
+              kind: THButtonKind.ghost,
+              dot: unreadCount > 0,
+              semanticLabel: unreadCount > 0
+                  ? 'Notifications, $unreadCount unread'
+                  : 'Notifications',
+              onPressed: onOpenNotifications,
+            ),
+            if (rating != null) ...[
+              const SizedBox(width: Space.s2),
               THBadge(
                 '${rating!.score} · ${rating!.count}',
                 kind: THBadgeKind.glass,
                 icon: Icons.star_rounded,
               ),
+            ],
           ],
         ),
       ],

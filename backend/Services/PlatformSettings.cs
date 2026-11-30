@@ -18,6 +18,18 @@ public static class PlatformSettingKeys
     public const string QuotesValidityHours = "Quotes.ValidityHours";
     public const string PresenceGraceMinutes = "Presence.GraceMinutes";
 
+    // ── P4: Cancellation policy ───────────────────────────────────────────────
+    public const string CancellationGraceMinutes        = "Cancellation.GraceMinutes";
+    public const string CancellationFreeBeforeStartHours = "Cancellation.FreeBeforeStartHours";
+    public const string CancellationBookedFeePercent    = "Cancellation.BookedFeePercent";
+    public const string CancellationBookedFeeMin        = "Cancellation.BookedFeeMin";
+    public const string CancellationBookedFeeMax        = "Cancellation.BookedFeeMax";
+    public const string CancellationMinBillableHours    = "Cancellation.MinBillableHours";
+    public const string CancellationHoursRounding       = "Cancellation.HoursRounding";
+    public const string CancellationCapPercentOfEstimate = "Cancellation.CapPercentOfEstimate";
+    public const string CancellationTradieSharePercent  = "Cancellation.TradieSharePercent";
+    public const string CancellationWaivedReasonCodes   = "Cancellation.WaivedReasonCodes";
+
     public const int MinHours = 1;
     public const int MaxHours = 720; // 30 days
     public const int DefaultPresenceGraceMinutes = 3;
@@ -39,6 +51,15 @@ public interface IPlatformSettings
         int boardWindowHours, int validityHours, string? userId, CancellationToken ct = default);
 
     Task<int> GetPresenceGraceMinutesAsync(CancellationToken ct = default);
+
+    // ── P4: Cancellation policy ───────────────────────────────────────────────
+
+    /// <summary>Read the full cancellation policy, with defaults where no row exists.</summary>
+    Task<CancellationPolicySettings> GetCancellationPolicyAsync(CancellationToken ct = default);
+
+    /// <summary>Persist all cancellation settings in one audited call. SuperAdmin only.</summary>
+    Task<CancellationPolicySettings> SetCancellationPolicyAsync(
+        CancellationPolicySettings settings, string? userId, CancellationToken ct = default);
 }
 
 public class PlatformSettings : IPlatformSettings
@@ -140,4 +161,126 @@ public class PlatformSettings : IPlatformSettings
 
     private static int Clamp(int configured) =>
         Math.Clamp(configured, PlatformSettingKeys.MinHours, PlatformSettingKeys.MaxHours);
+
+    // ── P4: Cancellation policy ───────────────────────────────────────────────
+
+    private static readonly string[] CancellationKeys =
+    [
+        PlatformSettingKeys.CancellationGraceMinutes,
+        PlatformSettingKeys.CancellationFreeBeforeStartHours,
+        PlatformSettingKeys.CancellationBookedFeePercent,
+        PlatformSettingKeys.CancellationBookedFeeMin,
+        PlatformSettingKeys.CancellationBookedFeeMax,
+        PlatformSettingKeys.CancellationMinBillableHours,
+        PlatformSettingKeys.CancellationHoursRounding,
+        PlatformSettingKeys.CancellationCapPercentOfEstimate,
+        PlatformSettingKeys.CancellationTradieSharePercent,
+        PlatformSettingKeys.CancellationWaivedReasonCodes,
+    ];
+
+    public async Task<CancellationPolicySettings> GetCancellationPolicyAsync(CancellationToken ct = default)
+    {
+        var rows = await _context.PlatformSettings
+            .AsNoTracking()
+            .Where(s => CancellationKeys.Contains(s.Key))
+            .ToDictionaryAsync(s => s.Key, s => s.Value, ct);
+
+        static decimal Dec(Dictionary<string, string> d, string key, decimal def) =>
+            d.TryGetValue(key, out var v) && decimal.TryParse(v, System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture, out var r) ? r : def;
+
+        static int Int(Dictionary<string, string> d, string key, int def) =>
+            d.TryGetValue(key, out var v) && int.TryParse(v, out var r) ? r : def;
+
+        return new CancellationPolicySettings
+        {
+            GraceMinutes           = Int(rows, PlatformSettingKeys.CancellationGraceMinutes, 30),
+            FreeBeforeStartHours   = Int(rows, PlatformSettingKeys.CancellationFreeBeforeStartHours, 24),
+            BookedFeePercent       = Dec(rows, PlatformSettingKeys.CancellationBookedFeePercent, 10m),
+            BookedFeeMin           = Dec(rows, PlatformSettingKeys.CancellationBookedFeeMin, 20m),
+            BookedFeeMax           = Dec(rows, PlatformSettingKeys.CancellationBookedFeeMax, 100m),
+            MinBillableHours       = Dec(rows, PlatformSettingKeys.CancellationMinBillableHours, 1m),
+            HoursRounding          = Dec(rows, PlatformSettingKeys.CancellationHoursRounding, 0.25m),
+            CapPercentOfEstimate   = Dec(rows, PlatformSettingKeys.CancellationCapPercentOfEstimate, 100m),
+            TradieSharePercent     = Dec(rows, PlatformSettingKeys.CancellationTradieSharePercent, 80m),
+            WaivedReasonCodes      = rows.TryGetValue(PlatformSettingKeys.CancellationWaivedReasonCodes, out var wrc) ? wrc : null,
+        };
+    }
+
+    public async Task<CancellationPolicySettings> SetCancellationPolicyAsync(
+        CancellationPolicySettings settings, string? userId, CancellationToken ct = default)
+    {
+        ValidateCancellationPolicy(settings);
+
+        var before = await GetCancellationPolicyAsync(ct);
+
+        await UpsertDecimalAsync(PlatformSettingKeys.CancellationGraceMinutes, settings.GraceMinutes, userId, ct);
+        await UpsertDecimalAsync(PlatformSettingKeys.CancellationFreeBeforeStartHours, settings.FreeBeforeStartHours, userId, ct);
+        await UpsertDecimalAsync(PlatformSettingKeys.CancellationBookedFeePercent, settings.BookedFeePercent, userId, ct);
+        await UpsertDecimalAsync(PlatformSettingKeys.CancellationBookedFeeMin, settings.BookedFeeMin, userId, ct);
+        await UpsertDecimalAsync(PlatformSettingKeys.CancellationBookedFeeMax, settings.BookedFeeMax, userId, ct);
+        await UpsertDecimalAsync(PlatformSettingKeys.CancellationMinBillableHours, settings.MinBillableHours, userId, ct);
+        await UpsertDecimalAsync(PlatformSettingKeys.CancellationHoursRounding, settings.HoursRounding, userId, ct);
+        await UpsertDecimalAsync(PlatformSettingKeys.CancellationCapPercentOfEstimate, settings.CapPercentOfEstimate, userId, ct);
+        await UpsertDecimalAsync(PlatformSettingKeys.CancellationTradieSharePercent, settings.TradieSharePercent, userId, ct);
+        await UpsertStringAsync(PlatformSettingKeys.CancellationWaivedReasonCodes, settings.WaivedReasonCodes ?? string.Empty, userId, ct);
+
+        await _context.SaveChangesAsync(ct);
+
+        await _audit.LogAsync(userId, "settings.cancellation.update", "PlatformSettings", null,
+            before, settings, ct: ct);
+
+        return settings;
+    }
+
+    private static void ValidateCancellationPolicy(CancellationPolicySettings s)
+    {
+        if (s.GraceMinutes < 0 || s.GraceMinutes > 1440)
+            throw new ArgumentOutOfRangeException(nameof(s.GraceMinutes), "Must be 0–1440 minutes.");
+        if (s.FreeBeforeStartHours < 0 || s.FreeBeforeStartHours > 72)
+            throw new ArgumentOutOfRangeException(nameof(s.FreeBeforeStartHours), "Must be 0–72 hours.");
+        if (s.BookedFeePercent < 0 || s.BookedFeePercent > 100)
+            throw new ArgumentOutOfRangeException(nameof(s.BookedFeePercent), "Must be 0–100.");
+        if (s.BookedFeeMin < 0)
+            throw new ArgumentOutOfRangeException(nameof(s.BookedFeeMin), "Must be ≥ 0.");
+        if (s.BookedFeeMax < s.BookedFeeMin)
+            throw new ArgumentOutOfRangeException(nameof(s.BookedFeeMax), "Must be ≥ BookedFeeMin.");
+        if (s.MinBillableHours < 0 || s.MinBillableHours > 24)
+            throw new ArgumentOutOfRangeException(nameof(s.MinBillableHours), "Must be 0–24 hours.");
+        if (s.HoursRounding <= 0 || s.HoursRounding > 1)
+            throw new ArgumentOutOfRangeException(nameof(s.HoursRounding), "Must be 0.01–1.");
+        if (s.CapPercentOfEstimate < 1 || s.CapPercentOfEstimate > 200)
+            throw new ArgumentOutOfRangeException(nameof(s.CapPercentOfEstimate), "Must be 1–200.");
+        if (s.TradieSharePercent < 0 || s.TradieSharePercent > 100)
+            throw new ArgumentOutOfRangeException(nameof(s.TradieSharePercent), "Must be 0–100.");
+    }
+
+    private async Task UpsertDecimalAsync(string key, decimal value, string? userId, CancellationToken ct)
+    {
+        await UpsertRawAsync(key, value.ToString(System.Globalization.CultureInfo.InvariantCulture), userId, ct);
+    }
+
+    private async Task UpsertStringAsync(string key, string value, string? userId, CancellationToken ct)
+    {
+        await UpsertRawAsync(key, value, userId, ct);
+    }
+
+    private async Task UpsertRawAsync(string key, string value, string? userId, CancellationToken ct)
+    {
+        var row = await _context.PlatformSettings.FirstOrDefaultAsync(s => s.Key == key, ct);
+        if (row == null)
+        {
+            _context.PlatformSettings.Add(new PlatformSetting
+            {
+                Key = key,
+                Value = value,
+                UpdatedAtUtc = DateTime.UtcNow,
+                UpdatedByUserId = userId,
+            });
+            return;
+        }
+        row.Value = value;
+        row.UpdatedAtUtc = DateTime.UtcNow;
+        row.UpdatedByUserId = userId;
+    }
 }

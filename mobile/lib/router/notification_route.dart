@@ -4,6 +4,9 @@
 String routeForMessageType(String? type) => switch (type) {
   'chat' || 'job_status' => '/messages',
   'match' => '/jobs',
+  // Credential approval / rejection: open the notifications inbox so the
+  // tradie can see the decision details.
+  'credential_decision' => '/notifications',
   _ => '/messages',
 };
 

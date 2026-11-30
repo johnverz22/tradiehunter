@@ -4,10 +4,9 @@
 // slides and assets (copy aligned to the mockup, S-03), same PageView flow,
 // same Semantics contract ('Step N of 3' on the indicator), same navigation
 // (Skip / last page → /auth). Layout follows the mockup: no header, with the
-// dots, Next and a ghost Skip stacked at the foot. The animated abstract
-// background is replaced by a static token-styled radial halo: v2 has no
-// background mockup yet and a static illustration is reduce-motion-safe by
-// construction.
+// dots, Next and a ghost Skip stacked at the foot. Photographic slides sit
+// in a Radii.hero-rounded card with BoxFit.cover; the static background is
+// reduce-motion-safe by construction.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -83,22 +82,15 @@ class _ThOnboardingScreenState extends ConsumerState<ThOnboardingScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              // Illustration inside a token-styled radial
-                              // halo (needs-design stand-in for the v1
-                              // animated abstract background).
-                              Container(
-                                height:
-                                    MediaQuery.of(context).size.height * 0.42,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: RadialGradient(
-                                    colors: [c.tintBrand, Colors.transparent],
-                                  ),
-                                ),
+                              // Photographic slide in a hero-radius card.
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(Radii.hero),
                                 child: Image.asset(
                                   slide.asset,
-                                  fit: BoxFit.contain,
+                                  height:
+                                      MediaQuery.of(context).size.height * 0.42,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
                                   filterQuality: FilterQuality.medium,
                                 ),
                               ),

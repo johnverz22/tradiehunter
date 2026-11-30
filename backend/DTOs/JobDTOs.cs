@@ -501,3 +501,99 @@ public class OfferLifecyclePayload
     /// </summary>
     public int OfferIndex { get; set; }
 }
+
+// ── P4: Cancellation fee DTOs ─────────────────────────────────────────────────
+
+/// <summary>One line in a cancellation fee breakdown.</summary>
+public sealed record FeeBreakdownLineDto(string Label, decimal Amount);
+
+/// <summary>
+/// Response for GET /api/jobs/{id}/cancellation-quote.
+/// Shows the homeowner what fee will apply before they confirm.
+/// </summary>
+public class CancellationQuoteDto
+{
+    /// <summary>Amount the homeowner will owe. Zero when waived.</summary>
+    public decimal Fee { get; init; }
+
+    /// <summary>Tradie's portion of the fee.</summary>
+    public decimal TradieShare { get; init; }
+
+    /// <summary>Platform's portion of the fee.</summary>
+    public decimal PlatformShare { get; init; }
+
+    /// <summary>True when no fee applies (see WaiverReason).</summary>
+    public bool Waived { get; init; }
+
+    public string? WaiverReason { get; init; }
+
+    /// <summary>Non-null when staff need to manually review (e.g. no estimate on file).</summary>
+    public string? StaffAlert { get; init; }
+
+    public List<FeeBreakdownLineDto> Breakdown { get; init; } = [];
+
+    /// <summary>"stamped" (from the booking-time snapshot) or "live".</summary>
+    public string PolicySnapshotId { get; init; } = "live";
+
+    public static CancellationQuoteDto CreateWaived(string reason) =>
+        new() { Fee = 0, Waived = true, WaiverReason = reason };
+}
+
+/// <summary>
+/// Extended POST /api/jobs/{id}/cancel body for v2 jobs with fee acknowledgement.
+/// Falls back to the base CancelJobRequest for v1 callers.
+/// </summary>
+public class CancelJobV2Request : CancelJobRequest
+{
+    /// <summary>
+    /// The fee the client showed to the homeowner, as returned by GET /cancellation-quote.
+    /// If the server's computed fee differs (time moved, policy changed) → 409 cancellation_fee_changed.
+    /// </summary>
+    public decimal? AcknowledgedFee { get; set; }
+}
+
+/// <summary>Admin DTO for a CancellationFee record.</summary>
+public class AdminCancellationFeeDto
+{
+    public int Id { get; set; }
+    public int JobId { get; set; }
+    public string JobTitle { get; set; } = string.Empty;
+    public string HomeownerId { get; set; } = string.Empty;
+    public string? MatchedTradieId { get; set; }
+    public decimal Fee { get; set; }
+    public decimal TradieShare { get; set; }
+    public decimal PlatformShare { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public string? WaivedReason { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime? DueAtUtc { get; set; }
+    public List<FeeBreakdownLineDto> Breakdown { get; set; } = [];
+}
+
+/// <summary>Admin request to waive a CancellationFee after the fact.</summary>
+public class WaiveCancellationFeeRequest
+{
+    /// <summary>Mandatory reason for the waiver (audit trail).</summary>
+    public string Reason { get; set; } = string.Empty;
+}
+
+/// <summary>Admin request to mark a CancellationFee as paid.</summary>
+public class MarkCancellationFeePaidRequest
+{
+    public string? Note { get; set; }
+}
+
+/// <summary>Admin DTO for GET/PUT /api/admin/settings/cancellation.</summary>
+public class CancellationSettingsDto
+{
+    public int    GraceMinutes           { get; set; } = 30;
+    public int    FreeBeforeStartHours   { get; set; } = 24;
+    public decimal BookedFeePercent      { get; set; } = 10m;
+    public decimal BookedFeeMin          { get; set; } = 20m;
+    public decimal BookedFeeMax          { get; set; } = 100m;
+    public decimal MinBillableHours      { get; set; } = 1m;
+    public decimal HoursRounding         { get; set; } = 0.25m;
+    public decimal CapPercentOfEstimate  { get; set; } = 100m;
+    public decimal TradieSharePercent    { get; set; } = 80m;
+    public string? WaivedReasonCodes     { get; set; }
+}

@@ -31,7 +31,7 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.951181066529-plpht1sdoj0ttjqc1bjma68vas3mikcq</string>
+				<string>com.googleusercontent.apps.854493777706-iepifn97kevpjb9if0iqs168nq7cqgl5</string>
 			</array>
 		</dict>
 	</array>
@@ -44,26 +44,6 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
-	<!-- Google Sign-In reverse client ID URL scheme.
-	     REVERSED_CLIENT_ID is the CLIENT_ID value from GoogleService-Info.plist
-	     reversed dot-by-dot, e.g. com.googleusercontent.apps.<hash>
-	     Replace the placeholder below once you register an iOS OAuth client in
-	     Cloud Console (or confirm Firebase created one under Project Settings →
-	     Your apps → iOS app → GoogleService-Info.plist shows CLIENT_ID).
-	     Without this entry Google Sign-In on iOS cannot complete the redirect. -->
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLName</key>
-			<string>com.google.reverseClientId</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>com.googleusercontent.apps.951181066529-plpht1sdoj0ttjqc1bjma68vas3mikcq</string>
-			</array>
-		</dict>
-	</array>
 	<!-- Camera and photo library — required by image_picker for job photos.
 	     iOS terminates the app immediately if these keys are missing when the
 	     permission dialog would be shown. -->

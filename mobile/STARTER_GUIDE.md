@@ -4,7 +4,7 @@ Run these yourself — not pre-generated.
 
 ```bash
 cd mobile
-flutter create --org nz.co.fixo app
+flutter create --org com.tradiehunter app
 cd app
 
 # Core packages

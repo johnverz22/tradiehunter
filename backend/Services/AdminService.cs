@@ -804,6 +804,7 @@ public class AdminService : IAdminService
             .Include(j => j.Photos)
             .Include(j => j.ChatMessages).ThenInclude(m => m.Sender)
             .Include(j => j.StatusHistory)
+            .Include(j => j.CancellationFee)
             .FirstOrDefaultAsync(j => j.Id == jobId);
 
         if (job is null) return null;
@@ -875,6 +876,9 @@ public class AdminService : IAdminService
                     ChangedAtUtc = h.ChangedAtUtc,
                     Reason = h.Reason,
                 }).ToList(),
+            CancellationFee = job.CancellationFee != null
+                ? CancellationFeeService.MapToAdminDto(job.CancellationFee)
+                : null,
         };
     }
 

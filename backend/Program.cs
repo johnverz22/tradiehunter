@@ -269,6 +269,7 @@ builder.Services.AddScoped<IScheduleService, ScheduleService>();
 builder.Services.AddScoped<ScheduleReminderService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IPlatformSettings, PlatformSettings>();
+builder.Services.AddScoped<ICancellationFeeService, CancellationFeeService>();
 builder.Services.AddScoped<IDisputeService, DisputeService>();
 builder.Services.AddScoped<IAccountFlagService, AccountFlagService>();
 
@@ -368,6 +369,12 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
+
+// Dev convenience: serve the email header mark over HTTP so Brand:EmailLogoUrl
+// can point mail clients (and the MailHog HTML preview, which cannot parse
+// nested multipart/related) at it instead of the cid:th-mark attachment.
+app.MapGet("/email-assets/th-mark.png", () =>
+    Results.File(FixoApi.Email.EmailAssets.Mark, "image/png"));
 
 // SignalR hub endpoints.
 app.MapHub<JobHub>("/hubs/jobs");

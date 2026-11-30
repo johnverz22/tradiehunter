@@ -1,4 +1,4 @@
-appId: nz.co.fixo.fixo
+appId: com.tradiehunter.app
 ---
 # Reusable shared login flow for homeowner persona.
 # Uses Semantics identifiers mirrored from Flutter Keys (Phase E3).

@@ -74,7 +74,7 @@ Statuses (unchanged enum): `Requested`, `AwaitingPayment`, `PaymentReview`, `Boo
 | AwaitingPayment → PaymentReview | Homeowner | Receipt uploaded |
 | PaymentReview → Completed | Staff/Superadmin | Receipt verified; payout created `Pending` |
 | PaymentReview → AwaitingPayment | Staff/Superadmin | Receipt rejected with reason |
-| Any pre-Completed → Cancelled | Homeowner / Tradie / Admin / System | Reason code; no refund (nothing paid) |
+| Any pre-Completed → Cancelled | Homeowner / Tradie / Admin / System | Reason code; no refund (nothing paid); v2 homeowner cancel in `Booked`/`InProgress` assesses `CancellationFee` |
 | Any active → Disputed | Either party | Evidence opens |
 | Disputed → Completed / Cancelled | Admin | Outcome recorded |
 
@@ -98,7 +98,7 @@ Net           = Gross − Commission
 
 - Fixed quotes: final = agreed price + approved adjustments. EstimateRange / HourlyWithCap are validated against range/cap; above-cap needs an approved adjustment.
 - "Higher than estimate" banner when `FinalAmount > EstimatedTotal × (1 + tolerance)` (default 15%).
-- Legacy refund suggestion: `paid − penalty − (rate × hours worked)`, editable by admin. Legacy homeowner pre-work cancellation carries a 10% flat penalty. v2 has no pre-completion refunds; a refund exists only for a post-payment dispute resolved for the homeowner.
+- Legacy refund suggestion: `paid − penalty − (rate × hours worked)`, editable by admin. Legacy homeowner pre-work cancellation carries a 10% flat penalty. v2 has no pre-completion refunds (a refund exists only for a post-payment dispute resolved for the homeowner), but v2 homeowner cancellations in `Booked` or `InProgress` incur a formula-driven cancellation fee (`CancellationFeeCalculator`, stamped at booking, configurable in admin; billed manually with `TradieSharePercent` paid out once verified).
 - Commission is visible to tradies only. Historical payout snapshots take precedence over current config.
 
 ## 6. Payments, payouts, refunds
@@ -163,7 +163,7 @@ Optional timing · total price decided at completion · on-demand price adjustme
 | D1 | Pay-at-end stays, platform-mediated; **no deposits** (manual deposits would double admin verification). Safeguards: payout withheld until verified, overdue flags, posting block. Revisit when a gateway exists. |
 | D2 | Milestone payments **deferred** (P12-26 not in Phase 12). |
 | D3 | Request + optional message only; **no pre-booking chat**. |
-| D4 | Non-monetary cancellation consequences only. |
+| D4 | ~~Non-monetary cancellation consequences only.~~ **Reversed (2026-11-28):** v2 homeowner cancellations in `Booked` / `InProgress` incur a configurable, formula-driven cancellation fee (`CancellationFee`), with `TradieSharePercent` paid to the tradie once verified. |
 | D5 | Commission on labour only by default; `LabourAndAdjustments` toggle retained. |
 | D6 | Pre-approved materials allowance **cut**; one-tap approve/decline only. |
 | D7 | Single pending hourly request with urgency-aware expiry. |

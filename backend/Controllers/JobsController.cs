@@ -43,6 +43,7 @@ public class JobsController : ControllerBase
     private readonly IValidator<CreateAdjustmentRequest> _adjustmentValidator;
     private readonly IValidator<SubmitQuoteRequest> _quoteValidator;
     private readonly INotificationService _notifications;
+    private readonly ICancellationFeeService _cancellationFee;
     private readonly ILogger<JobsController> _logger;
 
     private const int MaxPhotos      = 5;
@@ -71,6 +72,7 @@ public class JobsController : ControllerBase
         IValidator<CreateAdjustmentRequest> adjustmentValidator,
         IValidator<SubmitQuoteRequest> quoteValidator,
         INotificationService notifications,
+        ICancellationFeeService cancellationFee,
         ILogger<JobsController> logger)
     {
         _jobService       = jobService;
@@ -91,6 +93,7 @@ public class JobsController : ControllerBase
         _adjustmentValidator = adjustmentValidator;
         _quoteValidator   = quoteValidator;
         _notifications    = notifications;
+        _cancellationFee  = cancellationFee;
         _logger           = logger;
     }
 
@@ -630,11 +633,39 @@ public class JobsController : ControllerBase
         }
     }
 
+    // ── GET /api/jobs/{id}/cancellation-quote ─────────────────────────────────
+    // P4 (§5): Preview cancellation fee before the homeowner confirms.
+
+    [HttpGet("{id:int}/cancellation-quote")]
+    public async Task<IActionResult> GetCancellationQuote(
+        int id,
+        [FromQuery] ReasonCode? reasonCode = null,
+        CancellationToken ct = default)
+    {
+        var userId = GetUserId();
+        if (userId == null) return Unauthorized();
+
+        try
+        {
+            var quote = await _cancellationFee.GetQuoteAsync(id, userId, reasonCode, ct);
+            return Ok(quote);
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
     // ── POST /api/jobs/{id}/cancel ────────────────────────────────────────────
-    // P6-02: Either party can cancel with a required ReasonCode.
+    // P6-02 / P4 (§5): Either party can cancel with a required ReasonCode.
+    // v2 homeowners include AcknowledgedFee; 409 cancellation_fee_changed if stale.
 
     [HttpPost("{id:int}/cancel")]
-    public async Task<IActionResult> CancelJobWithReason(int id, [FromBody] CancelJobRequest request)
+    public async Task<IActionResult> CancelJobWithReason(int id, [FromBody] CancelJobV2Request request)
     {
         var userId = GetUserId();
         if (userId == null) return Unauthorized();
@@ -649,12 +680,21 @@ public class JobsController : ControllerBase
         try
         {
             var role = job.HomeownerId == userId ? UserRole.Homeowner : UserRole.Tradie;
-            var dto = await _jobStatusService.CancelJobAsync(id, userId, role, request);
+            var dto = await _jobStatusService.CancelJobV2Async(id, userId, role, request);
             return Ok(dto);
+        }
+        catch (CancellationFeeChangedException ex)
+        {
+            return Conflict(new
+            {
+                code    = "cancellation_fee_changed",
+                message = ex.Message,
+                quote   = ex.NewQuote,
+            });
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(new { error = ex.Message });
+            return Conflict(ApiError.From("cancel_not_allowed", ex.Message));
         }
     }
 

@@ -258,8 +258,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
     if (disablePush) return;
     try {
-      final token = await FirebaseMessaging.instance.getToken();
-      if (token != null) await _repository.registerDeviceToken(token);
+      // register() triggers FCM registration and emits the token via onRegistered.
+      // The onRegistered listener wired in ThApp._wireFcmListeners() will push
+      // the token to the backend, so we only need to trigger registration here.
+      await FirebaseMessaging.instance.register();
     } catch (e) {
       debugPrint('[AuthNotifier] Post-login FCM registration failed: $e');
     }

@@ -42,7 +42,7 @@ while IFS= read -r line; do
       send "LIVE-MARKER-TWO"
       sleep 2
       echo "  [simctl] relaunching fixo"
-      xcrun simctl launch "$UDID" nz.co.fixo.fixo >/dev/null 2>&1 ;;
+      xcrun simctl launch "$UDID" com.tradiehunter.app >/dev/null 2>&1 ;;
     *__SHOT__*)
       name=$(echo "$line" | sed -E 's/.*__SHOT__[[:space:]]*//; s/[[:space:]]*$//')
       mkdir -p "$OUT/$(dirname "$name")"

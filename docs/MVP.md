@@ -70,7 +70,7 @@ Flow version 1 (pay before booking) remains for jobs created before the flag fli
 
 ## 5. Explicitly out of scope
 
-In-app card payments / BNZ / Stripe · deposits and escrow · milestone payments (P12-26) · pre-approved materials allowance · pre-booking chat · parallel offers for hourly jobs · invoiced cancellation fees · automated dispute resolution · ML matching · subscriptions for tradies · referrals/promos · nationwide launch · location-based rate variation · minimum job value · calendar sync · multi-language · Facebook/Apple login · portfolio galleries · automated reconciliation.
+In-app card payments / BNZ / Stripe · deposits and escrow · milestone payments (P12-26) · pre-approved materials allowance · pre-booking chat · parallel offers for hourly jobs · automated dispute resolution · ML matching · subscriptions for tradies · referrals/promos · nationwide launch · location-based rate variation · minimum job value · calendar sync · multi-language · Facebook/Apple login · portfolio galleries · automated reconciliation.
 
 Escalation triggers recorded earlier: fixed-quote pricing was to be fast-tracked if more than 20% of jobs cancel over pricing disputes (v1.7 delivers quotes for projects); reconsider commission vs subscription if off-platform diversion appears.
 
@@ -96,7 +96,7 @@ Escalation triggers recorded earlier: fixed-quote pricing was to be fast-tracked
 | **A5** hourly-only pricing, timing required | Timing optional; projects use quotes |
 | **B1** materials billed off-platform | In-app price adjustments with recorded approval |
 | **P4** upfront payment before booking | Pay at completion (payment is the last step) |
-| Monetary cancellation penalties and partial refunds | Non-monetary consequences (legacy flow only keeps them) |
+| Monetary cancellation penalties and partial refunds | Formula-driven v2 cancellation fees for Booked / InProgress (configurable in admin, stamped at booking; D4 reversed 2026-11-28) |
 | Aha moment measured at `Booked` after payment | Measured at `Booked` on acceptance |
 | v1.1 "Won't have: quotes/bidding" | Quotes for Project jobs only |
 

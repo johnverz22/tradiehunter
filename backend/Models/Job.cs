@@ -219,6 +219,17 @@ public class Job
     /// <summary>The refund record for this job, created on cancellation after payment (P6-01).</summary>
     public Refund? Refund { get; set; }
 
+    /// <summary>
+    /// P4 (§5): Snapshot of the CancellationPolicySettings at the moment the job was
+    /// booked. Stored as JSON so a later admin change never alters an in-flight job's
+    /// cancellation terms. Null for pre-P4 jobs and FlowVersion &lt; 2 jobs.
+    /// </summary>
+    [MaxLength(4000)]
+    public string? CancellationPolicySnapshotJson { get; set; }
+
+    /// <summary>P4 (§5): The cancellation fee record if a v2 cancellation incurred a fee.</summary>
+    public CancellationFee? CancellationFee { get; set; }
+
     // ── Dispute / flag ────────────────────────────────────────────────────────
 
     public bool IsFlagged { get; set; } = false;

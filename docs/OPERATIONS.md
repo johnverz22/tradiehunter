@@ -27,6 +27,7 @@ Runbooks for email delivery and Firebase/Google sign-in. Secrets never go in the
 | `SandboxMode` | `true` | `false` |
 | `UseTemplates` | `true` | `true` after the client matrix passes |
 | `MailDomain`, `BounceAddress` | `tradiehunter.nz`, `bounces@…` | authenticated domain; relay Return-Path |
+| `Brand:EmailLogoUrl` | `http://localhost:5000/email-assets/th-mark.png` (compose) | empty → `cid:th-mark` attachment. Dev uses the URL form because MailHog cannot parse the nested `multipart/related` that CID images require — its HTML preview only works without it |
 
 ### Going live (open items)
 1. Choose a relay. Recommendation: Amazon SES `ap-southeast-2` (no NZ region) or Postmark. The code is provider-agnostic SMTP.
@@ -41,7 +42,7 @@ Runbooks for email delivery and Firebase/Google sign-in. Secrets never go in the
 
 ## 2. Firebase and Google sign-in
 
-Project `fixo-dev-75df4`; Flutter package / bundle ID `nz.co.fixo.fixo` (identifiers intentionally unchanged by the rebrand).
+Project `fixo-dev-75df4`; Flutter package `fixo`; Android/iOS bundle ID `com.tradiehunter.app`.
 
 1. **Firebase / Google Cloud:** enable Identity Toolkit API and Cloud Messaging API (V1); OAuth consent screen (External, scopes `email profile openid`, test users).
 2. **Mobile apps:** register Android (with debug SHA-1) and iOS apps **in Firebase**, not manual Cloud Console clients. Manually created Android/iOS OAuth clients cause `ApiException: 10`; delete them and keep the Firebase-managed one.

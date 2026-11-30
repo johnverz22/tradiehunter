@@ -31,6 +31,7 @@ import '../design/th_widgets.dart';
 import '../feedback/th_notice.dart';
 import '../feedback/th_state_view.dart';
 import '../shared/job_live_updates.dart' show liveJobIds;
+import '../shared/notification_center.dart';
 import 'tr_home_mapper.dart';
 import 'tr_home_parts.dart';
 
@@ -265,6 +266,9 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
     final profile = profileState.profile;
     final online = profile?['online'] as bool? ?? false;
     final groups = TrHomeGroups.from(jobsState.jobs, DateTime.now());
+    final unreadNotifications = ref.watch(
+      notificationCenterProvider.select((c) => c.unreadCount),
+    );
 
     return ThScope(
       themeMode: ref.watch(themeModeProvider),
@@ -297,6 +301,7 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
                           earningsState: earningsState,
                           groups: groups,
                           online: online,
+                          unreadNotifications: unreadNotifications,
                         ),
                       ),
                     ),
@@ -321,6 +326,7 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
     required TradieEarningsState earningsState,
     required TrHomeGroups groups,
     required bool online,
+    required int unreadNotifications,
   }) {
     void openJob(Job j) => context.push('/tradie/jobs/${j.id}');
     final firstName = (profile?['firstName'] as String?)?.trim();
@@ -340,6 +346,8 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
           onRetryEarnings: () =>
               unawaited(ref.read(tradieEarningsProvider.notifier).load()),
           onOpenEarnings: () => context.push('/tradie/earnings'),
+          unreadCount: unreadNotifications,
+          onOpenNotifications: () => context.push('/notifications'),
         ),
         if (!online) const TrPausedBanner(),
         TrStatTiles(

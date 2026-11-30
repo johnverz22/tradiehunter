@@ -1308,3 +1308,58 @@ class AvailableJob {
     );
   }
 }
+
+/// P4 (§5): One line in a v2 cancellation-fee breakdown.
+class FeeBreakdownLine {
+  final String label;
+  final double amount;
+
+  const FeeBreakdownLine({required this.label, required this.amount});
+
+  factory FeeBreakdownLine.fromJson(Map<String, dynamic> json) =>
+      FeeBreakdownLine(
+        label: json['label'] as String? ?? '',
+        amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
+      );
+}
+
+/// P4 (§5): Server-computed cancellation quote from GET /api/jobs/{id}/cancellation-quote.
+class CancellationQuote {
+  final double fee;
+  final double tradieShare;
+  final double platformShare;
+  final bool waived;
+  final String? waiverReason;
+  final List<FeeBreakdownLine> breakdown;
+  final String policySnapshotId;
+
+  const CancellationQuote({
+    required this.fee,
+    this.tradieShare = 0.0,
+    this.platformShare = 0.0,
+    required this.waived,
+    this.waiverReason,
+    this.breakdown = const [],
+    this.policySnapshotId = 'live',
+  });
+
+  factory CancellationQuote.fromJson(Map<String, dynamic> json) =>
+      CancellationQuote(
+        fee: (json['fee'] as num?)?.toDouble() ?? 0.0,
+        tradieShare: (json['tradieShare'] as num?)?.toDouble() ?? 0.0,
+        platformShare: (json['platformShare'] as num?)?.toDouble() ?? 0.0,
+        waived: json['waived'] as bool? ?? false,
+        waiverReason: json['waiverReason'] as String?,
+        breakdown: (json['breakdown'] as List? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(FeeBreakdownLine.fromJson)
+            .toList(),
+        policySnapshotId: json['policySnapshotId'] as String? ?? 'live',
+      );
+}
+
+/// Thrown when POST /api/jobs/{id}/cancel returns 409 `cancellation_fee_changed`.
+class CancellationFeeChangedException implements Exception {
+  final CancellationQuote updatedQuote;
+  const CancellationFeeChangedException(this.updatedQuote);
+}

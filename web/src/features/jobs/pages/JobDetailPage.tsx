@@ -1,12 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { MessageSquare, Image as ImageIcon } from 'lucide-react';
 import { Banner } from '../../../components/Banner';
+import { Button } from '../../../components/Button';
 import { PageHeader } from '../../../components/PageHeader';
 import { StatusBadge } from '../../../components/StatusBadge';
+import { Badge } from '../../../components/Badge';
 import { DescriptionList, InfoRow } from '../../../components/DescriptionList';
 import { JobProgressStepper } from '../../../components/JobProgressStepper';
 import { useJobDetail } from '../hooks/useJobs';
+import { waiveCancellationFee, markCancellationFeePaid } from '../../../services/adminApi';
 
 // ── Formatters ────────────────────────────────────────────────────────────────
 
@@ -28,8 +32,13 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-NZ', {
 
 export const JobDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const qc = useQueryClient();
   // useJobDetail polls while the job is active, so the page stays current on its own.
   const { data: job, isLoading } = useJobDetail(Number(id));
+  const [waiveReason, setWaiveReason] = useState('');
+  const [showWaiveBox, setShowWaiveBox] = useState(false);
+  const [feeActionBusy, setFeeActionBusy] = useState(false);
+  const [feeActionError, setFeeActionError] = useState<string | null>(null);
 
   if (isLoading)
     return (
@@ -176,6 +185,106 @@ export const JobDetailPage: React.FC = () => {
                   </InfoRow>
                   <InfoRow label="Status">{job.status}</InfoRow>
                 </DescriptionList>
+              </div>
+            </section>
+          )}
+
+          {job.cancellationFee && (
+            <section className="card">
+              <div className="card-head">
+                <h2>Cancellation fee</h2>
+                <Badge
+                  tone={
+                    job.cancellationFee.status === 'Paid'
+                      ? 'ok'
+                      : job.cancellationFee.status === 'Waived'
+                        ? 'neutral'
+                        : 'warn'
+                  }
+                >
+                  {job.cancellationFee.status}
+                </Badge>
+              </div>
+              <div className="card-body stack">
+                {feeActionError && <Banner variant="error">{feeActionError}</Banner>}
+                <DescriptionList>
+                  <InfoRow label="Total fee">${job.cancellationFee.fee.toFixed(2)}</InfoRow>
+                  <InfoRow label="Tradie share">${job.cancellationFee.tradieShare.toFixed(2)}</InfoRow>
+                  <InfoRow label="Platform share">${job.cancellationFee.platformShare.toFixed(2)}</InfoRow>
+                  {job.cancellationFee.dueAtUtc && (
+                    <InfoRow label="Due by">{dateTimeFormat.format(new Date(job.cancellationFee.dueAtUtc))}</InfoRow>
+                  )}
+                  {job.cancellationFee.waivedReason && (
+                    <InfoRow label="Waived reason">{job.cancellationFee.waivedReason}</InfoRow>
+                  )}
+                  {job.cancellationFee.breakdown.map((b, i) => (
+                    <InfoRow key={i} label={b.label}>
+                      ${b.amount.toFixed(2)}
+                    </InfoRow>
+                  ))}
+                </DescriptionList>
+
+                {job.cancellationFee.status === 'Pending' && (
+                  <div className="stack">
+                    <div className="row" style={{ gap: 'var(--sp-2)' }}>
+                      <Button
+                        kind="accent"
+                        disabled={feeActionBusy}
+                        onClick={async () => {
+                          setFeeActionError(null);
+                          setFeeActionBusy(true);
+                          try {
+                            await markCancellationFeePaid(job.cancellationFee!.id);
+                            await qc.invalidateQueries({ queryKey: ['admin', 'jobs', job.id] });
+                          } catch {
+                            setFeeActionError('Could not mark fee as paid.');
+                          } finally {
+                            setFeeActionBusy(false);
+                          }
+                        }}
+                      >
+                        Mark paid
+                      </Button>
+                      <Button
+                        kind="ghost"
+                        disabled={feeActionBusy}
+                        onClick={() => setShowWaiveBox((v) => !v)}
+                      >
+                        Waive fee
+                      </Button>
+                    </div>
+                    {showWaiveBox && (
+                      <div className="stack">
+                        <input
+                          className="field"
+                          placeholder="Required reason for waiving fee…"
+                          value={waiveReason}
+                          onChange={(e) => setWaiveReason(e.target.value)}
+                        />
+                        <Button
+                          kind="danger"
+                          disabled={feeActionBusy || !waiveReason.trim()}
+                          onClick={async () => {
+                            setFeeActionError(null);
+                            setFeeActionBusy(true);
+                            try {
+                              await waiveCancellationFee(job.cancellationFee!.id, waiveReason.trim());
+                              setShowWaiveBox(false);
+                              setWaiveReason('');
+                              await qc.invalidateQueries({ queryKey: ['admin', 'jobs', job.id] });
+                            } catch {
+                              setFeeActionError('Could not waive fee.');
+                            } finally {
+                              setFeeActionBusy(false);
+                            }
+                          }}
+                        >
+                          Confirm waive
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </section>
           )}

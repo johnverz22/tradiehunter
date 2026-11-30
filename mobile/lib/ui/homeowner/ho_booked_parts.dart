@@ -127,7 +127,16 @@ class HoBookedTradieCard extends StatelessWidget {
 }
 
 class HoCancelJobSheet extends StatefulWidget {
-  const HoCancelJobSheet({super.key});
+  const HoCancelJobSheet({
+    super.key,
+    this.flowVersion = Job.flowVersionV2,
+    this.initialQuote,
+    this.fetchQuote,
+  });
+
+  final int flowVersion;
+  final CancellationQuote? initialQuote;
+  final Future<CancellationQuote?> Function(String? reasonCode)? fetchQuote;
 
   @override
   State<HoCancelJobSheet> createState() => _HoCancelJobSheetState();
@@ -142,11 +151,114 @@ class _HoCancelJobSheetState extends State<HoCancelJobSheet> {
   ];
   String? _reason;
   final _notes = TextEditingController();
+  CancellationQuote? _quote;
+  bool _loadingQuote = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _quote = widget.initialQuote;
+    if (widget.flowVersion >= Job.flowVersionV2 &&
+        _quote == null &&
+        widget.fetchQuote != null) {
+      _loadQuote(null);
+    }
+  }
+
+  Future<void> _loadQuote(String? reasonCode) async {
+    final fetcher = widget.fetchQuote;
+    if (fetcher == null || widget.flowVersion < Job.flowVersionV2) return;
+    setState(() => _loadingQuote = true);
+    try {
+      final q = await fetcher(reasonCode);
+      if (mounted && q != null) {
+        setState(() => _quote = q);
+      }
+    } finally {
+      if (mounted) setState(() => _loadingQuote = false);
+    }
+  }
 
   @override
   void dispose() {
     _notes.dispose();
     super.dispose();
+  }
+
+  Widget _buildFeeNotice() {
+    if (widget.flowVersion < Job.flowVersionV2) {
+      return const THCard(
+        tone: THCardTone.danger,
+        children: [THText(bookedCancellationNotice, style: THTextStyle.body)],
+      );
+    }
+    if (_loadingQuote && _quote == null) {
+      return const THCard(
+        children: [
+          Row(
+            spacing: Space.s2,
+            children: [
+              SizedBox(
+                width: Sizes.iconSm,
+                height: Sizes.iconSm,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              THText('Calculating cancellation fee…', style: THTextStyle.body),
+            ],
+          ),
+        ],
+      );
+    }
+    final quote = _quote;
+    if (quote == null) {
+      return const THCard(
+        children: [
+          THText(
+            'Cancellation terms apply based on your booking policy.',
+            style: THTextStyle.body,
+          ),
+        ],
+      );
+    }
+    if (quote.waived || quote.fee <= 0) {
+      return THCard(
+        children: [
+          const THText('No cancellation fee', style: THTextStyle.title),
+          if (quote.waiverReason != null && quote.waiverReason!.isNotEmpty)
+            THText(
+              quote.waiverReason!,
+              style: THTextStyle.meta,
+              tone: THTone.soft,
+            ),
+        ],
+      );
+    }
+    return THCard(
+      tone: THCardTone.danger,
+      children: [
+        THText(
+          'Cancellation fee: \$${quote.fee.toStringAsFixed(2)}',
+          style: THTextStyle.title,
+        ),
+        for (final line in quote.breakdown)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: THText(
+                  line.label,
+                  style: THTextStyle.meta,
+                  tone: THTone.soft,
+                ),
+              ),
+              THText(
+                '\$${line.amount.toStringAsFixed(2)}',
+                style: THTextStyle.meta,
+              ),
+            ],
+          ),
+      ],
+    );
   }
 
   @override
@@ -162,16 +274,14 @@ class _HoCancelJobSheetState extends State<HoCancelJobSheet> {
             spacing: Space.s2,
             children: [
               const THText('Cancel this job', style: THTextStyle.title),
-              const THCard(
-                tone: THCardTone.danger,
-                children: [
-                  THText(bookedCancellationNotice, style: THTextStyle.body),
-                ],
-              ),
+              _buildFeeNotice(),
               const THText('Reason', style: THTextStyle.label),
               RadioGroup<String>(
                 groupValue: _reason,
-                onChanged: (value) => setState(() => _reason = value),
+                onChanged: (value) {
+                  setState(() => _reason = value);
+                  _loadQuote(value);
+                },
                 child: Column(
                   children: [
                     for (final (code, label) in _reasons)
@@ -191,13 +301,16 @@ class _HoCancelJobSheetState extends State<HoCancelJobSheet> {
                 key: const Key('cancel_confirm_button'),
                 label: 'Confirm cancellation',
                 kind: THButtonKind.danger,
-                onPressed: _reason == null
+                onPressed: _reason == null || _loadingQuote
                     ? null
                     : () => Navigator.pop(context, (
                         reason: _reason!,
                         notes: _notes.text.trim().isEmpty
                             ? null
                             : _notes.text.trim(),
+                        acknowledgedFee: widget.flowVersion >= Job.flowVersionV2
+                            ? _quote?.fee
+                            : null,
                       )),
               ),
               THButton(

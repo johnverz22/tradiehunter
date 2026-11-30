@@ -7,7 +7,7 @@ Manual release pass, organised by actor. Automated harnesses ([TESTING.md](TESTI
 - **Severity:** `[BLOCKER]` cannot ship · `[MAJOR]` feature broken · `[MINOR]` cosmetic.
 - **Money:** exact 2-dp decimals; any `150.0001` is a bug. **Time:** UTC on the wire, local on screen.
 - **Roles:** Homeowner, Tradie, Staff, Superadmin (no `Admin`).
-- **Brand:** user-facing surfaces say **TradieHunter** ("Hunter" amber in the wordmark). `fixo` package, `Fixo*` namespaces and `nz.co.fixo.fixo` are intentional, not bugs.
+- **Brand:** user-facing surfaces say **TradieHunter** ("Hunter" amber in the wordmark). `fixo` package and `Fixo*` namespaces are intentional, not bugs; the native bundle ID is `com.tradiehunter.app`.
 - **State-change triple (assert on every transition):** SignalR `JobStatusChanged` received · `JobStatusHistory` row with `ActorRole` (+ reason code) · correct new status. A missing leg is a bug even if the UI looks right.
 - **Commission** visible to tradies only. **Address privacy:** assigned tradie sees suburb/city only until `Booked`; any earlier leak is a `[BLOCKER]`.
 - **Homeowner UI shows 4 stages** (v2 stepper: Requested → Booked → In progress → Review & approve → Pay → Completed), a presentation of the 10 server states.

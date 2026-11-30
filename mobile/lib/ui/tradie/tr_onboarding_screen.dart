@@ -59,11 +59,9 @@ class _TrOnboardingScreenState extends ConsumerState<TrOnboardingScreen> {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
-      allowMultiple: false,
-      withData: false,
     );
-    if (result == null || result.files.isEmpty) return;
-    final file = result.files.first;
+    if (result.isEmpty) return;
+    final file = result.first;
     final path = file.path;
     if (path == null) return;
     await notifier.uploadCredential(

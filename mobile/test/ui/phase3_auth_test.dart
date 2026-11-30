@@ -590,9 +590,10 @@ void main() {
             )
             .first,
       );
-      final deco = card.decoration! as BoxDecoration;
-      expect(deco.color, colors.accentTint);
-      expect((deco.border! as Border).top.color, colors.accent);
+      // Photo-backed card: the accent border lives in the foreground
+      // decoration so the image doesn't paint over it.
+      final fg = card.foregroundDecoration! as BoxDecoration;
+      expect((fg.border! as Border).top.color, colors.accent);
       // Still no "switch later" promise (backend cannot switch roles).
       expect(find.textContaining('switch later'), findsNothing);
     });

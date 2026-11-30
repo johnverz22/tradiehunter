@@ -36,6 +36,7 @@ class _FakeJobsRepo extends JobsRepository {
     String jobId, {
     required String reasonCode,
     String? notes,
+    double? acknowledgedFee,
   }) async {
     cancelCalled = true;
     return true;

@@ -18,7 +18,7 @@ One file per type. History lives in git; nothing here is versioned by folder. St
 
 ## Naming: TradieHunter vs Fixo
 
-The product was built as **Fixo** and rebranded to **TradieHunter** (v1.3 spec, v1.4 implementation). All prose, UI copy, push titles, emails and docs say TradieHunter, driven by `Brand:AppName`. To avoid a rename-everything migration, **code identifiers keep `Fixo`**: .NET project/namespace `FixoApi` / `Fixo*`, `FixoDbContext`, `Fixo*` Flutter widgets and `FixoTheme`, Dart package `fixo`, Android `nz.co.fixo.fixo`, iOS bundle `fixo`, database `fixo`, blob containers `fixo-photos` / `fixo-credentials` / `fixo-payments`, `FIXO_*` env/dart-defines, `@fixo.test` accounts, Firebase project `fixo-dev-75df4`. These are not bugs; do not rename them without a planned migration.
+The product was built as **Fixo** and rebranded to **TradieHunter** (v1.3 spec, v1.4 implementation). All prose, UI copy, push titles, emails and docs say TradieHunter, driven by `Brand:AppName`. To avoid a rename-everything migration, **code identifiers keep `Fixo`**: .NET project/namespace `FixoApi` / `Fixo*`, `FixoDbContext`, `Fixo*` Flutter widgets and `FixoTheme`, Dart package `fixo`, Android/iOS bundle `com.tradiehunter.app`, database `fixo`, blob containers `fixo-photos` / `fixo-credentials` / `fixo-payments`, `FIXO_*` env/dart-defines, `@fixo.test` accounts, Firebase project `fixo-dev-75df4`. These are not bugs; do not rename them without a planned migration.
 
 ## Rules for editing docs
 

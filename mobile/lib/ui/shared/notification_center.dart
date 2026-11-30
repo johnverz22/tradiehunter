@@ -128,11 +128,18 @@ class ThNotification {
     // FCM messages carry a category hint in data.category when the backend
     // sends one; fall back to a title keyword match, then 'jobs'.
     final hinted = (data['category'] as String?)?.toLowerCase();
+    // The backend sends `type: credential_decision` for approve/reject events —
+    // bucket these as 'account' so the filter chips can surface them separately
+    // from jobs. Category field takes priority over the type fallback.
+    final type = (data['type'] as String?)?.toLowerCase();
     final category = switch (hinted) {
       'payments' || 'payment' => 'payments',
       'reminders' || 'reminder' => 'reminders',
       'jobs' || 'job' => 'jobs',
-      _ => _categoryFromTitle(title),
+      'account' => 'account',
+      _ => type == 'credential_decision'
+          ? 'account'
+          : _categoryFromTitle(title),
     };
     return ThNotification(
       id:

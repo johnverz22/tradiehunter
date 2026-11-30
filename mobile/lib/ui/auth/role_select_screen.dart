@@ -132,6 +132,7 @@ class _ThRoleSelectScreenState extends ConsumerState<ThRoleSelectScreen> {
                               ),
                             ),
                           _ThRoleChoice(
+                            image: 'assets/illustrations/role_homeowner.png',
                             icon: Icons.home_rounded,
                             title: 'Homeowner',
                             description: 'Post jobs and hire local tradies',
@@ -142,6 +143,7 @@ class _ThRoleSelectScreenState extends ConsumerState<ThRoleSelectScreen> {
                           ),
                           const SizedBox(height: Space.s4),
                           _ThRoleChoice(
+                            image: 'assets/illustrations/role_tradie.png',
                             icon: Icons.handyman_rounded,
                             title: 'Tradie',
                             description: 'Find work and grow your business',
@@ -168,6 +170,7 @@ class _ThRoleSelectScreenState extends ConsumerState<ThRoleSelectScreen> {
 /// `Semantics(selected, inMutuallyExclusiveGroup, button, label: '$title: $description')`
 /// and the `ValueKey('checked') / ValueKey('unchecked')` radio indicator.
 class _ThRoleChoice extends StatelessWidget {
+  final String image;
   final String title;
   final String description;
   final IconData icon;
@@ -175,6 +178,7 @@ class _ThRoleChoice extends StatelessWidget {
   final VoidCallback? onPressed;
 
   const _ThRoleChoice({
+    required this.image,
     required this.title,
     required this.description,
     required this.icon,
@@ -194,81 +198,117 @@ class _ThRoleChoice extends StatelessWidget {
         onTap: onPressed,
         child: AnimatedContainer(
           duration: THDurations.fast,
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Radii.card),
+          ),
+          // Border sits in the foreground so the photo doesn't cover it.
+          foregroundDecoration: BoxDecoration(
             // Mockup `role_select`: the chosen card is accent-toned
-            // (gold border + tint + check), not brand navy.
-            color: selected ? c.accentTint : c.surface,
+            // (gold border + check), not brand navy.
             borderRadius: BorderRadius.circular(Radii.card),
             border: Border.all(
-              color: selected ? c.accent : c.line,
-              width: selected ? 1.5 : 1,
+              color: selected ? c.accent : c.onHero.withValues(alpha: 0.35),
+              width: selected ? Sizes.borderStrong : 1,
             ),
           ),
-          padding: const EdgeInsets.all(Space.s4),
-          child: Row(
-            spacing: Space.s3,
+          child: Stack(
             children: [
-              Container(
-                width: Sizes.tapMin,
-                height: Sizes.tapMin,
-                decoration: BoxDecoration(
-                  color: selected ? c.surface : c.surfaceAlt,
-                  borderRadius: BorderRadius.circular(Radii.control),
-                ),
-                child: Icon(
-                  icon,
-                  size: 22,
-                  color: selected ? c.accentText : c.textSoft,
+              Positioned.fill(
+                child: Image.asset(
+                  image,
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.medium,
                 ),
               ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: Space.s1,
+              // Navy scrim keeps the fixed photo legible under on-image
+              // (white) text in both light and dark themes.
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        c.heroStart.withValues(alpha: 0.72),
+                        c.heroEnd.withValues(alpha: 0.45),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              // Selected state keeps the mockup's accent tint as a gold wash
+              // over the photo (the card fill is now the image itself).
+              if (selected)
+                Positioned.fill(
+                  child: ColoredBox(color: c.accent.withValues(alpha: 0.14)),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(Space.s4),
+                child: Row(
+                  spacing: Space.s3,
                   children: [
-                    Text(
-                      title,
-                      style: THType.title.copyWith(
-                        color: c.text,
-                        fontWeight: FW.semibold,
+                    Container(
+                      width: Sizes.tapMin,
+                      height: Sizes.tapMin,
+                      decoration: BoxDecoration(
+                        color: c.onHero.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(Radii.control),
+                      ),
+                      child: Icon(icon, size: 22, color: c.onHero),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: Space.s1,
+                        children: [
+                          Text(
+                            title,
+                            style: THType.title.copyWith(
+                              color: c.onHero,
+                              fontWeight: FW.semibold,
+                            ),
+                          ),
+                          Text(
+                            description,
+                            style: THType.meta.copyWith(
+                              color: c.onHero.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Text(
-                      description,
-                      style: THType.meta.copyWith(color: c.textSoft),
+                    AnimatedSwitcher(
+                      duration: THDurations.fast,
+                      child: selected
+                          ? Container(
+                              key: const ValueKey('checked'),
+                              width: Space.s6,
+                              height: Space.s6,
+                              decoration: BoxDecoration(
+                                color: c.accent,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.check_rounded,
+                                size: Sizes.icon,
+                                color: c.onAccent,
+                              ),
+                            )
+                          : Container(
+                              key: const ValueKey('unchecked'),
+                              width: Space.s6,
+                              height: Space.s6,
+                              decoration: BoxDecoration(
+                                color: c.onHero.withValues(alpha: 0.15),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: c.onHero.withValues(alpha: 0.6),
+                                  width: Sizes.borderStrong,
+                                ),
+                              ),
+                            ),
                     ),
                   ],
                 ),
-              ),
-              AnimatedSwitcher(
-                duration: THDurations.fast,
-                child: selected
-                    ? Container(
-                        key: const ValueKey('checked'),
-                        width: Space.s6,
-                        height: Space.s6,
-                        decoration: BoxDecoration(
-                          color: c.accent,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.check_rounded,
-                          size: Sizes.icon,
-                          color: c.onAccent,
-                        ),
-                      )
-                    : Container(
-                        key: const ValueKey('unchecked'),
-                        width: Space.s6,
-                        height: Space.s6,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: c.line,
-                            width: Sizes.borderStrong,
-                          ),
-                        ),
-                      ),
               ),
             ],
           ),

@@ -28,7 +28,16 @@ __pycache__/
 
 
 backend/firebase-service-account.json
+# Flutter google-service configs (API keys, bundle IDs — local only)
+mobile/android/app/google-services.json
+mobile/ios/Runner/GoogleService-Info.plist
+mobile/macos/Runner/GoogleService-Info.plist
+
+# Google OAuth client secrets
+backend/client_secret*.json
+
 # App settings with secrets
+mobile/.env.json
 backend/appsettings.Development.json
 
 # Playwright artifacts

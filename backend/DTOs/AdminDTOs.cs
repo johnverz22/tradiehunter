@@ -222,6 +222,7 @@ public class AdminJobDetailDto : AdminJobSummaryDto
     public List<JobPhotoDto> Photos { get; set; } = new();
     public List<AdminChatMessageDto> ChatTranscript { get; set; } = new();
     public List<AdminStatusHistoryDto> StatusHistory { get; set; } = new();
+    public AdminCancellationFeeDto? CancellationFee { get; set; }
 }
 
 public class AdminChatMessageDto

@@ -1,4 +1,4 @@
-appId: nz.co.fixo.fixo
+appId: com.tradiehunter.app
 ---
 # Flow 6: Quote visibility smoke test (Plan 10)
 # Verifies homeowner sees "1 of 1 quotes in" on jobs list.

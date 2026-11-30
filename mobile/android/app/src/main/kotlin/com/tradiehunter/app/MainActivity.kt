@@ -1,4 +1,4 @@
-package nz.co.fixo.fixo
+package com.tradiehunter.app
 
 import io.flutter.embedding.android.FlutterActivity
 

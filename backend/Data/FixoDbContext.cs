@@ -39,6 +39,7 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Quote> Quotes { get; set; } = null!;
     public DbSet<StaffNotification> StaffNotifications { get; set; } = null!;
     public DbSet<PlatformSetting> PlatformSettings { get; set; } = null!;
+    public DbSet<CancellationFee> CancellationFees { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

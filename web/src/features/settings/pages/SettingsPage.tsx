@@ -9,6 +9,7 @@ import { Field } from '../../../components/Field';
 import { useSettings, useUpdateSettings } from '../hooks/useSettings';
 import type { AdminSettings } from '../../../services/adminApi';
 import { QuoteSettingsCard } from '../components/QuoteSettingsCard';
+import { CancellationSettingsCard } from '../components/CancellationSettingsCard';
 
 const schema = z.object({
   currency: z.string().min(1, 'Currency is required').max(10),
@@ -185,6 +186,11 @@ export const SettingsPage: React.FC = () => {
       {/* Quotes (own form and endpoint, plan 10 Q7.2) */}
       <div style={{ marginTop: 'var(--sp-4)' }}>
         <QuoteSettingsCard />
+      </div>
+
+      {/* P4 (§5): Cancellation policy */}
+      <div style={{ marginTop: 'var(--sp-4)' }}>
+        <CancellationSettingsCard />
       </div>
     </>
   );
