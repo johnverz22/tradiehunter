@@ -70,8 +70,8 @@ Phase 1 notes (for testing):
 - [ ] A7 Bank verification action
 - [ ] A8 Eligibility card shows the same reason codes as F3.1
 
-Phase 2 notes (batch 1: A1, A2, A5; for testing):
-- **Not built or run here**: this environment has no .NET or Docker, so nothing was compiled or tested. Run `dotnet build` and `dotnet test` first, then `dotnet ef migrations has-pending-model-changes`. The migration and the model snapshot were written by hand, and a mismatch would show up there.
+Phase 2 notes (batch 1: A1, A2, A5; tested, all green):
+- **Tested (owner, local):** `dotnet build` clean; `dotnet test FixoApi.Tests/FixoApi.Tests.csproj` 295/295; `dotnet ef migrations has-pending-model-changes` reports no changes (the hand-written migration and snapshot match the model); `flutter analyze` clean; `flutter test` 696 passed; web `tsc -b` clean and `oxlint` shows only the existing React Compiler warning in `CancellationSettingsCard.tsx`.
 - A1: `TradieCredential` gains `SubmittedAtUtc`, `LicenceBoard`, `LicenceClass`, `LicenceNumber`, `LicenceExpiresUtc`. Approving a `License` via `POST /api/admin/credentials/{id}/review` now needs `licenceBoard`, `licenceNumber` and `licenceExpiresOn`, and the date must be in the future (400 otherwise). A licence counts through the end of its expiry day (UTC). The pending queue is now oldest-submitted first and returns the new fields.
 - A2: `LicenceRules` is the rule. An approved, unexpired licence opens a service only if its board equals the service's `LicenceBoard`; a service with no board accepts any board. Applied in quick match, list, board notify and rank (`MatchingService`), quote on a job, `TradieEligibility` (new work and booking recheck), the tradie job board, and the admin eligibility card.
 - D1: `GET /api/admin/services` and `PUT /api/admin/services/{id}/requirements` (`requiresLicence`, `licenceBoard` required when on, `requiresInsurance`); the change is audited as `service.requirements`. The migration turns carpentry and roofing off, but only where they are still on the seeded LBP value.
