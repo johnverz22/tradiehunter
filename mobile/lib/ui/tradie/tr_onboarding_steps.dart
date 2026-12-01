@@ -142,6 +142,8 @@ class TrOnboardingStep0Work extends StatelessWidget {
                 slot: state.schedule[day],
                 errorText: errors['day:$day'],
                 onToggle: (enabled) => notifier.setDayEnabled(day, enabled),
+                onTimes: (start, end) =>
+                    notifier.setDayTimes(day, start: start, end: end),
               ),
               if (day != 0) const SizedBox(height: Space.s2),
             ],
@@ -159,6 +161,7 @@ class _DayRow extends StatelessWidget {
     required this.slot,
     required this.errorText,
     required this.onToggle,
+    required this.onTimes,
   });
 
   final int day;
@@ -166,6 +169,24 @@ class _DayRow extends StatelessWidget {
   final TradieScheduleSlot? slot;
   final String? errorText;
   final ValueChanged<bool> onToggle;
+
+  /// Reports a changed start or end time (13b S5); the other stays null.
+  final void Function(TimeOfDay? start, TimeOfDay? end) onTimes;
+
+  Future<void> _pick(BuildContext context, {required bool isStart}) async {
+    final current = slot;
+    if (current == null) return;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: isStart ? current.start : current.end,
+    );
+    if (picked == null) return;
+    if (isStart) {
+      onTimes(picked, null);
+    } else {
+      onTimes(null, picked);
+    }
+  }
 
   String _fmt(TimeOfDay t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
@@ -185,12 +206,6 @@ class _DayRow extends StatelessWidget {
                 tone: enabled ? THTone.base : THTone.soft,
               ),
             ),
-            if (enabled)
-              THText(
-                '${_fmt(slot!.start)} – ${_fmt(slot!.end)}',
-                style: THTextStyle.meta,
-                tone: THTone.soft,
-              ),
             const SizedBox(width: Space.s2),
             Switch.adaptive(
               key: Key('day_$day'),
@@ -199,6 +214,25 @@ class _DayRow extends StatelessWidget {
             ),
           ],
         ),
+        if (enabled)
+          Wrap(
+            spacing: Space.s2,
+            runSpacing: Space.s1,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              OutlinedButton(
+                key: Key('day_${day}_start'),
+                onPressed: () => _pick(context, isStart: true),
+                child: Text(_fmt(slot!.start)),
+              ),
+              const THText('to', style: THTextStyle.meta, tone: THTone.soft),
+              OutlinedButton(
+                key: Key('day_${day}_end'),
+                onPressed: () => _pick(context, isStart: false),
+                child: Text(_fmt(slot!.end)),
+              ),
+            ],
+          ),
         if (errorText != null)
           Padding(
             padding: const EdgeInsets.only(top: Space.s1),
@@ -273,18 +307,40 @@ class TrOnboardingStep1Trades extends StatelessWidget {
             style: THTextStyle.meta,
             tone: THTone.danger,
           ),
-        for (final service in state.catalog)
-          _ServiceRateCard(
-            service: service,
-            selected: state.rates.containsKey(service.id),
-            controller: controllers.rateFor(state, service.id),
-            errorText: errors['rate:${service.id}'],
-            onToggle: () => notifier.toggleService(service),
-            onRateChanged: (v) => notifier.setRateInput(service, v),
+        for (final category in _categoriesPrimaryFirst(state)) ...[
+          THText(
+            category,
+            style: THTextStyle.label,
+            tone: category == state.tradeType ? THTone.brand : THTone.soft,
           ),
+          for (final service in state.catalogByCategory[category]!)
+            _ServiceRateCard(
+              service: service,
+              selected: state.rates.containsKey(service.id),
+              controller: controllers.rateFor(state, service.id),
+              errorText: errors['rate:${service.id}'],
+              onToggle: () {
+                // Unticking must also clear the typed text, or re-ticking
+                // shows the old rate while the saved value is empty.
+                if (state.rates.containsKey(service.id)) {
+                  controllers.rateFor(state, service.id).clear();
+                }
+                notifier.toggleService(service);
+              },
+              onRateChanged: (v) => notifier.setRateInput(service, v),
+            ),
+        ],
       ],
     );
   }
+}
+
+/// Catalog categories with the tradie's primary trade first, the rest A-Z.
+List<String> _categoriesPrimaryFirst(TradieOnboardingState state) {
+  final names = state.catalogByCategory.keys.toList()..sort();
+  final primary = state.tradeType;
+  if (primary.isEmpty || !names.remove(primary)) return names;
+  return [primary, ...names];
 }
 
 class _ServiceRateCard extends StatelessWidget {
@@ -317,11 +373,11 @@ class _ServiceRateCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   THText(service.name, style: THTextStyle.body),
-                  if (service.category.isNotEmpty)
-                    THText(
-                      service.category,
+                  if (service.requiresLicence)
+                    const THText(
+                      'Licence needed',
                       style: THTextStyle.meta,
-                      tone: THTone.soft,
+                      tone: THTone.accent,
                     ),
                 ],
               ),

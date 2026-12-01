@@ -23,22 +23,28 @@ class TradieService {
   /// `TradeCategory` name, e.g. `"Plumber"`.
   final String category;
 
+  /// An approved licence is needed to take this service (13b S3).
+  final bool requiresLicence;
+
   const TradieService({
     required this.id,
     required this.name,
     required this.category,
+    this.requiresLicence = false,
   });
 
   factory TradieService.fromJson(Map<String, dynamic> json) => TradieService(
     id: (json['id'] as num?)?.toInt() ?? 0,
     name: json['name'] as String? ?? '',
     category: json['category'] as String? ?? '',
+    requiresLicence: json['requiresLicence'] == true,
   );
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
     'category': category,
+    'requiresLicence': requiresLicence,
   };
 }
 

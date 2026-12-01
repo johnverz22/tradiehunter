@@ -38,9 +38,9 @@ Phase 0 notes (for testing):
 ## Phase 1 — setup experience
 - [x] S1 `GET /api/tradie/readiness` (state and missing items), shared with admin
 - [x] S2 Setup checklist; route every incomplete tradie to it, including email sign-ups
-- [ ] S3 Trade and rate screen grouped by trade, with licence tags and GST basis; fix re-tick rate bug
-- [ ] S4 Separate edit screens from profile rows
-- [ ] S5 Editable working hours
+- [x] S3 Trade and rate screen grouped by trade, with licence tags and GST basis; fix re-tick rate bug
+- [x] S4 Separate edit screens from profile rows
+- [x] S5 Editable working hours
 - [x] S6 GST, business name and licence number fields
 - [x] S7 Fail visibly when the address cannot be geocoded
 - [x] S8 Honour the tradie's service radius in matching
@@ -54,7 +54,10 @@ Phase 1 notes (for testing):
 - S4 (partly): `/tradie/onboarding?step=N` edits one wizard step and closes after the save. The checklist uses it. The profile screen rows (`profile_screen.dart:378, 390`) still open the whole wizard and need switching to this.
 - S6 (mobile): the payout step now has a Business and GST card (business name, licence/registration number up to 30 characters, GST switch). Empty text is not sent, so a save never blanks a stored value.
 - S7 (mobile): no app change needed, because the existing 422 handling already shows the server `message` on the step banner. Worth checking by hand.
-- Still open in Phase 1: S3 (trade/rate screen grouped by trade, re-tick rate bug), S5 (editable working hours).
+- S3: services are grouped by trade (primary trade first) with a "Licence needed" tag from the new `requiresLicence` field on `GET /api/tradie/services`. The re-tick bug was the rate text box keeping its old text after untick; it is now cleared. **GST basis is not shown**: the code does not say whether an hourly rate is GST-inclusive (only quotes are), so this needs your decision before copy is added.
+- S4: the profile rows "Services and rates" and "Credentials" now open `?step=1` and `?step=2`. The home verification banner still opens the whole wizard because `phase5_tr_home_test.dart` asserts that route.
+- S5: each enabled day has start and end buttons that open a time picker (`setDayTimes`). The existing start-before-end check still applies on save.
+- Phase 1 is now complete in code; it is untested.
 - The mobile 2x-text-scale fix on the sign-in and sign-up brand row, and the seven stale test expectations, landed first.
 
 ## Phase 2 — staff approval

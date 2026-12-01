@@ -390,6 +390,7 @@ public class ProfileService : IProfileService
                 Id = s.Id,
                 Name = s.Name,
                 Category = s.Category.ToString(),
+                RequiresLicence = s.RequiresLicence,
             })
             .ToListAsync();
     }

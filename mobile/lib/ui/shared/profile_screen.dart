@@ -374,7 +374,7 @@ class _ThProfileScreenState extends ConsumerState<ThProfileScreen> {
                               ref.watch(trProfileRatesProvider),
                               trRatesSummary,
                             ),
-                            onTap: () => context.push('/tradie/onboarding'),
+                            onTap: () => context.push('/tradie/onboarding?step=1'),
                           ),
                         ),
                         KeyedSubtree(
@@ -386,7 +386,7 @@ class _ThProfileScreenState extends ConsumerState<ThProfileScreen> {
                               ref.watch(trProfileCredentialsProvider),
                               trCredentialsSummary,
                             ),
-                            onTap: () => context.push('/tradie/onboarding'),
+                            onTap: () => context.push('/tradie/onboarding?step=2'),
                           ),
                         ),
                       ],
