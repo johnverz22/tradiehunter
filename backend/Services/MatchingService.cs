@@ -4,6 +4,7 @@ using FixoApi.Enums;
 using FixoApi.Hubs;
 using FixoApi.Jobs;
 using FixoApi.Models;
+using FixoApi.Services.Payout;
 using Hangfire;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -51,6 +52,9 @@ public class MatchingService : IMatchingService
     private const double WeightDistance = 0.50;
     private const double WeightRating   = 0.35;
     private const double WeightSchedule = 0.15;
+
+    // Used for scoring only, so a tradie with no reviews is not ranked as a 0-star one.
+    private const double NeutralRating = 3.5;
 
     public MatchingService(
         FixoDbContext context,
@@ -169,9 +173,13 @@ public class MatchingService : IMatchingService
         var radiusMetres = _radiusKm * MetresPerKm;
         var searchArea   = Geo.SearchArea(location, radiusMetres);
 
+        var requiresLicence = await _context.Services
+            .AnyAsync(s => s.Id == serviceId && s.RequiresLicence);
+
         // Bounding-box prefilter in SQL (EF spatial LINQ); the exact radius and
         // ordering are applied in memory — see Geo for why ST_Distance can't
-        // be compared against metres here.
+        // be compared against metres here. This search has no signed-in homeowner,
+        // so blocks are enforced when the request is made.
         var candidates = await _context.TradieRates
             .Include(rate => rate.TradieProfile)
                 .ThenInclude(profile => profile.User)
@@ -180,7 +188,11 @@ public class MatchingService : IMatchingService
                 && rate.TradieProfile.User.IsActive
                 && rate.TradieProfile.IsAvailable
                 && rate.TradieProfile.Location != null
-                && rate.TradieProfile.Location.Intersects(searchArea))
+                && rate.TradieProfile.Location.Intersects(searchArea)
+                && (!requiresLicence || _context.TradieCredentials.Any(c =>
+                    c.TradieProfileId == rate.TradieProfileId &&
+                    c.Status == CredentialStatus.Approved &&
+                    c.Type == CredentialType.License)))
             .ToListAsync();
 
         var withinRadius = candidates
@@ -410,7 +422,11 @@ public class MatchingService : IMatchingService
 
         if (job.ScheduledStartUtc.HasValue)
         {
-            scheduledWeekday = (int)job.ScheduledStartUtc.Value.DayOfWeek; // 0=Sunday … 6=Saturday
+            // Working hours are New Zealand weekdays, so convert before taking the day.
+            var localStart = TimeZoneInfo.ConvertTime(
+                job.ScheduledStartUtc.Value,
+                TimeZoneInfo.FindSystemTimeZoneById(EarningsWeek.TimeZoneId));
+            scheduledWeekday = (int)localStart.DayOfWeek; // 0=Sunday … 6=Saturday
             var scheduledTradieIds = await _context.TradieSchedules
                 .Where(s => tradieIds.Contains(s.TradieProfile.UserId) && s.Weekday == scheduledWeekday.Value)
                 .Select(s => s.TradieProfile.UserId)
@@ -435,8 +451,8 @@ public class MatchingService : IMatchingService
             var distM  = Geo.HaversineMetres(t.Location!, jobLocation);
             var distKm = distM / MetresPerKm;
 
-            ratingLookup.TryGetValue(t.UserId, out var stats);
-            var rating = stats.AvgRating; // default 0 when not found
+            var hasRating = ratingLookup.TryGetValue(t.UserId, out var stats);
+            var rating = hasRating ? stats.AvgRating : NeutralRating;
 
             var scheduleBonus = scheduledSet.Contains(t.UserId) ? 1.0 : 0.0;
 
@@ -453,7 +469,7 @@ public class MatchingService : IMatchingService
                 Name          = $"{t.User.FirstName} {t.User.LastName}".Trim(),
                 Score         = Math.Round(score, 4),
                 DistanceKm    = Math.Round(distKm, 1),
-                Rating        = Math.Round(rating, 1),
+                Rating        = Math.Round(stats.AvgRating, 1), // 0 when unrated
                 ScheduleMatch = scheduleBonus > 0,
             };
         })
@@ -628,6 +644,7 @@ public class MatchingService : IMatchingService
         List<string> tradieIds)
     {
         var groups = await _context.Reviews
+            .VisibleAt(DateTime.UtcNow)
             .Where(r => tradieIds.Contains(r.RevieweeId))
             .GroupBy(r => r.RevieweeId)
             .Select(g => new

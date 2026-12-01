@@ -1,0 +1,100 @@
+using FixoApi.Data;
+using FixoApi.Enums;
+using Microsoft.EntityFrameworkCore;
+using NetTopologySuite.Geometries;
+
+namespace FixoApi.Services;
+
+/// <summary>Why a tradie cannot take a piece of work.</summary>
+public enum IneligibilityReason
+{
+    AccountNotActive,
+    Unavailable,
+    NoRateForService,
+    NotLicensed,
+    Blocked,
+    OutOfArea,
+}
+
+/// <summary>
+/// The one rule for "may this tradie be asked, quote or be booked". Callers turn the
+/// reason into their own error; they must not tell a homeowner about a block.
+/// </summary>
+public static class TradieEligibility
+{
+    /// <summary>Radius used when Matching:RadiusKm is not configured.</summary>
+    public const double DefaultRadiusKm = 25.0;
+
+    /// <summary>
+    /// Checks for a tradie being asked to take new work: account, availability, rate,
+    /// licence, block and radius. The radius check is skipped when the job has no location.
+    /// Pass <paramref name="requireAvailability"/> as false for a tradie answering an
+    /// invitation: they were available when invited.
+    /// </summary>
+    public static async Task<IneligibilityReason?> CheckNewWorkAsync(
+        FixoDbContext db, string tradieId, string homeownerId, int serviceId,
+        Point? jobLocation, double radiusKm, bool requireAvailability = true)
+    {
+        var profile = await db.TradieProfiles
+            .Where(p => p.UserId == tradieId)
+            .Select(p => new { p.IsVerified, p.IsAvailable, p.Location, IsActive = p.User.IsActive })
+            .FirstOrDefaultAsync();
+
+        if (profile is null || !profile.IsVerified || !profile.IsActive)
+            return IneligibilityReason.AccountNotActive;
+        if (requireAvailability && !profile.IsAvailable)
+            return IneligibilityReason.Unavailable;
+
+        var hasRate = await db.TradieRates
+            .AnyAsync(r => r.TradieProfile.UserId == tradieId && r.ServiceId == serviceId);
+        if (!hasRate)
+            return IneligibilityReason.NoRateForService;
+
+        var trust = await CheckLicenceAndBlockAsync(db, tradieId, homeownerId, serviceId);
+        if (trust != null)
+            return trust;
+
+        if (jobLocation != null &&
+            (profile.Location == null ||
+             Geo.HaversineMetres(profile.Location, jobLocation) > radiusKm * 1000.0))
+            return IneligibilityReason.OutOfArea;
+
+        return null;
+    }
+
+    /// <summary>
+    /// Re-check at the moment of booking, for things that can change after the tradie
+    /// was asked: account, licence and block.
+    /// </summary>
+    public static async Task<IneligibilityReason?> CheckBookingAsync(
+        FixoDbContext db, string tradieId, string homeownerId, int serviceId)
+    {
+        var active = await db.TradieProfiles
+            .AnyAsync(p => p.UserId == tradieId && p.IsVerified && p.User.IsActive);
+        if (!active)
+            return IneligibilityReason.AccountNotActive;
+
+        return await CheckLicenceAndBlockAsync(db, tradieId, homeownerId, serviceId);
+    }
+
+    private static async Task<IneligibilityReason?> CheckLicenceAndBlockAsync(
+        FixoDbContext db, string tradieId, string homeownerId, int serviceId)
+    {
+        var requiresLicence = await db.Services
+            .AnyAsync(s => s.Id == serviceId && s.RequiresLicence);
+        if (requiresLicence)
+        {
+            var licensed = await db.TradieCredentials.AnyAsync(c =>
+                c.TradieProfile.UserId == tradieId &&
+                c.Status == CredentialStatus.Approved &&
+                c.Type == CredentialType.License);
+            if (!licensed)
+                return IneligibilityReason.NotLicensed;
+        }
+
+        var blocked = await db.UserBlocks.AnyAsync(b =>
+            (b.BlockerId == homeownerId && b.BlockedId == tradieId) ||
+            (b.BlockerId == tradieId && b.BlockedId == homeownerId));
+        return blocked ? IneligibilityReason.Blocked : null;
+    }
+}

@@ -157,6 +157,18 @@ public class QuoteService
             }
         }
 
+        // Invited quotes pass the same rule as a new request. The open-board path
+        // above runs its own checks.
+        if (offer != null)
+        {
+            var radiusKm = _config.GetValue<double?>("Matching:RadiusKm") ?? TradieEligibility.DefaultRadiusKm;
+            var ineligible = await TradieEligibility.CheckNewWorkAsync(
+                _context, tradieId, job.HomeownerId, job.ServiceId, job.Location, radiusKm,
+                requireAvailability: false);
+            if (ineligible is { } reason)
+                throw new InvalidOperationException(QuoteRefusal(reason));
+        }
+
         if (profile.IsGstRegistered && !request.GstIncluded)
             throw new InvalidOperationException(
                 "Your profile shows you are GST-registered — quote prices must be GST-inclusive.");
@@ -215,6 +227,16 @@ public class QuoteService
         return ToDto(quote, job, profile.BusinessName, profile.IsVerified, null);
     }
 
+    private static string QuoteRefusal(IneligibilityReason reason) => reason switch
+    {
+        IneligibilityReason.AccountNotActive => "Your account must be active and verified to quote.",
+        IneligibilityReason.NoRateForService => "Your profile does not list this job's service.",
+        IneligibilityReason.NotLicensed =>
+            "This job requires a licence credential. Upload your licence and wait for approval.",
+        IneligibilityReason.OutOfArea => "This job is outside your service area.",
+        _ => "You cannot quote on this job.",
+    };
+
     // ── Homeowner: list / accept ─────────────────────────────────────────────
 
     public async Task<List<QuoteDto>> ListQuotesAsync(int jobId, string requestingUserId)
@@ -233,6 +255,7 @@ public class QuoteService
             .Where(p => tradieIds.Contains(p.UserId))
             .ToDictionaryAsync(p => p.UserId);
         var ratings = await _context.Reviews
+            .VisibleAt(DateTime.UtcNow)
             .Where(r => tradieIds.Contains(r.RevieweeId))
             .GroupBy(r => r.RevieweeId)
             .Select(g => new { UserId = g.Key, Avg = g.Average(x => (double)x.Rating), Count = g.Count() })
@@ -274,6 +297,12 @@ public class QuoteService
 
         if (quote.Status != QuoteStatus.Submitted)
             throw new InvalidOperationException($"Quote is '{quote.Status}' — only submitted quotes can be accepted.");
+
+        // The tradie's verification, licence or a block may have changed since quoting.
+        // The message stays generic so a block is never disclosed.
+        if (await TradieEligibility.CheckBookingAsync(
+                _context, quote.TradieId, job.HomeownerId, job.ServiceId) != null)
+            throw new InvalidOperationException("This tradie can no longer take this job — pick another quote.");
 
         // P12-25: written-contract guardrail, threshold in configuration.
         var headlineAmount = QuoteHeadlineAmount(quote);

@@ -7,27 +7,33 @@
 ## Phase 0 — foundation and hotfixes
 
 ### F1 Trade values
-- [ ] F1.1 Mobile trade chips send `TradeCategory` names (friendly labels, no `Cleaning`)
-- [ ] F1.2 API accepts only `TradeCategory` names; maps old labels so older app builds keep working
-- [ ] F1.3 Data migration for stored `TradeType` values
-- [ ] F1.4 Profile screen: picker instead of free text
+- [x] F1.1 Mobile trade chips send `TradeCategory` names (friendly labels, no `Cleaning`)
+- [x] F1.2 API accepts only `TradeCategory` names; maps old labels so older app builds keep working
+- [x] F1.3 Data migration for stored `TradeType` values
+- [x] F1.4 Profile screen: picker instead of free text
 
 ### F2 Credentials in the app
-- [ ] F2.1 Document type picker (licence, insurance, certification, other)
-- [ ] F2.2 Show the rejection reason on rejected documents
+- [x] F2.1 Document type picker (licence, insurance, certification, other)
+- [x] F2.2 Show the rejection reason on rejected documents
 - [ ] F2.3 Staff re-check every approved `License` file uploaded before F2.1 (manual, owner/staff)
 
 ### F3 One eligibility rule
-- [ ] F3.1 `TradieEligibility`: account, rate, licence, block and radius checks with reason codes
-- [ ] F3.2 Apply to direct request
-- [ ] F3.3 Apply to find-a-tradie search
-- [ ] F3.4 Apply to invited quotes
-- [ ] F3.5 Recheck on offer accept and quote accept (account, licence, block)
+- [x] F3.1 `TradieEligibility`: account, rate, licence, block and radius checks with reason codes
+- [x] F3.2 Apply to direct request
+- [x] F3.3 Apply to find-a-tradie search
+- [x] F3.4 Apply to invited quotes
+- [x] F3.5 Recheck on offer accept and quote accept (account, licence, block)
 
 ### F4 Ranking correctness
-- [ ] F4.1 Take the weekday in New Zealand time
-- [ ] F4.2 Rating uses revealed, unflagged reviews only
-- [ ] F4.3 Unrated tradies score a neutral rating
+- [x] F4.1 Take the weekday in New Zealand time
+- [x] F4.2 Rating uses revealed, unflagged reviews only
+- [x] F4.3 Unrated tradies score a neutral rating
+
+Phase 0 notes (for testing):
+- Ticked means the code is written. It has not been tested.
+- F3.3: the service search has no signed-in homeowner, so it applies the licence gate; blocks apply when the request is made.
+- F4.3: the neutral rating is 3.5 stars, used for ranking only.
+- Two existing accept tests now seed a verified tradie profile, because accepting requires one.
 
 ## Phase 1 — setup experience
 - [ ] S1 `GET /api/tradie/readiness` (state and missing items), shared with admin

@@ -147,6 +147,33 @@ class TradieCredential {
   bool get isRejected => status.toLowerCase() == 'rejected';
 }
 
+/// A tradie's primary trade. [wireName] mirrors the backend `TradeCategory`
+/// enum, which matching compares with the job's category.
+enum PrimaryTrade {
+  plumber('Plumber', 'Plumbing'),
+  electrician('Electrician', 'Electrical'),
+  builder('Builder', 'Building and carpentry'),
+  painter('Painter', 'Painting'),
+  landscaper('Landscaper', 'Landscaping'),
+  general('General', 'Handyman and general');
+
+  final String wireName;
+  final String label;
+
+  const PrimaryTrade(this.wireName, this.label);
+
+  static PrimaryTrade? fromWire(String? value) {
+    final v = value?.trim().toLowerCase();
+    for (final trade in PrimaryTrade.values) {
+      if (trade.wireName.toLowerCase() == v) return trade;
+    }
+    return null;
+  }
+
+  /// Friendly label, or the stored value itself when it is not a known trade.
+  static String labelFor(String value) => fromWire(value)?.label ?? value;
+}
+
 /// Credential types accepted by `POST /api/tradie/credentials` (form field
 /// `type`), mirroring the backend `CredentialType` enum.
 enum CredentialKind {

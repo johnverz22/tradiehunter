@@ -48,9 +48,8 @@ public class ProfileService : IProfileService
         var now = DateTime.UtcNow;
         var reviews = await _context.Reviews
             .Include(r => r.Job)
-            .Where(r => r.RevieweeId == userId 
-                     && (!r.RevealAfterUtc.HasValue || r.RevealAfterUtc.Value <= now)
-                     && (!r.Job.IsFlagged || r.Job.DisputeStatus == "Resolved"))
+            .VisibleAt(now)
+            .Where(r => r.RevieweeId == userId)
             .ToListAsync();
 
         var avgRating = reviews.Count > 0
@@ -127,7 +126,7 @@ public class ProfileService : IProfileService
                 _context.TradieProfiles.Add(tradie);
             }
 
-            if (dto.TradeType       != null) tradie.TradeType       = dto.TradeType;
+            if (TradeCategories.TryNormalize(dto.TradeType, out var tradeType)) tradie.TradeType = tradeType;
             if (dto.BusinessName    != null) tradie.BusinessName    = dto.BusinessName;
             if (dto.Bio             != null) tradie.Bio             = dto.Bio;
             if (dto.RegistrationNumber != null) tradie.RegistrationNumber = dto.RegistrationNumber;

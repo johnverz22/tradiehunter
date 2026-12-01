@@ -1,5 +1,6 @@
 using FluentValidation;
 using FixoApi.DTOs;
+using FixoApi.Enums;
 
 namespace FixoApi.Validators;
 
@@ -27,6 +28,12 @@ public class ProfileUpdateValidator : AbstractValidator<ProfileUpdateDto>
             .NotNull()
             .When(x => x.Latitude.HasValue)
             .WithMessage("Longitude is required when Latitude is provided.");
+
+        // A blank value means "leave unchanged".
+        RuleFor(x => x.TradeType)
+            .Must(v => TradeCategories.TryNormalize(v, out _))
+            .When(x => !string.IsNullOrWhiteSpace(x.TradeType))
+            .WithMessage($"Trade must be one of: {string.Join(", ", Enum.GetNames<TradeCategory>())}.");
 
         // NZ bank account format — mirrors the onboarding wizard's check.
         RuleFor(x => x.BankAccountNumber)

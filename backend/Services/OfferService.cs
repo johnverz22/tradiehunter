@@ -8,6 +8,7 @@ using FixoApi.Options;
 using Hangfire;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -40,6 +41,7 @@ public class OfferService
     private readonly IOptions<JobFlowOptions> _flowOptions;
     private readonly ILogger<OfferService> _logger;
     private readonly ITradiePresenceService? _presence;
+    private readonly double _radiusKm;
 
     public OfferService(
         FixoDbContext context,
@@ -49,7 +51,8 @@ public class OfferService
         IBackgroundJobClient hangfire,
         IOptions<JobFlowOptions> flowOptions,
         ILogger<OfferService> logger,
-        ITradiePresenceService? presence = null)
+        ITradiePresenceService? presence = null,
+        IConfiguration? config = null)
     {
         _context = context;
         _jobStatusService = jobStatusService;
@@ -59,6 +62,7 @@ public class OfferService
         _flowOptions = flowOptions;
         _logger = logger;
         _presence = presence;
+        _radiusKm = config?.GetValue<double?>("Matching:RadiusKm") ?? TradieEligibility.DefaultRadiusKm;
     }
 
     /// <summary>
@@ -119,22 +123,20 @@ public class OfferService
                 "pending_request_exists",
                 $"A project can have at most {_flowOptions.Value.MaxConcurrentQuoteRequests} concurrent quote requests.");
 
-        // The chosen tradie must be offerable: verified, available, and carrying
-        // a rate for the job's service — the homeowner must see a real price.
+        // The chosen tradie must be eligible for this job and carry a rate for its
+        // service — the homeowner must see a real price.
         var tradie = await _context.Users.FindAsync(request.TradieId)
             ?? throw new BusinessRuleException("tradie_unreachable", "That tradie no longer exists.");
 
+        var ineligible = await TradieEligibility.CheckNewWorkAsync(
+            _context, request.TradieId, job.HomeownerId, job.ServiceId, job.Location, _radiusKm);
+        if (ineligible != null)
+            throw RequestRefused(ineligible.Value);
+
         var rate = await _context.TradieRates
-            .Where(r => r.ServiceId == job.ServiceId
-                        && r.TradieProfile.UserId == request.TradieId
-                        && r.TradieProfile.IsVerified
-                        && r.TradieProfile.User.IsActive
-                        && r.TradieProfile.IsAvailable)
-            .Select(r => (decimal?)r.HourlyRate)
-            .FirstOrDefaultAsync()
-            ?? throw new BusinessRuleException(
-                "tradie_unreachable",
-                "That tradie is not available for this service — pick another tradie from the list.");
+            .Where(r => r.ServiceId == job.ServiceId && r.TradieProfile.UserId == request.TradieId)
+            .Select(r => r.HourlyRate)
+            .FirstAsync();
 
         if (_presence != null && !await _presence.IsOnlineAsync(request.TradieId))
             throw new BusinessRuleException(
@@ -212,6 +214,31 @@ public class OfferService
         return ToDto(offer, tradie.FullName, job.Title);
     }
 
+    private static BusinessRuleException RequestRefused(IneligibilityReason reason) => reason switch
+    {
+        IneligibilityReason.NotLicensed => new BusinessRuleException(
+            "tradie_not_licensed",
+            "That tradie is not licensed for this service — pick another tradie from the list."),
+        IneligibilityReason.OutOfArea => new BusinessRuleException(
+            "tradie_out_of_area",
+            "That tradie does not cover this job's area — pick another tradie from the list."),
+        // A block reads the same as unavailability, so it is never disclosed.
+        _ => new BusinessRuleException(
+            "tradie_unreachable",
+            "That tradie is not available for this service — pick another tradie from the list."),
+    };
+
+    private static BusinessRuleException AcceptRefused(IneligibilityReason reason) => reason switch
+    {
+        IneligibilityReason.NotLicensed => new BusinessRuleException(
+            "tradie_not_licensed",
+            "This job needs an approved licence. Check your documents."),
+        IneligibilityReason.AccountNotActive => new BusinessRuleException(
+            "tradie_not_verified",
+            "Your account must be active and verified to accept jobs."),
+        _ => new BusinessRuleException("job_not_available", "This job is no longer available to you."),
+    };
+
     /// <summary>
     /// Tradie accepts an offer. v2 flow: Requested → Booked, copying the rate
     /// snapshot onto the job. v1 legacy jobs keep the old Requested →
@@ -231,6 +258,25 @@ public class OfferService
         // 1. Atomic claim: flip Pending → Accepted in one conditional UPDATE.
         //    Zero rows updated means someone else already claimed it.
         var now = DateTime.UtcNow;
+
+        // Verification, licence or blocks may have changed since the tradie was asked.
+        // Only a live offer is checked, so stale offers keep their own error codes.
+        var pending = await _context.JobOffers
+            .Where(o => o.Id == offerId
+                     && o.JobId == jobId
+                     && o.TradieId == tradieId
+                     && o.Response == OfferResponse.Pending
+                     && o.ExpiresAtUtc > now)
+            .Select(o => new { o.Job.HomeownerId, o.Job.ServiceId })
+            .FirstOrDefaultAsync();
+        if (pending != null)
+        {
+            var ineligible = await TradieEligibility.CheckBookingAsync(
+                _context, tradieId, pending.HomeownerId, pending.ServiceId);
+            if (ineligible != null)
+                throw AcceptRefused(ineligible.Value);
+        }
+
         int claimed;
         if (_context.Database.IsRelational())
         {

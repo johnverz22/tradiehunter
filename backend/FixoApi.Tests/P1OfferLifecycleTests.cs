@@ -230,6 +230,7 @@ public class P1OfferLifecycleTests
         db.Users.Add(tr2);
         db.SaveChanges();
 
+        SeedTradieProfile(db, tr.Id);
         var winOffer  = SeedOffer(db, job.Id, tr.Id);
         var sibOffer  = SeedOffer(db, job.Id, tr2.Id);
 
@@ -263,6 +264,7 @@ public class P1OfferLifecycleTests
     {
         using var db = MakeDb();
         var (_, tr, job) = SeedHoTradie(db);
+        SeedTradieProfile(db, tr.Id);
         var offer = SeedOffer(db, job.Id, tr.Id);
         var notifications = new RecordingNotificationService();
         var sut = MakeOfferService(db, notifications);
