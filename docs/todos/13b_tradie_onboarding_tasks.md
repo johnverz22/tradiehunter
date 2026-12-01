@@ -62,10 +62,10 @@ Phase 1 notes (for testing):
 
 ## Phase 2 — staff approval
 - [ ] A1 Licence board, class, number, expiry and submitted date on credentials
-- [ ] A2 Service-to-licence mapping (needs decision D1)
+- [ ] A2 Service-to-licence mapping, configurable per service (D1 decided)
 - [ ] A3 Application review view, claim, SLA, reason codes
 - [ ] A4 Replace "Verify NZBN" with an audited override that survives recalculation
-- [ ] A5 Only the right documents set the verified flag (needs decision D3)
+- [ ] A5 Only the right documents set the verified flag (D3 decided: Identity credential decides verified)
 - [ ] A6 Expiry reminders and auto-pause
 - [ ] A7 Bank verification action
 - [ ] A8 Eligibility card shows the same reason codes as F3.1
@@ -73,16 +73,39 @@ Phase 1 notes (for testing):
 ## Phase 3 — gating
 - [ ] G1 Quick match, list, board and board notify use `TradieEligibility`
 - [ ] G2 Table-driven route × gate tests
-- [ ] G3 Decide whether primary trade leaves matching (decision D5)
+- [ ] G3 Primary trade leaves matching; optional headline trade for display (D5 decided)
 
 ## Phase 4 — ranking
 - [ ] R1 New factors (responsiveness, reliability, trust, load) and hours fit
 - [ ] R2 "Why this tradie" explanations; store factor values with offers
 - [ ] R3 Keep the job open and alert staff when nobody is eligible
 
-## Open decisions (owner)
-- D1 Which services legally need a licence?
-- D2 Is insurance required to go live?
-- D3 What counts as identity verification for unlicensed services?
-- D4 Do verified tradies keep access during document re-check?
-- D5 Is primary trade still wanted for matching and public profiles?
+## Decisions (owner)
+
+### D1 Which services need a licence: configurable per service
+- Decided: make it configurable. `Service.RequiresLicence` and `LicenceBoard` already exist; add an admin screen to edit them per service.
+- This unlocks A2: a licence is accepted for a service only if its board matches (an EWRB licence cannot open plumbing).
+- Defaults: electrical (EWRB); plumbing, gasfitting and drainlaying (PGDB), because NZ law restricts most of that work to licensed people.
+- Carpentry and roofing: off by default. As the 13a audit noted, the LBP requirement attaches to restricted building work, not the whole trade.
+- Verify: have a qualified adviser confirm the defaults. This is not legal advice.
+
+### D2 Insurance: not required to go live, but a visible badge and ranking factor
+- Checked Builderscrack, the main NZ comparator: insurance is optional, staff review the Certificate of Currency, and verified status drops when the policy expires. Some categories require public liability (e.g. its IKEA installer programme). It is one marketplace, so this is a signal, not a full trend.
+- Decided: keep it as a badge and ranking factor, as it is today.
+- Configurable per service: add a "requires insurance" flag next to the licence one, so higher-risk services can require it later without code changes.
+- Expiry: reuse the licence expiry reminders (A6).
+
+### D3 Identity check for unlicensed services: government ID plus business or address proof
+- Builderscrack asks for an NZBN, ID and proof of address. Companies give an NZBN and a director's full NZ driver licence. Sole traders give their own licence plus a bank statement, IRD letter or utility bill. They also check the Companies and Insolvency registers.
+- Decided: new credential type "Identity". It needs a photo ID matching the profile name, and proof of address for sole traders. NZBN is added if they have one.
+- Staff check: the name should match the payout account name, which the new bank-verify action (A7) supports.
+- Effect: identity decides whether a tradie is verified. A licence only unlocks licensed services. This also fixes S1, where any approved file currently verifies a tradie (A5).
+
+### D4 Verified tradies keep access during document re-check: yes
+- Mostly works already: a new pending upload does not touch an existing approval.
+- Rule: access changes only if the re-check is rejected, or when a licence date passes.
+
+### D5 Primary trade: remove from matching, keep an optional headline trade for display
+- Eligibility comes from the services the tradie has priced (the audit's proposal), matching the MVP decision that tradies can serve several trades.
+- A tradie can pick one headline trade from their selected trades for the public profile, stored as the enum, never free text. This ends the Plumbing/Plumber mismatch for good.
+- Closes G3.
