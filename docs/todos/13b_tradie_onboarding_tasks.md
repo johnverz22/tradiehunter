@@ -1,0 +1,67 @@
+# 13b — Implementation tasks: tradie onboarding to matching
+
+> **Source:** [13a audit](13a_tradie_onboarding_audit.md) · **Prepared:** 2026-12-01
+> **Convention:** `[ ]` todo, `[x]` done, `[~]` parked (say why). Testing is done by the owner.
+> Code identifiers stay `Fixo`. Update SPECS / MILESTONES (skill `docs-sync`) when behaviour lands.
+
+## Phase 0 — foundation and hotfixes
+
+### F1 Trade values
+- [ ] F1.1 Mobile trade chips send `TradeCategory` names (friendly labels, no `Cleaning`)
+- [ ] F1.2 API accepts only `TradeCategory` names; maps old labels so older app builds keep working
+- [ ] F1.3 Data migration for stored `TradeType` values
+- [ ] F1.4 Profile screen: picker instead of free text
+
+### F2 Credentials in the app
+- [ ] F2.1 Document type picker (licence, insurance, certification, other)
+- [ ] F2.2 Show the rejection reason on rejected documents
+- [ ] F2.3 Staff re-check every approved `License` file uploaded before F2.1 (manual, owner/staff)
+
+### F3 One eligibility rule
+- [ ] F3.1 `TradieEligibility`: account, rate, licence, block and radius checks with reason codes
+- [ ] F3.2 Apply to direct request
+- [ ] F3.3 Apply to find-a-tradie search
+- [ ] F3.4 Apply to invited quotes
+- [ ] F3.5 Recheck on offer accept and quote accept (account, licence, block)
+
+### F4 Ranking correctness
+- [ ] F4.1 Take the weekday in New Zealand time
+- [ ] F4.2 Rating uses revealed, unflagged reviews only
+- [ ] F4.3 Unrated tradies score a neutral rating
+
+## Phase 1 — setup experience
+- [ ] S1 `GET /api/tradie/readiness` (state and missing items), shared with admin
+- [ ] S2 Setup checklist; route every incomplete tradie to it, including email sign-ups
+- [ ] S3 Trade and rate screen grouped by trade, with licence tags and GST basis; fix re-tick rate bug
+- [ ] S4 Separate edit screens from profile rows
+- [ ] S5 Editable working hours
+- [ ] S6 GST, business name and licence number fields
+- [ ] S7 Fail visibly when the address cannot be geocoded
+- [ ] S8 Honour the tradie's service radius in matching
+
+## Phase 2 — staff approval
+- [ ] A1 Licence board, class, number, expiry and submitted date on credentials
+- [ ] A2 Service-to-licence mapping (needs decision D1)
+- [ ] A3 Application review view, claim, SLA, reason codes
+- [ ] A4 Replace "Verify NZBN" with an audited override that survives recalculation
+- [ ] A5 Only the right documents set the verified flag (needs decision D3)
+- [ ] A6 Expiry reminders and auto-pause
+- [ ] A7 Bank verification action
+- [ ] A8 Eligibility card shows the same reason codes as F3.1
+
+## Phase 3 — gating
+- [ ] G1 Quick match, list, board and board notify use `TradieEligibility`
+- [ ] G2 Table-driven route × gate tests
+- [ ] G3 Decide whether primary trade leaves matching (decision D5)
+
+## Phase 4 — ranking
+- [ ] R1 New factors (responsiveness, reliability, trust, load) and hours fit
+- [ ] R2 "Why this tradie" explanations; store factor values with offers
+- [ ] R3 Keep the job open and alert staff when nobody is eligible
+
+## Open decisions (owner)
+- D1 Which services legally need a licence?
+- D2 Is insurance required to go live?
+- D3 What counts as identity verification for unlicensed services?
+- D4 Do verified tradies keep access during document re-check?
+- D5 Is primary trade still wanted for matching and public profiles?
