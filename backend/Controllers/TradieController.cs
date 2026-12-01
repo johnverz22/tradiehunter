@@ -46,6 +46,23 @@ public class TradieController : ControllerBase
         return Ok(await earnings.GetAsync(userId, DateTime.UtcNow));
     }
 
+    /// <summary>
+    /// GET /api/tradie/readiness — account state (incomplete, waiting_for_review,
+    /// action_needed, live) and the setup items still missing. Shared with admin
+    /// so both read the same answer (13b S1).
+    /// </summary>
+    [HttpGet("readiness")]
+    [Authorize(Roles = "Tradie")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> GetReadiness(
+        [FromServices] FixoApi.Data.FixoDbContext db)
+    {
+        var userId = CurrentUserId ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null) return Unauthorized();
+        var readiness = await TradieReadiness.LoadAsync(db, userId);
+        return readiness is null ? NotFound() : Ok(readiness);
+    }
+
     // ── Available jobs board (plan 10 Q7.4) ──────────────────────────────────
 
     /// <summary>

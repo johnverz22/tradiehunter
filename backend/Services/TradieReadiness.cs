@@ -1,0 +1,116 @@
+using FixoApi.Data;
+using FixoApi.DTOs;
+using FixoApi.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace FixoApi.Services;
+
+/// <summary>Plain facts about a tradie, gathered once so the rule below is testable without a database.</summary>
+public sealed record ReadinessFacts(
+    bool HasLocation,
+    int ScheduleDays,
+    bool HasTrade,
+    int RateCount,
+    int PendingCredentials,
+    int RejectedCredentials,
+    int ApprovedCredentials,
+    bool HasPayoutDetails,
+    bool HasBusinessProfile,
+    bool IsVerified,
+    bool IsActive);
+
+/// <summary>
+/// 13b S1 — one answer to "where is this tradie in setup". The app checklist and the
+/// admin eligibility card both read it.
+/// </summary>
+public static class TradieReadiness
+{
+    public const string WorkArea = "work_area";
+    public const string Hours = "hours";
+    public const string TradesRates = "trades_rates";
+    public const string Credentials = "credentials";
+    public const string Payout = "payout";
+    public const string BusinessProfile = "business_profile";
+
+    public static TradieReadinessDto Evaluate(ReadinessFacts f)
+    {
+        var credentialsDone = f.PendingCredentials + f.ApprovedCredentials > 0;
+        string? credentialsDetail = null;
+        if (f.RejectedCredentials > 0 && f.ApprovedCredentials == 0)
+            credentialsDetail = "rejected";
+        else if (!credentialsDone)
+            credentialsDetail = "missing";
+        else if (f.ApprovedCredentials == 0)
+            credentialsDetail = "pending";
+
+        var items = new List<ReadinessItemDto>
+        {
+            Item(WorkArea, f.HasLocation, true, f.HasLocation ? null : "missing"),
+            Item(Hours, f.ScheduleDays > 0, true, f.ScheduleDays > 0 ? null : "missing"),
+            Item(TradesRates, f.HasTrade && f.RateCount > 0, true,
+                f.HasTrade && f.RateCount > 0 ? null : "missing"),
+            Item(Credentials, credentialsDone && credentialsDetail != "rejected", true, credentialsDetail),
+            Item(Payout, f.HasPayoutDetails, true, f.HasPayoutDetails ? null : "missing"),
+            Item(BusinessProfile, f.HasBusinessProfile, false, f.HasBusinessProfile ? null : "missing"),
+        };
+
+        var missing = items.Where(i => i.Required && !i.Done).Select(i => i.Code).ToList();
+
+        string state;
+        if (f.IsVerified && f.IsActive && missing.Count == 0)
+            state = TradieReadinessStates.Live;
+        else if (f.RejectedCredentials > 0 && f.ApprovedCredentials == 0)
+            state = TradieReadinessStates.ActionNeeded;
+        else if (missing.Count == 0)
+            state = TradieReadinessStates.WaitingForReview;
+        else
+            state = TradieReadinessStates.Incomplete;
+
+        return new TradieReadinessDto { State = state, Items = items, Missing = missing };
+    }
+
+    public static async Task<TradieReadinessDto?> LoadAsync(FixoDbContext db, string userId)
+    {
+        var p = await db.TradieProfiles
+            .Where(x => x.UserId == userId)
+            .Select(x => new
+            {
+                x.Id,
+                x.Location,
+                x.TradeType,
+                x.BusinessName,
+                x.BankAccountName,
+                x.BankAccountNumber,
+                x.IsVerified,
+                IsActive = x.User.IsActive,
+            })
+            .FirstOrDefaultAsync();
+        if (p is null) return null;
+
+        var scheduleDays = await db.TradieSchedules.CountAsync(s => s.TradieProfileId == p.Id);
+        var rateCount = await db.TradieRates.CountAsync(r => r.TradieProfileId == p.Id);
+        var creds = await db.TradieCredentials
+            .Where(c => c.TradieProfileId == p.Id)
+            .GroupBy(c => c.Status)
+            .Select(g => new { Status = g.Key, N = g.Count() })
+            .ToListAsync();
+        int N(CredentialStatus s) => creds.FirstOrDefault(c => c.Status == s)?.N ?? 0;
+
+        return Evaluate(new ReadinessFacts(
+            HasLocation: p.Location != null,
+            ScheduleDays: scheduleDays,
+            HasTrade: !string.IsNullOrWhiteSpace(p.TradeType),
+            RateCount: rateCount,
+            PendingCredentials: N(CredentialStatus.Pending),
+            RejectedCredentials: N(CredentialStatus.Rejected),
+            ApprovedCredentials: N(CredentialStatus.Approved),
+            HasPayoutDetails: !string.IsNullOrWhiteSpace(p.BankAccountName) &&
+                              !string.IsNullOrWhiteSpace(p.BankAccountNumber),
+            HasBusinessProfile: !string.IsNullOrWhiteSpace(p.BusinessName),
+            IsVerified: p.IsVerified,
+            IsActive: p.IsActive));
+    }
+
+    private static ReadinessItemDto Item(string code, bool done, bool required, string? detail) =>
+        new() { Code = code, Done = done, Required = required, Detail = done ? null : detail };
+}

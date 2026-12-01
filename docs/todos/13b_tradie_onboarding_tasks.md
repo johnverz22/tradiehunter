@@ -36,7 +36,7 @@ Phase 0 notes (for testing):
 - Two existing accept tests now seed a verified tradie profile, because accepting requires one.
 
 ## Phase 1 — setup experience
-- [ ] S1 `GET /api/tradie/readiness` (state and missing items), shared with admin
+- [x] S1 `GET /api/tradie/readiness` (state and missing items), shared with admin
 - [ ] S2 Setup checklist; route every incomplete tradie to it, including email sign-ups
 - [ ] S3 Trade and rate screen grouped by trade, with licence tags and GST basis; fix re-tick rate bug
 - [ ] S4 Separate edit screens from profile rows
@@ -44,6 +44,10 @@ Phase 0 notes (for testing):
 - [ ] S6 GST, business name and licence number fields
 - [ ] S7 Fail visibly when the address cannot be geocoded
 - [ ] S8 Honour the tradie's service radius in matching
+
+Phase 1 notes (for testing):
+- S1: `TradieReadiness.Evaluate` is the single rule (states `incomplete`, `waiting_for_review`, `action_needed`, `live`). Required items: work area, hours, trades and rates, credentials, payout. Business profile is optional. Admin still needs to call it (A8) and the app checklist (S2) is not built yet.
+- The mobile 2x-text-scale fix on the sign-in and sign-up brand row, and the seven stale test expectations, landed first.
 
 ## Phase 2 — staff approval
 - [ ] A1 Licence board, class, number, expiry and submitted date on credentials
