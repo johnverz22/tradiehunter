@@ -334,7 +334,7 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
   void setGstRegistered(bool value) =>
       state = state.copyWith(isGstRegistered: value, clearStep4Error: true);
 
-  void setBankAccountName(String value) =
+  void setBankAccountName(String value) =>
       state = state.copyWith(bankAccountName: value, clearStep4Error: true);
 
   void setBankAccountNumber(String value) => state = state.copyWith(
