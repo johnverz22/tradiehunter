@@ -11,6 +11,15 @@ import { Pagination } from '../../../components/Pagination';
 import { ConfirmModal } from '../../../components/ConfirmModal';
 import { useCredentialQueue, useReviewCredential } from '../hooks/useCredentials';
 import type { PendingCredential, ReviewedCredential } from '../../../services/adminApi';
+import { formatAge, formatDate } from '../../../utils/format';
+import {
+  EMPTY_LICENCE_FORM,
+  KNOWN_BOARDS,
+  licenceFormError,
+  licenceRequestFields,
+  todayIso,
+  type LicenceFormValues,
+} from '../lib/licenceForm';
 
 const PAGE_SIZE = 20;
 /** Mirrors `ReviewCredentialRequestValidator.RejectReason` (MaximumLength(500)). */
@@ -56,19 +65,39 @@ function describeReviewError(error: unknown): string {
 
 /** Confirmation line shown after a successful review — verification state comes from the backend. */
 function reviewSummary(reviewed: ReviewedCredential): string {
-  const what = `${reviewed.tradieName}'s ${reviewed.type.toLowerCase()}`;
+  const name = reviewed.tradieName;
+  const what = `${name}'s ${reviewed.type.toLowerCase()}`;
   if (reviewed.status === 'Approved') {
-    return `Approved ${what}. ${reviewed.tradieName} is verified and eligible for job matching.`;
+    if (reviewed.type === 'Identity') return `Approved ${what}. ${name} is verified.`;
+    if (reviewed.type === 'License') {
+      return `Approved ${what}. It unlocks ${reviewed.licenceBoard ?? ''} services until ${formatDate(reviewed.licenceExpiresUtc)}. ${name} ${reviewed.tradieIsVerified ? 'is verified' : 'is not verified until their identity is approved'}.`;
+    }
+    return `Approved ${what}. This does not change whether ${name} is verified.`;
   }
+  if (reviewed.type !== 'Identity') return `Rejected ${what}. ${name}'s verification is unchanged.`;
   return reviewed.tradieIsVerified
-    ? `Rejected ${what}. ${reviewed.tradieName} still holds another approved credential.`
-    : `Rejected ${what}. ${reviewed.tradieName} has no approved credentials left and is no longer verified.`;
+    ? `Rejected ${what}. ${name} still has another approved identity document.`
+    : `Rejected ${what}. ${name} is no longer verified.`;
+}
+
+/** What approving each document type does, shown in the confirmation dialog. */
+function approveMessage(c: PendingCredential): string {
+  const what = `${c.tradieName}'s ${c.type.toLowerCase()}`;
+  switch (c.type) {
+    case 'Identity':
+      return `Approve ${what}? The tradie becomes verified. Check the name matches their profile and payout account name.`;
+    case 'License':
+      return `Approve ${what}? It unlocks only the services that need a licence from the board you enter. Check the licence on the public register first.`;
+    default:
+      return `Approve ${what}? This does not change whether the tradie is verified.`;
+  }
 }
 
 export const CredentialQueue: React.FC = () => {
   const [page, setPage] = useState(1);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [licence, setLicence] = useState<LicenceFormValues>(EMPTY_LICENCE_FORM);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -85,6 +114,7 @@ export const CredentialQueue: React.FC = () => {
     setSuccessMessage(null);
     setActionError(null);
     setRejectReason('');
+    setLicence(EMPTY_LICENCE_FORM);
     setPendingAction({ kind, credential });
   };
 
@@ -102,9 +132,11 @@ export const CredentialQueue: React.FC = () => {
       const reviewed = await reviewMutation.mutateAsync({
         id: credential.id,
         request:
-          kind === 'approve'
-            ? { status: 'Approved' }
-            : { status: 'Rejected', rejectReason: rejectReason.trim() },
+          kind === 'reject'
+            ? { status: 'Rejected', rejectReason: rejectReason.trim() }
+            : credential.type === 'License'
+              ? { status: 'Approved', ...licenceRequestFields(licence) }
+              : { status: 'Approved' },
       });
       setSuccessMessage(reviewSummary(reviewed));
       // Reviewing the only row left on a page would leave it empty — step back.
@@ -117,6 +149,12 @@ export const CredentialQueue: React.FC = () => {
       closeAction();
     }
   };
+
+  const needsLicenceDetails =
+    pendingAction?.kind === 'approve' && pendingAction.credential.type === 'License';
+  const licenceError = needsLicenceDetails ? licenceFormError(licence, todayIso()) : null;
+  const setLicenceField = (field: keyof LicenceFormValues, value: string) =>
+    setLicence((prev) => ({ ...prev, [field]: value }));
 
   const busyId = reviewMutation.isPending ? reviewMutation.variables?.id : undefined;
 
@@ -154,6 +192,12 @@ export const CredentialQueue: React.FC = () => {
       cell: (credential) => (
         <Badge tone="info">{credential.type}</Badge>
       ),
+    },
+    {
+      key: 'submitted',
+      header: 'Waiting',
+      priority: 'secondary',
+      cell: (credential) => <span>{formatAge(credential.submittedAtUtc)}</span>,
     },
     {
       key: 'document',
@@ -196,7 +240,7 @@ export const CredentialQueue: React.FC = () => {
       {/* Header */}
       <PageHeader
         title="Credential queue"
-        description="Review tradie licences, insurance and certifications. Approving a credential verifies the tradie and makes them eligible for job matching."
+        description="Review tradie documents, oldest first. An approved Identity document verifies the tradie. An approved licence unlocks only the services that need a licence from its board."
       />
 
       {successMessage && (
@@ -254,14 +298,78 @@ export const CredentialQueue: React.FC = () => {
           }
           message={
             pendingAction.kind === 'approve'
-              ? `Approve ${pendingAction.credential.tradieName}'s ${pendingAction.credential.type.toLowerCase()}? The tradie becomes verified and eligible for job matching.`
+              ? approveMessage(pendingAction.credential)
               : `Reject ${pendingAction.credential.tradieName}'s ${pendingAction.credential.type.toLowerCase()}? They can upload a replacement document.`
           }
           confirmLabel={pendingAction.kind === 'approve' ? 'Approve' : 'Reject'}
-          confirmDisabled={pendingAction.kind === 'reject' && rejectReason.trim().length === 0}
+          confirmDisabled={
+            (pendingAction.kind === 'reject' && rejectReason.trim().length === 0) ||
+            licenceError !== null
+          }
           onConfirm={handleConfirm}
           onCancel={closeAction}
         >
+          {needsLicenceDetails && (
+            <div className="stack">
+              <div className="grid c2">
+                <Field label="Board" help="The register you checked, e.g. EWRB or PGDB.">
+                  {(a11y) => (
+                    <>
+                      <input
+                        {...a11y}
+                        className="field"
+                        list="licence-boards"
+                        value={licence.board}
+                        maxLength={20}
+                        autoFocus
+                        data-autofocus
+                        onChange={(e) => setLicenceField('board', e.target.value)}
+                      />
+                      <datalist id="licence-boards">
+                        {KNOWN_BOARDS.map((b) => (
+                          <option key={b} value={b} />
+                        ))}
+                      </datalist>
+                    </>
+                  )}
+                </Field>
+                <Field label="Licence number">
+                  {(a11y) => (
+                    <input
+                      {...a11y}
+                      className="field"
+                      value={licence.number}
+                      maxLength={50}
+                      onChange={(e) => setLicenceField('number', e.target.value)}
+                    />
+                  )}
+                </Field>
+                <Field label="Class" optional>
+                  {(a11y) => (
+                    <input
+                      {...a11y}
+                      className="field"
+                      value={licence.licenceClass}
+                      maxLength={50}
+                      onChange={(e) => setLicenceField('licenceClass', e.target.value)}
+                    />
+                  )}
+                </Field>
+                <Field label="Expiry date" error={licence.expiresOn ? (licenceError?.includes('expired') ? licenceError : undefined) : undefined}>
+                  {(a11y) => (
+                    <input
+                      {...a11y}
+                      className="field"
+                      type="date"
+                      min={todayIso()}
+                      value={licence.expiresOn}
+                      onChange={(e) => setLicenceField('expiresOn', e.target.value)}
+                    />
+                  )}
+                </Field>
+              </div>
+            </div>
+          )}
           {pendingAction.kind === 'reject' && (
             <Field
               label="Reason for rejection"

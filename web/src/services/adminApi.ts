@@ -362,6 +362,12 @@ export interface PendingCredential {
   tradeType?: string;
   businessName?: string;
   originalFileName: string;
+  submittedAtUtc: string;
+  /** Licence details captured at approval (null on other types and before approval). */
+  licenceBoard?: string | null;
+  licenceClass?: string | null;
+  licenceNumber?: string | null;
+  licenceExpiresUtc?: string | null;
   /** Private-bucket SAS URL; expires 15 minutes after the queue was fetched. */
   downloadUrl: string;
 }
@@ -371,7 +377,7 @@ export interface ReviewedCredential extends PendingCredential {
   rejectReason?: string;
   reviewedById?: string;
   reviewedAtUtc?: string;
-  /** Resulting verification state of the tradie (≥1 approved credential). */
+  /** Resulting verification state of the tradie (only an Identity review changes it). */
   tradieIsVerified: boolean;
 }
 
@@ -389,7 +395,39 @@ export interface ReviewCredentialRequest {
   status: 'Approved' | 'Rejected';
   /** Required by the backend when Status is `Rejected`. */
   rejectReason?: string;
+  /** Required when approving a `License`: board, number and expiry day (`YYYY-MM-DDT00:00:00`). */
+  licenceBoard?: string;
+  licenceClass?: string;
+  licenceNumber?: string;
+  licenceExpiresOn?: string;
 }
+
+// ── Service requirements (13b D1/D2) ──────────────────────────────────────────
+
+export interface AdminService {
+  id: number;
+  name: string;
+  category: string;
+  requiresLicence: boolean;
+  licenceBoard?: string | null;
+  requiresInsurance: boolean;
+}
+
+export interface ServiceRequirementsRequest {
+  requiresLicence: boolean;
+  /** Required when `requiresLicence` is true. The server stores it upper case. */
+  licenceBoard?: string;
+  requiresInsurance: boolean;
+}
+
+export const fetchAdminServices = (): Promise<AdminService[]> =>
+  api.get('/admin/services').then((r) => r.data);
+
+export const updateServiceRequirements = (
+  id: number,
+  body: ServiceRequirementsRequest,
+): Promise<AdminService> =>
+  api.put(`/admin/services/${id}/requirements`, body).then((r) => r.data);
 
 export const reviewCredential = (
   id: number,

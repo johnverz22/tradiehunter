@@ -61,8 +61,8 @@ Phase 1 notes (for testing):
 - The mobile 2x-text-scale fix on the sign-in and sign-up brand row, and the seven stale test expectations, landed first.
 
 ## Phase 2 — staff approval
-- [x] A1 Licence board, class, number, expiry and submitted date on credentials (API; staff screen still to build)
-- [x] A2 Service-to-licence mapping, configurable per service (D1 decided) (API; admin screen still to build)
+- [x] A1 Licence board, class, number, expiry and submitted date on credentials (API and credential queue dialog)
+- [x] A2 Service-to-licence mapping, configurable per service (D1 decided) (API and Settings card)
 - [ ] A3 Application review view, claim, SLA, reason codes
 - [ ] A4 Replace "Verify NZBN" with an audited override that survives recalculation
 - [x] A5 Only the right documents set the verified flag (D3 decided: Identity credential decides verified)
@@ -80,6 +80,13 @@ Phase 2 notes (batch 1: A1, A2, A5; tested, all green):
 - Mobile: the document type picker now offers "Photo ID and proof of address". Web: `CredentialType` includes `Identity`. **No staff or admin screens yet** for the licence fields or service requirements: the approve dialog cannot send the licence fields, so approving a licence from the web today returns 400 until that screen is built (next batch, with A3).
 - Existing data: tradies already verified stay verified. Approved licences without a board stop opening services that name a board until staff re-review them (F2.3).
 - New tests: `LicenceBoardTests` (rule, every matching path, eligibility, switching the requirement off) and `ReadinessIdentityTests`. No test yet for the review endpoint itself (the admin test harness has no blob service).
+
+Phase 2 notes (batch 2: staff screens; for testing):
+- Checked here (web only): `npm ci`, `tsc -b` clean, `oxlint` only the existing `CancellationSettingsCard` warning, `design:check`, `design:legacy` and `vite build` pass. Not run here: the app in a browser, and backend/mobile (unchanged this batch).
+- Credential queue: approving a `License` opens a dialog for board (suggests EWRB, PGDB, LBP; any board can be typed), licence number, optional class and expiry date. Confirm stays disabled until board, number and a date today or later are filled in (same rule as the API). The queue has a "Waiting" age column and the API already sorts oldest first. Dialog and result text now say what each type does: Identity verifies, licence unlocks only the services from its board, other documents leave verification alone.
+- Settings → "Service requirements": one row per service with a licence switch, board, and an insurance switch (labelled not enforced yet), saved per row to `PUT /api/admin/services/{id}/requirements`.
+- Please check by hand: approve a licence from the web (the 400 from batch 1 is gone), then see a plumbing licence fail to open an electrical service; turn carpentry's licence on and off in Settings and watch matching follow.
+- No web unit-test runner exists (Playwright e2e only), so the form rules in `credentials/lib/licenceForm.ts` have no test yet.
 
 ## Phase 3 — gating
 - [ ] G1 Quick match, list, board and board notify use `TradieEligibility`
