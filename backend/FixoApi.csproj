@@ -56,4 +56,8 @@
     <Compile Remove="FixoApi.Tests/**/*.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="FixoApi.Tests" />
+  </ItemGroup>
+
 </Project>

@@ -64,7 +64,7 @@ public class AvailableJobsService
         var profile = await _context.TradieProfiles
             .AsNoTracking()
             .Where(p => p.UserId == tradieId)
-            .Select(p => new { p.Location, p.UserId, p.IsVerified, IsActive = p.User.IsActive })
+            .Select(p => new { p.Location, p.ServiceRadiusKm, p.UserId, p.IsVerified, IsActive = p.User.IsActive })
             .FirstOrDefaultAsync(ct);
 
         // Only verified tradies on active accounts may browse the open board.
@@ -85,6 +85,8 @@ public class AvailableJobsService
         var tradieLocation = profile.Location;
         var radiusMetres = RadiusKm * MetresPerKm;
         var searchArea = Geo.SearchArea(tradieLocation, radiusMetres);
+        // 13b S8: the tradie's own service radius can only narrow the board, never widen it.
+        var effectiveRadiusMetres = Geo.EffectiveRadiusMetres(radiusMetres, profile.ServiceRadiusKm);
 
         // Service IDs this tradie has a rate for.
         var tradieServiceIds = await _context.TradieRates
@@ -159,7 +161,7 @@ public class AvailableJobsService
             .ToListAsync(ct);
 
         var matchingIds = inBox
-            .Where(j => Geo.HaversineMetres(j.Location!, tradieLocation) <= radiusMetres)
+            .Where(j => Geo.HaversineMetres(j.Location!, tradieLocation) <= effectiveRadiusMetres)
             .Select(j => j.Id)
             .ToList();
 

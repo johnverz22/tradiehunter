@@ -37,7 +37,7 @@ public static class TradieEligibility
     {
         var profile = await db.TradieProfiles
             .Where(p => p.UserId == tradieId)
-            .Select(p => new { p.IsVerified, p.IsAvailable, p.Location, IsActive = p.User.IsActive })
+            .Select(p => new { p.IsVerified, p.IsAvailable, p.Location, p.ServiceRadiusKm, IsActive = p.User.IsActive })
             .FirstOrDefaultAsync();
 
         if (profile is null || !profile.IsVerified || !profile.IsActive)
@@ -56,7 +56,8 @@ public static class TradieEligibility
 
         if (jobLocation != null &&
             (profile.Location == null ||
-             Geo.HaversineMetres(profile.Location, jobLocation) > radiusKm * 1000.0))
+             Geo.HaversineMetres(profile.Location, jobLocation) >
+             Geo.EffectiveRadiusMetres(radiusKm * 1000.0, profile.ServiceRadiusKm)))
             return IneligibilityReason.OutOfArea;
 
         return null;

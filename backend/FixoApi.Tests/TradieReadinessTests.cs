@@ -82,3 +82,16 @@ public class TradieReadinessTests
         Assert.Equal(new[] { "hours" }, r.Missing);
     }
 }
+
+/// <summary>13b S8 — the tradie's own radius narrows, never widens, the search radius.</summary>
+public class EffectiveRadiusTests
+{
+    [Theory]
+    [InlineData(25_000, 10, 10_000)]   // tradie narrower than the platform
+    [InlineData(25_000, 40, 25_000)]   // tradie wider: platform still caps
+    [InlineData(25_000, 0, 25_000)]    // unset
+    [InlineData(50_000, 25, 25_000)]
+    public void Effective_radius_is_the_smaller_positive_limit(
+        double searchMetres, int serviceKm, double expected) =>
+        Assert.Equal(expected, FixoApi.Services.Geo.EffectiveRadiusMetres(searchMetres, serviceKm));
+}

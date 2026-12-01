@@ -41,12 +41,15 @@ Phase 0 notes (for testing):
 - [ ] S3 Trade and rate screen grouped by trade, with licence tags and GST basis; fix re-tick rate bug
 - [ ] S4 Separate edit screens from profile rows
 - [ ] S5 Editable working hours
-- [ ] S6 GST, business name and licence number fields
-- [ ] S7 Fail visibly when the address cannot be geocoded
-- [ ] S8 Honour the tradie's service radius in matching
+- [x] S6 GST, business name and licence number fields
+- [x] S7 Fail visibly when the address cannot be geocoded
+- [x] S8 Honour the tradie's service radius in matching
 
 Phase 1 notes (for testing):
 - S1: `TradieReadiness.Evaluate` is the single rule (states `incomplete`, `waiting_for_review`, `action_needed`, `live`). Required items: work area, hours, trades and rates, credentials, payout. Business profile is optional. Admin still needs to call it (A8) and the app checklist (S2) is not built yet.
+- S6: API only. `IsGstRegistered` is now readable (owner view) and writable on `PUT /api/profile`; business name and licence number already existed (`RegistrationNumber`). The app fields are not built yet (they belong on the S2/S4 screens).
+- S7: a changed tradie address that cannot be placed returns 422 `address_not_found` (or `address_lookup_unavailable` when the lookup is down) and saves nothing. An unchanged address that fails its retry stays best-effort. The app should show `message`.
+- S8: the tradie's `ServiceRadiusKm` now caps the platform radius (25 or 50 km) in quick match, list, board and eligibility. It can narrow, never widen.
 - The mobile 2x-text-scale fix on the sign-in and sign-up brand row, and the seven stale test expectations, landed first.
 
 ## Phase 2 — staff approval

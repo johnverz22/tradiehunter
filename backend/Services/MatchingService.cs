@@ -122,7 +122,7 @@ public class MatchingService : IMatchingService
         var inBox = await inBoxQuery.ToListAsync();
 
         var tradies = inBox
-            .Where(t => Geo.HaversineMetres(t.Location!, jobLocation) <= radiusMetres)
+            .Where(t => Geo.HaversineMetres(t.Location!, jobLocation) <= Geo.EffectiveRadiusMetres(radiusMetres, t.ServiceRadiusKm))
             .OrderBy(t => Geo.HaversineMetres(t.Location!, jobLocation))
             .ToList();
 
@@ -196,7 +196,7 @@ public class MatchingService : IMatchingService
             .ToListAsync();
 
         var withinRadius = candidates
-            .Where(rate => Geo.HaversineMetres(rate.TradieProfile.Location!, location) <= radiusMetres)
+            .Where(rate => Geo.HaversineMetres(rate.TradieProfile.Location!, location) <= Geo.EffectiveRadiusMetres(radiusMetres, rate.TradieProfile.ServiceRadiusKm))
             .OrderBy(rate => Geo.HaversineMetres(rate.TradieProfile.Location!, location))
             .ToList();
 
@@ -267,7 +267,7 @@ public class MatchingService : IMatchingService
         var inBox = await inBoxQuery.ToListAsync();
 
         var candidates = inBox
-            .Where(r => Geo.HaversineMetres(r.TradieProfile.Location!, jobLocation) <= radiusMetres)
+            .Where(r => Geo.HaversineMetres(r.TradieProfile.Location!, jobLocation) <= Geo.EffectiveRadiusMetres(radiusMetres, r.TradieProfile.ServiceRadiusKm))
             .ToList();
 
         Dictionary<string, TradiePresenceStatus>? presenceMap = null;
@@ -397,7 +397,7 @@ public class MatchingService : IMatchingService
         var inBox = await inBoxQuery.ToListAsync();
 
         var tradies = inBox
-            .Where(t => Geo.HaversineMetres(t.Location!, jobLocation) <= radiusMetres)
+            .Where(t => Geo.HaversineMetres(t.Location!, jobLocation) <= Geo.EffectiveRadiusMetres(radiusMetres, t.ServiceRadiusKm))
             .ToList();
 
         if (_presence != null && tradies.Count > 0)

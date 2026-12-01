@@ -44,6 +44,8 @@ public class ProfileDto
     public string? BankAccountNumber { get; set; }
     /// <summary>Staff-verified flag; resets when the owner changes the number.</summary>
     public bool? BankAccountVerified { get; set; }
+    /// <summary>Owner-only. Whether the tradie charges GST (13b S6).</summary>
+    public bool? IsGstRegistered { get; set; }
 }
 
 public class ProfileUpdateDto
@@ -69,6 +71,9 @@ public class ProfileUpdateDto
     // settable here — changing the number clears it server-side.
     public string? BankAccountName { get; set; }
     public string? BankAccountNumber { get; set; }
+
+    /// <summary>GST registration (13b S6). Null leaves the stored value unchanged.</summary>
+    public bool? IsGstRegistered { get; set; }
 }
 
 public class DeviceTokenRequest

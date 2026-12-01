@@ -66,8 +66,15 @@ public class ProfileController : ControllerBase
         var userId = User.FindFirstValue("sub");
         if (userId == null) return Unauthorized();
 
-        var success = await _profileService.UpdateProfileAsync(userId, dto);
-        if (!success) return NotFound();
+        try
+        {
+            var success = await _profileService.UpdateProfileAsync(userId, dto);
+            if (!success) return NotFound();
+        }
+        catch (BusinessRuleException ex)
+        {
+            return UnprocessableEntity(ApiError.From(ex.Code, ex.Message));
+        }
 
         return NoContent();
     }

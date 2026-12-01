@@ -21,6 +21,16 @@ internal static class Geo
     private const double MetresPerDegreeLatitude = 111_320.0;
 
     /// <summary>
+    /// The distance a tradie will actually be asked to travel: the search radius, capped by
+    /// the tradie's own service radius (13b S8). A non-positive service radius means "unset"
+    /// and leaves the search radius alone.
+    /// </summary>
+    public static double EffectiveRadiusMetres(double searchRadiusMetres, decimal serviceRadiusKm) =>
+        serviceRadiusKm > 0
+            ? Math.Min(searchRadiusMetres, (double)serviceRadiusKm * 1000.0)
+            : searchRadiusMetres;
+
+    /// <summary>
     /// Great-circle distance in metres between two WGS84 points (haversine).
     /// </summary>
     public static double HaversineMetres(Point a, Point b)

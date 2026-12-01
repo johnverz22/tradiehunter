@@ -101,6 +101,7 @@ public class ProfileService : IProfileService
                     dto.BankAccountName     = tradie.BankAccountName;
                     dto.BankAccountNumber   = tradie.BankAccountNumber;
                     dto.BankAccountVerified = tradie.BankAccountVerified;
+                    dto.IsGstRegistered     = tradie.IsGstRegistered;
                 }
             }
         }
@@ -131,6 +132,7 @@ public class ProfileService : IProfileService
             if (dto.Bio             != null) tradie.Bio             = dto.Bio;
             if (dto.RegistrationNumber != null) tradie.RegistrationNumber = dto.RegistrationNumber;
             if (dto.IsAvailable.HasValue)    tradie.IsAvailable     = dto.IsAvailable.Value;
+            if (dto.IsGstRegistered.HasValue) tradie.IsGstRegistered = dto.IsGstRegistered.Value;
             if (dto.ServiceRadiusKm.HasValue) tradie.ServiceRadiusKm = dto.ServiceRadiusKm.Value;
             if (dto.Address != null)
             {
@@ -143,7 +145,19 @@ public class ProfileService : IProfileService
                 }
                 else if (addressChanged || tradie.Location == null)
                 {
-                    await TryGeocodeAsync(tradie, userId, address);
+                    var outcome = await TryGeocodeAsync(tradie, userId, address);
+                    // 13b S7: a changed address that cannot be placed must not save silently,
+                    // or the tradie becomes unmatchable without knowing. An unchanged address
+                    // that fails its retry stays best-effort so other edits are not blocked.
+                    if (addressChanged && outcome != GeocodeOutcome.Resolved)
+                    {
+                        tradie.Location = null;
+                        throw outcome == GeocodeOutcome.Unavailable
+                            ? new BusinessRuleException("address_lookup_unavailable",
+                                "We couldn't check that address right now. Please try again in a moment.")
+                            : new BusinessRuleException("address_not_found",
+                                "We couldn't find that address. Check it and pick a suggestion.");
+                    }
                 }
             }
             else if (dto.Latitude.HasValue && dto.Longitude.HasValue)
@@ -380,9 +394,11 @@ public class ProfileService : IProfileService
             .ToListAsync();
     }
 
-    private async Task TryGeocodeAsync(TradieProfile tradie, string userId, string address)
+    private enum GeocodeOutcome { Resolved, NotFound, Unavailable }
+
+    private async Task<GeocodeOutcome> TryGeocodeAsync(TradieProfile tradie, string userId, string address)
     {
-        if (string.IsNullOrWhiteSpace(address)) return;
+        if (string.IsNullOrWhiteSpace(address)) return GeocodeOutcome.NotFound;
 
         try
         {
@@ -391,15 +407,19 @@ public class ProfileService : IProfileService
             {
                 var candidate = result.Items[0];
                 tradie.Location = new Point(candidate.Longitude, candidate.Latitude) { SRID = 4326 };
+                return GeocodeOutcome.Resolved;
             }
+            return GeocodeOutcome.NotFound;
         }
         catch (AddressResolutionUnavailableException)
         {
             _logger?.LogWarning("Address resolution unavailable while geocoding tradie {UserId}.", userId);
+            return GeocodeOutcome.Unavailable;
         }
         catch (Exception ex)
         {
             _logger?.LogWarning(ex, "Geocoding failed for tradie {UserId}.", userId);
+            return GeocodeOutcome.Unavailable;
         }
     }
 
