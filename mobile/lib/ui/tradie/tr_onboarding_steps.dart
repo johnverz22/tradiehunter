@@ -219,16 +219,6 @@ class TrOnboardingStep1Trades extends StatelessWidget {
   final TradieOnboardingNotifier notifier;
   final TrOnboardingControllers controllers;
 
-  static const List<String> _tradeCategories = [
-    'Plumbing',
-    'Electrical',
-    'Carpentry',
-    'Painting',
-    'Landscaping',
-    'Cleaning',
-    'Handyman',
-  ];
-
   @override
   Widget build(BuildContext context) {
     final errors = state.fieldErrors;
@@ -254,11 +244,11 @@ class TrOnboardingStep1Trades extends StatelessWidget {
               spacing: Space.s2,
               runSpacing: Space.s2,
               children: [
-                for (final cat in _tradeCategories)
+                for (final trade in PrimaryTrade.values)
                   ChoiceChip(
-                    label: Text(cat),
-                    selected: state.tradeType == cat,
-                    onSelected: (_) => notifier.setTradeType(cat),
+                    label: Text(trade.label),
+                    selected: state.tradeType == trade.wireName,
+                    onSelected: (_) => notifier.setTradeType(trade.wireName),
                   ),
               ],
             ),
@@ -357,6 +347,15 @@ class TrOnboardingStep2Verification extends StatelessWidget {
   final TradieOnboardingState state;
   final VoidCallback onUploadTap;
 
+  /// Document type, plus why it was rejected when staff gave a reason.
+  static String _credentialSubtitle(TradieCredential credential) {
+    final type = CredentialKind.fromWire(credential.type).label;
+    final reason = credential.rejectReason?.trim() ?? '';
+    return credential.isRejected && reason.isNotEmpty
+        ? '$type\nRejected: $reason'
+        : type;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -383,7 +382,7 @@ class TrOnboardingStep2Verification extends StatelessWidget {
                 THListRow(
                   icon: Icons.description_rounded,
                   title: state.credentials[i].originalFileName,
-                  subtitle: state.credentials[i].type,
+                  subtitle: _credentialSubtitle(state.credentials[i]),
                   badge: trCredentialStatusLabel(state.credentials[i].status),
                   flat: true,
                   divider: i > 0,

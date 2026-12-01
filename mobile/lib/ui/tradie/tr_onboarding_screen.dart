@@ -11,6 +11,7 @@ import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import '../feedback/th_state_view.dart';
+import 'tr_document_type_sheet.dart';
 import 'tr_onboarding_mapper.dart';
 import 'tr_onboarding_steps.dart';
 
@@ -56,6 +57,12 @@ class _TrOnboardingScreenState extends ConsumerState<TrOnboardingScreen> {
   }
 
   Future<void> _onUploadDocument(TradieOnboardingNotifier notifier) async {
+    // Staff approve by document type, so the tradie must say what this is.
+    final kind = await showTrDocumentTypeSheet(
+      context,
+      themeMode: ref.read(themeModeProvider),
+    );
+    if (kind == null || !mounted) return;
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
@@ -69,7 +76,7 @@ class _TrOnboardingScreenState extends ConsumerState<TrOnboardingScreen> {
     await notifier.uploadCredential(
       filePath: path,
       fileName: file.name,
-      kind: CredentialKind.license,
+      kind: kind,
     );
   }
 

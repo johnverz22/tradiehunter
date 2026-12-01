@@ -216,6 +216,9 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
         rateInputs[entry.serviceId] = entry.hourlyRate.toStringAsFixed(2);
       }
 
+      final storedTrade = PrimaryTrade.fromWire(
+        profile['tradeType'] as String?,
+      );
       state = state.copyWith(
         isLoading: false,
         firstName: (profile['firstName'] as String?) ?? '',
@@ -225,7 +228,8 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
         addressResolved: ((profile['address'] as String?) ?? '')
             .trim()
             .isNotEmpty,
-        tradeType: (profile['tradeType'] as String?) ?? '',
+        // An unrecognised stored value counts as not chosen yet.
+        tradeType: storedTrade?.wireName ?? '',
         serviceRadiusKm:
             parseDecimal(profile['serviceRadiusKm']) ??
             TradieOnboardingState.defaultServiceRadiusKm,

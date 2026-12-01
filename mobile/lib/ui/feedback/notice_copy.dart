@@ -58,6 +58,10 @@ abstract class NoticeCopy {
         'job_already_booked' => 'Another tradie already took this job.',
         'job_not_requestable' => 'This job is no longer open.',
         'offer_not_pending' => offerNoLongerAvailable,
+        'tradie_not_licensed' => 'This job needs an approved licence.',
+        'tradie_not_verified' =>
+          'Your account must be verified to accept jobs.',
+        'job_not_available' => offerNoLongerAvailable,
         _ => accept ? offerAcceptFailed : offerDeclineFailed,
       };
 
@@ -70,6 +74,10 @@ abstract class NoticeCopy {
       'You already have a pending request for this job.',
     'tradie_already_declined' => 'This tradie already declined — pick another.',
     'tradie_unreachable' => 'That tradie just went offline — pick another.',
+    'tradie_not_licensed' =>
+      'That tradie is not licensed for this job — pick another.',
+    'tradie_out_of_area' =>
+      'That tradie does not cover this area — pick another.',
     _ => requestFailed,
   };
 

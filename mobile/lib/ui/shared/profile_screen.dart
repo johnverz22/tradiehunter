@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../models/tradie_onboarding.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 import '../../viewmodels/incoming_offer_coordinator.dart';
 import '../../viewmodels/jobs_viewmodel.dart';
@@ -141,9 +142,7 @@ class _ThProfileScreenState extends ConsumerState<ThProfileScreen> {
         'firstName': _firstNameCtrl.text,
         'lastName': _lastNameCtrl.text,
         'phoneNumber': _phoneCtrl.text,
-        'tradeType': _tradeTypeCtrl.text.isNotEmpty
-            ? _tradeTypeCtrl.text
-            : null,
+        'tradeType': PrimaryTrade.fromWire(_tradeTypeCtrl.text)?.wireName,
         'businessName': _businessNameCtrl.text.isNotEmpty
             ? _businessNameCtrl.text
             : null,
@@ -578,17 +577,35 @@ class _ThProfileScreenState extends ConsumerState<ThProfileScreen> {
                                     label: 'Business Name',
                                     controller: _businessNameCtrl,
                                   ),
-                                  THTextField(
-                                    label: 'Trade Type',
-                                    controller: _tradeTypeCtrl,
+                                  DropdownButtonFormField<PrimaryTrade>(
+                                    key: const Key('details_trade_picker'),
+                                    initialValue: PrimaryTrade.fromWire(
+                                      _tradeTypeCtrl.text,
+                                    ),
+                                    isExpanded: true,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Primary trade',
+                                    ),
+                                    items: [
+                                      for (final trade in PrimaryTrade.values)
+                                        DropdownMenuItem(
+                                          value: trade,
+                                          child: Text(trade.label),
+                                        ),
+                                    ],
+                                    onChanged: (trade) {
+                                      if (trade != null) {
+                                        _tradeTypeCtrl.text = trade.wireName;
+                                      }
+                                    },
                                   ),
                                 ],
                               ),
                             ] else ...[
                               valueRow('Business Name', _businessNameCtrl.text),
                               valueRow(
-                                'Trade Type',
-                                _tradeTypeCtrl.text,
+                                'Primary trade',
+                                PrimaryTrade.labelFor(_tradeTypeCtrl.text),
                                 divider: true,
                               ),
                             ],
