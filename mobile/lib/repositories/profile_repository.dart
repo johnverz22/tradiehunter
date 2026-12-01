@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../models/marketplace.dart';
 import '../models/tradie_onboarding.dart';
+import '../models/tradie_readiness.dart';
 import '../network/api_error.dart';
 
 /// Raised when a tradie onboarding call fails, carrying copy that is safe
@@ -196,6 +197,20 @@ class ProfileRepository {
       return _ratesFrom(res.data);
     } on DioException catch (e) {
       throw _fail(e, 'updateRates');
+    }
+  }
+
+  /// `GET /api/tradie/readiness` — account state and missing setup items
+  /// (13b S1). The server owns the rule; callers only display it.
+  Future<TradieReadiness> getReadiness() async {
+    try {
+      final res = await _dio.get(
+        '/api/tradie/readiness',
+        options: await _authOptions(),
+      );
+      return TradieReadiness.fromJson(res.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _fail(e, 'getReadiness');
     }
   }
 

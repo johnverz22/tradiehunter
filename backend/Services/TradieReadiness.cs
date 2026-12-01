@@ -69,7 +69,7 @@ public static class TradieReadiness
         return new TradieReadinessDto { State = state, Items = items, Missing = missing };
     }
 
-    public static async Task<TradieReadinessDto?> LoadAsync(FixoDbContext db, string userId)
+    public static async Task<TradieReadinessDto> LoadAsync(FixoDbContext db, string userId)
     {
         var p = await db.TradieProfiles
             .Where(x => x.UserId == userId)
@@ -85,7 +85,11 @@ public static class TradieReadiness
                 IsActive = x.User.IsActive,
             })
             .FirstOrDefaultAsync();
-        if (p is null) return null;
+        // A brand-new tradie has no profile row yet (PUT /api/profile creates it):
+        // everything is still to do, which is the honest answer rather than a 404.
+        if (p is null)
+            return Evaluate(new ReadinessFacts(
+                false, 0, false, 0, 0, 0, 0, false, false, false, true));
 
         var scheduleDays = await db.TradieSchedules.CountAsync(s => s.TradieProfileId == p.Id);
         var rateCount = await db.TradieRates.CountAsync(r => r.TradieProfileId == p.Id);

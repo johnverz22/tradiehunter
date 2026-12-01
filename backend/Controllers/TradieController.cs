@@ -60,7 +60,7 @@ public class TradieController : ControllerBase
         var userId = CurrentUserId ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is null) return Unauthorized();
         var readiness = await TradieReadiness.LoadAsync(db, userId);
-        return readiness is null ? NotFound() : Ok(readiness);
+        return Ok(readiness);
     }
 
     // ── Available jobs board (plan 10 Q7.4) ──────────────────────────────────

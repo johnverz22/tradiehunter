@@ -15,6 +15,8 @@ class TrOnboardingControllers {
   final radius = TextEditingController();
   final bankAccountName = TextEditingController();
   final bankAccountNumber = TextEditingController();
+  final businessName = TextEditingController();
+  final registrationNumber = TextEditingController();
   final Map<int, TextEditingController> rates = {};
 
   TextEditingController rateFor(TradieOnboardingState state, int serviceId) =>
@@ -30,6 +32,8 @@ class TrOnboardingControllers {
     radius.text = state.serviceRadiusKm.toStringAsFixed(0);
     bankAccountName.text = state.bankAccountName;
     bankAccountNumber.text = state.bankAccountNumber;
+    businessName.text = state.businessName;
+    registrationNumber.text = state.registrationNumber;
   }
 
   void dispose() {
@@ -39,6 +43,8 @@ class TrOnboardingControllers {
     radius.dispose();
     bankAccountName.dispose();
     bankAccountNumber.dispose();
+    businessName.dispose();
+    registrationNumber.dispose();
     for (final c in rates.values) {
       c.dispose();
     }
@@ -482,6 +488,43 @@ class TrOnboardingStep3Payout extends StatelessWidget {
               controller: controllers.bankAccountNumber,
               errorText: errors['bankAccountNumber'],
               onChanged: notifier.setBankAccountNumber,
+            ),
+          ],
+        ),
+        _SectionCard(
+          title: 'Business and GST',
+          children: [
+            _OnboardingTextField(
+              label: 'Business name (optional)',
+              controller: controllers.businessName,
+              onChanged: notifier.setBusinessName,
+            ),
+            _OnboardingTextField(
+              label: 'Licence or registration number (optional)',
+              controller: controllers.registrationNumber,
+              errorText: errors['registrationNumber'],
+              onChanged: notifier.setRegistrationNumber,
+            ),
+            Row(
+              spacing: Space.s3,
+              children: [
+                const Expanded(
+                  child: THText(
+                    'I am registered for GST',
+                    style: THTextStyle.body,
+                  ),
+                ),
+                THSwitch(
+                  key: const Key('gst_registered_switch'),
+                  on: state.isGstRegistered,
+                  onChanged: notifier.setGstRegistered,
+                ),
+              ],
+            ),
+            const THText(
+              'Homeowners see your prices with GST added when this is on.',
+              style: THTextStyle.meta,
+              tone: THTone.soft,
             ),
           ],
         ),

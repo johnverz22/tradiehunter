@@ -9,6 +9,7 @@ import '../ui/tradie/tr_earnings_screen.dart';
 import '../ui/tradie/tr_job_board_detail_screen.dart';
 import '../ui/tradie/tr_jobs_screen.dart';
 import '../ui/tradie/tr_onboarding_screen.dart';
+import '../ui/tradie/tr_setup_checklist_screen.dart';
 import '../ui/homeowner/ho_matching_screen.dart';
 import '../ui/homeowner/ho_payment_screen.dart';
 import '../ui/auth/splash_screen.dart';
@@ -295,7 +296,17 @@ final GoRouter appRouter = GoRouter(
     //   context.push('/tradie/onboarding')
     GoRoute(
       path: '/tradie/onboarding',
-      builder: (context, state) => const TrOnboardingScreen(),
+      builder: (context, state) {
+        // `?step=N` opens one wizard step on its own (13b S2/S4): the setup
+        // checklist and profile rows use it instead of restarting at step 1.
+        final step = int.tryParse(state.uri.queryParameters['step'] ?? '');
+        return TrOnboardingScreen(initialStep: step);
+      },
+    ),
+    // 13b S2: setup checklist. Before `/tradie/:id`.
+    GoRoute(
+      path: TrSetupChecklistScreen.route,
+      builder: (context, state) => const TrSetupChecklistScreen(),
     ),
     // D-P5-1 tradie earnings. Declared before `/tradie/:id` so the static
     // segment wins over the public-profile parameter.

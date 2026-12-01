@@ -70,6 +70,12 @@ class TradieOnboardingState {
   // ── Step 4: payout ──────────────────────────────────────────────────────
   final String bankAccountName;
   final String bankAccountNumber;
+
+  /// Business name, trade licence/registration number and GST status
+  /// (13b S6). GST decides whether homeowners see prices with GST added.
+  final String businessName;
+  final String registrationNumber;
+  final bool isGstRegistered;
   final String? step4Error;
 
   TradieOnboardingState({
@@ -87,6 +93,9 @@ class TradieOnboardingState {
     Decimal? serviceRadiusKm,
     this.bankAccountName = '',
     this.bankAccountNumber = '',
+    this.businessName = '',
+    this.registrationNumber = '',
+    this.isGstRegistered = false,
     this.step1Error,
     this.catalog = const [],
     this.rates = const {},
@@ -141,6 +150,9 @@ class TradieOnboardingState {
     Decimal? serviceRadiusKm,
     String? bankAccountName,
     String? bankAccountNumber,
+    String? businessName,
+    String? registrationNumber,
+    bool? isGstRegistered,
     String? step1Error,
     bool clearStep1Error = false,
     List<TradieService>? catalog,
@@ -172,6 +184,9 @@ class TradieOnboardingState {
       serviceRadiusKm: serviceRadiusKm ?? this.serviceRadiusKm,
       bankAccountName: bankAccountName ?? this.bankAccountName,
       bankAccountNumber: bankAccountNumber ?? this.bankAccountNumber,
+      businessName: businessName ?? this.businessName,
+      registrationNumber: registrationNumber ?? this.registrationNumber,
+      isGstRegistered: isGstRegistered ?? this.isGstRegistered,
       step1Error: clearStep1Error ? null : (step1Error ?? this.step1Error),
       catalog: catalog ?? this.catalog,
       rates: rates ?? this.rates,
@@ -235,6 +250,9 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
             TradieOnboardingState.defaultServiceRadiusKm,
         bankAccountName: (profile['bankAccountName'] as String?) ?? '',
         bankAccountNumber: (profile['bankAccountNumber'] as String?) ?? '',
+        businessName: (profile['businessName'] as String?) ?? '',
+        registrationNumber: (profile['registrationNumber'] as String?) ?? '',
+        isGstRegistered: profile['isGstRegistered'] == true,
         catalog: catalog,
         rates: rates,
         rateInputs: rateInputs,
@@ -304,7 +322,19 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
   void setServiceRadiusKm(Decimal value) =>
       state = state.copyWith(serviceRadiusKm: value, clearStep1Error: true);
 
-  void setBankAccountName(String value) =>
+  void setBusinessName(String value) =>
+      state = state.copyWith(businessName: value, clearStep4Error: true);
+
+  void setRegistrationNumber(String value) => state = state.copyWith(
+    registrationNumber: value,
+    fieldErrors: _withoutField('registrationNumber'),
+    clearStep4Error: true,
+  );
+
+  void setGstRegistered(bool value) =>
+      state = state.copyWith(isGstRegistered: value, clearStep4Error: true);
+
+  void setBankAccountName(String value) =
       state = state.copyWith(bankAccountName: value, clearStep4Error: true);
 
   void setBankAccountNumber(String value) => state = state.copyWith(
@@ -611,6 +641,16 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
       return false;
     }
 
+    // Matches the 30-character column on the server.
+    if (state.registrationNumber.trim().length > 30) {
+      state = state.copyWith(
+        fieldErrors: const {
+          'registrationNumber': 'Licence number must be 30 characters or fewer.',
+        },
+      );
+      return false;
+    }
+
     state = state.copyWith(
       isSaving: true,
       fieldErrors: const {},
@@ -628,6 +668,8 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
     final phone = state.phone.trim();
     final bankAccountName = state.bankAccountName.trim();
     final bankAccountNumber = state.bankAccountNumber.trim();
+    final businessName = state.businessName.trim();
+    final registrationNumber = state.registrationNumber.trim();
     return {
       'firstName': state.firstName.trim(),
       'lastName': state.lastName.trim(),
@@ -637,6 +679,12 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
       'serviceRadiusKm': state.serviceRadiusKm.toDouble(),
       'bankAccountName': bankAccountName.isEmpty ? null : bankAccountName,
       'bankAccountNumber': bankAccountNumber.isEmpty ? null : bankAccountNumber,
+      // Empty text is not sent, so a save never blanks a stored value.
+      'businessName': businessName.isEmpty ? null : businessName,
+      'registrationNumber': registrationNumber.isEmpty
+          ? null
+          : registrationNumber,
+      'isGstRegistered': state.isGstRegistered,
     };
   }
 

@@ -15,7 +15,11 @@ import 'tr_onboarding_mapper.dart';
 import 'tr_onboarding_steps.dart';
 
 class TrOnboardingScreen extends ConsumerStatefulWidget {
-  const TrOnboardingScreen({super.key});
+  const TrOnboardingScreen({super.key, this.initialStep});
+
+  /// When set, the screen edits just this step (0-3) and closes after the
+  /// save, instead of walking the whole wizard (13b S2/S4).
+  final int? initialStep;
 
   @override
   ConsumerState<TrOnboardingScreen> createState() => _TrOnboardingScreenState();
@@ -28,7 +32,12 @@ class _TrOnboardingScreenState extends ConsumerState<TrOnboardingScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => ref.read(tradieOnboardingProvider.notifier).load());
+    Future.microtask(() async {
+      final notifier = ref.read(tradieOnboardingProvider.notifier);
+      await notifier.load();
+      final initial = widget.initialStep;
+      if (initial != null && mounted) notifier.goToStep(initial);
+    });
   }
 
   @override
@@ -42,12 +51,21 @@ class _TrOnboardingScreenState extends ConsumerState<TrOnboardingScreen> {
     TradieOnboardingNotifier notifier,
   ) async {
     if (state.step < 3) {
-      await notifier.saveStepAndAdvance();
+      final saved = await notifier.saveStepAndAdvance();
+      // Single-step edit: a good save closes the screen.
+      if (saved && widget.initialStep != null && mounted) {
+        ref.invalidate(profileViewModelProvider);
+        _close();
+      }
       return;
     }
     final ok = await notifier.finishSetup();
     if (!ok || !mounted) return;
     ref.invalidate(profileViewModelProvider);
+    _close();
+  }
+
+  void _close() {
     if (context.canPop()) {
       context.pop();
     } else {
@@ -94,9 +112,12 @@ class _TrOnboardingScreenState extends ConsumerState<TrOnboardingScreen> {
 
     final stepIndex = state.step.clamp(0, 3);
     return PopScope(
-      canPop: stepIndex == 0 && !state.isSaving,
+      canPop: (stepIndex == 0 || widget.initialStep != null) && !state.isSaving,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && stepIndex > 0 && !state.isSaving) {
+        if (!didPop &&
+            stepIndex > 0 &&
+            widget.initialStep == null &&
+            !state.isSaving) {
           notifier.goToStep(stepIndex - 1);
         }
       },
@@ -104,7 +125,7 @@ class _TrOnboardingScreenState extends ConsumerState<TrOnboardingScreen> {
         appBar: THAppBar(
           title: 'Set up your profile',
           subtitle: trOnboardingStepSubtitles[stepIndex],
-          leading: stepIndex > 0 && !state.isSaving
+          leading: stepIndex > 0 && widget.initialStep == null && !state.isSaving
               ? IconButton(
                   icon: const Icon(Icons.arrow_back_rounded),
                   onPressed: () => notifier.goToStep(stepIndex - 1),
@@ -115,7 +136,7 @@ class _TrOnboardingScreenState extends ConsumerState<TrOnboardingScreen> {
             ? null
             : THStickyBar(
                 children: [
-                  if (stepIndex > 0)
+                  if (stepIndex > 0 && widget.initialStep == null)
                     THButton(
                       label: 'Back',
                       kind: THButtonKind.secondary,

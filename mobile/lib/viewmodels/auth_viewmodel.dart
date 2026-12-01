@@ -106,12 +106,26 @@ Future<String> getRoleRoute(ProfileRepository profileRepo) async {
   try {
     final profile = await profileRepo.getCurrentProfile();
     final role = profile['role'];
-    return role == 1 ? '/tradie' : '/home';
+    if (role != 1) return '/home';
+    return await _tradieDestination(profileRepo);
   } catch (e) {
     debugPrint(
       '[getRoleRoute] Could not fetch profile, defaulting to /home: $e',
     );
     return '/home';
+  }
+}
+
+/// 13b S2: every tradie who is not yet set up lands on the setup checklist,
+/// whatever the sign-up method. Waiting-for-review and live tradies go home.
+/// A failed readiness read must never block sign-in, so it falls back to home.
+Future<String> _tradieDestination(ProfileRepository profileRepo) async {
+  try {
+    final readiness = await profileRepo.getReadiness();
+    return readiness.state.needsSetup ? '/tradie/setup' : '/tradie';
+  } catch (e) {
+    debugPrint('[getRoleRoute] Readiness unavailable, going to /tradie: $e');
+    return '/tradie';
   }
 }
 

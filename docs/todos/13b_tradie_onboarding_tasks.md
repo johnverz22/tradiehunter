@@ -37,7 +37,7 @@ Phase 0 notes (for testing):
 
 ## Phase 1 — setup experience
 - [x] S1 `GET /api/tradie/readiness` (state and missing items), shared with admin
-- [ ] S2 Setup checklist; route every incomplete tradie to it, including email sign-ups
+- [x] S2 Setup checklist; route every incomplete tradie to it, including email sign-ups
 - [ ] S3 Trade and rate screen grouped by trade, with licence tags and GST basis; fix re-tick rate bug
 - [ ] S4 Separate edit screens from profile rows
 - [ ] S5 Editable working hours
@@ -50,6 +50,11 @@ Phase 1 notes (for testing):
 - S6: API only. `IsGstRegistered` is now readable (owner view) and writable on `PUT /api/profile`; business name and licence number already existed (`RegistrationNumber`). The app fields are not built yet (they belong on the S2/S4 screens).
 - S7: a changed tradie address that cannot be placed returns 422 `address_not_found` (or `address_lookup_unavailable` when the lookup is down) and saves nothing. An unchanged address that fails its retry stays best-effort. The app should show `message`.
 - S8: the tradie's `ServiceRadiusKm` now caps the platform radius (25 or 50 km) in quick match, list, board and eligibility. It can narrow, never widen.
+- S2 (mobile): new `/tradie/setup` checklist reads `GET /api/tradie/readiness`. Sign-in, sign-up, OTP and splash route a tradie who is `incomplete` or `action_needed` there; `waiting_for_review` and `live` go to `/tradie`. A failed readiness read falls back to `/tradie` so it never blocks sign-in. A tradie with no profile row yet reads as `incomplete` (not an error). Role select still sends a brand-new tradie straight into the wizard.
+- S4 (partly): `/tradie/onboarding?step=N` edits one wizard step and closes after the save. The checklist uses it. The profile screen rows (`profile_screen.dart:378, 390`) still open the whole wizard and need switching to this.
+- S6 (mobile): the payout step now has a Business and GST card (business name, licence/registration number up to 30 characters, GST switch). Empty text is not sent, so a save never blanks a stored value.
+- S7 (mobile): no app change needed, because the existing 422 handling already shows the server `message` on the step banner. Worth checking by hand.
+- Still open in Phase 1: S3 (trade/rate screen grouped by trade, re-tick rate bug), S5 (editable working hours).
 - The mobile 2x-text-scale fix on the sign-in and sign-up brand row, and the seven stale test expectations, landed first.
 
 ## Phase 2 — staff approval

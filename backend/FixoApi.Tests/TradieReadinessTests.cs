@@ -1,5 +1,7 @@
 using FixoApi.DTOs;
 using FixoApi.Services;
+using FixoApi.Data;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace FixoApi.Tests;
@@ -24,6 +26,16 @@ public class TradieReadinessTests
         Assert.Equal(
             new[] { "work_area", "hours", "trades_rates", "credentials", "payout" },
             r.Missing);
+    }
+
+    [Fact]
+    public async Task A_new_tradie_with_no_profile_row_is_incomplete_not_an_error()
+    {
+        await using var db = new FixoDbContext(new DbContextOptionsBuilder<FixoDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        var r = await TradieReadiness.LoadAsync(db, "nobody");
+        Assert.Equal(TradieReadinessStates.Incomplete, r.State);
+        Assert.Contains("work_area", r.Missing);
     }
 
     [Fact]
