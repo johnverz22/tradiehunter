@@ -423,8 +423,8 @@ public class MatchingService : IMatchingService
         if (job.ScheduledStartUtc.HasValue)
         {
             // Working hours are New Zealand weekdays, so convert before taking the day.
-            var localStart = TimeZoneInfo.ConvertTimeFromUtc(
-                DateTime.SpecifyKind(job.ScheduledStartUtc.Value, DateTimeKind.Utc),
+            var localStart = TimeZoneInfo.ConvertTime(
+                job.ScheduledStartUtc.Value,
                 TimeZoneInfo.FindSystemTimeZoneById(EarningsWeek.TimeZoneId));
             scheduledWeekday = (int)localStart.DayOfWeek; // 0=Sunday … 6=Saturday
             var scheduledTradieIds = await _context.TradieSchedules
