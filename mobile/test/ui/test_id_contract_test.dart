@@ -117,6 +117,7 @@ void main() {
       'THButton',
       'THIconButton',
       'THTextField',
+      'ThAddressLookup',
       'THField',
       'THCard',
       'THScaffold',

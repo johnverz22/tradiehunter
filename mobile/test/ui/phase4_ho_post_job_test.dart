@@ -239,11 +239,16 @@ void main() {
       expect(quick.buttonLabel, 'Choose a tradie');
       expect(quick.subtitle, 'Describe it. No price needed yet.');
 
+      // Open-to-board is the default for project jobs.
       final project = thPostJobCopy(Job.jobTypeProject);
       expect(project.titleLabel, 'PROJECT SUMMARY');
       expect(project.descriptionLabel, 'SCOPE');
-      expect(project.buttonLabel, 'Request up to 3 quotes');
-      expect(project.subtitle, 'Get up to 3 quotes');
+      expect(project.buttonLabel, 'Post project');
+      expect(project.subtitle, 'Get quotes from nearby tradies');
+
+      final direct = thPostJobCopy(Job.jobTypeProject, openToBoard: false);
+      expect(direct.buttonLabel, 'Request up to 3 quotes');
+      expect(direct.subtitle, 'Get up to 3 quotes');
     });
 
     test('missing-field helper keeps the v1 order and strings', () {

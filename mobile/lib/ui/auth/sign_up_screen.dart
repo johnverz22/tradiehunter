@@ -157,7 +157,10 @@ class _ThSignUpScreenState extends ConsumerState<ThSignUpScreen> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       spacing: Space.s2,
-                      children: [const ThBrandMark(), const THWordmark()],
+                      children: [
+                        const ThBrandMark(),
+                        const Flexible(child: THWordmark()),
+                      ],
                     ),
                     const SizedBox(height: Space.s7),
                     Text(

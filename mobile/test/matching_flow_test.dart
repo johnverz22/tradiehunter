@@ -306,7 +306,10 @@ void main() {
           disableAnimations: true,
         );
         expect(hub.joinCalls, 1);
-        expect(repo.jobReads, 1);
+        // Entry reads the job twice: the project/quick-match check, then the
+        // post-trigger state refresh. The pending offer is read once.
+        final jobReadsOnEntry = repo.jobReads;
+        expect(jobReadsOnEntry, 2);
         expect(repo.offerReads, 1);
 
         hub.offerEvents.add(
@@ -339,7 +342,7 @@ void main() {
         hub.reconnectedEvents.add(null);
         await tester.pumpAndSettle();
         expect(hub.joinCalls, 1);
-        expect(repo.jobReads, 2);
+        expect(repo.jobReads, jobReadsOnEntry + 1);
         expect(repo.offerReads, 2);
       },
     );
