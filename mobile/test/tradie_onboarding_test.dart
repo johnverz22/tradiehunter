@@ -125,6 +125,7 @@ void main() {
 
   group('CredentialKind', () {
     test('maps the PascalCase enum names from the API', () {
+      expect(CredentialKind.fromWire('Identity'), CredentialKind.identity);
       expect(CredentialKind.fromWire('License'), CredentialKind.license);
       expect(CredentialKind.fromWire('Insurance'), CredentialKind.insurance);
       expect(

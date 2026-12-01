@@ -183,6 +183,7 @@ enum PrimaryTrade {
 /// Credential types accepted by `POST /api/tradie/credentials` (form field
 /// `type`), mirroring the backend `CredentialType` enum.
 enum CredentialKind {
+  identity('Identity', 'Photo ID and proof of address'),
   license('License', 'Trade licence'),
   insurance('Insurance', 'Public liability insurance'),
   certification('Certification', 'Certification or qualification'),

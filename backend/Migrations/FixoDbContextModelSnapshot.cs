@@ -1270,6 +1270,9 @@ namespace FixoApi.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("RequiresInsurance")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("RequiresLicence")
                         .HasColumnType("boolean");
 
@@ -1284,6 +1287,7 @@ namespace FixoApi.Migrations
                             Category = "Plumber",
                             LicenceBoard = "PGDB",
                             Name = "Plumbing",
+                            RequiresInsurance = false,
                             RequiresLicence = true
                         },
                         new
@@ -1292,6 +1296,7 @@ namespace FixoApi.Migrations
                             Category = "Plumber",
                             LicenceBoard = "PGDB",
                             Name = "Gasfitting",
+                            RequiresInsurance = false,
                             RequiresLicence = true
                         },
                         new
@@ -1300,6 +1305,7 @@ namespace FixoApi.Migrations
                             Category = "Electrician",
                             LicenceBoard = "EWRB",
                             Name = "Electrical Wiring",
+                            RequiresInsurance = false,
                             RequiresLicence = true
                         },
                         new
@@ -1307,36 +1313,39 @@ namespace FixoApi.Migrations
                             Id = 4,
                             Category = "Electrician",
                             Name = "Appliance Repair",
+                            RequiresInsurance = false,
                             RequiresLicence = false
                         },
                         new
                         {
                             Id = 5,
                             Category = "Builder",
-                            LicenceBoard = "LBP",
                             Name = "Carpentry",
-                            RequiresLicence = true
+                            RequiresInsurance = false,
+                            RequiresLicence = false
                         },
                         new
                         {
                             Id = 6,
                             Category = "Builder",
                             Name = "Decking",
+                            RequiresInsurance = false,
                             RequiresLicence = false
                         },
                         new
                         {
                             Id = 7,
                             Category = "Builder",
-                            LicenceBoard = "LBP",
                             Name = "Roofing",
-                            RequiresLicence = true
+                            RequiresInsurance = false,
+                            RequiresLicence = false
                         },
                         new
                         {
                             Id = 8,
                             Category = "Painter",
                             Name = "Painting",
+                            RequiresInsurance = false,
                             RequiresLicence = false
                         },
                         new
@@ -1344,6 +1353,7 @@ namespace FixoApi.Migrations
                             Id = 9,
                             Category = "Landscaper",
                             Name = "Lawn Mowing",
+                            RequiresInsurance = false,
                             RequiresLicence = false
                         },
                         new
@@ -1351,6 +1361,7 @@ namespace FixoApi.Migrations
                             Id = 10,
                             Category = "General",
                             Name = "General Handyman",
+                            RequiresInsurance = false,
                             RequiresLicence = false
                         });
                 });
@@ -1422,6 +1433,18 @@ namespace FixoApi.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("LicenceBoard")
+                        .HasColumnType("text");
+
+                    b.Property<string>("LicenceClass")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("LicenceExpiresUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LicenceNumber")
+                        .HasColumnType("text");
+
                     b.Property<string>("OriginalFileName")
                         .IsRequired()
                         .HasColumnType("text");
@@ -1438,6 +1461,9 @@ namespace FixoApi.Migrations
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateTime>("SubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("TradieProfileId")
                         .HasColumnType("integer");

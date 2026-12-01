@@ -350,8 +350,8 @@ export const updateQuoteSettings = (body: QuoteSettings): Promise<QuoteSettings>
 
 // ── Credential verification (P1-10) ───────────────────────────────────────────
 
-/** `License` | `Insurance` | `Certification` | `Other` — server serializes the enum name. */
-export type CredentialType = 'License' | 'Insurance' | 'Certification' | 'Other';
+/** `Identity` | `License` | `Insurance` | `Certification` | `Other` — server serializes the enum name. */
+export type CredentialType = 'Identity' | 'License' | 'Insurance' | 'Certification' | 'Other';
 
 export interface PendingCredential {
   id: number;

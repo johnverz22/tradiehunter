@@ -131,6 +131,11 @@ public class AdminCredentialDto
     public string OriginalFileName { get; set; } = string.Empty;
     public string? RejectReason { get; set; }
     public DateTime? ReviewedAtUtc { get; set; }
+    public DateTime SubmittedAtUtc { get; set; }
+    public string? LicenceBoard { get; set; }
+    public string? LicenceClass { get; set; }
+    public string? LicenceNumber { get; set; }
+    public DateTime? LicenceExpiresUtc { get; set; }
 }
 
 public class AdminTradieRateDto
@@ -349,6 +354,13 @@ public class PendingCredentialDto
     public string? TradeType { get; set; }
     public string? BusinessName { get; set; }
     public string OriginalFileName { get; set; } = string.Empty;
+    public DateTime SubmittedAtUtc { get; set; }
+
+    /// <summary>Licence details captured at approval (13b A1). Null on other types.</summary>
+    public string? LicenceBoard { get; set; }
+    public string? LicenceClass { get; set; }
+    public string? LicenceNumber { get; set; }
+    public DateTime? LicenceExpiresUtc { get; set; }
 
     /// <summary>Short-lived (15 min) SAS URL to view the private document.</summary>
     public string DownloadUrl { get; set; } = string.Empty;
@@ -361,6 +373,35 @@ public class ReviewCredentialRequest
 
     /// <summary>Required when Status is Rejected.</summary>
     public string? RejectReason { get; set; }
+
+    /// <summary>
+    /// Required when approving a License (13b A1): the board the licence was checked with
+    /// (e.g. EWRB, PGDB), its number, and the day it expires. Class is optional.
+    /// </summary>
+    public string? LicenceBoard { get; set; }
+    public string? LicenceClass { get; set; }
+    public string? LicenceNumber { get; set; }
+    public DateTime? LicenceExpiresOn { get; set; }
+}
+
+/// <summary>13b D1/D2 — one service as staff configure it.</summary>
+public class AdminServiceDto
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public bool RequiresLicence { get; set; }
+    public string? LicenceBoard { get; set; }
+    public bool RequiresInsurance { get; set; }
+}
+
+public class UpdateServiceRequirementsRequest
+{
+    public bool RequiresLicence { get; set; }
+
+    /// <summary>Required when RequiresLicence is true. Stored upper case.</summary>
+    public string? LicenceBoard { get; set; }
+    public bool RequiresInsurance { get; set; }
 }
 
 public class ReviewedCredentialDto : PendingCredentialDto

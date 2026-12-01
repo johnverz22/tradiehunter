@@ -59,6 +59,13 @@ public interface IAdminService
     Task<ReviewCredentialResult> ReviewCredentialAsync(
         int credentialId, ReviewCredentialRequest request, string adminUserId);
 
+    // Service requirements (13b D1/D2)
+    Task<List<AdminServiceDto>> GetServicesAsync();
+
+    /// <summary>Null when the service does not exist; throws <see cref="ArgumentException"/> on a bad board.</summary>
+    Task<AdminServiceDto?> UpdateServiceRequirementsAsync(
+        int serviceId, UpdateServiceRequirementsRequest request, string adminUserId);
+
     // Metrics
     Task<AdminMetricsDto> GetMetricsAsync();
 

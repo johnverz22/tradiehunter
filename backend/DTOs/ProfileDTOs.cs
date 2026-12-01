@@ -136,6 +136,9 @@ public class TradieCredentialDto
     public string Status { get; set; } = string.Empty;
     public string? RejectReason { get; set; }
     public DateTime? ReviewedAtUtc { get; set; }
+    public string? LicenceBoard { get; set; }
+    public string? LicenceNumber { get; set; }
+    public DateTime? LicenceExpiresUtc { get; set; }
 
     /// <summary>Short-lived read URL so the owner can preview the upload.</summary>
     public string? DownloadUrl { get; set; }

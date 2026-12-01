@@ -111,11 +111,15 @@ public class MatchingService : IMatchingService
         // P10-08: Licence-Gated Matching
         if (service != null && service.RequiresLicence)
         {
+            var licBoard = LicenceRules.NormaliseBoard(service.LicenceBoard);
+            var licNow = DateTime.UtcNow;
             inBoxQuery = inBoxQuery.Where(t => 
                 _context.TradieCredentials.Any(c => 
                     c.TradieProfileId == t.Id && 
                     c.Status == CredentialStatus.Approved && 
-                    c.Type == CredentialType.License
+                    c.Type == CredentialType.License &&
+                    (licBoard == null || c.LicenceBoard == licBoard) &&
+                    (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow)
                 ));
         }
 
@@ -173,8 +177,13 @@ public class MatchingService : IMatchingService
         var radiusMetres = _radiusKm * MetresPerKm;
         var searchArea   = Geo.SearchArea(location, radiusMetres);
 
-        var requiresLicence = await _context.Services
-            .AnyAsync(s => s.Id == serviceId && s.RequiresLicence);
+        var licenceService = await _context.Services
+            .Where(s => s.Id == serviceId && s.RequiresLicence)
+            .Select(s => new { s.LicenceBoard })
+            .FirstOrDefaultAsync();
+        var requiresLicence = licenceService != null;
+        var licBoard = LicenceRules.NormaliseBoard(licenceService?.LicenceBoard);
+        var licNow = DateTime.UtcNow;
 
         // Bounding-box prefilter in SQL (EF spatial LINQ); the exact radius and
         // ordering are applied in memory — see Geo for why ST_Distance can't
@@ -192,7 +201,9 @@ public class MatchingService : IMatchingService
                 && (!requiresLicence || _context.TradieCredentials.Any(c =>
                     c.TradieProfileId == rate.TradieProfileId &&
                     c.Status == CredentialStatus.Approved &&
-                    c.Type == CredentialType.License)))
+                    c.Type == CredentialType.License &&
+                    (licBoard == null || c.LicenceBoard == licBoard) &&
+                    (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow))))
             .ToListAsync();
 
         var withinRadius = candidates
@@ -252,11 +263,15 @@ public class MatchingService : IMatchingService
 
         if (service != null && service.RequiresLicence)
         {
+            var licBoard = LicenceRules.NormaliseBoard(service.LicenceBoard);
+            var licNow = DateTime.UtcNow;
             inBoxQuery = inBoxQuery.Where(rate =>
                 _context.TradieCredentials.Any(c =>
                     c.TradieProfileId == rate.TradieProfileId &&
                     c.Status == CredentialStatus.Approved &&
-                    c.Type == CredentialType.License));
+                    c.Type == CredentialType.License &&
+                    (licBoard == null || c.LicenceBoard == licBoard) &&
+                    (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow)));
         }
 
         // Optional client-side filters (P12-05).
@@ -386,11 +401,15 @@ public class MatchingService : IMatchingService
         // P10-08: Licence-Gated Matching
         if (service != null && service.RequiresLicence)
         {
+            var licBoard = LicenceRules.NormaliseBoard(service.LicenceBoard);
+            var licNow = DateTime.UtcNow;
             inBoxQuery = inBoxQuery.Where(t => 
                 _context.TradieCredentials.Any(c => 
                     c.TradieProfileId == t.Id && 
                     c.Status == CredentialStatus.Approved && 
-                    c.Type == CredentialType.License
+                    c.Type == CredentialType.License &&
+                    (licBoard == null || c.LicenceBoard == licBoard) &&
+                    (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow)
                 ));
         }
 

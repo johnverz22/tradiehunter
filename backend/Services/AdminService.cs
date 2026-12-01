@@ -386,8 +386,10 @@ public class AdminService : IAdminService
             .OrderBy(s => s.Weekday).ThenBy(s => s.StartTime)
             .ToListAsync();
 
-        var hasApprovedLicence = credentials.Any(c =>
-            c.Type == CredentialType.License && c.Status == CredentialStatus.Approved);
+        var nowUtc = DateTime.UtcNow;
+        var heldLicences = credentials.Where(c =>
+            c.Type == CredentialType.License && c.Status == CredentialStatus.Approved &&
+            (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > nowUtc)).ToList();
 
         var presenceStatus = _presence != null
             ? (await _presence.GetPresenceAsync([tp.UserId])).GetValueOrDefault(tp.UserId)
@@ -396,14 +398,22 @@ public class AdminService : IAdminService
         // Mirrors the gates in MatchingService so staff can see why a tradie is not suggested.
         var issues = new List<string>();
         if (!user.IsActive) issues.Add("Account is deactivated.");
-        if (!tp.IsVerified) issues.Add("Not verified: no approved credential and not verified by staff.");
+        if (!tp.IsVerified) issues.Add("Not verified: no approved Identity document and not verified by staff.");
         if (!tp.IsAvailable) issues.Add("Tradie has switched availability off in the app.");
         else if (!presenceStatus.Online) issues.Add("Tradie is marked available but app is currently offline.");
         if (tp.Location is null) issues.Add("No service location set.");
         if (rates.Count == 0) issues.Add("No services/rates listed.");
-        var licenceServices = rates.Where(r => r.Service.RequiresLicence).Select(r => r.Service.Name).ToList();
-        if (licenceServices.Count > 0 && !hasApprovedLicence)
-            issues.Add($"Licence-gated services ({string.Join(", ", licenceServices)}) are hidden until a licence credential is approved.");
+        // 13b A2: a licence only counts for a service whose board it matches, and while unexpired.
+        var licenceServices = rates
+            .Where(r => r.Service.RequiresLicence)
+            .Where(r =>
+            {
+                var board = LicenceRules.NormaliseBoard(r.Service.LicenceBoard);
+                return !heldLicences.Any(c => board == null || c.LicenceBoard == board);
+            })
+            .Select(r => r.Service.Name).ToList();
+        if (licenceServices.Count > 0)
+            issues.Add($"Licence-gated services ({string.Join(", ", licenceServices)}) are hidden until a valid licence from the right board is approved.");
 
         string? masked = null;
         if (!string.IsNullOrWhiteSpace(tp.BankAccountNumber))
@@ -435,6 +445,11 @@ public class AdminService : IAdminService
                 OriginalFileName = c.OriginalFileName,
                 RejectReason = c.RejectReason,
                 ReviewedAtUtc = c.ReviewedAtUtc,
+                SubmittedAtUtc = c.SubmittedAtUtc,
+                LicenceBoard = c.LicenceBoard,
+                LicenceClass = c.LicenceClass,
+                LicenceNumber = c.LicenceNumber,
+                LicenceExpiresUtc = c.LicenceExpiresUtc,
             }).ToList(),
             Rates = rates.Select(r => new AdminTradieRateDto
             {
@@ -1037,7 +1052,7 @@ public class AdminService : IAdminService
         var query = _db.TradieCredentials
             .Include(c => c.TradieProfile).ThenInclude(tp => tp.User)
             .Where(c => c.Status == CredentialStatus.Pending)
-            .OrderBy(c => c.Id);
+            .OrderBy(c => c.SubmittedAtUtc).ThenBy(c => c.Id);
 
         var total = await query.CountAsync();
 
@@ -1076,20 +1091,51 @@ public class AdminService : IAdminService
         if (status == CredentialStatus.Rejected && string.IsNullOrWhiteSpace(request.RejectReason))
             return new ReviewCredentialResult { Error = "RejectReason is required when rejecting." };
 
-        var before = new { cred.Id, Status = cred.Status.ToString(), cred.RejectReason };
+        // 13b A1/A2: approving a licence records what was checked and when it runs out.
+        string? licBoard = null;
+        DateTime? licExpires = null;
+        if (status == CredentialStatus.Approved && cred.Type == CredentialType.License)
+        {
+            licBoard = LicenceRules.NormaliseBoard(request.LicenceBoard);
+            if (licBoard == null || string.IsNullOrWhiteSpace(request.LicenceNumber) ||
+                request.LicenceExpiresOn is null)
+                return new ReviewCredentialResult
+                {
+                    Error = "Approving a licence needs the board, licence number and expiry date.",
+                };
+            licExpires = LicenceRules.ExpiryInstant(request.LicenceExpiresOn.Value);
+            if (licExpires <= DateTime.UtcNow)
+                return new ReviewCredentialResult { Error = "That licence has already expired." };
+        }
+
+        var before = new
+        {
+            cred.Id, Status = cred.Status.ToString(), cred.RejectReason,
+            cred.LicenceBoard, cred.LicenceNumber, cred.LicenceExpiresUtc,
+        };
         cred.Status = status;
+        cred.LicenceBoard = licBoard;
+        cred.LicenceClass = licBoard == null ? null : request.LicenceClass?.Trim();
+        cred.LicenceNumber = licBoard == null ? null : request.LicenceNumber!.Trim();
+        cred.LicenceExpiresUtc = licExpires;
         cred.ReviewedById = adminUserId;
         cred.ReviewedAtUtc = DateTime.UtcNow;
         cred.RejectReason = status == CredentialStatus.Rejected ? request.RejectReason!.Trim() : null;
 
-        // MVP verification rule: a tradie is verified while they hold
-        // at least one approved credential. Re-reviewing is allowed, so this
-        // also un-verifies when the last approval is revoked.
+        // 13b D3/D4: identity alone decides whether a tradie is verified. A licence only unlocks
+        // licensed services, and reviewing any other document never changes verification, so a
+        // verified tradie keeps access while a new document is re-checked. Only an Identity review
+        // moves the flag: approving verifies, and a rejection removes it only when no other
+        // approved Identity remains.
         // NOTE: the review itself must be saved first — AnyAsync queries the
         // database, not the change tracker, so it would miss the row above.
         await _db.SaveChangesAsync();
-        cred.TradieProfile.IsVerified = await _db.TradieCredentials.AnyAsync(c =>
-            c.TradieProfileId == cred.TradieProfileId && c.Status == CredentialStatus.Approved);
+        if (cred.Type == CredentialType.Identity)
+        {
+            cred.TradieProfile.IsVerified = await _db.TradieCredentials.AnyAsync(c =>
+                c.TradieProfileId == cred.TradieProfileId &&
+                c.Type == CredentialType.Identity && c.Status == CredentialStatus.Approved);
+        }
             
         // P10-09: Insurance Badge logic
         cred.TradieProfile.HasInsurance = await _db.TradieCredentials.AnyAsync(c =>
@@ -1101,7 +1147,11 @@ public class AdminService : IAdminService
             credentialId, status, adminUserId);
 
         await _audit.LogAsync(adminUserId, "credential.review", "TradieCredential", credentialId.ToString(),
-            before, new { cred.Id, Status = cred.Status.ToString(), cred.RejectReason, cred.ReviewedById });
+            before, new
+            {
+                cred.Id, Status = cred.Status.ToString(), cred.RejectReason, cred.ReviewedById,
+                cred.LicenceBoard, cred.LicenceNumber, cred.LicenceExpiresUtc,
+            });
 
         var dto = await MapToPendingCredentialDtoAsync(cred);
 
@@ -1184,9 +1234,62 @@ public class AdminService : IAdminService
             TradeType = c.TradieProfile.TradeType,
             BusinessName = c.TradieProfile.BusinessName,
             OriginalFileName = c.OriginalFileName,
+            SubmittedAtUtc = c.SubmittedAtUtc,
+            LicenceBoard = c.LicenceBoard,
+            LicenceClass = c.LicenceClass,
+            LicenceNumber = c.LicenceNumber,
+            LicenceExpiresUtc = c.LicenceExpiresUtc,
             DownloadUrl = (await _blob.GetReadSasUriAsync(
                 c.FileKey, _credentialsContainer, TimeSpan.FromMinutes(15))).ToString(),
         };
+
+    // ── Service requirements (13b D1/D2) ───────────────────────────────────────
+
+    public async Task<List<AdminServiceDto>> GetServicesAsync() =>
+        await _db.Services
+            .OrderBy(s => s.Category).ThenBy(s => s.Name)
+            .Select(s => new AdminServiceDto
+            {
+                Id = s.Id,
+                Name = s.Name,
+                Category = s.Category.ToString(),
+                RequiresLicence = s.RequiresLicence,
+                LicenceBoard = s.LicenceBoard,
+                RequiresInsurance = s.RequiresInsurance,
+            })
+            .ToListAsync();
+
+    public async Task<AdminServiceDto?> UpdateServiceRequirementsAsync(
+        int serviceId, UpdateServiceRequirementsRequest request, string adminUserId)
+    {
+        var service = await _db.Services.FirstOrDefaultAsync(s => s.Id == serviceId);
+        if (service is null) return null;
+
+        var board = LicenceRules.NormaliseBoard(request.LicenceBoard);
+        if (request.RequiresLicence && board == null)
+            throw new ArgumentException("A licence board is required when the service needs a licence.");
+        if (board is { Length: > 20 })
+            throw new ArgumentException("Licence board must be 20 characters or fewer.");
+
+        var before = new { service.RequiresLicence, service.LicenceBoard, service.RequiresInsurance };
+        service.RequiresLicence = request.RequiresLicence;
+        service.LicenceBoard = request.RequiresLicence ? board : null;
+        service.RequiresInsurance = request.RequiresInsurance;
+        await _db.SaveChangesAsync();
+
+        await _audit.LogAsync(adminUserId, "service.requirements", "Service", serviceId.ToString(), before,
+            new { service.RequiresLicence, service.LicenceBoard, service.RequiresInsurance });
+
+        return new AdminServiceDto
+        {
+            Id = service.Id,
+            Name = service.Name,
+            Category = service.Category.ToString(),
+            RequiresLicence = service.RequiresLicence,
+            LicenceBoard = service.LicenceBoard,
+            RequiresInsurance = service.RequiresInsurance,
+        };
+    }
 
     // ── Settings ───────────────────────────────────────────────────────────────
 

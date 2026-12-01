@@ -291,6 +291,9 @@ public class ProfileService : IProfileService
                 Status = c.Status.ToString(),
                 RejectReason = c.RejectReason,
                 ReviewedAtUtc = c.ReviewedAtUtc,
+                LicenceBoard = c.LicenceBoard,
+                LicenceNumber = c.LicenceNumber,
+                LicenceExpiresUtc = c.LicenceExpiresUtc,
                 DownloadUrl = (await _blob.GetReadSasUriAsync(
                     c.FileKey, _credentialsContainer, TimeSpan.FromMinutes(15))).ToString(),
             });

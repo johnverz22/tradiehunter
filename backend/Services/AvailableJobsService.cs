@@ -112,31 +112,39 @@ public class AvailableJobsService
             .Select(b => b.BlockerId == tradieId ? b.BlockedId : b.BlockerId)
             .ToListAsync(ct);
 
-        // Service IDs that require a licence, intersected with the tradie's services.
-        var licencedServiceIds = await _context.Services
+        // Licence-gated services among the tradie's, with the board each one names (13b A2).
+        var licencedServices = await _context.Services
             .AsNoTracking()
             .Where(s => tradieServiceIds.Contains(s.Id) && s.RequiresLicence)
-            .Select(s => s.Id)
+            .Select(s => new { s.Id, s.LicenceBoard })
             .ToListAsync(ct);
+        var licencedServiceIds = licencedServices.Select(s => s.Id).ToHashSet();
 
-        // If any licenced services, check whether the tradie holds an approved licence.
-        bool hasApprovedLicence = false;
-        if (licencedServiceIds.Count > 0)
+        // Boards of the tradie's approved, unexpired licences. A licenced service is quottable
+        // when a licence from its board is held; a service with no board accepts any board.
+        var heldBoards = new List<string?>();
+        if (licencedServices.Count > 0)
         {
-            hasApprovedLicence = await _context.TradieCredentials
+            heldBoards = await _context.TradieCredentials
                 .AsNoTracking()
-                .AnyAsync(c =>
+                .Where(c =>
                     c.TradieProfile.UserId == tradieId &&
                     c.Status == CredentialStatus.Approved &&
-                    c.Type == CredentialType.License, ct);
+                    c.Type == CredentialType.License &&
+                    (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > now))
+                .Select(c => c.LicenceBoard)
+                .ToListAsync(ct);
         }
 
-        // Build the unlicenced service set for use below.
-        var unlicencedServiceIds = tradieServiceIds.Except(licencedServiceIds).ToHashSet();
-        // If the tradie has the licence, all their services are quottable.
-        var quottableServiceIds = hasApprovedLicence
-            ? tradieServiceIds.ToHashSet()
-            : unlicencedServiceIds;
+        var quottableServiceIds = tradieServiceIds
+            .Where(id => !licencedServiceIds.Contains(id))
+            .ToHashSet();
+        foreach (var svc in licencedServices)
+        {
+            var board = LicenceRules.NormaliseBoard(svc.LicenceBoard);
+            if (heldBoards.Count > 0 && (board == null || heldBoards.Contains(board)))
+                quottableServiceIds.Add(svc.Id);
+        }
 
         if (quottableServiceIds.Count == 0)
             return new AvailableJobsResponse { Page = page, PageSize = pageSize };

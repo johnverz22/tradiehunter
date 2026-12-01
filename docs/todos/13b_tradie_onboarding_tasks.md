@@ -15,7 +15,7 @@
 ### F2 Credentials in the app
 - [x] F2.1 Document type picker (licence, insurance, certification, other)
 - [x] F2.2 Show the rejection reason on rejected documents
-- [ ] F2.3 Staff re-check every approved `License` file uploaded before F2.1 (manual, owner/staff)
+- [ ] F2.3 Staff re-check every approved `License` file uploaded before F2.1 (manual, owner/staff). Now also needed to fill in board, number and expiry (A1): an approved licence with no board no longer opens a service that names a board
 
 ### F3 One eligibility rule
 - [x] F3.1 `TradieEligibility`: account, rate, licence, block and radius checks with reason codes
@@ -30,7 +30,7 @@
 - [x] F4.3 Unrated tradies score a neutral rating
 
 Phase 0 notes (for testing):
-- Ticked means the code is written. It has not been tested.
+- Ticked means the code is written. Owner ran the local tests: all green.
 - F3.3: the service search has no signed-in homeowner, so it applies the licence gate; blocks apply when the request is made.
 - F4.3: the neutral rating is 3.5 stars, used for ranking only.
 - Two existing accept tests now seed a verified tradie profile, because accepting requires one.
@@ -57,18 +57,29 @@ Phase 1 notes (for testing):
 - S3: services are grouped by trade (primary trade first) with a "Licence needed" tag from the new `requiresLicence` field on `GET /api/tradie/services`. The re-tick bug was the rate text box keeping its old text after untick; it is now cleared. **GST basis is not shown**: the code does not say whether an hourly rate is GST-inclusive (only quotes are), so this needs your decision before copy is added.
 - S4: the profile rows "Services and rates" and "Credentials" now open `?step=1` and `?step=2`. The home verification banner still opens the whole wizard because `phase5_tr_home_test.dart` asserts that route.
 - S5: each enabled day has start and end buttons that open a time picker (`setDayTimes`). The existing start-before-end check still applies on save.
-- Phase 1 is now complete in code; it is untested.
+- Phase 1 is complete and tested: owner ran the local tests, all green.
 - The mobile 2x-text-scale fix on the sign-in and sign-up brand row, and the seven stale test expectations, landed first.
 
 ## Phase 2 — staff approval
-- [ ] A1 Licence board, class, number, expiry and submitted date on credentials
-- [ ] A2 Service-to-licence mapping, configurable per service (D1 decided)
+- [x] A1 Licence board, class, number, expiry and submitted date on credentials (API; staff screen still to build)
+- [x] A2 Service-to-licence mapping, configurable per service (D1 decided) (API; admin screen still to build)
 - [ ] A3 Application review view, claim, SLA, reason codes
 - [ ] A4 Replace "Verify NZBN" with an audited override that survives recalculation
-- [ ] A5 Only the right documents set the verified flag (D3 decided: Identity credential decides verified)
+- [x] A5 Only the right documents set the verified flag (D3 decided: Identity credential decides verified)
 - [ ] A6 Expiry reminders and auto-pause
 - [ ] A7 Bank verification action
 - [ ] A8 Eligibility card shows the same reason codes as F3.1
+
+Phase 2 notes (batch 1: A1, A2, A5; for testing):
+- **Not built or run here**: this environment has no .NET or Docker, so nothing was compiled or tested. Run `dotnet build` and `dotnet test` first, then `dotnet ef migrations has-pending-model-changes`. The migration and the model snapshot were written by hand, and a mismatch would show up there.
+- A1: `TradieCredential` gains `SubmittedAtUtc`, `LicenceBoard`, `LicenceClass`, `LicenceNumber`, `LicenceExpiresUtc`. Approving a `License` via `POST /api/admin/credentials/{id}/review` now needs `licenceBoard`, `licenceNumber` and `licenceExpiresOn`, and the date must be in the future (400 otherwise). A licence counts through the end of its expiry day (UTC). The pending queue is now oldest-submitted first and returns the new fields.
+- A2: `LicenceRules` is the rule. An approved, unexpired licence opens a service only if its board equals the service's `LicenceBoard`; a service with no board accepts any board. Applied in quick match, list, board notify and rank (`MatchingService`), quote on a job, `TradieEligibility` (new work and booking recheck), the tradie job board, and the admin eligibility card.
+- D1: `GET /api/admin/services` and `PUT /api/admin/services/{id}/requirements` (`requiresLicence`, `licenceBoard` required when on, `requiresInsurance`); the change is audited as `service.requirements`. The migration turns carpentry and roofing off, but only where they are still on the seeded LBP value.
+- D2: `Service.RequiresInsurance` is stored and editable, **not enforced yet**. The insurance badge and ranking are unchanged. Expiry reminders belong to A6.
+- D3/D4: new `Identity` credential type. Only an Identity review moves `IsVerified`: approving sets it, rejecting clears it unless another approved Identity remains. Reviewing a licence, insurance or any other file never changes it, so a verified tradie keeps access during a re-check and an old manual verification can no longer be undone by a later review. Readiness now treats the credentials step as open until an Identity document is pending or approved; an already-verified tradie is exempt.
+- Mobile: the document type picker now offers "Photo ID and proof of address". Web: `CredentialType` includes `Identity`. **No staff or admin screens yet** for the licence fields or service requirements: the approve dialog cannot send the licence fields, so approving a licence from the web today returns 400 until that screen is built (next batch, with A3).
+- Existing data: tradies already verified stay verified. Approved licences without a board stop opening services that name a board until staff re-review them (F2.3).
+- New tests: `LicenceBoardTests` (rule, every matching path, eligibility, switching the requirement off) and `ReadinessIdentityTests`. No test yet for the review endpoint itself (the admin test harness has no blob service).
 
 ## Phase 3 — gating
 - [ ] G1 Quick match, list, board and board notify use `TradieEligibility`

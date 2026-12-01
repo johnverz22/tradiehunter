@@ -17,7 +17,10 @@ public sealed record ReadinessFacts(
     bool HasPayoutDetails,
     bool HasBusinessProfile,
     bool IsVerified,
-    bool IsActive);
+    bool IsActive,
+    // 13b D3: an Identity document (pending or approved) is needed before review can start.
+    // Defaults to true so callers that do not care (and verified legacy tradies) are unaffected.
+    bool IdentitySubmitted = true);
 
 /// <summary>
 /// 13b S1 — one answer to "where is this tradie in setup". The app checklist and the
@@ -34,12 +37,12 @@ public static class TradieReadiness
 
     public static TradieReadinessDto Evaluate(ReadinessFacts f)
     {
-        var credentialsDone = f.PendingCredentials + f.ApprovedCredentials > 0;
+        var credentialsDone = f.PendingCredentials + f.ApprovedCredentials > 0 && f.IdentitySubmitted;
         string? credentialsDetail = null;
         if (f.RejectedCredentials > 0 && f.ApprovedCredentials == 0)
             credentialsDetail = "rejected";
         else if (!credentialsDone)
-            credentialsDetail = "missing";
+            credentialsDetail = f.IdentitySubmitted ? "missing" : "identity_missing";
         else if (f.ApprovedCredentials == 0)
             credentialsDetail = "pending";
 
@@ -93,6 +96,9 @@ public static class TradieReadiness
 
         var scheduleDays = await db.TradieSchedules.CountAsync(s => s.TradieProfileId == p.Id);
         var rateCount = await db.TradieRates.CountAsync(r => r.TradieProfileId == p.Id);
+        var hasIdentity = await db.TradieCredentials.AnyAsync(c =>
+            c.TradieProfileId == p.Id && c.Type == CredentialType.Identity &&
+            (c.Status == CredentialStatus.Pending || c.Status == CredentialStatus.Approved));
         var creds = await db.TradieCredentials
             .Where(c => c.TradieProfileId == p.Id)
             .GroupBy(c => c.Status)
@@ -112,7 +118,9 @@ public static class TradieReadiness
                               !string.IsNullOrWhiteSpace(p.BankAccountNumber),
             HasBusinessProfile: !string.IsNullOrWhiteSpace(p.BusinessName),
             IsVerified: p.IsVerified,
-            IsActive: p.IsActive));
+            IsActive: p.IsActive,
+            // A tradie who is already verified keeps access without re-uploading (13b D4).
+            IdentitySubmitted: hasIdentity || p.IsVerified));
     }
 
     private static ReadinessItemDto Item(string code, bool done, bool required, string? detail) =>

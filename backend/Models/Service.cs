@@ -15,4 +15,7 @@ public class Service
 
     public bool RequiresLicence { get; set; } = false;
     public string? LicenceBoard { get; set; }
+
+    /// <summary>13b D2: when set, the service is meant to need approved insurance. Stored now, enforced later.</summary>
+    public bool RequiresInsurance { get; set; } = false;
 }

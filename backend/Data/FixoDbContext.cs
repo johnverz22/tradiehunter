@@ -348,9 +348,9 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
             new Service { Id = 2, Name = "Gasfitting", Category = TradeCategory.Plumber, RequiresLicence = true, LicenceBoard = "PGDB" },
             new Service { Id = 3, Name = "Electrical Wiring", Category = TradeCategory.Electrician, RequiresLicence = true, LicenceBoard = "EWRB" },
             new Service { Id = 4, Name = "Appliance Repair", Category = TradeCategory.Electrician, RequiresLicence = false },
-            new Service { Id = 5, Name = "Carpentry", Category = TradeCategory.Builder, RequiresLicence = true, LicenceBoard = "LBP" },
+            new Service { Id = 5, Name = "Carpentry", Category = TradeCategory.Builder, RequiresLicence = false },
             new Service { Id = 6, Name = "Decking", Category = TradeCategory.Builder, RequiresLicence = false },
-            new Service { Id = 7, Name = "Roofing", Category = TradeCategory.Builder, RequiresLicence = true, LicenceBoard = "LBP" },
+            new Service { Id = 7, Name = "Roofing", Category = TradeCategory.Builder, RequiresLicence = false },
             new Service { Id = 8, Name = "Painting", Category = TradeCategory.Painter, RequiresLicence = false },
             new Service { Id = 9, Name = "Lawn Mowing", Category = TradeCategory.Landscaper, RequiresLicence = false },
             new Service { Id = 10, Name = "General Handyman", Category = TradeCategory.General, RequiresLicence = false }

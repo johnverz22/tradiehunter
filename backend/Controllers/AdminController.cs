@@ -349,6 +349,30 @@ public class AdminController : ControllerBase
         return Ok(result.Credential);
     }
 
+    /// <summary>Services with their licence and insurance requirements (13b D1/D2).</summary>
+    [HttpGet("services")]
+    [ProducesResponseType<List<AdminServiceDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetServices() => Ok(await _admin.GetServicesAsync());
+
+    /// <summary>Set whether a service needs a licence (and from which board) or insurance.</summary>
+    [HttpPut("services/{id:int}/requirements")]
+    [ProducesResponseType<AdminServiceDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateServiceRequirements(
+        int id, [FromBody] UpdateServiceRequirementsRequest request)
+    {
+        try
+        {
+            var updated = await _admin.UpdateServiceRequirementsAsync(id, request, CurrentUserId);
+            return updated is null ? NotFound(new { message = "Service not found." }) : Ok(updated);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     // ══════════════════════════════════════════════════════════════════════════
     // PAYMENT QUEUE (P4-05)
     // ══════════════════════════════════════════════════════════════════════════

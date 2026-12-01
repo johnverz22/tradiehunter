@@ -20,5 +20,9 @@ public class ReviewCredentialRequestValidator : AbstractValidator<ReviewCredenti
             .When(x => string.Equals(x.Status, nameof(CredentialStatus.Rejected),
                 StringComparison.OrdinalIgnoreCase))
             .WithMessage("RejectReason is required when rejecting a credential.");
+
+        RuleFor(x => x.LicenceBoard).MaximumLength(20);
+        RuleFor(x => x.LicenceClass).MaximumLength(50);
+        RuleFor(x => x.LicenceNumber).MaximumLength(50);
     }
 }

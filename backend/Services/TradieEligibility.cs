@@ -81,14 +81,20 @@ public static class TradieEligibility
     private static async Task<IneligibilityReason?> CheckLicenceAndBlockAsync(
         FixoDbContext db, string tradieId, string homeownerId, int serviceId)
     {
-        var requiresLicence = await db.Services
-            .AnyAsync(s => s.Id == serviceId && s.RequiresLicence);
-        if (requiresLicence)
+        var licenceService = await db.Services
+            .Where(s => s.Id == serviceId && s.RequiresLicence)
+            .Select(s => new { s.LicenceBoard })
+            .FirstOrDefaultAsync();
+        if (licenceService != null)
         {
+            var licBoard = LicenceRules.NormaliseBoard(licenceService.LicenceBoard);
+            var licNow = DateTime.UtcNow;
             var licensed = await db.TradieCredentials.AnyAsync(c =>
                 c.TradieProfile.UserId == tradieId &&
                 c.Status == CredentialStatus.Approved &&
-                c.Type == CredentialType.License);
+                c.Type == CredentialType.License &&
+                (licBoard == null || c.LicenceBoard == licBoard) &&
+                (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow));
             if (!licensed)
                 return IneligibilityReason.NotLicensed;
         }

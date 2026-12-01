@@ -129,11 +129,15 @@ public class QuoteService
             var service = await _context.Services.FindAsync(job.ServiceId);
             if (service != null && service.RequiresLicence)
             {
+                var licBoard = LicenceRules.NormaliseBoard(service.LicenceBoard);
+                var licNow = DateTime.UtcNow;
                 var hasLicence = await _context.TradieCredentials
                     .AnyAsync(c =>
                         c.TradieProfile.UserId == tradieId &&
                         c.Status == CredentialStatus.Approved &&
-                        c.Type == CredentialType.License);
+                        c.Type == CredentialType.License &&
+                        (licBoard == null || c.LicenceBoard == licBoard) &&
+                        (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow));
                 if (!hasLicence)
                     throw new InvalidOperationException(
                         "This job requires a licence credential. Upload your licence and wait for approval.");

@@ -33,4 +33,15 @@ public class TradieCredential
     public DateTime? ReviewedAtUtc { get; set; }
     
     public string? RejectReason { get; set; }
+
+    /// <summary>When the tradie uploaded it. Existing rows get the migration time.</summary>
+    public DateTime SubmittedAtUtc { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Licences only (13b A1): issuing board, upper case, e.g. EWRB or PGDB.</summary>
+    public string? LicenceBoard { get; set; }
+    public string? LicenceClass { get; set; }
+    public string? LicenceNumber { get; set; }
+
+    /// <summary>Licences only: the instant the licence stops counting (end of expiry day).</summary>
+    public DateTime? LicenceExpiresUtc { get; set; }
 }
