@@ -70,6 +70,13 @@ Phase 1 notes (for testing):
 - [x] A7 Bank verification action
 - [x] A8 Eligibility card shows the same reason codes as F3.1
 
+Phase 2 follow-ups (gaps left by batch 3; each needs an owner decision or small build):
+- [ ] A9 Insurance expiry: add an expiry date on approving an `Insurance` document, then reuse `LicenceExpiryJob` reminders and drop the badge (`HasInsurance`) on expiry (D2)
+- [ ] A10 Enforce `Service.RequiresInsurance` in `TradieEligibility` and matching (stored and editable today, not enforced; D2). Decide first whether it blocks or only ranks
+- [ ] A11 Require `BankAccountVerified` before a payout is processed (A7 records it; payouts ignore it). Decide whether to block batch inclusion or only warn staff
+- [ ] A12 Mobile: route the `licence_expiring` and `licence_expired` pushes to the documents screen, and show the standard reject reason wording the same way as free text
+- [ ] A13 API: require a note when the reject code is `other` (the web enforces it; the API accepts a bare `other`)
+
 Phase 2 notes (batch 1: A1, A2, A5; tested, all green):
 - **Tested (owner, local):** `dotnet build` clean; `dotnet test FixoApi.Tests/FixoApi.Tests.csproj` 295/295; `dotnet ef migrations has-pending-model-changes` reports no changes (the hand-written migration and snapshot match the model); `flutter analyze` clean; `flutter test` 696 passed; web `tsc -b` clean and `oxlint` shows only the existing React Compiler warning in `CancellationSettingsCard.tsx`.
 - A1: `TradieCredential` gains `SubmittedAtUtc`, `LicenceBoard`, `LicenceClass`, `LicenceNumber`, `LicenceExpiresUtc`. Approving a `License` via `POST /api/admin/credentials/{id}/review` now needs `licenceBoard`, `licenceNumber` and `licenceExpiresOn`, and the date must be in the future (400 otherwise). A licence counts through the end of its expiry day (UTC). The pending queue is now oldest-submitted first and returns the new fields.
@@ -128,7 +135,8 @@ Phase 2 notes (batch 2: staff screens; for testing):
 - A tradie can pick one headline trade from their selected trades for the public profile, stored as the enum, never free text. This ends the Plumbing/Plumber mismatch for good.
 - Closes G3.
 
-Phase 2 notes (batch 3: A3, A4, A6, A7, A8; for testing):
+Phase 2 notes (batch 3: A3, A4, A6, A7, A8; tested, all green by the owner):
+- Gaps from this batch are tracked as A9 to A13 above.
 - Checked here: web `npm ci`, `tsc -b` clean, `oxlint` only the existing `CancellationSettingsCard` warning, `design:check`, `design:legacy`, `vite build`. **Not run here (no .NET SDK):** `dotnet build`, `dotnet test`, `dotnet ef migrations has-pending-model-changes`. The migration and snapshot were written by hand, so please run the pending-changes check first. Mobile untouched.
 - Schema (`20261201020000_ApplicationReviewOverridesAndLicenceExpiry`): `TradieProfile` gains `VerifiedOverrideById/Reason/AtUtc`, `ReviewClaimedById/AtUtc`, `BankVerifiedById/AtUtc`; `TradieCredential` gains `RejectReasonCode`, `ExpiryReminderStage`, `ExpiredNoticeSentUtc`. The migration also marks tradies who are verified with no approved Identity document as manually verified ("Verified before identity checks existed"), so a later Identity rejection cannot silently un-verify them.
 - A3: new `AdminApplicationsController` (`/api/admin/applications`): list (tradies with a pending document, oldest first, SLA colour, claim), `reject-codes`, detail (documents with signed links, readiness checklist, eligibility reason codes, override and payout state), `POST/DELETE {userId}/claim` (`?takeOver=true`). SLA: green under 24 h, amber from 24 h, red from 48 h of the oldest pending document. A claim is a soft lock that lapses after 60 min; reviewing a credential while someone else holds a live claim returns 409. Reject codes: `unreadable`, `name_mismatch`, `wrong_document`, `wrong_board`, `expired`, `incomplete`, `other`. Rejecting takes a code, a note, or both; with only a code the tradie sees the code's standard wording; `other` needs a note (web enforces it, API needs one of the two). Web: Applications in the sidebar, list and detail pages. The old credential queue still works unchanged.
