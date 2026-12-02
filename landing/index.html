@@ -139,7 +139,7 @@ header.top{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-fil
 .split li{display:flex;gap:12px;align-items:flex-start}
 .tick{flex:none;width:26px;height:26px;border-radius:50%;background:var(--success-tint);color:var(--success);display:grid;place-items:center;font-weight:700;font-size:.9rem;margin-top:2px}
 .split-art .slot{aspect-ratio:4/5;border-radius:var(--r-hero)}
-.photo .slot{aspect-ratio:16/10}
+.photo .split-art .slot{aspect-ratio:16/10;border-radius:var(--r-hero)}
 
 /* features */
 .features{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
@@ -325,6 +325,21 @@ footer .links{display:flex;gap:20px;flex-wrap:wrap}
       <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div><h3>In-app chat</h3><p>Talk to your tradie about the job once it’s booked. No phone-number swapping.</p></div>
       <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6.500 7 .8-5.200 4.800 1.400 7L12 17.500 5.800 21l1.400-7L2 9.300l7-.8L12 2z"/></svg></div><h3>Blind two-way reviews</h3><p>Homeowners and tradies review each other. Both are revealed together.</p></div>
       <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.700 21a2 2 0 01-3.400 0"/></svg></div><h3>Disputes handled</h3><p>If something goes wrong, our team steps in with evidence from both sides. Target resolution: 48 hours.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- PHOTO BAND -->
+<section class="photo">
+  <div class="wrap split">
+    <div class="split-art">
+      <div class="slot light-slot" data-label="trust-photo.webp"><img src="assets/img/trust-photo.webp" width="1600" height="1000" alt="A friendly tradie chatting with a homeowner at the front door of an Auckland home" loading="lazy"></div>
+    </div>
+    <div>
+      <p class="eyebrow">Local, and accountable</p>
+      <h2>Real tradies. Real homes. Real ratings.</h2>
+      <p class="lead" style="margin-top:14px">Every review comes from a completed job, and every tradie’s rate, rating and badges are visible before you book.</p>
+      <p style="margin-top:28px"><a class="btn" href="#download">Get the app</a></p>
     </div>
   </div>
 </section>

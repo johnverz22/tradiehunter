@@ -32,7 +32,7 @@ If you have real screenshots, prefer those: export from the mockups in `docs/des
 ### 6. `step-3-pay-review.webp` (800 x 800, square)
 > [Shared style] A completed-job scene: a big green checkmark in a circle, a receipt card with a bank-transfer symbol, and two overlapping speech-bubble review cards with five stars each (one navy, one amber), suggesting a two-way review. Confetti dots in gold.
 
-## Photography (optional, unused in the current layout but ready for future sections)
+## Photography
 
 ### 7. `trust-photo.webp` (1600 x 1000, 16:10)
 > Photorealistic, natural light, candid. A friendly New Zealand tradie in a navy work shirt (no visible brand logos) chatting with a smiling homeowner at the front door of a weatherboard villa in Auckland, tradie holding a phone and tool bag. Warm late-afternoon light, shallow depth of field, authentic and unposed. Diverse, realistic people. No text.
