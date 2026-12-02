@@ -69,4 +69,23 @@ public class TradieProfile
     /// NZ businesses under $60k turnover need not register (NZ Fair Trading Act).
     /// </summary>
     public bool IsGstRegistered { get; set; } = false;
+
+    // ── 13b A3/A4/A7: staff application review ─────────────────────────────
+
+    /// <summary>
+    /// A4: set when staff verified this tradie by hand (no approved Identity document). The reason
+    /// and who/when are kept here and in the audit log. Recalculating <see cref="IsVerified"/> after
+    /// an Identity review keeps the tradie verified while this is set.
+    /// </summary>
+    public string? VerifiedOverrideById { get; set; }
+    public string? VerifiedOverrideReason { get; set; }
+    public DateTime? VerifiedOverrideAtUtc { get; set; }
+
+    /// <summary>A3: staff member currently reviewing this application; a soft lock that lapses.</summary>
+    public string? ReviewClaimedById { get; set; }
+    public DateTime? ReviewClaimedAtUtc { get; set; }
+
+    /// <summary>A7: who checked the payout account name against the tradie's identity, and when.</summary>
+    public string? BankVerifiedById { get; set; }
+    public DateTime? BankVerifiedAtUtc { get; set; }
 }

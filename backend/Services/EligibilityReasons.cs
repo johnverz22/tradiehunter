@@ -1,0 +1,71 @@
+using FixoApi.Models;
+
+namespace FixoApi.Services;
+
+/// <summary>One reason a tradie is not offered work, as the admin eligibility card shows it (13b A8).</summary>
+public sealed record EligibilityReason(string Code, string Message, int? ServiceId = null, string? ServiceName = null);
+
+/// <summary>A priced service with the facts the licence rule needs.</summary>
+public sealed record RateFact(int ServiceId, string ServiceName, bool RequiresLicence, string? LicenceBoard);
+
+/// <summary>
+/// 13b A8 — the codes used by <see cref="TradieEligibility"/> (F3.1), written as stable strings,
+/// plus the profile-level reasons the card adds because it has no job to check against.
+/// </summary>
+public static class EligibilityReasons
+{
+    public const string AccountNotActive = "account_not_active";
+    public const string Unavailable = "unavailable";
+    public const string NoRateForService = "no_rate_for_service";
+    public const string NotLicensed = "not_licensed";
+    public const string Blocked = "blocked";
+    public const string OutOfArea = "out_of_area";
+
+    // Profile-level only: there is no job location or homeowner to test against here.
+    public const string NoLocation = "no_location";
+    public const string Offline = "offline";
+
+    public static string Code(IneligibilityReason reason) => reason switch
+    {
+        IneligibilityReason.AccountNotActive => AccountNotActive,
+        IneligibilityReason.Unavailable => Unavailable,
+        IneligibilityReason.NoRateForService => NoRateForService,
+        IneligibilityReason.NotLicensed => NotLicensed,
+        IneligibilityReason.Blocked => Blocked,
+        IneligibilityReason.OutOfArea => OutOfArea,
+        _ => reason.ToString(),
+    };
+
+    /// <summary>
+    /// Why this tradie would not be suggested right now. Empty means offerable. Mirrors the
+    /// gates in <see cref="TradieEligibility"/> that do not depend on a particular job.
+    /// </summary>
+    public static IReadOnlyList<EligibilityReason> ForProfile(
+        bool isActive, bool isVerified, bool isAvailable, bool online, bool hasLocation,
+        IReadOnlyList<RateFact> rates, IReadOnlyList<TradieCredential> heldLicences)
+    {
+        var reasons = new List<EligibilityReason>();
+        if (!isActive)
+            reasons.Add(new(AccountNotActive, "Account is deactivated."));
+        if (!isVerified)
+            reasons.Add(new(AccountNotActive, "Not verified: no approved Identity document and not verified by staff."));
+        if (!isAvailable)
+            reasons.Add(new(Unavailable, "Tradie has switched availability off in the app."));
+        else if (!online)
+            reasons.Add(new(Offline, "Tradie is marked available but app is currently offline."));
+        if (!hasLocation)
+            reasons.Add(new(NoLocation, "No service location set."));
+        if (rates.Count == 0)
+            reasons.Add(new(NoRateForService, "No services/rates listed."));
+
+        foreach (var r in rates.Where(r => r.RequiresLicence))
+        {
+            var board = LicenceRules.NormaliseBoard(r.LicenceBoard);
+            if (heldLicences.Any(c => board == null || c.LicenceBoard == board)) continue;
+            var needs = board == null ? "a valid licence" : $"a valid {board} licence";
+            reasons.Add(new(NotLicensed, $"{r.ServiceName} is hidden until {needs} is approved.",
+                r.ServiceId, r.ServiceName));
+        }
+        return reasons;
+    }
+}

@@ -1429,6 +1429,12 @@ namespace FixoApi.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("ExpiredNoticeSentUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ExpiryReminderStage")
+                        .HasColumnType("integer");
+
                     b.Property<string>("FileKey")
                         .IsRequired()
                         .HasColumnType("text");
@@ -1450,6 +1456,9 @@ namespace FixoApi.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("RejectReason")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RejectReasonCode")
                         .HasColumnType("text");
 
                     b.Property<DateTime?>("ReviewedAtUtc")
@@ -1567,6 +1576,12 @@ namespace FixoApi.Migrations
                     b.Property<bool>("BankAccountVerified")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTime?>("BankVerifiedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("BankVerifiedById")
+                        .HasColumnType("text");
+
                     b.Property<string>("Bio")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -1602,6 +1617,12 @@ namespace FixoApi.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<DateTime?>("ReviewClaimedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewClaimedById")
+                        .HasColumnType("text");
+
                     b.Property<decimal>("ServiceRadiusKm")
                         .HasColumnType("decimal(18,2)");
 
@@ -1611,6 +1632,15 @@ namespace FixoApi.Migrations
 
                     b.Property<string>("UserId")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("VerifiedOverrideAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VerifiedOverrideById")
+                        .HasColumnType("text");
+
+                    b.Property<string>("VerifiedOverrideReason")
                         .HasColumnType("text");
 
                     b.HasKey("Id");

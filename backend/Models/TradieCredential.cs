@@ -44,4 +44,13 @@ public class TradieCredential
 
     /// <summary>Licences only: the instant the licence stops counting (end of expiry day).</summary>
     public DateTime? LicenceExpiresUtc { get; set; }
+
+    /// <summary>A3: standard reason code chosen on rejection (see ApplicationReview.RejectCodes).</summary>
+    public string? RejectReasonCode { get; set; }
+
+    /// <summary>A6: 0 = none sent, 1 = 30-day reminder sent, 2 = 7-day reminder sent.</summary>
+    public int ExpiryReminderStage { get; set; }
+
+    /// <summary>A6: set once the tradie and staff were told the licence expired.</summary>
+    public DateTime? ExpiredNoticeSentUtc { get; set; }
 }
