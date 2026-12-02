@@ -21,6 +21,18 @@ landing/
 └── sitemap.xml
 ```
 
+## Coming-soon page (swap in and out)
+
+`coming-soon.html` is a one-screen holding page that reuses the shared header, footer, tokens and phone mockup. It is not served until you swap it in:
+
+```bash
+cd landing
+./swap.sh soon   # index.html becomes the coming-soon page; the full page is kept as live.html
+./swap.sh live   # put the full page back
+```
+
+Safe to run twice. Commit and deploy after swapping. While swapped, edit the coming-soon copy in `coming-soon.html`, and keep `live.html` as the source of truth for the full page (edit it, not `index.html`). Store buttons use `STORE_LINKS` at the bottom of `coming-soon.html`; "Notify me" is a `mailto:` to support@tradiehunter.nz (no waitlist backend). The page is indexable by default: add `<meta name="robots" content="noindex">` if you don't want it in search while it's up.
+
 ## Preview locally
 
 ```bash
