@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TradieHunter | Find a trusted tradie in minutes</title>
+<meta name="description" content="TradieHunter connects New Zealand homeowners with licence-checked local tradies. See the rate and rating up front, chat in the app, and pay only after the work is approved.">
+<meta name="theme-color" content="#1E3A8A" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A101E" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://tradiehunter.nz/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TradieHunter">
+<meta property="og:title" content="TradieHunter | Find a trusted tradie in minutes">
+<meta property="og:description" content="Licence-checked local tradies, transparent hourly rates, pay after the work is approved. Coming to Auckland.">
+<meta property="og:url" content="https://tradiehunter.nz/">
+<meta property="og:image" content="https://tradiehunter.nz/assets/img/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="preload" href="assets/fonts/lexend-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Organization","name":"TradieHunter","url":"https://tradiehunter.nz/","logo":"https://tradiehunter.nz/assets/brand/logo.svg","email":"support@tradiehunter.nz","areaServed":{"@type":"City","name":"Auckland"}}
+</script>
+
+<style>
+:root{
+  --paper:#F4F6FB; --surface:#FFFFFF; --surface-alt:#EBEFF8;
+  --text:#0F172A; --text-soft:#4B5A71; --text-brand:#1E3A8A;
+  --brand:#1E3A8A; --on-brand:#FFFFFF; --tint-brand:#E3E9FA;
+  --accent:#B45309; --on-accent:#FFFFFF; --accent-text:#8A3F06; --accent-tint:#FDF0E0;
+  --line:#DCE2EF; --success:#157A3A; --success-tint:#DDF5E5;
+  --hero-start:#1E3A8A; --hero-end:#2849B5; --on-hero:#FFFFFF; --hero-gold:#FFD495;
+  --glass:#FFFFFFDB;
+  --font-display:'Lexend',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-body:'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --r-small:10px; --r-control:16px; --r-card:20px; --r-hero:28px; --r-pill:999px;
+  --gutter:20px; --max:1120px;
+  --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#0A101E; --surface:#121A2D; --surface-alt:#1A2540;
+    --text:#E8EDF8; --text-soft:#9DAAC4; --text-brand:#8FA8F2;
+    --brand:#8FA8F2; --on-brand:#0A101E; --tint-brand:#1C2B52;
+    --accent:#E8A04C; --on-accent:#1A1005; --accent-text:#F2B567; --accent-tint:#2D2110;
+    --line:#26345A; --success:#4ADE80; --success-tint:#10301E;
+    --hero-start:#17255C; --hero-end:#2A44A0;
+    --glass:#121A2DD1;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  }
+  .logo-light{display:none!important} .logo-dark{display:block!important}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--paper);color:var(--text);font-family:var(--font-body);font-size:18px;line-height:1.55;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom,0)}
+img{max-width:100%;display:block}
+a{color:var(--text-brand)}
+h1,h2,h3{font-family:var(--font-display);font-weight:600;line-height:1.15;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(2.1rem,5.2vw,3.5rem);font-weight:700}
+h2{font-size:clamp(1.6rem,3.4vw,2.35rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gutter)}
+section{padding:72px 0}
+.eyebrow{font-family:var(--font-display);font-size:.8rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-text);margin-bottom:12px}
+.lead{font-size:1.2rem;color:var(--text-soft);max-width:60ch}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+
+/* header */
+header.top{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font-family:var(--font-display);font-weight:700;font-size:1.15rem}
+.brand img{width:34px;height:34px}
+.nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0}
+.nav ul a{text-decoration:none;color:var(--text-soft);font-weight:600;font-size:.98rem}
+.nav ul a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:var(--r-control);border:0;font:600 1rem var(--font-display);text-decoration:none;cursor:pointer;background:var(--brand);color:var(--on-brand);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.btn.sm{min-height:44px;padding:0 18px;font-size:.95rem}
+.btn.ghost{background:transparent;color:var(--text-brand);box-shadow:inset 0 0 0 2px var(--line)}
+@media (max-width:760px){.nav ul{display:none}}
+
+/* hero */
+.hero{background:linear-gradient(150deg,var(--hero-start),var(--hero-end));color:var(--on-hero);padding:64px 0 0;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;right:-120px;top:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(closest-side,#E8A04C38,transparent)}
+.hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:end;position:relative}
+.hero h1 em{font-style:normal;color:var(--hero-gold)}
+.hero .lead{color:#fff;opacity:.88;margin-top:20px}
+.hero .eyebrow{color:var(--hero-gold)}
+.hero-copy{padding-bottom:64px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:var(--r-pill);background:#ffffff22;font-size:.92rem;font-weight:600;margin-top:24px}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--hero-gold)}
+.stores{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.store{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 20px 8px 16px;border-radius:var(--r-control);background:#0B1020;color:#fff;text-decoration:none;border:1px solid #ffffff33;transition:transform .15s}
+.store:hover{transform:translateY(-2px)}
+.store svg{width:26px;height:26px;flex:none}
+.store small{display:block;font-size:.72rem;opacity:.75;line-height:1.1}
+.store b{display:block;font:600 1.05rem var(--font-display);line-height:1.2}
+.on-light .store{background:var(--text);color:var(--paper);border-color:transparent}
+.hero-art{display:flex;justify-content:center}
+.hero-art .slot{width:min(380px,100%);aspect-ratio:3/4;border-radius:var(--r-hero) var(--r-hero) 0 0}
+
+/* image slots: show a labelled placeholder until the real asset exists */
+.slot{position:relative;overflow:hidden;background:repeating-linear-gradient(135deg,#ffffff14 0 14px,#ffffff08 14px 28px);border:2px dashed #ffffff55}
+.slot::after{content:attr(data-label);position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;font:600 .85rem var(--font-display);opacity:.75}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.slot.loaded{border:0;background:none}.slot.loaded::after{display:none}
+.light-slot{background:repeating-linear-gradient(135deg,var(--tint-brand) 0 14px,var(--surface-alt) 14px 28px);border-color:var(--line);color:var(--text-soft)}
+
+/* trades */
+.trades{padding:28px 0;background:var(--surface);border-bottom:1px solid var(--line)}
+.trades .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;justify-content:center}
+.trades span.l{font-weight:600;color:var(--text-soft)}
+.chip{padding:8px 18px;border-radius:var(--r-pill);background:var(--tint-brand);color:var(--text-brand);font:600 .95rem var(--font-display)}
+
+/* steps */
+.head{text-align:center;max-width:720px;margin:0 auto 44px}
+.head .lead{margin:14px auto 0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--shadow)}
+.card .slot{aspect-ratio:1/1;border-radius:0;border-width:0 0 2px}
+.card .body{padding:22px 24px 26px}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent-tint);color:var(--accent-text);font:700 1rem var(--font-display);margin-bottom:12px}
+.card p{color:var(--text-soft);margin-top:8px}
+
+/* split */
+.alt{background:var(--surface)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.split.rev .split-art{order:-1}
+.split ul{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:14px}
+.split li{display:flex;gap:12px;align-items:flex-start}
+.tick{flex:none;width:26px;height:26px;border-radius:50%;background:var(--success-tint);color:var(--success);display:grid;place-items:center;font-weight:700;font-size:.9rem;margin-top:2px}
+.split-art .slot{aspect-ratio:4/5;border-radius:var(--r-hero)}
+.photo .slot{aspect-ratio:16/10}
+
+/* features */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.feat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:26px}
+.feat .ic{width:46px;height:46px;border-radius:14px;background:var(--tint-brand);color:var(--text-brand);display:grid;place-items:center;margin-bottom:16px}
+.feat .ic svg{width:24px;height:24px}
+.feat p{color:var(--text-soft);margin-top:8px;font-size:1rem}
+
+/* cta */
+.cta{background:linear-gradient(150deg,var(--hero-start),var(--hero-end));color:var(--on-hero);border-radius:var(--r-hero);padding:56px 32px;text-align:center}
+.cta .stores{justify-content:center}
+.cta p{opacity:.88;margin:14px auto 0;max-width:52ch}
+.cta .note{font-size:.95rem;margin-top:20px;opacity:.75}
+.cta a{color:var(--hero-gold)}
+
+/* faq */
+.faq{max-width:760px;margin:0 auto;display:grid;gap:12px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-control);padding:0 20px}
+summary{cursor:pointer;list-style:none;padding:18px 0;font:600 1.05rem var(--font-display);display:flex;justify-content:space-between;gap:16px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:1.4rem;color:var(--accent-text);transition:transform .2s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{padding:0 0 18px;color:var(--text-soft)}
+
+footer{padding:40px 0 48px;border-top:1px solid var(--line);color:var(--text-soft);font-size:.95rem}
+footer .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px}
+footer a{color:var(--text-soft)}
+footer .links{display:flex;gap:20px;flex-wrap:wrap}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0));transform:translate(-50%,40px);opacity:0;background:var(--text);color:var(--paper);padding:14px 22px;border-radius:var(--r-control);font:600 .95rem var(--font-display);box-shadow:var(--shadow);transition:.25s;z-index:50;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast.show{transform:translate(-50%,0);opacity:1}
+
+/* logo switching helper */
+.logo-dark{display:none}
+
+@media (max-width:900px){
+  .hero .grid,.split{grid-template-columns:1fr}
+  .hero-copy{padding-bottom:8px}
+  .split.rev .split-art{order:0}
+  .steps,.features{grid-template-columns:1fr}
+  section{padding:56px 0}
+  .split{gap:32px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="TradieHunter home">
+      <img class="logo-light" src="assets/brand/logo.svg" alt="" width="34" height="34">
+      <img class="logo-dark" src="assets/brand/logo-white.svg" alt="" width="34" height="34">
+      TradieHunter
+    </a>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#homeowners">Homeowners</a></li>
+        <li><a href="#tradies">Tradies</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+    <a class="btn sm" href="#download">Get the app</a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- HERO -->
+<div class="hero">
+  <div class="wrap grid">
+    <div class="hero-copy">
+      <p class="eyebrow">New Zealand's tradie marketplace</p>
+      <h1>A trusted tradie, <em>booked in minutes.</em></h1>
+      <p class="lead">Describe the job once. See each tradie's rate and rating up front, chat in the app, and pay only after the work is approved.</p>
+      <div class="stores" id="hero-stores">
+        <a class="store" data-store="ios" href="#download" aria-label="Download on the App Store">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7c1.300 0 2.100-1.100 2.800-2.200.9-1.300 1.300-2.500 1.300-2.600-.1 0-2.500-1-2.500-3.900zM14.200 5.800c.6-.8 1.100-1.900.9-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.900 1 .1 2.100-.5 2.800-1.300z"/></svg>
+          <span><small>Download on the</small><b>App Store</b></span>
+        </a>
+        <a class="store" data-store="android" href="#download" aria-label="Get it on Google Play">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.5l9.300-9.200L4.900 2.300c-.4-.3-.9 0-.9.500zm11.700 8.100 2.700-2.700-11.200-6.400 8.500 9.100zm0 2.200-8.500 9.100 11.200-6.400-2.700-2.700zm4.100-2.300-2.300-1.300-2.900 2.900 2.900 2.900 2.300-1.300c.8-.5.8-2.700 0-3.200z"/></svg>
+          <span><small>Get it on</small><b>Google Play</b></span>
+        </a>
+      </div>
+      <p class="pill"><i></i> Launching first in Auckland</p>
+    </div>
+    <div class="hero-art">
+      <div class="slot" data-label="hero-phone.webp (phone showing the tradie match screen)">
+        <img src="assets/img/hero-phone.webp" width="900" height="1200" alt="The TradieHunter app showing a matched, licence-checked electrician with their hourly rate and rating" fetchpriority="high">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TRADES -->
+<div class="trades">
+  <div class="wrap">
+    <span class="l">Trades at launch</span>
+    <span class="chip">Plumbing</span><span class="chip">Electrical</span><span class="chip">Building</span>
+    <span class="chip">Handyman</span><span class="chip">Cleaning</span><span class="chip">Painting</span>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">How it works</p>
+      <h2>From “my tap is leaking” to a confirmed tradie</h2>
+      <p class="lead">No post-and-wait. Three steps, all in the app.</p>
+    </div>
+    <div class="steps">
+      <article class="card">
+        <div class="slot light-slot" data-label="step-1-describe.webp"><img src="assets/img/step-1-describe.webp" width="800" height="800" alt="A homeowner describing a job by tapping simple chips and adding photos" loading="lazy"></div>
+        <div class="body"><span class="num">1</span><h3>Describe the job</h3><p>Tap a few chips, add photos and your address. It takes a minute, not a form.</p></div>
+      </article>
+      <article class="card">
+        <div class="slot light-slot" data-label="step-2-match.webp"><img src="assets/img/step-2-match.webp" width="800" height="800" alt="A matched tradie card with rating, hourly rate and verified badges" loading="lazy"></div>
+        <div class="body"><span class="num">2</span><h3>Get matched</h3><p>We offer your job to nearby, qualified tradies. You see their rate, rating and badges before you commit.</p></div>
+      </article>
+      <article class="card">
+        <div class="slot light-slot" data-label="step-3-pay-review.webp"><img src="assets/img/step-3-pay-review.webp" width="800" height="800" alt="A finished job with a payment confirmation and a two-way review" loading="lazy"></div>
+        <div class="body"><span class="num">3</span><h3>Approve, pay, review</h3><p>Chat in the app, then approve the finished work and pay. Both sides leave a review.</p></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- HOMEOWNERS -->
+<section id="homeowners" class="alt">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">For homeowners</p>
+      <h2>Know who’s turning up, and what it costs</h2>
+      <p class="lead" style="margin-top:14px">Hiring a tradie shouldn’t feel like a gamble.</p>
+      <ul>
+        <li><span class="tick">✓</span><span><b>Rates you can see.</b> Tradies set their own hourly rate. The price you see is the price, GST-inclusive where the tradie charges GST.</span></li>
+        <li><span class="tick">✓</span><span><b>Licence-checked.</b> Licences are required for regulated trades like plumbing, gas, drainlaying and electrical, and insurance is badged.</span></li>
+        <li><span class="tick">✓</span><span><b>Pay after the work.</b> You pay once you’ve approved the job. Extras like materials need your approval in the app first.</span></li>
+        <li><span class="tick">✓</span><span><b>Everything in one place.</b> Chat, photos, schedule and reminders for each job.</span></li>
+      </ul>
+      <p style="margin-top:28px"><a class="btn" href="#download">Get the app</a></p>
+    </div>
+    <div class="split-art">
+      <div class="slot light-slot" data-label="homeowner-phone.webp"><img src="assets/img/homeowner-phone.webp" width="800" height="1000" alt="Job status screen in the TradieHunter app showing chat and the approved price" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<!-- TRADIES -->
+<section id="tradies">
+  <div class="wrap split rev">
+    <div>
+      <p class="eyebrow">For tradies</p>
+      <h2>Steady local work, and certainty you’ll be paid</h2>
+      <p class="lead" style="margin-top:14px">Built as a lead and cash-flow tool, not another social network.</p>
+      <ul>
+        <li><span class="tick">✓</span><span><b>Nearby jobs, one tap.</b> Accept or decline offers that match your trade, area and schedule.</span></li>
+        <li><span class="tick">✓</span><span><b>You set the rate.</b> Your hourly rate is locked in when the job is booked.</span></li>
+        <li><span class="tick">✓</span><span><b>Reliable payment.</b> Homeowners pay the platform, staff verify it, and your payout follows.</span></li>
+        <li><span class="tick">✓</span><span><b>Fair reviews.</b> Reviews are two-way and blind, so neither side can retaliate.</span></li>
+      </ul>
+      <p style="margin-top:28px"><a class="btn ghost" href="#download">Join as a tradie</a></p>
+    </div>
+    <div class="split-art">
+      <div class="slot light-slot" data-label="tradie-phone.webp"><img src="assets/img/tradie-phone.webp" width="800" height="1000" alt="A tradie reviewing a nearby job offer with accept and decline buttons" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST -->
+<section class="alt">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Why TradieHunter</p>
+      <h2>Accountability built in</h2>
+    </div>
+    <div class="features">
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Verified tradies</h3><p>Licence uploads are checked by our admin team for regulated trades before matching.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Fast matching</h3><p>Jobs are offered to the best-fit tradies in turn, so you’re not waiting on a quote.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6H9.500a3.500 3.500 0 000 7h5a3.500 3.500 0 010 7H6"/></svg></div><h3>Transparent pricing</h3><p>Hourly rates shown up front. Price changes are recorded and need your approval.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div><h3>In-app chat</h3><p>Talk to your tradie about the job once it’s booked. No phone-number swapping.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6.500 7 .8-5.200 4.800 1.400 7L12 17.500 5.800 21l1.400-7L2 9.300l7-.8L12 2z"/></svg></div><h3>Blind two-way reviews</h3><p>Homeowners and tradies review each other. Both are revealed together.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.700 21a2 2 0 01-3.400 0"/></svg></div><h3>Disputes handled</h3><p>If something goes wrong, our team steps in with evidence from both sides. Target resolution: 48 hours.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- DOWNLOAD -->
+<section id="download">
+  <div class="wrap">
+    <div class="cta on-light">
+      <p class="eyebrow" style="color:var(--hero-gold)">Get the app</p>
+      <h2>Your next job, sorted from your phone</h2>
+      <p>One app for homeowners and tradies. Choose your role when you sign up.</p>
+      <div class="stores" id="cta-stores">
+        <a class="store" data-store="ios" href="#download" aria-label="Download on the App Store" style="background:#0B1020;color:#fff">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7c1.300 0 2.100-1.100 2.800-2.200.9-1.300 1.300-2.500 1.300-2.600-.1 0-2.500-1-2.500-3.900zM14.200 5.800c.6-.8 1.100-1.900.9-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.900 1 .1 2.100-.5 2.800-1.300z"/></svg>
+          <span><small>Download on the</small><b>App Store</b></span>
+        </a>
+        <a class="store" data-store="android" href="#download" aria-label="Get it on Google Play" style="background:#0B1020;color:#fff">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.5l9.300-9.200L4.900 2.300c-.4-.3-.9 0-.9.500zm11.700 8.100 2.700-2.700-11.200-6.400 8.500 9.100zm0 2.200-8.500 9.100 11.200-6.400-2.700-2.700zm4.100-2.300-2.300-1.300-2.900 2.900 2.900 2.900 2.300-1.300c.8-.5.8-2.700 0-3.200z"/></svg>
+          <span><small>Get it on</small><b>Google Play</b></span>
+        </a>
+      </div>
+      <p class="note">Store links go live at launch. Questions? <a href="mailto:support@tradiehunter.nz">support@tradiehunter.nz</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="alt">
+  <div class="wrap">
+    <div class="head"><p class="eyebrow">FAQ</p><h2>Good questions</h2></div>
+    <div class="faq">
+      <details><summary>Where is TradieHunter available?</summary><p>We’re launching first in Auckland, with more of New Zealand to follow.</p></details>
+      <details><summary>Which trades can I book?</summary><p>Plumbing, electrical, building, handyman, cleaning and painting.</p></details>
+      <details><summary>When do I pay?</summary><p>After you’ve approved the finished work. You pay by bank transfer to the platform, our team verifies the payment, and the tradie is paid out. There are no deposits.</p></details>
+      <details><summary>What if the price changes mid-job?</summary><p>Materials or extra work are added in the app as a price adjustment, and nothing is billed until you’ve explicitly approved it.</p></details>
+      <details><summary>How do you check tradies?</summary><p>Tradies in regulated trades must upload their licence, which our admin team verifies. Insurance is optional and shown as a badge. Ratings come from real, completed jobs.</p></details>
+      <details><summary>Is it free for homeowners?</summary><p>Tradies set their own rates and the price you see is the price you pay. TradieHunter charges tradies a commission on completed jobs.</p></details>
+      <details><summary>How can I get help?</summary><p>Email <a href="mailto:support@tradiehunter.nz">support@tradiehunter.nz</a>. Support hours are 8am to 6pm NZT.</p></details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap row">
+    <div>
+      <a class="brand" href="#top" style="font-size:1rem"><img class="logo-light" src="assets/brand/logo.svg" alt="" width="28" height="28"><img class="logo-dark" src="assets/brand/logo-white.svg" alt="" width="28" height="28">TradieHunter</a>
+      <p style="margin-top:10px">© <span id="yr">2026</span> TradieHunter. Made in New Zealand.</p>
+    </div>
+    <div class="links">
+      <a href="https://tradiehunter.nz/terms">Terms</a>
+      <a href="https://tradiehunter.nz/privacy">Privacy</a>
+      <a href="mailto:support@tradiehunter.nz">Contact</a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---- Store links: replace '#' with real URLs when the apps are published ---- */
+const STORE_LINKS = {
+  ios: '#',      // e.g. https://apps.apple.com/nz/app/tradiehunter/idXXXXXXXXX
+  android: '#'   // e.g. https://play.google.com/store/apps/details?id=com.tradiehunter.app
+};
+
+const toast = document.getElementById('toast');
+let toastTimer;
+function showToast(msg){
+  toast.textContent = msg; toast.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+}
+document.querySelectorAll('[data-store]').forEach(a => {
+  const url = STORE_LINKS[a.dataset.store];
+  if (url && url !== '#') { a.href = url; a.target = '_blank'; a.rel = 'noopener'; return; }
+  a.addEventListener('click', e => { e.preventDefault(); showToast('The app is coming soon. Store links go live at launch.'); });
+});
+
+/* ---- Image slots: hide the placeholder once the real image loads ---- */
+document.querySelectorAll('.slot').forEach(slot => {
+  const img = slot.querySelector('img');
+  if (!img) return;
+  const ok = () => slot.classList.add('loaded');
+  const bad = () => img.remove();
+  if (img.complete) { img.naturalWidth ? ok() : bad(); }
+  else { img.addEventListener('load', ok); img.addEventListener('error', bad); }
+});
+
+document.getElementById('yr').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
