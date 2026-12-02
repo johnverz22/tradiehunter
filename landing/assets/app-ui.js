@@ -15,6 +15,11 @@
     else p.style.setProperty('--k', (p.clientWidth / 390).toFixed(4));
   });
 
+  // Reveal the mockups once scaled and fonts have settled (or after 1.5s at most), replacing the skeleton.
+  const reveal = () => requestAnimationFrame(() => phones.forEach(p => p.classList.add('ready')));
+  const fonts = document.fonts && document.fonts.ready;
+  if (fonts) Promise.race([fonts, new Promise(r => setTimeout(r, 1500))]).then(reveal); else reveal();
+
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   phones.forEach(phone => {

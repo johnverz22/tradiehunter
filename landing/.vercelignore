@@ -1,0 +1,13 @@
+# Not part of the public site: never upload these to Vercel, so they can't be fetched from tradiehunter.com
+swap.sh
+*.sh
+README.md
+IMAGE_PROMPTS.md
+*.md
+live.html
+coming-soon.html
+.env*
+.git
+.gitignore
+.vercel
+.vercelignore

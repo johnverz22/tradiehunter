@@ -195,3 +195,11 @@
 .tph .sp-name span{color:var(--heroGold)}
 .tph .sp-rule{display:block;width:48px;height:2px;background:var(--heroGold);margin:14px 0 12px;border-radius:2px}
 .tph .sp-tag{font:400 15px var(--font-body)}
+
+/* Skeleton while the mockup is scaled and fonts settle (only when JS runs; no JS = finished still screen) */
+.js .tph:not(.ready){position:relative}
+.js .tph:not(.ready)>.dev{opacity:0}
+.js .tph:not(.ready)::before{content:"";position:absolute;inset:0;border-radius:36px;background:linear-gradient(100deg,var(--sk-a) 30%,var(--sk-b) 50%,var(--sk-a) 70%);background-size:300% 100%}
+@media (prefers-reduced-motion:no-preference){.js .tph:not(.ready)::before{animation:sk-shimmer 1.4s ease-in-out infinite}}
+.tph>.dev{transition:opacity .4s ease}
+@media (prefers-reduced-motion:reduce){.tph>.dev{transition:none}}

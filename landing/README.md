@@ -33,6 +33,10 @@ cd landing
 
 Safe to run twice. Commit and deploy after swapping. While swapped, edit the coming-soon copy in `coming-soon.html`, and keep `live.html` as the source of truth for the full page (edit it, not `index.html`). Store buttons use `STORE_LINKS` at the bottom of `coming-soon.html`; "Notify me" is a `mailto:` to support@tradiehunter.com (no waitlist backend). The page is indexable by default: add `<meta name="robots" content="noindex">` if you don't want it in search while it's up.
 
+## Deploying on Vercel
+
+`vercel.json` adds security + cache headers and returns the 404 page for helper files; `.vercelignore` keeps `swap.sh`, `*.md`, `live.html` and `coming-soon.html` out of the deployment entirely, so they can't be downloaded from the live site. `index.html` is the only page that has to ship, so `./swap.sh` still works locally before you deploy. Add any new internal file to `.vercelignore`.
+
 ## Preview locally
 
 ```bash
