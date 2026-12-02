@@ -75,7 +75,7 @@ Phase 2 follow-ups (gaps left by batch 3; each needs an owner decision or small 
 - [ ] A10 Enforce `Service.RequiresInsurance` in `TradieEligibility` and matching (stored and editable today, not enforced; D2). Decide first whether it blocks or only ranks
 - [ ] A11 Require `BankAccountVerified` before a payout is processed (A7 records it; payouts ignore it). Decide whether to block batch inclusion or only warn staff
 - [ ] A12 Mobile: route the `licence_expiring` and `licence_expired` pushes to the documents screen, and show the standard reject reason wording the same way as free text
-- [ ] A13 API: require a note when the reject code is `other` (the web enforces it; the API accepts a bare `other`)
+- [x] A13 API: require a note when the reject code is `other` (the web enforces it; the API accepts a bare `other`)
 
 Phase 2 notes (batch 1: A1, A2, A5; tested, all green):
 - **Tested (owner, local):** `dotnet build` clean; `dotnet test FixoApi.Tests/FixoApi.Tests.csproj` 295/295; `dotnet ef migrations has-pending-model-changes` reports no changes (the hand-written migration and snapshot match the model); `flutter analyze` clean; `flutter test` 696 passed; web `tsc -b` clean and `oxlint` shows only the existing React Compiler warning in `CancellationSettingsCard.tsx`.

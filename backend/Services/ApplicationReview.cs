@@ -41,6 +41,21 @@ public static class ApplicationReview
             ? null
             : RejectCodes.FirstOrDefault(c => c.Code.Equals(code.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// 13b A13: what is wrong with a rejection, or null when it is acceptable. A rejection needs a
+    /// known code or a note; the generic <c>other</c> code means "see the note", so it needs a note.
+    /// </summary>
+    public static string? RejectionError(string? code, string? note)
+    {
+        var hasNote = !string.IsNullOrWhiteSpace(note);
+        var known = FindRejectCode(code);
+        if (known is { Code: "other" } && !hasNote)
+            return "A note is required when the reject code is 'other'.";
+        if (known is null && !hasNote)
+            return "RejectReason or a valid RejectReasonCode is required when rejecting.";
+        return null;
+    }
+
     /// <summary>Green under 24 hours, amber from 24, red from 48.</summary>
     public static string SlaColour(TimeSpan waiting) =>
         waiting >= RedAfter ? SlaRed : waiting >= AmberAfter ? SlaAmber : SlaGreen;

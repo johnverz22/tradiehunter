@@ -1081,8 +1081,12 @@ public class AdminService : IAdminService
         var rejectText = string.IsNullOrWhiteSpace(request.RejectReason)
             ? rejectCode?.Label
             : request.RejectReason!.Trim();
-        if (status == CredentialStatus.Rejected && string.IsNullOrWhiteSpace(rejectText))
-            return new ReviewCredentialResult { Error = "RejectReason or a valid RejectReasonCode is required when rejecting." };
+        if (status == CredentialStatus.Rejected)
+        {
+            var rejectionError = ApplicationReview.RejectionError(request.RejectReasonCode, request.RejectReason);
+            if (rejectionError != null)
+                return new ReviewCredentialResult { Error = rejectionError };
+        }
 
         // 13b A1/A2: approving a licence records what was checked and when it runs out.
         string? licBoard = null;

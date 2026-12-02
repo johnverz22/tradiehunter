@@ -54,6 +54,18 @@ public class ApplicationReviewTests
     }
 
     [Theory]
+    [InlineData("other", null, false)]
+    [InlineData("other", "   ", false)]
+    [InlineData("other", "Photo is of a different person", true)]
+    [InlineData("unreadable", null, true)]
+    [InlineData("unreadable", "Too blurry", true)]
+    [InlineData(null, "Free text only", true)]
+    [InlineData("nope", null, false)]
+    [InlineData(null, null, false)]
+    public void A_rejection_needs_a_known_code_or_a_note_and_other_needs_a_note(string? code, string? note, bool ok) =>
+        Assert.Equal(ok, ApplicationReview.RejectionError(code, note) is null);
+
+    [Theory]
     [InlineData(true, false, true)]
     [InlineData(false, true, true)]
     [InlineData(false, false, false)]
