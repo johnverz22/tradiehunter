@@ -39,7 +39,7 @@ If you have real screenshots, prefer those: export from the mockups in `docs/des
 
 ## Social share image
 
-### 8. `og-image.png` (1200 x 630, PNG)
+### 8. `og-image.jpg` (1200 x 630, PNG)
 > [Shared style] Wide banner. Left: large bold headline text "A trusted tradie, booked in minutes." in white on a deep navy gradient (#1E3A8A to #2849B5), with "minutes." in gold (#FFD495). Below it a small line "tradiehunter.nz". Right: a tilted smartphone showing a tradie match card, with an amber glow behind it. The TradieHunter house-and-hammer emblem (use `assets/brand/logo-white.svg`, place it yourself afterwards rather than asking the model to draw it) in the top-left corner. Keep key content inside the central 1000 x 500 safe area.
 
 ## Notes
