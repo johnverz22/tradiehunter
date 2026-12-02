@@ -50,8 +50,8 @@ section[id]{scroll-margin-top:calc(var(--section-pad) * -1 + 28px)}
 
 /* hero */
 .hero{background:linear-gradient(150deg,var(--hero-start),var(--hero-end));color:var(--on-hero);padding:64px 0 0;position:relative;overflow:hidden}
-.hero::before{content:"";position:absolute;right:-120px;top:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(closest-side,#E8A04C38,transparent)}
-.hero::after{content:"";position:absolute;left:-180px;bottom:-220px;width:480px;height:480px;border-radius:50%;background:radial-gradient(closest-side,#ffffff1c,transparent)}
+.hero::before{content:"";position:absolute;right:-120px;top:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(closest-side,#E8A04C38,transparent);z-index:1}
+.hero::after{content:"";position:absolute;left:-180px;bottom:-220px;width:480px;height:480px;border-radius:50%;background:radial-gradient(closest-side,#ffffff1c,transparent);z-index:1}
 .hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;position:relative;z-index:1}
 .hero h1 em{font-style:normal;color:var(--hero-gold)}
 .hero .lead{color:#fff;opacity:.88;margin-top:20px}
@@ -72,6 +72,23 @@ section[id]{scroll-margin-top:calc(var(--section-pad) * -1 + 28px)}
 .hero-art{display:flex;justify-content:center;padding:8px 0 40px}
 .phone-wrap{position:relative;width:min(300px,100%,max(260px,calc((100svh - 190px) * .4875)))}
 .hero-art .tph{width:100%}
+
+/* hero video background */
+.hero-bg{position:absolute;inset:0;overflow:hidden;z-index:0}
+.hero-bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 20%;opacity:0;transition:opacity .6s ease}
+.hero-bg.loaded video{opacity:1}
+.hero-bg-tint{position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,16,30,.45) 0%,rgba(10,16,30,0) 35%),linear-gradient(90deg,rgba(30,58,138,.88) 0%,rgba(30,58,138,.6) 45%,rgba(10,16,30,.35) 100%)}
+.hero-bg.still{background-image:url(assets/video/hero-poster.jpg);background-size:cover;background-position:70% 20%}
+.hero-bg-toggle{position:absolute;left:16px;bottom:16px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0B1020cc;color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:background .2s,border-color .2s}
+.hero-bg-toggle:hover{background:#0B1020e6;border-color:#ffffff66}
+.hero-bg-toggle svg{width:18px;height:18px}
+.hero-bg-toggle .ico-play{display:none}
+.hero-bg-toggle[aria-pressed="true"] .ico-play{display:block}
+.hero-bg-toggle[aria-pressed="true"] .ico-pause{display:none}
+@media (prefers-reduced-motion:reduce),(max-width:699px){
+  .hero-bg{background-image:url(assets/video/hero-poster.jpg);background-size:cover;background-position:70% 20%;animation:none}
+  .hero-bg video{display:none}
+}
 
 /* image slots: shimmering skeleton until the real image has loaded, then a soft fade-in */
 .slot{position:relative;overflow:hidden;background:var(--surface-alt)}
@@ -267,6 +284,17 @@ details p{padding:0 0 18px;color:var(--text-soft)}
 
 <!-- HERO -->
 <div class="hero">
+  <div class="hero-bg skeleton" aria-hidden="true">
+    <video autoplay muted loop playsinline preload="metadata" poster="assets/video/hero-poster.jpg" disablepictureinpicture tabindex="-1" width="1280" height="720">
+      <source src="assets/video/hero-bg.webm" type="video/webm">
+      <source src="assets/video/hero-bg.mp4" type="video/mp4">
+    </video>
+    <div class="hero-bg-tint"></div>
+  </div>
+  <button class="hero-bg-toggle" type="button" aria-label="Pause background video" aria-pressed="false">
+    <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+    <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+  </button>
   <div class="wrap grid">
     <div class="hero-copy">
       <p class="eyebrow">New Zealand's tradie marketplace</p>
@@ -708,6 +736,68 @@ document.querySelectorAll('.slot').forEach(slot => {
     });
   }, { rootMargin: '-45% 0px -50% 0px' });
   byId.forEach((_, id) => { const sec = document.getElementById(id); if (sec) spy.observe(sec); });
+})();
+
+/* ---- Hero background video: poster fallback, pause/resume, user toggle ---- */
+(() => {
+  const hero = document.querySelector('.hero');
+  const bg = hero && hero.querySelector('.hero-bg');
+  if (!bg) return;
+  const video = bg.querySelector('video');
+  const toggle = hero.querySelector('.hero-bg-toggle');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const small = matchMedia('(max-width: 699px)');
+  const saveData = 'connection' in navigator && navigator.connection.saveData;
+  const stillWanted = () => reduce.matches || small.matches || saveData;
+
+  const showPoster = () => {
+    if (video) video.remove();
+    bg.classList.remove('skeleton', 'loaded');
+    bg.classList.add('still');
+    if (toggle) toggle.remove();
+  };
+
+  if (!video || stillWanted()) { showPoster(); return; }
+
+  let inView = true, userPaused = false, pageReady = false;
+  const sync = () => {
+    const play = pageReady && inView && !document.hidden && !userPaused;
+    if (play) video.play().catch(() => {});
+    else video.pause();
+  };
+
+  // Hold the autoplay until the page has settled: video decode is the heaviest
+  // main-thread cost on the page, so it must not compete with initial render.
+  video.pause();
+  const start = () => {
+    pageReady = true;
+    (window.requestIdleCallback || (cb => setTimeout(cb, 200)))(() => sync());
+  };
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, { once: true });
+
+  video.addEventListener('loadeddata', () => {
+    bg.classList.remove('skeleton');
+    bg.classList.add('loaded');
+    sync();
+  });
+  video.addEventListener('error', showPoster);
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }).observe(bg);
+  }
+  document.addEventListener('visibilitychange', sync);
+  [reduce, small].forEach(m => m.addEventListener('change', () => { if (stillWanted()) showPoster(); }));
+
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      userPaused = !userPaused;
+      toggle.setAttribute('aria-pressed', String(userPaused));
+      toggle.setAttribute('aria-label', userPaused ? 'Play background video' : 'Pause background video');
+      sync();
+    });
+  }
+  sync();
 })();
 
 </script>

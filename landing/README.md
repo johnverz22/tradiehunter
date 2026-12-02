@@ -14,6 +14,7 @@ landing/
 │   ├── fonts/        # Lexend + Source Sans 3 (self-hosted, copied from web/public/fonts)
 │   ├── brand/        # logo.svg, logo-white.svg (byte-for-byte from docs/design/brand/svg)
 │   ├── img/          # trust-photo.webp + og-image.jpg (prompt in IMAGE_PROMPTS.md)
+│   ├── video/        # hero-bg.webm + hero-bg.mp4 + hero-poster.jpg (looping hero background)
 │   └── favicon*, apple-touch-icon.png
 ├── IMAGE_PROMPTS.md  # prompt for the one remaining photo, and how og-image.jpg is made
 ├── terms/ privacy/   # legal pages (draft), styled by assets/site.css + assets/legal.css
@@ -55,6 +56,7 @@ cd landing && python3 -m http.server 8080   # open http://localhost:8080
 - **App screens are live HTML, not images.** The phones in the hero, "How it works" and the homeowner/tradie sections are built from the app's own components (`docs/design/mobile/tools/mockup.css`) and tokens, so they follow light/dark like the app. They loop through scenes taken from the design mockups (`docs/design/mobile/mockups/index.html`): welcome splash, homeowner home (payment due), post a job, choose a tradie, booked; chat and payment; a new lead and check-in. Sample data (Mere, Aroha Plumbing, $85/hr, $261.00) is copied from those mockups, not real. When a screen changes in the mockups, update the matching scene in `index.html`.
 - **How the animation works.** Each `.tph` holds `.scene` screens. `assets/app-ui.js` adds `.on` to the current scene; elements inside use `.rise/.pop/.sl/.slr/.type/.press/.tap/.fill` with `--d` (delay) for the timeline, so adding a beat is just a new delay. It only runs while the phone is on screen and the tab is visible. With JS off or `prefers-reduced-motion`, the first scene (`.base`) shows as a still, finished screen.
 - Class names inside `.tph` avoid the page's own (`.card`, `.btn`, `.hero`, `.sr`...): they are `acard`, `abtn`, `ahero`, `slr`, etc. Keep it that way, otherwise page rules leak into the mockups.
+- **Hero video.** `.hero-bg` is a looping, muted WebM/MP4 background under a navy tint gradient that keeps headline contrast ≥7:1. It never loads under `prefers-reduced-motion`, below 700px wide, or with `save-data` — those get `hero-poster.jpg` as a CSS background instead. Playback pauses when the hero scrolls out of view or the tab hides, starts only after `load` + idle (video decode is the page's biggest main-thread cost), and a 44px toggle button bottom-left lets visitors pause it. Skeleton shimmer covers the hero until `loadeddata`, then the video fades in over 0.6s. To replace the clip, re-encode to ~1280×720, keep both files under ~1.5MB and keep the filenames.
 
 - **Header and footer are shared.** Edit them in `assets/site.css` (and keep the markup identical in `index.html`, `terms/` and `privacy/`); never re-declare header/footer rules per page.
 - **Motion** (hero entrance, scroll reveals, hover lifts, scroll-spy) is CSS + a small inline script, and is switched off entirely under `prefers-reduced-motion`. Reveal classes are added by JS, so content is never hidden if JS fails.
