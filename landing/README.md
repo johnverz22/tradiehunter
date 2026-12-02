@@ -11,6 +11,7 @@ landing/
 │   ├── img/          # webp images + og-image.png (prompts in IMAGE_PROMPTS.md)
 │   └── favicon*, apple-touch-icon.png
 ├── IMAGE_PROMPTS.md  # prompts for each image asset + exact filenames/sizes
+├── terms/ privacy/   # legal pages (draft), styled by assets/legal.css
 ├── robots.txt
 └── sitemap.xml
 ```
@@ -25,7 +26,7 @@ cd landing && python3 -m http.server 8080   # open http://localhost:8080
 
 1. **Store links:** edit `STORE_LINKS` at the bottom of `index.html`. While a value is `#`, tapping a store button shows a "coming soon" toast.
 2. **Images:** all in `assets/img/`. To replace one, keep the filename and size (see `IMAGE_PROMPTS.md`). `og-image.png` was rendered from the page itself; re-export it if the headline changes.
-3. **Terms / Privacy:** the footer links to `https://tradiehunter.nz/terms` and `/privacy` (the URLs already set in `backend/appsettings.json`). Those pages still need to exist (Terms need NZ legal drafting per the PRD).
+3. **Terms / Privacy:** drafts live in `terms/index.html` and `privacy/index.html` (served at `/terms/` and `/privacy/`, matching `backend/appsettings.json`). They are **unreviewed drafts**: have a NZ lawyer review them, fill every yellow `<mark class="review">` item, then delete the `.draft-banner` and the highlights. Keep them in step with `docs/SPECS.md` (cancellation fee, commission, retention, providers). The retention periods are specified but the purge jobs aren't built yet.
 4. **Hosting:** any static host works (Cloudflare Pages, Netlify, GitHub Pages, Azure Static Web Apps). Point the publish directory at `landing/` and the `tradiehunter.nz` domain at it.
 
 ## Design notes
