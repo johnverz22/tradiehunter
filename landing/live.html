@@ -64,11 +64,12 @@ section[id]{scroll-margin-top:calc(var(--section-pad) * -1 + 28px)}
 .store:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.3);border-color:#ffffff66}
 .store:active{transform:translateY(0) scale(.98)}
 .store svg{width:26px;height:26px;flex:none}
+@media (max-width:420px){.stores .store{padding-inline:12px;gap:8px}.store b{font-size:.98rem}}
 .store small{display:block;font-size:.72rem;opacity:.75;line-height:1.1}
-.store b{display:block;font:600 1.05rem var(--font-display);line-height:1.2}
+.store b{white-space:nowrap;display:block;font:600 1.05rem var(--font-display);line-height:1.2}
 .on-light .store{background:var(--text);color:var(--paper);border-color:transparent}
-.hero-art{display:flex;justify-content:center;padding:8px 0 56px}
-.phone-wrap{position:relative;width:min(300px,100%)}
+.hero-art{display:flex;justify-content:center;padding:8px 0 40px}
+.phone-wrap{position:relative;width:min(300px,100%,max(260px,calc((100svh - 250px) * .4875)))}
 .hero-art .tph{width:100%}
 
 /* image slots: shimmering skeleton until the real image has loaded, then a soft fade-in */
@@ -240,6 +241,7 @@ details p{padding:0 0 18px;color:var(--text-soft)}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#top">Skip to content</a>
 
 <header class="top">
   <div class="wrap nav">
