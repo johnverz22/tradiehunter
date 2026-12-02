@@ -13,9 +13,24 @@
 <link rel="stylesheet" href="../assets/legal.css">
 </head>
 <body>
-<header class="top"><div class="nav">
-<a class="brand" href="../"><img class="logo-light" src="../assets/brand/logo.svg" alt="" width="34" height="34"><img class="logo-dark" src="../assets/brand/logo-white.svg" alt="" width="34" height="34">TradieHunter</a>
-<a class="back" href="../">&larr; Back to home</a></div></header>
+<header class="top">
+  <div class="nav">
+    <a class="brand" href="../" aria-label="TradieHunter home">
+      <img class="logo-light" src="../assets/brand/logo.svg" alt="" width="34" height="34">
+      <img class="logo-dark" src="../assets/brand/logo-white.svg" alt="" width="34" height="34">
+      TradieHunter
+    </a>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="../#how">How it works</a></li>
+        <li><a href="../#homeowners">Homeowners</a></li>
+        <li><a href="../#tradies">Tradies</a></li>
+        <li><a href="../#faq">FAQ</a></li>
+      </ul>
+    </nav>
+    <a class="btn sm" href="../#download">Get the app</a>
+  </div>
+</header>
 <main>
 <!-- DRAFT: prepared as a starting point, not legal advice. Have a NZ lawyer review before launch.
      Remove the .draft-banner below and every <mark class="review"> highlight once reviewed. -->
@@ -109,6 +124,18 @@
 Email: <a href="mailto:support@tradiehunter.nz">support@tradiehunter.nz</a><br>
 Support hours: 8am to 6pm NZT, Monday to Friday</p>
 </main>
-<footer><a href="../terms/">Terms</a><a href="../privacy/">Privacy</a><a href="mailto:support@tradiehunter.nz">Contact</a><p>© <span id="yr">2026</span> TradieHunter Ltd</p></footer>
+<footer>
+  <div class="wrap row">
+    <div>
+      <a class="brand" href="../"><img class="logo-light" src="../assets/brand/logo.svg" alt="" width="28" height="28"><img class="logo-dark" src="../assets/brand/logo-white.svg" alt="" width="28" height="28">TradieHunter</a>
+      <p>© <span id="yr">2026</span> TradieHunter. Made in New Zealand.</p>
+    </div>
+    <div class="links">
+      <a href="../terms/index.html">Terms</a>
+      <a href="../privacy/index.html">Privacy</a>
+      <a href="mailto:support@tradiehunter.nz">Contact</a>
+    </div>
+  </div>
+</footer>
 <script>document.getElementById('yr').textContent=new Date().getFullYear()</script>
 </body></html>
