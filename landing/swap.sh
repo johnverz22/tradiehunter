@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Swap what tradiehunter.nz serves from this folder.
+# Swap what tradiehunter.com serves from this folder.
 #   ./swap.sh soon   serve the coming-soon page (the full page is kept as live.html)
 #   ./swap.sh live   put the full page back
 # Safe to run twice. Commit and deploy afterwards.

@@ -21,7 +21,7 @@ No longer images. They are animated HTML built from the app's design mockups (se
 
 ### `og-image.jpg` (1200 x 630)
 
-Rendered from the real app: the Choose-a-tradie screen from `assets/app-ui.css` in a tilted phone on the hero gradient, headline "A trusted tradie, booked in minutes." and `tradiehunter.nz`. Re-render it (headless browser, 1200 x 630) if the headline or that screen changes. Keep key content inside the central 1000 x 500 safe area.
+Rendered from the real app: the Choose-a-tradie screen from `assets/app-ui.css` in a tilted phone on the hero gradient, headline "A trusted tradie, booked in minutes." and `tradiehunter.com`. Re-render it (headless browser, 1200 x 630) if the headline or that screen changes. Keep key content inside the central 1000 x 500 safe area.
 
 ## Notes
 

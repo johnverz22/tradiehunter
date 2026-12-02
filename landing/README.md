@@ -1,6 +1,6 @@
 # TradieHunter landing page
 
-Single static page for **tradiehunter.nz**. No build step, no dependencies.
+Single static page for **tradiehunter.com**. No build step, no dependencies.
 
 ```
 landing/
@@ -31,7 +31,7 @@ cd landing
 ./swap.sh live   # put the full page back
 ```
 
-Safe to run twice. Commit and deploy after swapping. While swapped, edit the coming-soon copy in `coming-soon.html`, and keep `live.html` as the source of truth for the full page (edit it, not `index.html`). Store buttons use `STORE_LINKS` at the bottom of `coming-soon.html`; "Notify me" is a `mailto:` to support@tradiehunter.nz (no waitlist backend). The page is indexable by default: add `<meta name="robots" content="noindex">` if you don't want it in search while it's up.
+Safe to run twice. Commit and deploy after swapping. While swapped, edit the coming-soon copy in `coming-soon.html`, and keep `live.html` as the source of truth for the full page (edit it, not `index.html`). Store buttons use `STORE_LINKS` at the bottom of `coming-soon.html`; "Notify me" is a `mailto:` to support@tradiehunter.com (no waitlist backend). The page is indexable by default: add `<meta name="robots" content="noindex">` if you don't want it in search while it's up.
 
 ## Preview locally
 
@@ -44,7 +44,7 @@ cd landing && python3 -m http.server 8080   # open http://localhost:8080
 1. **Store links:** edit `STORE_LINKS` at the bottom of `index.html`. While a value is `#`, tapping a store button shows a "coming soon" toast.
 2. **Images:** the only raster images left are `trust-photo.webp` (a photo, see `IMAGE_PROMPTS.md`) and `og-image.jpg`. Keep filenames and sizes when replacing. `og-image.jpg` is a render of the real app screen: re-export it if the headline or the Choose-a-tradie screen changes.
 3. **Terms / Privacy:** drafts live in `terms/index.html` and `privacy/index.html` (served at `/terms/` and `/privacy/`, matching `backend/appsettings.json`). They are **unreviewed drafts**: have a NZ lawyer review them, fill every yellow `<mark class="review">` item, then delete the `.draft-banner` and the highlights. Keep them in step with `docs/SPECS.md` (cancellation fee, commission, retention, providers). The retention periods are specified but the purge jobs aren't built yet.
-4. **Hosting:** any static host works (Cloudflare Pages, Netlify, GitHub Pages, Azure Static Web Apps). Point the publish directory at `landing/` and the `tradiehunter.nz` domain at it.
+4. **Hosting:** any static host works (Cloudflare Pages, Netlify, GitHub Pages, Azure Static Web Apps). Point the publish directory at `landing/` and the `tradiehunter.com` domain at it.
 
 ## Design notes
 
