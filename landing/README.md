@@ -41,7 +41,7 @@ cd landing && python3 -m http.server 8080   # open http://localhost:8080
 - Class names inside `.tph` avoid the page's own (`.card`, `.btn`, `.hero`, `.sr`...): they are `acard`, `abtn`, `ahero`, `slr`, etc. Keep it that way, otherwise page rules leak into the mockups.
 
 - **Header and footer are shared.** Edit them in `assets/site.css` (and keep the markup identical in `index.html`, `terms/` and `privacy/`); never re-declare header/footer rules per page.
-- **Motion** (hero entrance, scroll reveals, hover lifts, scroll-spy, header progress bar) is CSS + a small inline script, and is switched off entirely under `prefers-reduced-motion`. Reveal classes are added by JS, so content is never hidden if JS fails.
+- **Motion** (hero entrance, scroll reveals, hover lifts, scroll-spy) is CSS + a small inline script, and is switched off entirely under `prefers-reduced-motion`. Reveal classes are added by JS, so content is never hidden if JS fails.
 - Tokens (colours, radii, fonts) mirror `docs/design/mobile/tokens/tokens.json` v2 (Trust Navy + Gold), light and dark.
 - Fonts are self-hosted, no CDN requests. Copies of `web/public/fonts`; if the design system fonts change, re-copy them.
 - Copy follows `docs/PRD.md` v1.7 (hourly rates, pay after approval, blind two-way reviews, Auckland pilot, six trades). Update it if those decisions change.

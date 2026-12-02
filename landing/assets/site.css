@@ -68,12 +68,6 @@ header.top.scrolled{box-shadow:var(--header-shadow)}
 .btn.ghost:hover{background:var(--tint-brand);box-shadow:inset 0 0 0 2px var(--brand)}
 @media (max-width:760px){.nav ul{display:none}}
 
-/* reading progress bar along the bottom edge of the header (scroll-driven, no JS) */
-@supports (animation-timeline:scroll()){
-  header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:linear-gradient(90deg,var(--accent),var(--hero-gold));transform:scaleX(0);transform-origin:0 50%;animation:th-progress linear both;animation-timeline:scroll(root block);pointer-events:none}
-  @keyframes th-progress{to{transform:scaleX(1)}}
-}
-
 /* footer */
 footer{padding:40px 0 48px;border-top:1px solid var(--line);color:var(--text-soft);font-size:.95rem;line-height:1.55}
 footer .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px}
