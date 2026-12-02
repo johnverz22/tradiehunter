@@ -36,8 +36,10 @@
 
 /* base */
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:64px}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+html{scroll-padding-top:64px}
+/* smooth scrolling is switched on by site.js only after the page has loaded, so opening or refreshing a #fragment link jumps straight there instead of scrolling down from the top */
+html.smooth{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html.smooth{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 body{margin:0;background:var(--paper);color:var(--text);font-family:var(--font-body);font-size:18px;line-height:1.55;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom,0)}
 img{max-width:100%;display:block}
 a{color:var(--text-brand)}
