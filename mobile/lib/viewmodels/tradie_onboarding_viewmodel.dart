@@ -72,7 +72,7 @@ class TradieOnboardingState {
   final String bankAccountNumber;
 
   /// Business name, trade licence/registration number and GST status
-  /// (13b S6). GST decides whether homeowners see prices with GST added.
+  /// (13b S6). GST decides whether homeowners see "Incl. GST" or "No GST charged" (D8).
   final String businessName;
   final String registrationNumber;
   final bool isGstRegistered;

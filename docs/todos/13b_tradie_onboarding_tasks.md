@@ -54,7 +54,7 @@ Phase 1 notes (for testing):
 - S4 (partly): `/tradie/onboarding?step=N` edits one wizard step and closes after the save. The checklist uses it. The profile screen rows (`profile_screen.dart:378, 390`) still open the whole wizard and need switching to this.
 - S6 (mobile): the payout step now has a Business and GST card (business name, licence/registration number up to 30 characters, GST switch). Empty text is not sent, so a save never blanks a stored value.
 - S7 (mobile): no app change needed, because the existing 422 handling already shows the server `message` on the step banner. Worth checking by hand.
-- S3: services are grouped by trade (primary trade first) with a "Licence needed" tag from the new `requiresLicence` field on `GET /api/tradie/services`. The re-tick bug was the rate text box keeping its old text after untick; it is now cleared. **GST basis is not shown**: the code does not say whether an hourly rate is GST-inclusive (only quotes are), so this needs your decision before copy is added.
+- S3: services are grouped by trade (primary trade first) with a "Licence needed" tag from the new `requiresLicence` field on `GET /api/tradie/services`. The re-tick bug was the rate text box keeping its old text after untick; it is now cleared. GST basis was left out at first because it needed a decision; decided in batch 11 (rates include GST when registered, per D8) and the hint is now on the rate screen.
 - S4: the profile rows "Services and rates" and "Credentials" now open `?step=1` and `?step=2`. The home verification banner opened the whole wizard at the time; batch 10 below sends it to the setup checklist instead.
 - S5: each enabled day has start and end buttons that open a time picker (`setDayTimes`). The existing start-before-end check still applies on save.
 - Phase 1 is complete and tested: owner ran the local tests, all green.
@@ -135,7 +135,7 @@ Phase 2 notes (batch 2: staff screens; for testing):
   - an open matching screen gets an `OfferLifecycleEvent` of type `MatchingExhausted` and shows the existing "No tradies available" panel with copy saying the job is still open;
   - `MatchingHoldExpiryJob` is scheduled for the end of the hold. If the job is still `Requested`, still stamped, past the hold and has no pending offer, it is cancelled with `no_tradie_found`, as it used to be straight away. Anything else (matched, cancelled, got a new offer, hold cleared) is left alone.
 - **Retry during the hold:** the homeowner's retry runs matching again. If someone is now eligible an offer is sent and the stamp is cleared. If not, the stamp and clock are kept, nobody is alerted twice, and the screen is told again.
-- **Setting:** `Matching:ExhaustedHoldHours` (default 24, minimum 1), read by both `MatchingService` and `MatchingHoldExpiryJob`. A hold of 24 h is my default, so please confirm or change it.
+- **Setting:** `Matching:ExhaustedHoldHours` (default 24, minimum 1), read by both `MatchingService` and `MatchingHoldExpiryJob`. Owner confirmed 24 h (batch 11).
 - **Failure behaviour:** a failed notification or alert never undoes the hold; a failure to schedule the expiry is logged (the job then stays open until someone cancels it, so watch for that in the logs).
 - **Not changed:** direct v2 requests still do no auto-dispatch and never reach this path. Staff cancel or re-offer from the existing admin job screens; there is no new "re-run matching" button.
 - Mobile: new `OfferEventType.exhausted`, handled in the matching progress state and ignored (no-op) by the tradie home screen, the incoming-offer coordinator and the request-sent screen. The push type `no_tradie_available` routes to `/jobs/{id}/tradies`.
@@ -160,7 +160,14 @@ Phase 2 notes (batch 2: staff screens; for testing):
 - **Verification banner (S4):** the "Not verified yet" banner on the tradie home now opens the setup checklist (`/tradie/setup`) instead of step 0 of the wizard. The banner cannot know which item is missing, and the checklist lists them and opens the one step that fixes each; it also shows "Go to home" once nothing is missing. `phase5_tr_home_test.dart` now expects `/tradie/setup`. Owner ran `flutter analyze` and `flutter test` locally: all green.
 - **Web unit tests:** added `vitest` (`^4.1.12`, chosen because 5.x needs Node 22 and CI runs Node 20) as a dev dependency and `npm test` (`vitest run --dir src`; `--dir` keeps it away from the Playwright files in `e2e/`). First test file: `licenceForm.test.ts` (10 tests: approve rules for licence and insurance, today versus yesterday, trimmed and upper-cased request fields, local-day helper). Passed here with `tsc -b`, `oxlint`, `design:check`, `design:legacy` and `vite build`. The lock file was written with `--legacy-peer-deps` because npm's resolver crashed on vitest's optional browser-test peers; a plain `npm ci` from it works.
 - **CI:** `npm test` now runs in the `web-build-test` job of `.github/workflows/ci.yml` (after Lint, before Build). Owner ran all tests locally: all green.
-- **Still open (needs you):** the GST wording on the rate screen (S3), and whether staff want a "re-run matching" button.
+- **Still open:** nothing. The three decisions are in batch 11.
+
+### Batch 11 notes (owner decisions and GST copy)
+- **GST wording (S3, decided):** follows D8. A GST-registered tradie's listed rates and quotes include GST; an unregistered tradie cannot charge GST. The rate screen (`TrOnboardingStep1Trades`) now has a hint under "Services and hourly rates" (key `rate_gst_hint`): enter the rate including GST if registered, otherwise the normal rate. It is one neutral line, not driven by the GST switch, because the switch is set later on the payout step.
+- **Payout step copy fixed:** it said "Homeowners see your prices with GST added", which contradicts D8 (nothing is added). It now says rates and quotes are treated as including GST and homeowners see "Incl. GST", or "No GST charged" when off. The comment in `tradie_onboarding_viewmodel.dart` was corrected the same way.
+- **24-hour hold (decided):** keep `Matching:ExhaustedHoldHours` at 24. Still worth checking by hand: the homeowner screen says we are still looking and when it will give up, and the logs show no failed hold-expiry scheduling.
+- **Staff "re-run matching" button (decided: not building):** staff can already cancel or re-offer from the admin job screens, and the homeowner can retry during the hold. Revisit only if staff get stuck; the no-tradie-available alert will show when.
+- Mobile change not compiled or run here (no Flutter SDK, copy and one widget key only): run `flutter analyze` and `flutter test`. No widget test was added for the hint.
 
 ## Decisions (owner)
 

@@ -301,6 +301,13 @@ class TrOnboardingStep1Trades extends StatelessWidget {
           ],
         ),
         THText('Services and hourly rates', style: THTextStyle.title),
+        const THText(
+          'If you are registered for GST, enter your rate including GST. '
+          'If you are not, enter your normal rate: you cannot charge GST.',
+          key: Key('rate_gst_hint'),
+          style: THTextStyle.meta,
+          tone: THTone.soft,
+        ),
         if (errors['services'] != null)
           THText(
             errors['services']!,
@@ -578,7 +585,7 @@ class TrOnboardingStep3Payout extends StatelessWidget {
               ],
             ),
             const THText(
-              'Homeowners see your prices with GST added when this is on.',
+              'Your rates and quotes are treated as including GST, and homeowners see "Incl. GST". When off, they see "No GST charged".',
               style: THTextStyle.meta,
               tone: THTone.soft,
             ),
