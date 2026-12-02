@@ -71,6 +71,7 @@ Ordered by launch impact.
 | 12 | Admin Playwright spec for payouts (`e2e/payouts.spec.ts`) and mobile integration tests for P10 and v1.7 flows | QA |
 | 13 | **Web admin design system v1** is applied to every admin page, dialog and the shell (`web/src`, theme synced from `docs/design/web/`, legacy v1.7 names removed and guarded). Verified by scripts only (lint, build, sync check, legacy guard, design gate). Still manual: Playwright against a live API, frame comparison at 1280/820/390 in light and dark, keyboard and screen-reader walks, `forced-colors` and reduced-motion checks | Engineering + design |
 | 14 | **Onboarding Phase 0** ([13b](todos/13b_tradie_onboarding_tasks.md)): 🟡 code written, not verified by the owner. Test migration `NormalizeTradieTradeType` on a copy of the dev DB, then the app and API changes. Staff must re-check approved `License` files uploaded before the document type picker (F2.3) | Owner + staff |
+| 15 | **Onboarding Phase 2, batch 3** ([13b](todos/13b_tradie_onboarding_tasks.md) A3, A4, A6, A7, A8): 🟡 code written here (web checks only), not run by the owner. Run `dotnet test`, `dotnet ef migrations has-pending-model-changes` (hand-written migration `ApplicationReviewOverridesAndLicenceExpiry`), then click through Applications, manual verification, payout check and the expiry job (Hangfire dashboard: trigger `licence-expiry-job`) | Owner |
 
 ## Conflicts found while consolidating
 

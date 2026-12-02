@@ -63,12 +63,12 @@ Phase 1 notes (for testing):
 ## Phase 2 — staff approval
 - [x] A1 Licence board, class, number, expiry and submitted date on credentials (API and credential queue dialog)
 - [x] A2 Service-to-licence mapping, configurable per service (D1 decided) (API and Settings card)
-- [ ] A3 Application review view, claim, SLA, reason codes
-- [ ] A4 Replace "Verify NZBN" with an audited override that survives recalculation
+- [x] A3 Application review view, claim, SLA, reason codes
+- [x] A4 Replace "Verify NZBN" with an audited override that survives recalculation
 - [x] A5 Only the right documents set the verified flag (D3 decided: Identity credential decides verified)
-- [ ] A6 Expiry reminders and auto-pause
-- [ ] A7 Bank verification action
-- [ ] A8 Eligibility card shows the same reason codes as F3.1
+- [x] A6 Expiry reminders and auto-pause
+- [x] A7 Bank verification action
+- [x] A8 Eligibility card shows the same reason codes as F3.1
 
 Phase 2 notes (batch 1: A1, A2, A5; tested, all green):
 - **Tested (owner, local):** `dotnet build` clean; `dotnet test FixoApi.Tests/FixoApi.Tests.csproj` 295/295; `dotnet ef migrations has-pending-model-changes` reports no changes (the hand-written migration and snapshot match the model); `flutter analyze` clean; `flutter test` 696 passed; web `tsc -b` clean and `oxlint` shows only the existing React Compiler warning in `CancellationSettingsCard.tsx`.
@@ -127,3 +127,14 @@ Phase 2 notes (batch 2: staff screens; for testing):
 - Eligibility comes from the services the tradie has priced (the audit's proposal), matching the MVP decision that tradies can serve several trades.
 - A tradie can pick one headline trade from their selected trades for the public profile, stored as the enum, never free text. This ends the Plumbing/Plumber mismatch for good.
 - Closes G3.
+
+Phase 2 notes (batch 3: A3, A4, A6, A7, A8; for testing):
+- Checked here: web `npm ci`, `tsc -b` clean, `oxlint` only the existing `CancellationSettingsCard` warning, `design:check`, `design:legacy`, `vite build`. **Not run here (no .NET SDK):** `dotnet build`, `dotnet test`, `dotnet ef migrations has-pending-model-changes`. The migration and snapshot were written by hand, so please run the pending-changes check first. Mobile untouched.
+- Schema (`20261201020000_ApplicationReviewOverridesAndLicenceExpiry`): `TradieProfile` gains `VerifiedOverrideById/Reason/AtUtc`, `ReviewClaimedById/AtUtc`, `BankVerifiedById/AtUtc`; `TradieCredential` gains `RejectReasonCode`, `ExpiryReminderStage`, `ExpiredNoticeSentUtc`. The migration also marks tradies who are verified with no approved Identity document as manually verified ("Verified before identity checks existed"), so a later Identity rejection cannot silently un-verify them.
+- A3: new `AdminApplicationsController` (`/api/admin/applications`): list (tradies with a pending document, oldest first, SLA colour, claim), `reject-codes`, detail (documents with signed links, readiness checklist, eligibility reason codes, override and payout state), `POST/DELETE {userId}/claim` (`?takeOver=true`). SLA: green under 24 h, amber from 24 h, red from 48 h of the oldest pending document. A claim is a soft lock that lapses after 60 min; reviewing a credential while someone else holds a live claim returns 409. Reject codes: `unreadable`, `name_mismatch`, `wrong_document`, `wrong_board`, `expired`, `incomplete`, `other`. Rejecting takes a code, a note, or both; with only a code the tradie sees the code's standard wording; `other` needs a note (web enforces it, API needs one of the two). Web: Applications in the sidebar, list and detail pages. The old credential queue still works unchanged.
+- A4: `POST /api/admin/users/{id}/verify` is **removed**. Use `POST /api/admin/applications/{userId}/verify-override` `{ reason }` and `.../verify-override/revoke` `{ reason }`; both need a reason (max 500) and are audited. `IsVerified` after an Identity review is now "approved Identity exists OR override set". Overriding a tradie already verified by Identity returns 409. The user list "Verify" action now opens the application review; the user page button reads "Verify manually" and asks for a reason.
+- A6: `LicenceExpiryJob` (Hangfire `licence-expiry-job`, daily 19:00 UTC). New events `licence_expiring` (push, email fallback), `licence_expired` (critical email) and `licence_expired_staff_alert`. The expired message lists the services that pause (licensed services with no other valid licence for that board). The pause itself was already automatic. Insurance expiry is **not** covered: insurance has no expiry date field yet.
+- A7: `POST /api/admin/applications/{userId}/bank-verification` `{ verified, note? }` sets `BankAccountVerified` with who and when, audited as `bank.verify` / `bank.unverify`. Requires payout details. Editing bank details already clears the flag. Shown on the application and user pages ("Account name matches"). **Not enforced:** payouts still do not require it.
+- A8: `EligibilityReasons` holds the stable codes shared with `TradieEligibility` (`account_not_active`, `unavailable`, `no_rate_for_service`, `not_licensed`, `blocked`, `out_of_area`) plus profile-only `offline` and `no_location`. `AdminTradieDetailsDto.EligibilityReasons` carries them; `EligibilityIssues` text is kept for compatibility. The user page lists code and message.
+- New tests: `ApplicationReviewTests`, `EligibilityReasonTests`, `LicenceExpiryTests`. Existing test to watch: `NotificationPolicyTests` (three new events and rows).
+- Please check by hand: claim in one browser and open the same application as another staff user (approve should be disabled, take over works); reject with each code; verify manually, then reject the Identity document and confirm the tradie stays verified; remove the override; trigger `licence-expiry-job` with a licence expiring in under 30 days and one expired yesterday.
