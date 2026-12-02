@@ -98,7 +98,7 @@ Phase 2 notes (batch 2: staff screens; for testing):
 ## Phase 3 — gating
 - [x] G1 Quick match, list, board and board notify use `TradieEligibility`
 - [x] G2 Table-driven route × gate tests
-- [ ] G3 Primary trade leaves matching; optional headline trade for display (D5 decided)
+- [x] G3 Primary trade leaves matching; optional headline trade for display (D5 decided)
 
 ## Phase 4 — ranking
 - [ ] R1 New factors (responsiveness, reliability, trust, load) and hours fit

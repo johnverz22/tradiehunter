@@ -144,4 +144,32 @@ public class RouteGateMatrixTests
         using var _ = db;
         Assert.Equal(reason, await TradieEligibility.CheckNewWorkAsync(db, "tr", "ho", 1, job.Location, 25));
     }
+
+    // ---- 13b G3: who can take a job comes from priced services, not the headline trade.
+
+    [Fact]
+    public async Task A_tradie_with_a_different_headline_trade_is_matched_by_the_services_they_priced()
+    {
+        var (db, sut, job) = await SetUpAsync(Situation.Ready);
+        using var _ = db;
+        (await db.TradieProfiles.SingleAsync()).TradeType = "Electrician";
+        await db.SaveChangesAsync();
+
+        Assert.Single(await sut.FindMatchesAsync(job));
+        Assert.Single(await sut.GetTradieListForJobAsync(job, new TradieListQuery()));
+        Assert.Single(await sut.RankTradiesAsync(job));
+    }
+
+    [Fact]
+    public async Task A_matching_headline_trade_is_not_enough_without_a_priced_service()
+    {
+        var (db, sut, job) = await SetUpAsync(Situation.Ready);
+        using var _ = db;
+        db.TradieRates.RemoveRange(db.TradieRates);
+        await db.SaveChangesAsync();
+
+        Assert.Empty(await sut.FindMatchesAsync(job));
+        Assert.Empty(await sut.GetTradieListForJobAsync(job, new TradieListQuery()));
+        Assert.Empty(await sut.RankTradiesAsync(job));
+    }
 }

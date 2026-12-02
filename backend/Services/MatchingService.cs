@@ -88,7 +88,6 @@ public class MatchingService : IMatchingService
 
         var jobLocation  = job.Location;
         var radiusMetres = _radiusKm * MetresPerKm;
-        var categoryString = job.Category.ToString();
         var searchArea   = Geo.SearchArea(jobLocation, radiusMetres);
 
         var service = await _context.Services.FindAsync(job.ServiceId);
@@ -104,7 +103,7 @@ public class MatchingService : IMatchingService
                 t.IsVerified &&
                 t.User.IsActive &&
                 t.Location != null &&
-                t.TradeType.ToLower() == categoryString.ToLower() &&
+                _context.TradieRates.Any(r => r.TradieProfileId == t.Id && r.ServiceId == job.ServiceId) &&
                 !excluded.Contains(t.UserId) &&
                 t.Location.Intersects(searchArea));
                 
@@ -140,7 +139,7 @@ public class MatchingService : IMatchingService
             tradies = tradies.Where(t => onlineIds.Contains(t.UserId)).ToList();
         }
 
-        tradies = await KeepEligibleAsync(job, tradies, t => t.UserId, ignoreMissingRate: true);
+        tradies = await KeepEligibleAsync(job, tradies, t => t.UserId);
 
         if (tradies.Count == 0)
             return new List<TradieMatchDto>();
@@ -250,7 +249,6 @@ public class MatchingService : IMatchingService
 
         var jobLocation  = job.Location;
         var radiusMetres = _radiusKm * MetresPerKm;
-        var categoryString = job.Category.ToString();
         var searchArea   = Geo.SearchArea(jobLocation, radiusMetres);
 
         var service = await _context.Services.FindAsync(job.ServiceId);
@@ -266,7 +264,6 @@ public class MatchingService : IMatchingService
                 && rate.TradieProfile.IsVerified
                 && rate.TradieProfile.User.IsActive
                 && rate.TradieProfile.Location != null
-                && rate.TradieProfile.TradeType.ToLower() == categoryString.ToLower()
                 && !excluded.Contains(rate.TradieProfile.UserId)
                 && rate.TradieProfile.Location.Intersects(searchArea));
 
@@ -308,7 +305,7 @@ public class MatchingService : IMatchingService
                 .ToList();
         }
 
-        candidates = await KeepEligibleAsync(job, candidates, r => r.TradieProfile.UserId, ignoreMissingRate: false);
+        candidates = await KeepEligibleAsync(job, candidates, r => r.TradieProfile.UserId);
 
         if (candidates.Count == 0)
             return new List<TradieListDto>();
@@ -391,7 +388,6 @@ public class MatchingService : IMatchingService
 
         var jobLocation  = job.Location;
         var radiusMetres = (broadened ? _broadenedRadiusKm : _radiusKm) * MetresPerKm;
-        var categoryStr  = job.Category.ToString();
         var searchArea   = Geo.SearchArea(jobLocation, radiusMetres);
 
         var service = await _context.Services.FindAsync(job.ServiceId);
@@ -409,7 +405,7 @@ public class MatchingService : IMatchingService
                 t.IsVerified &&
                 t.User.IsActive &&
                 t.Location != null &&
-                t.TradeType.ToLower() == categoryStr.ToLower() &&
+                _context.TradieRates.Any(r => r.TradieProfileId == t.Id && r.ServiceId == job.ServiceId) &&
                 !excluded.Contains(t.UserId) &&
                 t.Location.Intersects(searchArea));
                 
@@ -444,7 +440,7 @@ public class MatchingService : IMatchingService
             tradies = tradies.Where(t => onlineIds.Contains(t.UserId)).ToList();
         }
 
-        tradies = await KeepEligibleAsync(job, tradies, t => t.UserId, ignoreMissingRate: true);
+        tradies = await KeepEligibleAsync(job, tradies, t => t.UserId);
 
         if (tradies.Count == 0)
             return new List<RankedTradieDto>();
@@ -732,18 +728,18 @@ public class MatchingService : IMatchingService
     /// <summary>
     /// 13b G1: the SQL prefilters only narrow the pool; <see cref="TradieEligibility"/> is the one
     /// rule that decides who may be offered this job, so every path agrees with the quote and
-    /// accept steps. Trade-type paths pass <paramref name="ignoreMissingRate"/> until G3 moves them
-    /// to priced services.
+    /// accept steps. Who can take a job comes from the services the tradie has priced (G3), never
+    /// from their headline trade.
     /// </summary>
     private async Task<List<T>> KeepEligibleAsync<T>(
-        Job job, List<T> candidates, Func<T, string> userId, bool ignoreMissingRate)
+        Job job, List<T> candidates, Func<T, string> userId)
     {
         var kept = new List<T>(candidates.Count);
         foreach (var c in candidates)
         {
             var refusal = await TradieEligibility.CheckNewWorkAsync(
                 _context, userId(c), job.HomeownerId, job.ServiceId, job.Location, _radiusKm);
-            if (refusal == null || (ignoreMissingRate && refusal == IneligibilityReason.NoRateForService))
+            if (refusal == null)
                 kept.Add(c);
         }
         return kept;
