@@ -1,5 +1,5 @@
 // 13b R2: the "why this tradie" lines on the homeowner's tradie list. Parsing
-// and the display rule only; the card itself is unchanged.
+// and the display rule only; the card is covered by ho_tradie_card_reasons_test.
 import 'package:fixo/models/marketplace.dart';
 import 'package:fixo/ui/homeowner/ho_choose_tradie_mapper.dart';
 import 'package:flutter_test/flutter_test.dart';

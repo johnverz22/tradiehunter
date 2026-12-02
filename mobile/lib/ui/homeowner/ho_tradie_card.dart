@@ -26,6 +26,9 @@ class HoTradieCard extends StatelessWidget {
     final rate = thTradieRate(entry);
     final fallback = thTradieNoRatingFallback(entry);
     final reviewCount = thTradieReviewCount(entry);
+    // 13b R2: the server's "why this tradie" lines. Empty (so nothing drawn)
+    // for offers and lists the server did not explain.
+    final reasons = thTradieReasons(entry);
 
     final meta = score != null
         ? [if (reviewCount.isNotEmpty) reviewCount, distance].join(' · ')
@@ -41,6 +44,7 @@ class HoTradieCard extends StatelessWidget {
         if (score != null) '$score stars' else fallback,
         distance,
         if (rate != null) rate.amount,
+        ...reasons,
       ].join(', '),
       excludeSemantics: true,
       child: InkWell(
@@ -189,6 +193,16 @@ class HoTradieCard extends StatelessWidget {
                       ],
                     ),
                 ],
+              ),
+            ],
+            if (reasons.isNotEmpty) ...[
+              const SizedBox(height: Space.s2),
+              Text(
+                reasons.join(' · '),
+                key: const ValueKey('tradie-card-reasons'),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: THType.meta.copyWith(color: c.textSoft),
               ),
             ],
             const SizedBox(height: Space.s2_5),

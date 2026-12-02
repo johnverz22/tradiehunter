@@ -123,7 +123,7 @@ Phase 2 notes (batch 2: staff screens; for testing):
 - **Why this tradie:** `MatchExplanation` (pure) turns the factor values into at most three plain lines, strongest weighted factor first: close (under about a third of the tradie's own radius), rated 4.5 or more, works at the time asked, replies quickly, finishes the jobs they take, insured, no other jobs that day, new to the platform. Good news only: nothing is said about a weak factor, and a tradie with no reviews is never called highly rated. Hours and "no other jobs that day" are skipped for a flexible job. Lines come back as `Reasons` (`code` + `text`) on `RankedTradieDto` and on `TradieListDto`, so the homeowner's list carries them.
 - **Stored with offers:** new columns `JobOffers.MatchScore` (double) and `JobOffers.MatchFactorsJson` (text), migration `JobOfferMatchSnapshot`. Written when the offer is created and never changed after: auto and broadened offers (`MatchingService`) and the homeowner's direct requests (`OfferService`, best effort: a tradie outside the ranked list, or a ranking failure, leaves the columns empty and never blocks the request). The JSON holds `version`, `score`, `distanceKm`, `rating`, `hoursFit`, all factor values (including the new-tradie boost) and the reason codes. `MatchSnapshot.Version` is 1; bump it if the factors or weights change.
 - Offers made before R2 have no snapshot. The snapshot is **not** sent to tradies or homeowners (`OfferDto` is unchanged).
-- Mobile: `TradieListEntry.reasons` and `thTradieReasons` (first two). **The card does not show them yet**, so no golden moves; showing the lines is a small design decision (one line under the rating row) for the owner.
+- Mobile: `TradieListEntry.reasons` and `thTradieReasons` (first two). The card did not show them in this batch; batch 8 below adds that.
 - **Not done:** no staff screen reads `MatchFactorsJson` yet. It is there for a database query or the next staff batch.
 - New tests: `WhyThisTradieTests` (the rule, the snapshot JSON, real ranking and the list) and `test/tradie_list_reasons_test.dart`. No test for the direct-request snapshot (the harness needs a full eligibility setup).
 
@@ -140,6 +140,13 @@ Phase 2 notes (batch 2: staff screens; for testing):
 - **Not changed:** direct v2 requests still do no auto-dispatch and never reach this path. Staff cancel or re-offer from the existing admin job screens; there is no new "re-run matching" button.
 - Mobile: new `OfferEventType.exhausted`, handled in the matching progress state and ignored (no-op) by the tradie home screen, the incoming-offer coordinator and the request-sent screen. The push type `no_tradie_available` routes to `/jobs/{id}/tradies`.
 - New tests: `HoldJobOpenTests` (stays open and stamped, homeowner and staff told once, hold scheduled, retry does not repeat or restart, failing notifications keep the hold, new offer clears it, expiry job cases, policy rules) and `test/matching_held_open_test.dart`.
+
+### Batch 8 notes (R2 follow-up: reasons on the mobile card)
+- Code written, **not compiled or run here** (no Flutter SDK). Run `flutter analyze` and `flutter test`.
+- `HoTradieCard` (`ho_tradie_card.dart`) now shows the server's "why this tradie" lines (at most two, from `thTradieReasons`) as one soft line under the name and rating row, joined with " · ", up to 3 lines at large text. The lines are also added to the card's spoken label. When the server sends none, nothing is drawn, so cards with no reasons look as before.
+- No golden moves: the only golden test is `gallery_goldens_test.dart` and it does not draw this card. The existing choose-a-tradie screen tests use entries without reasons.
+- New test: `test/ho_tradie_card_reasons_test.dart` (two lines shown, none drawn, spoken label).
+- Still open from R2: no staff screen reads `MatchFactorsJson` yet. F2.3 stays a manual task for staff.
 
 ## Decisions (owner)
 

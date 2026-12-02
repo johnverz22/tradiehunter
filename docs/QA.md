@@ -63,6 +63,7 @@ Access and RBAC (Staff vs Superadmin) · dashboard (pending verifications equals
 
 **Browse and request**
 - [ ] List shows the service rate with "Incl. GST" / "No GST charged"; sort and filters hit the server; unlicensed tradies never listed for regulated services.
+- [ ] Each card shows up to two "why this tradie" lines (for example distance, insured) under the name and rating, only good news and nothing for a tradie the server did not explain; text at 200% still readable.
 - [ ] Profile with `jobId` shows rate + "Request this tradie"; without `jobId` unchanged.
 - [ ] Request creates an offer for **exactly** the chosen tradie with the rate snapshot; optional message delivered; no chat before Booked.
 - [ ] Second pending hourly request → 409; 4th concurrent quote request → 409.
