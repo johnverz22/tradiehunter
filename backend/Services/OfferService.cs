@@ -233,6 +233,9 @@ public class OfferService
         IneligibilityReason.NotLicensed => new BusinessRuleException(
             "tradie_not_licensed",
             "This job needs an approved licence. Check your documents."),
+        IneligibilityReason.NoInsurance => new BusinessRuleException(
+            "tradie_not_insured",
+            "This job needs current insurance. Check your documents."),
         IneligibilityReason.AccountNotActive => new BusinessRuleException(
             "tradie_not_verified",
             "Your account must be active and verified to accept jobs."),

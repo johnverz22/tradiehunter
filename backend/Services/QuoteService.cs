@@ -142,6 +142,15 @@ public class QuoteService
                     throw new InvalidOperationException(
                         "This job requires a licence credential. Upload your licence and wait for approval.");
             }
+
+            // 13b A10: insurance gate, same rule as TradieEligibility.
+            if (service != null && service.RequiresInsurance)
+            {
+                var insured = await _context.TradieProfiles
+                    .AnyAsync(p => p.UserId == tradieId && p.HasInsurance);
+                if (!insured)
+                    throw new InvalidOperationException(QuoteRefusal(IneligibilityReason.NoInsurance));
+            }
         }
         else
         {
@@ -237,6 +246,8 @@ public class QuoteService
         IneligibilityReason.NoRateForService => "Your profile does not list this job's service.",
         IneligibilityReason.NotLicensed =>
             "This job requires a licence credential. Upload your licence and wait for approval.",
+        IneligibilityReason.NoInsurance =>
+            "This job requires current insurance. Upload your certificate of currency and wait for approval.",
         IneligibilityReason.OutOfArea => "This job is outside your service area.",
         _ => "You cannot quote on this job.",
     };

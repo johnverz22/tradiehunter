@@ -414,6 +414,11 @@ public class AdminService : IAdminService
             .Select(r => r.Service.Name).ToList();
         if (licenceServices.Count > 0)
             issues.Add($"Licence-gated services ({string.Join(", ", licenceServices)}) are hidden until a valid licence from the right board is approved.");
+        var insuranceServices = tp.HasInsurance
+            ? new List<string>()
+            : rates.Where(r => r.Service.RequiresInsurance).Select(r => r.Service.Name).ToList();
+        if (insuranceServices.Count > 0)
+            issues.Add($"Insurance-gated services ({string.Join(", ", insuranceServices)}) are hidden until a current insurance certificate is approved.");
 
         string? masked = null;
         if (!string.IsNullOrWhiteSpace(tp.BankAccountNumber))
@@ -469,8 +474,8 @@ public class AdminService : IAdminService
             EligibilityIssues = issues,
             EligibilityReasons = EligibilityReasons.ForProfile(
                     user.IsActive, tp.IsVerified, tp.IsAvailable, presenceStatus.Online, tp.Location != null,
-                    rates.Select(r => new RateFact(r.ServiceId, r.Service.Name, r.Service.RequiresLicence, r.Service.LicenceBoard)).ToList(),
-                    heldLicences)
+                    rates.Select(r => new RateFact(r.ServiceId, r.Service.Name, r.Service.RequiresLicence, r.Service.LicenceBoard, r.Service.RequiresInsurance)).ToList(),
+                    heldLicences, tp.HasInsurance)
                 .Select(r => new EligibilityReasonDto
                 {
                     Code = r.Code, Message = r.Message, ServiceId = r.ServiceId, ServiceName = r.ServiceName,

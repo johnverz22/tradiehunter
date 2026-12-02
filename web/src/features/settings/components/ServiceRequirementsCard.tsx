@@ -57,7 +57,7 @@ const ServiceRow: React.FC<RowProps> = ({ service, saving, onSave }) => {
             checked={requiresInsurance}
             onChange={(e) => setRequiresInsurance(e.target.checked)}
           />
-          Needs insurance (recorded; not enforced yet)
+          Needs insurance (hidden from tradies without a current certificate)
         </label>
       </div>
       {requiresLicence && (

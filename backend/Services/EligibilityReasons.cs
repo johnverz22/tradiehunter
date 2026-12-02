@@ -6,7 +6,8 @@ namespace FixoApi.Services;
 public sealed record EligibilityReason(string Code, string Message, int? ServiceId = null, string? ServiceName = null);
 
 /// <summary>A priced service with the facts the licence rule needs.</summary>
-public sealed record RateFact(int ServiceId, string ServiceName, bool RequiresLicence, string? LicenceBoard);
+public sealed record RateFact(int ServiceId, string ServiceName, bool RequiresLicence, string? LicenceBoard,
+    bool RequiresInsurance = false);
 
 /// <summary>
 /// 13b A8 — the codes used by <see cref="TradieEligibility"/> (F3.1), written as stable strings,
@@ -20,6 +21,7 @@ public static class EligibilityReasons
     public const string NotLicensed = "not_licensed";
     public const string Blocked = "blocked";
     public const string OutOfArea = "out_of_area";
+    public const string NoInsurance = "no_insurance";
 
     // Profile-level only: there is no job location or homeowner to test against here.
     public const string NoLocation = "no_location";
@@ -33,6 +35,7 @@ public static class EligibilityReasons
         IneligibilityReason.NotLicensed => NotLicensed,
         IneligibilityReason.Blocked => Blocked,
         IneligibilityReason.OutOfArea => OutOfArea,
+        IneligibilityReason.NoInsurance => NoInsurance,
         _ => reason.ToString(),
     };
 
@@ -42,7 +45,8 @@ public static class EligibilityReasons
     /// </summary>
     public static IReadOnlyList<EligibilityReason> ForProfile(
         bool isActive, bool isVerified, bool isAvailable, bool online, bool hasLocation,
-        IReadOnlyList<RateFact> rates, IReadOnlyList<TradieCredential> heldLicences)
+        IReadOnlyList<RateFact> rates, IReadOnlyList<TradieCredential> heldLicences,
+        bool hasInsurance = true)
     {
         var reasons = new List<EligibilityReason>();
         if (!isActive)
@@ -66,6 +70,11 @@ public static class EligibilityReasons
             reasons.Add(new(NotLicensed, $"{r.ServiceName} is hidden until {needs} is approved.",
                 r.ServiceId, r.ServiceName));
         }
+
+        // 13b A10: services that require insurance stay hidden until a current certificate is approved.
+        foreach (var r in rates.Where(r => r.RequiresInsurance && !hasInsurance))
+            reasons.Add(new(NoInsurance, $"{r.ServiceName} is hidden until a current insurance certificate is approved.",
+                r.ServiceId, r.ServiceName));
         return reasons;
     }
 }

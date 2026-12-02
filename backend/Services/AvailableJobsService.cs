@@ -146,6 +146,21 @@ public class AvailableJobsService
                 quottableServiceIds.Add(svc.Id);
         }
 
+        // 13b A10: services that require insurance are only quottable with a current certificate.
+        var insuranceServiceIds = await _context.Services
+            .AsNoTracking()
+            .Where(s => tradieServiceIds.Contains(s.Id) && s.RequiresInsurance)
+            .Select(s => s.Id)
+            .ToListAsync(ct);
+        if (insuranceServiceIds.Count > 0)
+        {
+            var insured = await _context.TradieProfiles
+                .AsNoTracking()
+                .AnyAsync(p => p.UserId == tradieId && p.HasInsurance, ct);
+            if (!insured)
+                quottableServiceIds.ExceptWith(insuranceServiceIds);
+        }
+
         if (quottableServiceIds.Count == 0)
             return new AvailableJobsResponse { Page = page, PageSize = pageSize };
 

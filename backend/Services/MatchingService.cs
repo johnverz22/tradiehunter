@@ -123,6 +123,10 @@ public class MatchingService : IMatchingService
                 ));
         }
 
+        // 13b A10: services that require insurance only go to insured tradies.
+        if (service != null && service.RequiresInsurance)
+            inBoxQuery = inBoxQuery.Where(t => t.HasInsurance);
+
         var inBox = await inBoxQuery.ToListAsync();
 
         var tradies = inBox
@@ -182,6 +186,8 @@ public class MatchingService : IMatchingService
             .Select(s => new { s.LicenceBoard })
             .FirstOrDefaultAsync();
         var requiresLicence = licenceService != null;
+        var requiresInsurance = await _context.Services
+            .AnyAsync(s => s.Id == serviceId && s.RequiresInsurance);
         var licBoard = LicenceRules.NormaliseBoard(licenceService?.LicenceBoard);
         var licNow = DateTime.UtcNow;
 
@@ -198,6 +204,7 @@ public class MatchingService : IMatchingService
                 && rate.TradieProfile.IsAvailable
                 && rate.TradieProfile.Location != null
                 && rate.TradieProfile.Location.Intersects(searchArea)
+                && (!requiresInsurance || rate.TradieProfile.HasInsurance)
                 && (!requiresLicence || _context.TradieCredentials.Any(c =>
                     c.TradieProfileId == rate.TradieProfileId &&
                     c.Status == CredentialStatus.Approved &&
@@ -273,6 +280,10 @@ public class MatchingService : IMatchingService
                     (licBoard == null || c.LicenceBoard == licBoard) &&
                     (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow)));
         }
+
+        // 13b A10: services that require insurance only go to insured tradies.
+        if (service != null && service.RequiresInsurance)
+            inBoxQuery = inBoxQuery.Where(r => r.TradieProfile.HasInsurance);
 
         // Optional client-side filters (P12-05).
         if (query.Verified == true)  inBoxQuery = inBoxQuery.Where(r => r.TradieProfile.IsVerified);
@@ -412,6 +423,10 @@ public class MatchingService : IMatchingService
                     (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow)
                 ));
         }
+
+        // 13b A10: services that require insurance only go to insured tradies.
+        if (service != null && service.RequiresInsurance)
+            inBoxQuery = inBoxQuery.Where(t => t.HasInsurance);
 
         var inBox = await inBoxQuery.ToListAsync();
 

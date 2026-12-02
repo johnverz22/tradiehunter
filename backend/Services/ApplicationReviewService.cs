@@ -167,8 +167,8 @@ public class ApplicationReviewService : IApplicationReviewService
             // An applicant is not "online" yet, so offline is not a useful reason here.
             EligibilityReasons = EligibilityReasons.ForProfile(
                     p.User.IsActive, p.IsVerified, p.IsAvailable, online: true, p.Location != null,
-                    rates.Select(r => new RateFact(r.ServiceId, r.Service.Name, r.Service.RequiresLicence, r.Service.LicenceBoard)).ToList(),
-                    held)
+                    rates.Select(r => new RateFact(r.ServiceId, r.Service.Name, r.Service.RequiresLicence, r.Service.LicenceBoard, r.Service.RequiresInsurance)).ToList(),
+                    held, p.HasInsurance)
                 .Select(r => new EligibilityReasonDto
                 {
                     Code = r.Code, Message = r.Message, ServiceId = r.ServiceId, ServiceName = r.ServiceName,

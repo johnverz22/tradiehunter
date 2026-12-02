@@ -14,6 +14,7 @@ public enum IneligibilityReason
     NotLicensed,
     Blocked,
     OutOfArea,
+    NoInsurance,
 }
 
 /// <summary>
@@ -81,10 +82,11 @@ public static class TradieEligibility
     private static async Task<IneligibilityReason?> CheckLicenceAndBlockAsync(
         FixoDbContext db, string tradieId, string homeownerId, int serviceId)
     {
-        var licenceService = await db.Services
-            .Where(s => s.Id == serviceId && s.RequiresLicence)
-            .Select(s => new { s.LicenceBoard })
+        var gates = await db.Services
+            .Where(s => s.Id == serviceId)
+            .Select(s => new { s.RequiresLicence, s.LicenceBoard, s.RequiresInsurance })
             .FirstOrDefaultAsync();
+        var licenceService = gates is { RequiresLicence: true } ? gates : null;
         if (licenceService != null)
         {
             var licBoard = LicenceRules.NormaliseBoard(licenceService.LicenceBoard);
@@ -97,6 +99,15 @@ public static class TradieEligibility
                 (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow));
             if (!licensed)
                 return IneligibilityReason.NotLicensed;
+        }
+
+        // 13b A10: a service staff marked "requires insurance" needs a current approved certificate.
+        // HasInsurance is kept in step with the certificates (review and the expiry job).
+        if (gates is { RequiresInsurance: true })
+        {
+            var insured = await db.TradieProfiles.AnyAsync(p => p.UserId == tradieId && p.HasInsurance);
+            if (!insured)
+                return IneligibilityReason.NoInsurance;
         }
 
         var blocked = await db.UserBlocks.AnyAsync(b =>
