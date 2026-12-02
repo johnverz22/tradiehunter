@@ -167,6 +167,7 @@ Phase 2 notes (batch 2: staff screens; for testing):
 - **Payout step copy fixed:** it said "Homeowners see your prices with GST added", which contradicts D8 (nothing is added). It now says rates and quotes are treated as including GST and homeowners see "Incl. GST", or "No GST charged" when off. The comment in `tradie_onboarding_viewmodel.dart` was corrected the same way.
 - **24-hour hold (decided):** keep `Matching:ExhaustedHoldHours` at 24. Still worth checking by hand: the homeowner screen says we are still looking and when it will give up, and the logs show no failed hold-expiry scheduling.
 - **Staff "re-run matching" button (decided: not building):** staff can already cancel or re-offer from the admin job screens, and the homeowner can retry during the hold. Revisit only if staff get stuck; the no-tradie-available alert will show when.
+- **E2E:** no 13b batch touched `web/e2e` or `mobile/integration_test`. The follow-ups (what the persona fabric and scripts now get wrong, new flows `eligibility_gates` and `booking_hourly_no_match_hold`, amended flows) are in `12_e2e_flow_unification_plan.md` section 4.5 and task U0.5.
 - Mobile change not compiled or run here (no Flutter SDK, copy and one widget key only): run `flutter analyze` and `flutter test`. No widget test was added for the hint.
 
 ## Decisions (owner)

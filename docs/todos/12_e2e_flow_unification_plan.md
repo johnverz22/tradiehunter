@@ -2,10 +2,11 @@
 
 > **Repo / branch:** `johnverz22/tradiehunter` @ `main` (there is no `dev` branch on the remote; remote branches are `main`, `feat/admin-user-detail`, `fix/e2e-findings`, and the latter two have no commits ahead of `main`)
 > **Purpose:** Replace today's six overlapping E2E layers with a single set of **demo-grade, independently recordable flows**, one per developed feature (hourly booking, project booking, disputes, extra cost, homeowner search, tradie verification, chat, schedule, sign up, profile setup, and so on). Flows compose into one master tour. Anything that is not a flow is either folded into one or deleted.
-> **Status:** Approved. **U0 done except U0.4 (needs the owner's machine); U1 done; U2 in progress.** Decisions in section 2 and the former open items (section 7) are owner-confirmed. · **Prepared:** 2026-11-28
+> **Status:** Approved. **U0 done except U0.4 (needs the owner's machine) and U0.5 (13b blocker); U1 done; U2 in progress.** Decisions in section 2 and the former open items (section 7) are owner-confirmed. · **Prepared:** 2026-11-28 · **13b sync:** 2026-12-02
 > **Naming rule:** code identifiers stay `Fixo`; user-facing text is TradieHunter. Do not rename.
 > **Convention:** `[ ]` todo, `[x]` done, `[~]` parked (add why). Size: S <= 1h, M <= half a day, L >= 1 day.
 > **Relationship to other plans:** supersedes the runner and layout parts of `03_e2e_realignment_plan.md` and builds on `08_e2e_persona_fabric_plan.md` (persona fabric + manifest stay as the foundation). Update both files' status headers when this lands. Quote scenarios come from `10_homeowner_quotes_visibility_plan.md`.
+> **13b sync (2026-12-02):** `13b_tradie_onboarding_tasks.md` changed tradie onboarding, approval gates, matching and payouts after this plan was written, and no 13b batch touched any E2E file. This file now carries those changes: blocker U0.5, flows `eligibility_gates` and `booking_hourly_no_match_hold`, section 4.5, amended tasks, Appendix B rows and risks R9-R11.
 
 ---
 
@@ -101,7 +102,8 @@ Actors: **H** homeowner (iOS sim), **T** tradie (iOS sim), **A** admin (headed C
 |---|---|---|---|
 | `booking_hourly` | Post hourly job (native address) -> quick match / radar -> tradie accepts offer -> check-in -> check-out -> approve itemised amount -> bank-transfer receipt -> admin verifies -> review -> payout | H T A | journey `happy-path`; `matching_test`, `job_request_test`, `job_lifecycle_test`, `payment_test`; current demo main path |
 | `booking_hourly_direct` | Request a specific tradie from their profile, countdown, accept | H T | demo's current direct-request path |
-| `booking_hourly_reoffer` | Tradie declines -> re-offer to the next; post with no match -> withdraw -> repost | H T | journey `hourly-decline-reoffer`, `withdraw-no-match-repost` |
+| `booking_hourly_reoffer` | Tradie declines -> re-offer to the next | H T | journey `hourly-decline-reoffer` |
+| `booking_hourly_no_match_hold` | 13b R3. Post with nobody eligible -> job stays open (not cancelled) -> homeowner sees the "still open" panel and gets the push/email -> staff get the alert email once -> homeowner retries (no second alert) -> a tradie becomes eligible and gets the offer, or the homeowner withdraws and reposts. Hold expiry (24 h) is time-gated, see R10 | H T A | journey `withdraw-no-match-repost` (assertions must be rewritten, see U0.5); `matching_test` no-tradie case; backend `HoldJobOpenTests` as the contract |
 | `booking_project` | Post project (s362F gate visible) -> tradies submit quotes via quote sheet -> homeowner compares, "Compare quotes" -> accepts -> books | H T T | journey `competing-quotes`, `homeowner-quotes-visibility`; `v2_flows_test` accept-quote |
 | `booking_project_board` | Open project board: tradie quotes without invite, suburb masking, one quote per tradie, close window, accept books | H T T | journey `open-board-quotes` |
 | `booking_extra_cost` | Hourly job, mid-job: tradie adds materials / cost adjustment with evidence -> homeowner approves, rejects or tradie withdraws -> final amount includes it | H T | **new**; `v2_flows_test`; backend `/jobs/{id}/adjustments*` |
@@ -120,8 +122,9 @@ Actors: **H** homeowner (iOS sim), **T** tradie (iOS sim), **A** admin (headed C
 | `homeowner_search` | Categories -> find tradie by service + address -> browse -> public profile -> direct request | H T | **new**; `v2_flows_test` request part |
 | `signup_homeowner` | Real signup, MailHog OTP, onboarding, first login | H | `auth_test`; fabric signup |
 | `signup_tradie` | Real signup + OTP, role selection | T | `auth_test` |
-| `tradie_profile_setup` | Wizard: Work, Trades, Verification, Payout -> dashboard | T | Maestro `08_onboarding.yaml`; demo wizard scene |
-| `tradie_verification` | Tradie submits credentials (upload via API, native gap) -> admin approves one, rejects one -> tradie sees result and re-submits | T A | `e2e-credentials.py`; `credentials.spec.ts`; demo admin scenes |
+| `tradie_profile_setup` | Incomplete tradie signs in and lands on the setup checklist (`/tradie/setup`) -> each missing row opens the one wizard step (`?step=N`) -> Work (editable hours), Trades (grouped by trade, "Licence needed" tag, GST hint), Verification, Payout (business name, licence number, GST switch) -> checklist shows "Go to home" -> dashboard. The "Not verified yet" banner opens the checklist | T | Maestro `08_onboarding.yaml`; demo wizard scene; `phase5_tr_home_test.dart` banner route |
+| `tradie_verification` | Tradie submits Identity, licence and insurance documents (upload via API, native gap) -> staff open the Applications queue, claim, review the readiness checklist -> approve Identity (sets verified), approve licence with board, number and future expiry, approve insurance with expiry, reject one with a code (and `other` with no note is refused) -> tradie sees the result and the reason wording, re-submits | T A | `e2e-credentials.py`; `credentials.spec.ts`; demo admin scenes; 13b A1, A3, A5, A9, A13 |
+| `eligibility_gates` | 13b. Admin sets which services need a licence and insurance (Settings, Service requirements) -> a tradie with the wrong board, an expired licence or no insurance is absent from quick match, the tradie list and the open board, and the admin eligibility card shows the reason code -> after the right document is approved the same tradie appears | H T A | **new**; backend `LicenceBoardTests`, `TradieEligibility` route x gate tests as the contract; 13b F3, A2, A8, A10, D1 |
 | `chat` | Two-way chat in a job, messages list, unread, live reconnect | H T | journey chat steps; `live_chat_test` + `run-live-chat.sh` |
 | `change_schedule` | Propose and confirm a new schedule from the chat / job screen (`th_schedule_sheet`), tradie schedule view | H T | **new**; zero coverage today |
 
@@ -141,7 +144,30 @@ Actors: **H** homeowner (iOS sim), **T** tradie (iOS sim), **A** admin (headed C
 
 ### 4.4 Tour
 
-`tour` runs **every** flow in the catalog, in this order: `signup_homeowner`, `signup_tradie`, `signin_session`, `tradie_profile_setup`, `tradie_verification`, `homeowner_search`, `booking_hourly_direct`, `booking_hourly`, `booking_hourly_reoffer`, `chat`, `change_schedule`, `booking_extra_cost`, `booking_project`, `booking_project_board`, `booking_price_change`, `payment_receipt_resubmit`, `booking_cancel`, `booking_no_show`, `booking_dispute`, `booking_dispute_refund`, `booking_review`, `tradie_daily`, `notifications`, `safety_blocks_reports`, `profile_settings`, `admin_users_flags`, `admin_payouts_refunds`, `admin_staff_invite`, `admin_ops`. `--skip a,b` and `--only a,b` filter it. Because the tour is long (U8.4), it records as numbered parts if needed; the order above is the contract.
+`tour` runs **every** flow in the catalog, in this order: `signup_homeowner`, `signup_tradie`, `signin_session`, `tradie_profile_setup`, `tradie_verification`, `eligibility_gates`, `homeowner_search`, `booking_hourly_direct`, `booking_hourly`, `booking_hourly_reoffer`, `booking_hourly_no_match_hold`, `chat`, `change_schedule`, `booking_extra_cost`, `booking_project`, `booking_project_board`, `booking_price_change`, `payment_receipt_resubmit`, `booking_cancel`, `booking_no_show`, `booking_dispute`, `booking_dispute_refund`, `booking_review`, `tradie_daily`, `notifications`, `safety_blocks_reports`, `profile_settings`, `admin_users_flags`, `admin_payouts_refunds`, `admin_staff_invite`, `admin_ops`. `--skip a,b` and `--only a,b` filter it. Because the tour is long (U8.4), it records as numbered parts if needed; the order above is the contract.
+
+### 4.5 What 13b changes in the flows above (2026-12-02)
+
+Source: `13b_tradie_onboarding_tasks.md`. Each row is an assertion or scene that must be written into the named flow, or an old assumption that is now wrong.
+
+| 13b change | Flow | What the flow must do |
+|---|---|---|
+| S1/S2 setup checklist; sign-in, sign-up, OTP and splash route `incomplete` / `action_needed` tradies to `/tradie/setup`, `waiting_for_review` / `live` to `/tradie`; failed readiness read falls back to `/tradie` | `signup_tradie`, `signin_session`, `tradie_profile_setup` | Assert the landing route per readiness state through the API (`GET /api/tradie/readiness`) and on screen |
+| S3 grouped services, "Licence needed" tag, re-tick clears the rate box; GST hint (D8: rates include GST when registered) | `tradie_profile_setup` | Tick, untick, re-tick one service and see an empty rate box; read the hint |
+| S4/S5/S6 one-step edit screens, editable hours, business and GST card | `tradie_profile_setup`, `profile_settings` | Open a single step from the profile row; change hours; save with empty text and see the stored value kept |
+| S7 changed address that cannot be placed returns 422 `address_not_found` and saves nothing | `tradie_profile_setup` | Negative scene: unplaceable address shows the server message |
+| A1 licence needs board, number, future expiry to approve; A5/D3 only an Identity review moves `isVerified` | `tradie_verification`, fabric | Approve a licence without fields -> 400; approve Identity -> verified; approve a licence alone -> verified unchanged |
+| A3 Applications queue (oldest first, SLA colour, 60-minute claim, 409 when someone else holds it), reject codes, A13 `other` needs a note | `tradie_verification` | Claim, take over, reject with code only (tradie sees the standard wording), `other` with no note refused |
+| A2/A10/F3 `TradieEligibility`: licence board must match, insurance enforced, radius capped by the tradie's own radius | `eligibility_gates`, `booking_hourly`, `booking_project`, `booking_project_board` | See `eligibility_gates`; assert reason codes (`not_licensed`, `no_rate_for_service`, `out_of_area`, ...) on the admin card |
+| A9/A6 insurance expiry date, reminders, badge dropped on expiry | `tradie_verification`, `notifications` | Approve insurance with expiry and assert the badge; expiry itself is time-gated (R6), assert contract fields only |
+| A11 payouts need a checked bank account; unchecked ones stay Pending and join a later batch; A7 bank verification action | `admin_payouts_refunds`, `booking_hourly` (payout step) | Payout of a tradie with an unchecked account is held and flagged, queue links to the application; after the check it joins a batch. The persona fabric must mark its tradies' bank account checked for flows that pay out |
+| A4 audited verification override (replaces "Verify NZBN") | `admin_users_flags` | Override survives a recalculation; audit row has old/new JSON |
+| R1 ranking (hours fit, responsiveness, reliability, trust, load, new-tradie boost) | `booking_hourly` | Assert order of the offered tradies against the stored snapshot, not a hard-coded winner |
+| R2 "why this tradie" lines on the homeowner card; snapshot saved with each offer; admin job page "Offers" card with "Why this tradie (rule v1)" | `booking_hourly`, `booking_hourly_direct`, `homeowner_search` | Homeowner scene shows at most two lines; admin scene opens the card; an older job shows "No match details were saved" |
+| R3 hold instead of cancel when nobody is eligible; `no_tradie_available` push routes to `/jobs/{id}/tradies`; staff alert email once per job | `booking_hourly_no_match_hold`, `notifications` | See that flow. Staff alert is an email: assert it in MailHog, not on a device |
+| Quote accept marks the other pending requests `Superseded` (was `Declined`) | `booking_project`, `booking_project_board` | Replace every "the others are Declined" assertion; a superseded tradie cannot check in |
+| Staff have no "re-run matching" button (owner decision, 13b batch 11) | `booking_hourly_no_match_hold` | Staff scenes use the existing admin cancel and re-offer screens only. Do not invent the button |
+| Web unit tests (`vitest`, `npm test`, `--dir src`) now exist and run in CI | none | They are not E2E and are not absorbed or deleted (U7.3, U7.7) |
 
 ## 5. Phases
 
@@ -151,6 +177,15 @@ Actors: **H** homeowner (iOS sim), **T** tradie (iOS sim), **A** admin (headed C
 - [x] **U0.2** Coverage map built: every test in layers B, D, E, F with the absorbing flow. See Appendix A. Nothing is deleted in later phases unless it has a row there (S)
 - [x] **U0.3** SPECS read; rules each flow must assert recorded in Appendix B (S)
 - [ ] **U0.4** **Owner action.** Record a baseline: owner runs `scripts/run-e2e.sh FABRIC` and `python3 scripts/e2e-demo.py --only-preflight` and pastes pass/fail. Needed so regressions are attributable (S)
+
+- [ ] **U0.5** **13b blocker, found 2026-12-02.** The existing scripts predate 13b and will fail or assert the wrong thing. Fix before U2 builds on them (M). Known cases, each confirmed by reading the code, none run:
+  - `scripts/e2e-personas.py` uploads a `License` and approves it with a bare `{"status":"Approved"}`, then requires `isVerified`. Since A1 a licence approval needs `licenceBoard`, `licenceNumber`, `licenceExpiresOn` (400 otherwise) and since D3 only an `Identity` review sets `isVerified`. Fix: upload and approve an `Identity` document for verification, and a licence with a board matching the persona's service when that service requires one. `scripts/e2e/lib/fabric.py` inherits this.
+  - Fabric tradies must also satisfy the rest of `TradieReadiness` / `TradieEligibility` (hours, rate for the job's service, insurance when the service requires it) and, for any flow that pays out, a checked bank account (A7/A11). Add the missing steps through real routes and record which ones were needed.
+  - `scripts/e2e-credentials.py` approves with a bare status and asserts `tradieIsVerified` is true for every approved type. Same fix; its DB-state assertions are kept for `tradie_verification`.
+  - `scripts/e2e-journey.py` `competing-quotes` expects the losing quotes to be `Declined` (around line 527) and says so in the step name. Now `Superseded`.
+  - `scripts/e2e-journey.py` `withdraw-no-match-repost` assumes no match cancels at once. Now the job stays `Requested` and is stamped for the hold.
+  - `scripts/e2e-demo/admin_pov.mjs` credential scene approves a credential in the web queue; a licence now opens the board/number/expiry dialog. Use an `Identity` or fill the dialog.
+  - Owner runs `scripts/run-e2e.sh FABRIC` and the journey afterwards and pastes the result (same pattern as U0.4).
 
 ### Phase U1: Extract the shared lib (behaviour-preserving)
 
@@ -171,18 +206,19 @@ Actors: **H** homeowner (iOS sim), **T** tradie (iOS sim), **A** admin (headed C
 
 - [ ] **U3.1** `booking_hourly_direct` (current direct-request path) running end to end through the new CLI (M)
 - [ ] **U3.2** `booking_dispute` (current dispute branch, plus the journey's attachments and blind reviews) (M)
-- [ ] **U3.3** `tradie_profile_setup` and `tradie_verification` from the current wizard and admin credential scenes (M)
+- [ ] **U3.3** `tradie_profile_setup` and `tradie_verification` from the current wizard and admin credential scenes (M) Per 13b the flow now covers the setup checklist route, one-step edit screens, grouped rates with the GST hint, and the Applications queue, licence and insurance approval fields and reject codes (section 4.5). Depends on U0.5.
 - [ ] **U3.4** `tour` reproduces today's full demo from composed flows. Owner compares against a recording from U0.4 (M)
 
 ### Phase U4: Booking flows
 
-- [ ] **U4.1** `booking_hourly` with native address (LINZ) and quick match / radar. Verify the radar scene and the previous "seeded tradie gets the offer" issue: the flow must ensure only fabric tradies are available to match (L)
-- [ ] **U4.2** `booking_hourly_reoffer` (S)
-- [ ] **U4.3** `booking_project` including the tradie quote sheet and the s362F boundary (L)
+- [ ] **U4.1** `booking_hourly` with native address (LINZ) and quick match / radar. Verify the radar scene and the previous "seeded tradie gets the offer" issue: the flow must ensure only fabric tradies are available to match (L) Add the 13b R1/R2 assertions: offered order matches the saved snapshot, the homeowner card shows at most two reason lines, and the admin Offers card opens (section 4.5). Fabric tradies need a checked bank account for the payout step (U0.5).
+- [ ] **U4.2** `booking_hourly_reoffer` (S) `withdraw-no-match-repost` moves out of this flow to U4.8; do not keep its old "cancelled at once" assertion.
+- [ ] **U4.3** `booking_project` including the tradie quote sheet and the s362F boundary (L) Losing quotes are `Superseded`, not `Declined` (13b). Insurance and licence gates apply to quoting (A10, A2).
 - [ ] **U4.4** `booking_project_board` (M)
 - [ ] **U4.5** `booking_cancel` across states and both sides (M)
 - [ ] **U4.6** `payment_receipt_resubmit` (S)
 - [ ] **U4.7** `booking_no_show` and `booking_dispute_refund` once R4 and R5 are resolved; otherwise record each as parked with the reason (M)
+- [ ] **U4.8** `booking_hourly_no_match_hold` (13b R3): no eligible tradie, hold stamped, homeowner panel and push, one staff alert email in MailHog, retry sends no second alert, eligible tradie then clears the stamp. The 24 h expiry is not waited for (R10): assert the stamp, the clock fields and that the job is still `Requested`. Staff scenes use existing screens only (M)
 
 ### Phase U5: New-coverage flows
 
@@ -191,14 +227,15 @@ Actors: **H** homeowner (iOS sim), **T** tradie (iOS sim), **A** admin (headed C
 - [ ] **U5.3** `homeowner_search` (M)
 - [ ] **U5.4** `change_schedule` (M)
 - [ ] **U5.5** `chat` including messages list and reconnect; fold `run-live-chat.sh` (M)
-- [ ] **U5.6** `signup_homeowner`, `signup_tradie` with real OTP via MailHog (M)
+- [ ] **U5.6** `signup_homeowner`, `signup_tradie` with real OTP via MailHog (M) `signup_tradie` also asserts the readiness routing from section 4.5.
+- [ ] **U5.7** `eligibility_gates` (13b): needs two fabric tradies, one with the wrong board or no insurance and one fully eligible, and an admin scene on Settings, Service requirements. Restore each service's requirements on exit, because the setting is global (L)
 
 ### Phase U6: Supporting flows
 
 - [ ] **U6.1** `tradie_daily` (M)
-- [ ] **U6.2** `notifications` (M; depends on `09` and the `10` F5 deep-link fix, otherwise document the gap)
+- [ ] **U6.2** `notifications` (M; depends on `09` and the `10` F5 deep-link fix, otherwise document the gap) Also covers `no_tradie_available` routing to `/jobs/{id}/tradies` and `licence_expiring` / `licence_expired` routing to the documents step (13b A12). The expiry reminders themselves are time-gated (R6).
 - [ ] **U6.3** `safety_blocks_reports` (M)
-- [ ] **U6.4** `admin_ops`, `admin_users_flags`, `admin_payouts_refunds`, `admin_staff_invite` (L)
+- [ ] **U6.4** `admin_ops`, `admin_users_flags`, `admin_payouts_refunds`, `admin_staff_invite` (L) `admin_payouts_refunds` adds the held-payout case (A11); `admin_users_flags` adds the eligibility card reason codes (A8) and the verification override (A4); `admin_ops` adds Settings, Service requirements and its audit entry `service.requirements` (D1).
 - [ ] **U6.5** `signin_session` and `profile_settings` (M)
 - [ ] **U6.6** Gap sweep: walk every route in `mobile/lib/router/app_router.dart` and every `web/src` admin page, list any screen no flow visits, and add a flow or scene for it. Record the result as an appendix (S)
 
@@ -206,11 +243,11 @@ Actors: **H** homeowner (iOS sim), **T** tradie (iOS sim), **A** admin (headed C
 
 - [ ] **U7.1** For each row of the U0.2 coverage map, confirm the absorbing flow asserts the same thing. Owner signs off the map (M)
 - [ ] **U7.2** Delete layer D suites that are fully absorbed; keep `helpers/` only as used by flows. Remove `persona_fabric_test.dart` when `FABRIC`-equivalent coverage exists in flows (M)
-- [ ] **U7.3** Delete absorbed Playwright specs and `.maestro/`; keep `playwright.config`, `fixtures/auth.setup.ts` if flows use them (S)
+- [ ] **U7.3** Delete absorbed Playwright specs and `.maestro/`; keep `playwright.config`, `fixtures/auth.setup.ts` if flows use them (S) Do not touch `web/src/**/*.test.ts` or `vitest`: they are unit tests (`npm test`, `--dir src`), not Playwright.
 - [ ] **U7.4** Move `web/e2e/responsive.spec.ts` next to the capture suites, or park with a reason (S)
 - [ ] **U7.5** Retire `scripts/run-e2e.sh`, `run-live-chat.sh`, `e2e-journey.py`, `e2e-demo.py`, `e2e-credentials.py` after grep shows no remaining references (docs, CI, other scripts). Leave a one-line shim for `e2e-demo.py` that forwards to `run.py --tour` for one release (S)
 - [ ] **U7.6** Update every reference listed in Appendix C (docs, `AGENTS.md`, agent skills, MCP configs) and the `03` and `08` status headers. Keep `scripts/seed-test-accounts.sh`: the capture suites still use it (M)
-- [ ] **U7.7** Replace `.github/workflows/e2e-mobile.yml`: remove the Android job and its nightly `schedule`; add a `workflow_dispatch`-only macOS job that starts the stack and runs `python3 scripts/e2e/run.py --all --fail-fast` on an iOS simulator. Mark it untested on CI in the header, same as today's. Wire a nightly trigger only after the owner has run it green once (S)
+- [ ] **U7.7** Replace `.github/workflows/e2e-mobile.yml`: remove the Android job and its nightly `schedule`; add a `workflow_dispatch`-only macOS job that starts the stack and runs `python3 scripts/e2e/run.py --all --fail-fast` on an iOS simulator. Mark it untested on CI in the header, same as today's. Wire a nightly trigger only after the owner has run it green once (S) Keep the `Unit tests` step in the `web-build-test` job of `ci.yml` (added in 13b batch 10); only the `e2e-mobile.yml` replacement is in scope here.
 
 ### Phase U8: Hardening
 
@@ -290,7 +327,7 @@ Rule: nothing below is deleted until the absorbing flow asserts the same behavio
 | `job_request_test`: Post Job renders fields (P2-08), empty submit stays (P2-04) | `booking_hourly` (negative step in post scene) |
 | `job_request_test`: P2-LINZ posts local job, starts matching, cancels | `booking_hourly`, `booking_cancel` |
 | `job_request_test`: dashboard renders job cards (P2-09) | `booking_hourly` |
-| `matching_test` (P3-03/04/11, both sides) | `booking_hourly` |
+| `matching_test` (P3-03/04/11, both sides) | `booking_hourly`; any no-tradie case to `booking_hourly_no_match_hold` (13b) |
 | `payment_test` (P4-13 bank details + upload, under review) | `booking_hourly`, `payment_receipt_resubmit` |
 | `job_lifecycle_test` (check in, check out, approve itemised, review) | `booking_hourly`, `booking_review` |
 | `cancellation_test` (P6-04/06: reasons, dismiss keeps job, tradie account-flag warning) | `booking_cancel` |
@@ -309,7 +346,7 @@ Rule: nothing below is deleted until the absorbing flow asserts the same behavio
 | Spec | Absorbed by |
 |---|---|
 | `auth.spec` | `admin_ops` |
-| `credentials.spec` (queue order, row info, reject needs reason, approve removes, empty state) | `tradie_verification`; empty state per O6 |
+| `credentials.spec` (queue order, row info, reject needs reason, approve removes, empty state) | `tradie_verification`; empty state per O6. 13b: the old queue still works but approving a licence now opens the board/number/expiry dialog, so the "approve removes the row" check needs a licence-aware path (or an Identity row) |
 | `payments.spec` (queue loads, amount + FIXO- reference, reject needs reason, verify removes row) | `booking_hourly`, `payment_receipt_resubmit` |
 | `payments.spec` overdue view and link | `admin_ops` |
 | `disputes.spec` (list, open shows context + evidence, resolve confirmation modal) | `booking_dispute` |
@@ -322,6 +359,7 @@ Rule: nothing below is deleted until the absorbing flow asserts the same behavio
 | `job-progress.spec` a11y / DOM checks, `responsive.spec` | O6 (recommended: keep in `web/e2e/checks/`) |
 | `admin-shots.mjs` | Keep (capture) |
 | `fixtures/auth.setup.ts`, `fixtures/superadmin.setup.ts` | Keep while flows or checks use them |
+| `web/src/**/*.test.ts` (vitest, 13b batch 10) | Keep. Unit tests, not E2E; run by `npm test` in `ci.yml` |
 
 ### A.4 Maestro (`.maestro/`)
 
@@ -363,9 +401,9 @@ Rule: nothing below is deleted until the absorbing flow asserts the same behavio
 | Staff queue | Expected amount beside receipt; age amber over 15 min, red over 30 | `booking_hourly` admin scene |
 | Overdue payment | Reminders at 24 h and 72 h, then `OverduePayment` flag blocks posting; time-gated, so the flow shows the view and asserts the block through the API only if a flagged state can be set via real routes, else document | `admin_ops` |
 | Reviews | Both parties, 1-5 stars + optional comment; hidden until both submit or 7 days; only after Completed; zero reviews shows "New to TradieHunter", never 0.0; average below 3.0 after 3 reviews creates a `LowRating` flag | `booking_review` |
-| Quotes (projects) | Up to 3 concurrent quote requests; 72 h window; accept books and declines the rest atomically; GST rule on quotes; accepted quote >= NZD 30,000 incl. GST needs contract confirmation (s362F) | `booking_project` |
+| Quotes (projects) | Up to 3 concurrent quote requests; 72 h window; accept books and marks the other pending requests `Superseded` (not `Declined`) atomically; GST rule on quotes; accepted quote >= NZD 30,000 incl. GST needs contract confirmation (s362F) | `booking_project` |
 | Open board | Project jobs only; masked to suburb until Booked; quote without invite; one quote per tradie; invite-only, out-of-range, blocked excluded; board closes at `QuotesCloseAtUtc` | `booking_project_board` |
-| Matching | Candidate = verified, active, available, not blocked, in radius, with approved licence when the service requires one; decline/timeout offers next; exhausted -> Cancelled `no_tradie_found`; direct request: one pending per hourly job (409), decline leaves job Requested | `booking_hourly`, `booking_hourly_reoffer`, `booking_hourly_direct` |
+| Matching | Candidate = verified, active, available, not blocked, in radius, with an approved, unexpired licence whose board matches the service's `LicenceBoard` when the service requires one, and insurance when `RequiresInsurance`; decline/timeout offers next; exhausted (13b R3) -> job stays `Requested` and is stamped for `Matching:ExhaustedHoldHours` (24), homeowner and staff alerted once, retry allowed, then Cancelled `no_tradie_found` by `MatchingHoldExpiryJob` if still unmatched; direct request: one pending per hourly job (409), decline leaves job Requested | `booking_hourly`, `booking_hourly_reoffer`, `booking_hourly_direct` |
 | Address privacy | Tradie sees suburb until Booked; exact address and phone from Booked | `booking_hourly`, `booking_project_board` |
 | Chat | Job-scoped; unlocked at Booked and after; readable by staff during disputes; quick replies | `chat`, `booking_dispute` |
 | Schedule | Propose or confirm only while Booked; one party proposes, the other confirms; date is UTC date plus a time slot; push to the other party | `change_schedule` |
@@ -374,6 +412,12 @@ Rule: nothing below is deleted until the absorbing flow asserts the same behavio
 | Auth | Email + 6-digit OTP; unverified login routes to OTP; lockout returns 429 | `signup_*`, `signin_session` |
 | Earnings | Server-computed decimals, Pacific/Auckland Monday-start week: earned net, processed, pending, failed | `tradie_daily`, `admin_payouts_refunds` |
 | Audit | Admin actions store old/new JSON | `admin_ops`, `tradie_verification`, `admin_users_flags` |
+| Eligibility (13b F3) | One rule (`TradieEligibility`) for quick match, direct request, list, board, invited quotes, and a recheck on offer accept and quote accept; reason codes `account_not_active`, `unavailable`, `no_rate_for_service`, `not_licensed`, `blocked`, `out_of_area` (admin card adds `offline`, `no_location`). Primary trade no longer gates; priced services do | `eligibility_gates`, `booking_hourly*`, `admin_users_flags` |
+| Credentials (13b A1, A5, A13) | Licence approval needs board, number and a future expiry (counts through the end of that UTC day); only an `Identity` review moves `isVerified`; reject needs a code or a note, `other` needs a note | `tradie_verification` |
+| Insurance (13b A9, A10) | Approval needs an expiry; expiry drops the badge; a service with `RequiresInsurance` is enforced in eligibility, matching, quotes and the board | `tradie_verification`, `eligibility_gates` |
+| Ranking (13b R1, R2) | Weights distance 30, rating 25, hours 15, responsiveness 10, reliability 10, trust 5, load 5 (flexible job drops hours and load); new-tradie boost up to +0.05; at most three plain reason lines, good news only; snapshot saved with each offer, never sent to tradie or homeowner | `booking_hourly`, `homeowner_search` |
+| Payout bank check (13b A7, A11) | Unchecked bank accounts stay Pending and join a later batch once verified; queue links to the application | `admin_payouts_refunds` |
+| Readiness (13b S1, S2) | States `incomplete`, `waiting_for_review`, `action_needed`, `live`; required: work area, hours, trades and rates, credentials, payout; business profile optional | `tradie_profile_setup`, `signup_tradie`, `signin_session` |
 
 ## Appendix C: U0 findings, risks and references
 
@@ -397,4 +441,7 @@ Rule: nothing below is deleted until the absorbing flow asserts the same behavio
 | R5 | Refunds exist in v2 only for a post-payment dispute resolved for the homeowner; the state path to reach that is not obvious from `SPECS.md`. | U4.7: confirm in `JobStatusService` and `AdminController` first; park if unreachable. |
 | R6 | Overdue payment, adjustment expiry (48 h), auto-approve (48 h) and quote expiry are time-gated Hangfire jobs. | Flows show the resulting views and assert contract fields; they do not fast-forward time. |
 | R7 | Google login (`RequiresRegistration`) cannot be driven natively. | Out of scope; document as a native gap. |
+| R9 | The persona fabric, `e2e-credentials.py`, the journey and the demo admin scene were written before 13b and break on its rules (licence fields, Identity-only verification, `Superseded`, hold instead of cancel, bank check). | U0.5 first. Nothing in U2 onwards is reliable until the owner has run the fixed fabric. |
+| R10 | The no-match hold lasts `Matching:ExhaustedHoldHours` (default 24, minimum 1) and expiry is a Hangfire job. | The flow asserts stamp, clock and `Requested`, not the cancellation. If the owner wants the expiry shown, they set a 1 hour hold on the local stack and the flow documents the wait; do not wait inside a flow. |
+| R11 | `Service.RequiresLicence` / `RequiresInsurance` are global settings. A flow that edits them changes every other flow on the same stack. | `eligibility_gates` restores the original values in a `finally`, and the tour runs it with no other flow in parallel. |
 | R8 | Hangfire jobs only fire if workers run in the local stack; reveal of blind reviews (7 days) is time-gated. | `booking_review` asserts hidden-until-both-submit, not the 7-day path. |
