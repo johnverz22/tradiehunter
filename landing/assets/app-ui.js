@@ -5,6 +5,23 @@
    - [data-count="mm:ss"] inside a scene counts down while that scene is on
    Reduced motion / no JS: scenes keep their .base class and show a static, finished screen. */
 (() => {
+  // Make the screen-switcher icon-only even if older markup (text buttons) is cached: keep the text as the accessible name.
+  const ICONS = {
+    'welcome': '<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z"/><path d="M19 15v4M17 17h4"/>',
+    'home': '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    'post a job': '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>',
+    'choose': '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0114 0"/><path d="M16 11l2 2 4-4"/>',
+    'booked': '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4"/>'
+  };
+  document.querySelectorAll('[data-pager] > button').forEach(b => {
+    if (b.querySelector('svg')) return;
+    const label = (b.getAttribute('aria-label') || b.textContent).trim();
+    const d = ICONS[label.toLowerCase()];
+    if (!d) return;
+    b.setAttribute('aria-label', label); b.dataset.tip = label;
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  });
+
   const phones = [...document.querySelectorAll('.tph')];
   if (!phones.length) return;
 
