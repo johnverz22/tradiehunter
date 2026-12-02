@@ -819,7 +819,6 @@ document.querySelectorAll('.slot').forEach(slot => {
   const PILL = { home: 'pay', choose: 'lic' };   // Home shows the payment card; Choose lists licence-checked tradies
   const pills = { pay: wrap.querySelector('.pf-pay'), lic: wrap.querySelector('.pf-lic') };
   const live = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (live) wrap.classList.add('pills-live');   // badges start hidden; each pops in with its slide, then hides itself
   let last = null, timer = 0;
   const sync = () => {
     const cur = btns.find(b => b.getAttribute('aria-current') === 'true');
@@ -829,7 +828,11 @@ document.querySelectorAll('.slot').forEach(slot => {
     clearTimeout(timer);
     Object.values(pills).forEach(p => p && p.classList.remove('boom'));
     const p = pills[PILL[key]];
-    if (live && p) timer = setTimeout(() => { void p.offsetWidth; p.classList.add('boom'); }, 450);
+    if (!p) return;
+    timer = setTimeout(() => {
+      void p.offsetWidth; p.classList.add('boom');
+      if (!live) timer = setTimeout(() => p.classList.remove('boom'), 3800);   // reduced motion: no keyframes, so hide by timer
+    }, live ? 450 : 200);
   };
   new MutationObserver(sync).observe(pager, { attributes: true, attributeFilter: ['aria-current'], subtree: true });
   sync();

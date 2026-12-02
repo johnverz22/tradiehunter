@@ -37,7 +37,21 @@
   const fonts = document.fonts && document.fonts.ready;
   if (fonts) Promise.race([fonts, new Promise(r => setTimeout(r, 1500))]).then(reveal); else reveal();
 
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // No animation, but the switcher still works: each button shows that scene as a still, finished screen.
+    phones.forEach(phone => {
+      const scenes = [...phone.querySelectorAll('.scene')];
+      const pages = [...(phone.closest('[data-phone-wrap]')?.querySelectorAll('[data-pager] > button') || [])];
+      if (!pages.length) return;
+      const showStill = n => {
+        scenes.forEach((s, k) => { s.classList.toggle('base', k === n); s.classList.remove('on'); });
+        pages.forEach((b, k) => b.setAttribute('aria-current', k === n ? 'true' : 'false'));
+      };
+      pages.forEach((b, k) => b.addEventListener('click', () => showStill(k)));
+      showStill(Math.max(0, scenes.findIndex(s => s.classList.contains('base'))));
+    });
+    return;
+  }
 
   phones.forEach(phone => {
     const scenes = [...phone.querySelectorAll('.scene')];
