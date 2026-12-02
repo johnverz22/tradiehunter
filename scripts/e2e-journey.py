@@ -129,6 +129,20 @@ def record_job(job_id, scenario):
 # ── Competing tradie ─────────────────────────────────────────────────────────
 
 
+def checkin_tradie(token):
+    """Stamp LastSeenAtUtc via POST /profile/availability. The presence service
+    treats a tradie as online for a 3-minute grace window, which direct requests
+    (tradie_unreachable) and matching both require."""
+    post("/profile/availability", token, {"available": True})
+
+
+def login_tradie(creds):
+    """Log a tradie in and check them in so they read as online."""
+    token = login(creds)
+    checkin_tradie(token)
+    return token
+
+
 def set_demo_tradie(available):
     """Park/unpark the demo tradie so the test tradie wins matching. No-op if
     the demo seed is absent (same behaviour as FixtureHelper)."""
@@ -170,7 +184,7 @@ def run_journey(rec):
     ctx = {}
 
     ctx["homeowner"] = rec.step("login homeowner", lambda: login(HOMEOWNER))
-    ctx["tradie"] = rec.step("login tradie", lambda: login(TRADIE))
+    ctx["tradie"] = rec.step("login tradie", lambda: login_tradie(TRADIE))
     ctx["staff"] = rec.step("login staff", lambda: login(STAFF))
     ho, tr, st = ctx["homeowner"], ctx["tradie"], ctx["staff"]
 
@@ -220,6 +234,7 @@ def run_journey(rec):
             tradie_id = (get("/profile", tr) or {}).get("id")
             if not tradie_id:
                 raise StepFailed("tradie /profile has no id")
+            checkin_tradie(tr)  # refresh the 3-minute presence grace before requesting
             direct_offer.update(post("/jobs/%d/request" % job, ho, {"tradieId": tradie_id}) or {})
             if "id" not in direct_offer:
                 raise StepFailed("no offer id in direct-request response: %r" % direct_offer)
@@ -448,7 +463,7 @@ def run_competing_quotes(rec):
             % len(TRADIES)
         )
     ho = rec.step("login homeowner", lambda: login(HOMEOWNER))
-    tokens = [rec.step("login tradie %d" % (i + 1), lambda c=c: login(c)) for i, c in enumerate(TRADIES[:3])]
+    tokens = [rec.step("login tradie %d" % (i + 1), lambda c=c: login_tradie(c)) for i, c in enumerate(TRADIES[:3])]
     ids = [(get("/profile", t) or {}).get("id") for t in tokens]
     need(all(ids) and len(set(ids)) == 3, "could not read 3 distinct tradie ids: %r" % ids)
     amounts = [Decimal("1500"), Decimal("1700"), Decimal("1900")]  # below the s362F threshold used by v2_flows_test
@@ -471,9 +486,12 @@ def run_competing_quotes(rec):
     flow = int((get("/jobs/%d" % job, ho) or {}).get("flowVersion") or 1)
     need(flow >= 2, "quotes need a v2 job, got flow %d" % flow)
 
+    tok_by_id = dict(zip(ids, tokens))
     for i, tid in enumerate(ids):
-        rec.step("homeowner requests a quote from tradie %d" % (i + 1),
-                 lambda tid=tid: post("/jobs/%d/request" % job, ho, {"tradieId": tid}))
+        def _quote_request(tid=tid):
+            checkin_tradie(tok_by_id[tid])  # refresh the 3-minute presence grace
+            return post("/jobs/%d/request" % job, ho, {"tradieId": tid})
+        rec.step("homeowner requests a quote from tradie %d" % (i + 1), _quote_request)
 
     rec.step("job shows 3 requested, 0 received", lambda: poll_counts(job, ho, (3, 0)))
 
@@ -575,7 +593,10 @@ def _create_project_job(ho, prefix="Quotes", lat=-36.8485, lng=174.7633,
 
 
 def _book_direct(rec, job, ho, tr, tr_id, label="tradie"):
-    rec.step("request %s directly" % label, lambda: post("/jobs/%d/request" % job, ho, {"tradieId": tr_id}))
+    def _request():
+        checkin_tradie(tr)  # refresh the 3-minute presence grace before requesting
+        return post("/jobs/%d/request" % job, ho, {"tradieId": tr_id})
+    rec.step("request %s directly" % label, _request)
     offer_id = rec.step(
         "%s receives offer" % label,
         lambda: poll("offer for %s on job %d" % (label, job),
@@ -593,8 +614,8 @@ def run_hourly_decline_reoffer(rec):
     if not MANIFEST_PATH or len(TRADIES) < 2:
         raise Unreachable("hourly-decline-reoffer needs --manifest with >= 2 tradies")
     ho = rec.step("login homeowner", lambda: login(HOMEOWNER))
-    tr1 = rec.step("login tradie 1", lambda: login(TRADIES[0]))
-    tr2 = rec.step("login tradie 2", lambda: login(TRADIES[1]))
+    tr1 = rec.step("login tradie 1", lambda: login_tradie(TRADIES[0]))
+    tr2 = rec.step("login tradie 2", lambda: login_tradie(TRADIES[1]))
     id1 = (get("/profile", tr1) or {}).get("id")
     id2 = (get("/profile", tr2) or {}).get("id")
     need(id1 and id2 and id1 != id2, "need 2 distinct tradie ids: %r, %r" % (id1, id2))
@@ -602,7 +623,10 @@ def run_hourly_decline_reoffer(rec):
     job = rec.step("homeowner posts hourly job", lambda: _create_hourly_job(ho, "Decline"))
     record_job(job, "hourly-decline-reoffer")
 
-    rec.step("request tradie 1", lambda: post("/jobs/%d/request" % job, ho, {"tradieId": id1}))
+    def _request_tradie1():
+        checkin_tradie(tr1)  # refresh the 3-minute presence grace before requesting
+        return post("/jobs/%d/request" % job, ho, {"tradieId": id1})
+    rec.step("request tradie 1", _request_tradie1)
     offer1 = rec.step(
         "tradie 1 receives offer",
         lambda: poll("offer 1 on job %d" % job,
@@ -673,8 +697,8 @@ def run_cancellations(rec):
     if not MANIFEST_PATH or len(TRADIES) < 2:
         raise Unreachable("cancellations needs --manifest with >= 2 tradies")
     ho = rec.step("login homeowner", lambda: login(HOMEOWNER))
-    tr1 = rec.step("login tradie 1", lambda: login(TRADIES[0]))
-    tr2 = rec.step("login tradie 2", lambda: login(TRADIES[1]))
+    tr1 = rec.step("login tradie 1", lambda: login_tradie(TRADIES[0]))
+    tr2 = rec.step("login tradie 2", lambda: login_tradie(TRADIES[1]))
     id1 = (get("/profile", tr1) or {}).get("id")
     id2 = (get("/profile", tr2) or {}).get("id")
 
@@ -730,7 +754,7 @@ def run_receipt_reject_resubmit(rec):
     """Plan 08 P2.7: staff rejects receipt -> AwaitingPayment -> homeowner
     resubmits -> staff verifies -> Completed."""
     ho = rec.step("login homeowner", lambda: login(HOMEOWNER))
-    tr = rec.step("login tradie", lambda: login(TRADIE))
+    tr = rec.step("login tradie", lambda: login_tradie(TRADIE))
     st = rec.step("login staff", lambda: login(STAFF))
     tid = (get("/profile", tr) or {}).get("id")
 
@@ -790,7 +814,7 @@ def run_dispute_attachments_reviews(rec):
     ways, dispute open + text evidence + staff resolve, then blind + positive
     reviews after completion."""
     ho = rec.step("login homeowner", lambda: login(HOMEOWNER))
-    tr = rec.step("login tradie", lambda: login(TRADIE))
+    tr = rec.step("login tradie", lambda: login_tradie(TRADIE))
     st = rec.step("login staff", lambda: login(STAFF))
     ho_id = (get("/profile", ho) or {}).get("id")
     tr_id = (get("/profile", tr) or {}).get("id")
@@ -901,8 +925,8 @@ def run_homeowner_quotes_visibility(rec):
             "homeowner-quotes-visibility needs --manifest with >= 2 tradies; have %d" % len(TRADIES)
         )
     ho = rec.step("login homeowner", lambda: login(HOMEOWNER))
-    tr1 = rec.step("login tradie 1", lambda: login(TRADIES[0]))
-    tr2 = rec.step("login tradie 2", lambda: login(TRADIES[1]))
+    tr1 = rec.step("login tradie 1", lambda: login_tradie(TRADIES[0]))
+    tr2 = rec.step("login tradie 2", lambda: login_tradie(TRADIES[1]))
     id1 = (get("/profile", tr1) or {}).get("id")
     id2 = (get("/profile", tr2) or {}).get("id")
     need(id1 and id2 and id1 != id2, "need 2 distinct tradie ids: %r, %r" % (id1, id2))
@@ -910,9 +934,11 @@ def run_homeowner_quotes_visibility(rec):
     # 1. Detail and list contract for a Project job with 2 requests, 1 quote.
     job = rec.step("homeowner posts Project job", lambda: _create_project_job(ho, "Visibility"))
     record_job(job, "homeowner-quotes-visibility")
-    for tid in (id1, id2):
-        rec.step("homeowner requests a quote from a tradie",
-                 lambda tid=tid: post("/jobs/%d/request" % job, ho, {"tradieId": tid}))
+    for tid, tok in ((id1, tr1), (id2, tr2)):
+        def _quote_request(tid=tid, tok=tok):
+            checkin_tradie(tok)  # refresh the 3-minute presence grace
+            return post("/jobs/%d/request" % job, ho, {"tradieId": tid})
+        rec.step("homeowner requests a quote from a tradie", _quote_request)
     quote = rec.step("tradie 1 submits a Fixed quote",
                      lambda: submit_quote(job, tr1, Decimal("1500")))
 
@@ -950,6 +976,7 @@ def run_homeowner_quotes_visibility(rec):
     def s362f_case(label, amount, expect_gate):
         case_job = _create_project_job(ho, "Contract" + label, budget=(1000, int(amount) + 1000))
         record_job(case_job, "homeowner-quotes-contract-" + label.lower())
+        checkin_tradie(tr1)  # refresh the 3-minute presence grace
         post("/jobs/%d/request" % case_job, ho, {"tradieId": id1})
         qid = int(submit_quote(case_job, tr1, amount)["id"])
         if expect_gate:
@@ -992,9 +1019,9 @@ def run_open_board_quotes(rec):
     if not MANIFEST_PATH or len(TRADIES) < 3:
         raise Unreachable("open-board-quotes needs --manifest with >= 3 tradies; have %d" % len(TRADIES))
     ho = rec.step("login homeowner", lambda: login(HOMEOWNER))
-    tr1 = rec.step("login tradie 1", lambda: login(TRADIES[0]))
-    tr2 = rec.step("login tradie 2", lambda: login(TRADIES[1]))
-    tr3 = rec.step("login tradie 3", lambda: login(TRADIES[2]))
+    tr1 = rec.step("login tradie 1", lambda: login_tradie(TRADIES[0]))
+    tr2 = rec.step("login tradie 2", lambda: login_tradie(TRADIES[1]))
+    tr3 = rec.step("login tradie 3", lambda: login_tradie(TRADIES[2]))
     staff = rec.step("login staff", lambda: login(STAFF))
     id1 = (get("/profile", tr1) or {}).get("id")
     id2 = (get("/profile", tr2) or {}).get("id")
@@ -1149,7 +1176,7 @@ def run_quote_settings(rec):
             "FIXO_ADMIN_PASSWORD (demo seed defaults: admin@tradiehunter.nz / Admin1!TH)" % e
         )
     ho = rec.step("login homeowner", lambda: login(HOMEOWNER))
-    tr = rec.step("login tradie", lambda: login(TRADIE))
+    tr = rec.step("login tradie", lambda: login_tradie(TRADIE))
 
     def put(board, validity):
         return _request("PUT", "/admin/settings/quotes", superadmin,
@@ -1195,7 +1222,10 @@ def run_quote_settings(rec):
         job = rec.step("post Project job for validity", lambda: _create_project_job(ho, "Validity"))
         record_job(job, "quote-settings-validity")
         tr_id = (get("/profile", tr) or {}).get("id")
-        rec.step("request the tradie", lambda: post("/jobs/%d/request" % job, ho, {"tradieId": tr_id}))
+        def _request_tradie():
+            checkin_tradie(tr)  # refresh the 3-minute presence grace
+            return post("/jobs/%d/request" % job, ho, {"tradieId": tr_id})
+        rec.step("request the tradie", _request_tradie)
         quote = rec.step("tradie submits a quote", lambda: submit_quote(job, tr, Decimal("1500")))
         qid = quote.get("id")
 

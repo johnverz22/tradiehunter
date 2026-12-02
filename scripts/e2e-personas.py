@@ -81,7 +81,10 @@ SAFE_HOSTS = {"localhost", "127.0.0.1", "::1"}
 EMAIL_DOMAIN = "fixo.test"
 
 # Same location the seeded tradie uses, so matching radius checks line up.
-DEMO_ADDRESS = "1 Queen Street, Auckland CBD, Auckland 1010"  # real-looking street address; the API fixtures bypass LINZ lookup
+# Must resolve through the LINZ WFS lookup: PUT /profile geocodes a changed address
+# and 13b rejects the save when LINZ finds nothing (every query token must appear in
+# full_address, which has no postcode or "CBD" suburb).
+DEMO_ADDRESS = "1 Queen Street, Auckland Central, Auckland"
 AKL = {"address": DEMO_ADDRESS, "latitude": -36.8485, "longitude": 174.7633}
 NAMES = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel"]
 
@@ -527,6 +530,10 @@ def onboard_tradie(p: dict, jwt: str, service_id: int, trade_type: str, reviewer
 
     ensure_payout_details(jwt, p)
     verify_bank(reviewer, p)
+    # PUT /profile sets IsAvailable but not LastSeenAtUtc; the availability endpoint stamps it,
+    # which is what the presence service reads as "online" (3-minute grace) for direct requests
+    # and matching.
+    call("POST", "/profile/availability", jwt, {"available": True})
     assert_live(jwt, p)
 
 
