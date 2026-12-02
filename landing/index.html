@@ -142,14 +142,61 @@ details p{padding:0 0 18px;color:var(--text-soft)}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0));transform:translate(-50%,40px);opacity:0;background:var(--text);color:var(--paper);padding:14px 22px;border-radius:var(--r-control);font:600 .95rem var(--font-display);box-shadow:var(--shadow);transition:.25s;z-index:50;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
 .toast.show{transform:translate(-50%,0);opacity:1}
 
-@media (max-width:640px){.tph-float{display:none}}
+/* ---------- tablet and below ---------- */
 @media (max-width:900px){
-  .hero .grid,.split{grid-template-columns:1fr}
-  .hero-copy{padding-bottom:8px}
-  .split.rev .split-art{order:0}
-  .steps,.features{grid-template-columns:1fr}
   :root{--section-pad:56px}
+  .tph-float{display:none}
+  .hero{padding-top:44px}
+  .hero .grid{grid-template-columns:1.1fr .9fr;gap:24px}
+  .hero-copy{padding-bottom:32px}
+  .hero-art{padding:8px 0 40px}
+  .hero .lead{font-size:1.1rem}
+  .head{margin-bottom:32px}
+  .steps{gap:16px}
+  .card .body{padding:18px 18px 22px}
+  .card h3{font-size:1.1rem}
+  .features{grid-template-columns:repeat(2,1fr);gap:16px}
+  .feat{padding:22px}
   .split{gap:32px}
+  .stage{padding:36px 16px}
+  .stage .tph{width:min(240px,100%)}
+  .cta{padding:44px 24px}
+}
+
+/* ---------- phones ---------- */
+@media (max-width:640px){
+  :root{--gutter:18px;--section-pad:48px}
+  body{font-size:17px}
+  .hero{padding-top:32px}
+  .hero .grid,.split{grid-template-columns:1fr}
+  .hero-copy{padding-bottom:4px}
+  .hero .lead,.lead{font-size:1.08rem}
+  .stores{margin-top:22px}
+  .store{flex:1 1 calc(50% - 6px);min-width:0;padding:8px 14px 8px 12px;gap:10px}
+  .hero-art{padding:20px 0 36px}
+  .phone-wrap{width:min(250px,100%)}
+  .split.rev .split-art{order:0}
+  .stage{padding:28px 16px}
+  .stage .tph{width:min(250px,100%)}
+  .features{grid-template-columns:1fr}
+  .trades{padding:22px 0}
+  .trades .wrap{gap:10px}
+  .trades span.l{flex:1 0 100%;text-align:center}
+  /* three steps become a swipeable row instead of three screens of scrolling */
+  .steps{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:84%;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 calc(var(--gutter) * -1);padding:4px var(--gutter) 18px;scroll-padding-inline:var(--gutter)}
+  .steps::-webkit-scrollbar{display:none}
+  .steps>.card{scroll-snap-align:start}
+  .cta{padding:40px 20px;border-radius:24px}
+  .cta .stores{flex-direction:column}
+  .cta .store{flex:none;justify-content:center}
+  .faq summary{padding:16px 0}
+}
+
+/* touch screens: no hover lifts that stick after a tap */
+@media (hover:none){
+  .card:hover,.feat:hover,.chip:hover,.store:hover{transform:none}
+  .card:hover .art .tph{transform:none}
+  .card:hover .num,.feat:hover .ic{transform:none}
 }
 
 /* ---------- motion (all of it is off under prefers-reduced-motion) ---------- */

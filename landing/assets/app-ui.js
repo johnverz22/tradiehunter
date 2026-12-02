@@ -35,12 +35,12 @@
       countTimer = setInterval(() => { if (t > 0) { t--; paint(); } }, 1000);
     }
 
-    function show(n) {
+    function show(n, timed) {
       clearTimeout(timer);
       const next = scenes[n];
       if (scenes.length === 1) {
         // single scene: fade out, then replay from the start
-        if (i < 0) { restart(next); count(next); i = n; queue(); return; }
+        if (i < 0 || !timed) { next.style.opacity = ''; restart(next); count(next); i = n; queue(); return; }
         next.style.opacity = 0;
         timer = setTimeout(() => { restart(next); next.style.opacity = ''; count(next); queue(); }, 500);
         i = n; return;
@@ -54,13 +54,13 @@
       clearTimeout(timer);
       if (!running) return;
       const dur = +(scenes[i]?.dataset.dur || 5000);
-      timer = setTimeout(() => show((i + 1) % scenes.length), dur);
+      timer = setTimeout(() => show((i + 1) % scenes.length, true), dur);
     }
 
     pages.forEach((b, k) => b.addEventListener('click', () => { running = visible; show(k); }));
 
     const play = () => { if (running || !visible || document.hidden) return; running = true; show(i < 0 ? 0 : i); };
-    const pause = () => { running = false; clearTimeout(timer); clearInterval(countTimer); };
+    const pause = () => { running = false; clearTimeout(timer); clearInterval(countTimer); scenes.forEach(s => { s.style.opacity = ''; }); };
 
     new IntersectionObserver(es => {
       visible = es[0].isIntersecting;

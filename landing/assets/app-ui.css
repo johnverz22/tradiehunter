@@ -127,10 +127,12 @@
 .tph-float.ok svg{color:var(--success)}.tph-float.gold svg{color:var(--accent)}
 
 /* scene pager under the hero phone */
-.pager{display:flex;gap:6px;justify-content:center;margin:20px -24px 0}
+.pager{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:20px -40px 0}
 .pager button{appearance:none;border:1px solid #ffffff40;background:#ffffff14;color:#fff;font:600 .74rem var(--font-display);padding:7px 11px;white-space:nowrap;border-radius:99px;cursor:pointer;transition:background .2s,color .2s,transform .2s}
 .pager button:hover{background:#ffffff2e}
 .pager button[aria-current="true"]{background:#fff;color:#1E3A8A;border-color:#fff}
+@media (max-width:900px){.pager{margin:16px 0 0}}
+@media (pointer:coarse){.pager button{padding:10px 13px}}
 
 /* ---------- animation (only when a scene is .on, and never under reduced motion) ---------- */
 @media (prefers-reduced-motion:no-preference){
