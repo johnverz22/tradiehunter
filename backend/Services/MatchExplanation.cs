@@ -95,4 +95,33 @@ public static class MatchSnapshot
         JsonSerializer.Serialize(new Payload(
             Version, ranked.Score, ranked.DistanceKm, ranked.Rating, ranked.HoursFit,
             ranked.Factors, ranked.Reasons.Select(r => r.Code).ToArray()), Options);
+
+    /// <summary>
+    /// 13b R2 follow-up: reads a stored snapshot for the staff view. Returns null when there is none
+    /// (offers made before R2, or a request the ranking could not explain) or when the text cannot be
+    /// read, so one bad row never breaks the job page.
+    /// </summary>
+    public static AdminMatchSnapshotDto? TryParse(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            var p = JsonSerializer.Deserialize<Payload>(json, Options);
+            if (p is null) return null;
+            return new AdminMatchSnapshotDto
+            {
+                Version = p.Version,
+                Score = p.Score,
+                DistanceKm = p.DistanceKm,
+                Rating = p.Rating,
+                HoursFit = p.HoursFit,
+                Factors = p.Factors ?? new MatchFactorsDto(),
+                ReasonCodes = (p.Reasons ?? Array.Empty<string>()).ToList(),
+            };
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 }

@@ -802,6 +802,7 @@ public class AdminService : IAdminService
             .Include(j => j.ChatMessages).ThenInclude(m => m.Sender)
             .Include(j => j.StatusHistory)
             .Include(j => j.CancellationFee)
+            .Include(j => j.Offers).ThenInclude(o => o.Tradie)
             .FirstOrDefaultAsync(j => j.Id == jobId);
 
         if (job is null) return null;
@@ -876,6 +877,21 @@ public class AdminService : IAdminService
             CancellationFee = job.CancellationFee != null
                 ? CancellationFeeService.MapToAdminDto(job.CancellationFee)
                 : null,
+            Offers = job.Offers
+                .OrderBy(o => o.OfferedAtUtc)
+                .ThenBy(o => o.Id)
+                .Select(o => new AdminJobOfferDto
+                {
+                    Id = o.Id,
+                    TradieId = o.TradieId,
+                    TradieName = o.Tradie.FullName,
+                    OfferedAtUtc = o.OfferedAtUtc,
+                    RespondedAtUtc = o.RespondedAtUtc,
+                    Response = o.Response.ToString(),
+                    Stage = o.Stage.ToString(),
+                    MatchScore = o.MatchScore,
+                    Match = MatchSnapshot.TryParse(o.MatchFactorsJson),
+                }).ToList(),
         };
     }
 

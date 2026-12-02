@@ -9,6 +9,7 @@ import { StatusBadge } from '../../../components/StatusBadge';
 import { Badge } from '../../../components/Badge';
 import { DescriptionList, InfoRow } from '../../../components/DescriptionList';
 import { JobProgressStepper } from '../../../components/JobProgressStepper';
+import { JobOffersCard } from '../components/JobOffersCard';
 import { useJobDetail } from '../hooks/useJobs';
 import { waiveCancellationFee, markCancellationFeePaid } from '../../../services/adminApi';
 
@@ -124,6 +125,8 @@ export const JobDetailPage: React.FC = () => {
               )}
             </div>
           </section>
+
+          {job.offers && <JobOffersCard offers={job.offers} />}
 
           <section className="card">
             <div className="card-head">

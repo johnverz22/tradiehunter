@@ -52,7 +52,7 @@ Accounts (create fresh per run): HOMEOWNER-A (verified), HOMEOWNER-B (unverified
 
 ## 5. Admin (web)
 
-Access and RBAC (Staff vs Superadmin) · dashboard (pending verifications equals credential queue; missing metrics "—") · users and flags (warn, suspend, resolve) · credentials (approve; reject needs a reason) · payments (expected amount beside receipt, SLA amber > 15 min, red > 30 min, duplicate receipt rejected) · refunds (editable penalty and hours, proof upload, homeowner pushed) · payouts and batches (bank details masked except last 4, Process disabled without bank details) · disputes (chat + evidence visible, outcome recorded) · audit log, settings.
+Access and RBAC (Staff vs Superadmin) · dashboard (pending verifications equals credential queue; missing metrics "—") · users and flags (warn, suspend, resolve) · credentials (approve; reject needs a reason) · payments (expected amount beside receipt, SLA amber > 15 min, red > 30 min, duplicate receipt rejected) · refunds (editable penalty and hours, proof upload, homeowner pushed) · payouts and batches (bank details masked except last 4, Process disabled without bank details) · disputes (chat + evidence visible, outcome recorded) · job page Offers card (each offer shows response, stage, score and a "Why this tradie" table of factor values; an offer from before the snapshot says no details were saved; none of this appears in the homeowner or tradie apps) · audit log, settings.
 
 ## 6. v1.7 flow (flow version 2)
 

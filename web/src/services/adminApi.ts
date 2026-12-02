@@ -356,6 +356,42 @@ export interface JobPhoto {
   originalFileName?: string;
 }
 
+/** Factor values 0 to 1 saved with an offer (13b R2). `hours` and `load` are null for a flexible job. */
+export interface AdminMatchFactors {
+  distance: number;
+  rating: number;
+  hours: number | null;
+  responsiveness: number;
+  reliability: number;
+  trust: number;
+  load: number | null;
+  newTradieBoost: number;
+}
+
+/** Why a tradie was asked, as saved when the offer was made. It never changes afterwards. */
+export interface AdminMatchSnapshot {
+  version: number;
+  score: number;
+  distanceKm: number;
+  rating: number;
+  hoursFit: number;
+  factors: AdminMatchFactors;
+  reasonCodes: string[];
+}
+
+export interface AdminJobOffer {
+  id: number;
+  tradieId: string;
+  tradieName: string;
+  offeredAtUtc: string;
+  respondedAtUtc?: string | null;
+  response: string;
+  stage: string;
+  matchScore?: number | null;
+  /** Null for offers made before the snapshot existed, or ones the ranking could not explain. */
+  match?: AdminMatchSnapshot | null;
+}
+
 export interface AdminJobDetail extends AdminJobSummary {
   homeownerId: string;
   matchedTradieId?: string;
@@ -368,6 +404,8 @@ export interface AdminJobDetail extends AdminJobSummary {
   chatTranscript: AdminChatMessage[];
   statusHistory: AdminStatusHistory[];
   cancellationFee?: AdminCancellationFee | null;
+  /** Every offer made on the job, oldest first. Absent from an older API. */
+  offers?: AdminJobOffer[];
 }
 
 export interface JobListParams {

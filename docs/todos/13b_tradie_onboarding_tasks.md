@@ -146,7 +146,15 @@ Phase 2 notes (batch 2: staff screens; for testing):
 - `HoTradieCard` (`ho_tradie_card.dart`) now shows the server's "why this tradie" lines (at most two, from `thTradieReasons`) as one soft line under the name and rating row, joined with " · ", up to 3 lines at large text. The lines are also added to the card's spoken label. When the server sends none, nothing is drawn, so cards with no reasons look as before.
 - No golden moves: the only golden test is `gallery_goldens_test.dart` and it does not draw this card. The existing choose-a-tradie screen tests use entries without reasons.
 - New test: `test/ho_tradie_card_reasons_test.dart` (two lines shown, none drawn, spoken label).
-- Still open from R2: no staff screen reads `MatchFactorsJson` yet. F2.3 stays a manual task for staff.
+- Still open: F2.3 stays a manual task for staff.
+
+### Batch 9 notes (R2 follow-up: staff see the match snapshot)
+- Checked here (web only): `npm ci`, `tsc -b` clean, `oxlint` only the existing `CancellationSettingsCard` warning, `design:check`, `design:legacy` and `vite build` pass. **Not run here (no .NET SDK):** `dotnet build`, `dotnet test`. No migration and no schema change.
+- API: `GET /api/admin/jobs/{id}` now returns `offers`, every offer on the job oldest first: tradie, response, stage, times, `matchScore` and `match` (`version`, `score`, `distanceKm`, `rating`, `hoursFit`, `factors` and `reasonCodes`). `MatchSnapshot.TryParse` reads the stored JSON and returns null for an empty or unreadable value, so one bad row never breaks the page. Offers from before R2 come back with `match: null`. Nothing about this reaches homeowner or tradie endpoints.
+- Web: the job page has an "Offers" card. Each offer shows the tradie, response, stage and score, with a "Why this tradie (rule v1)" section: the reason badges and a table of each factor's value and weight, plus the new-tradie boost when it applied. A flexible job shows a dash for hours and load. Offers with no snapshot say so.
+- The weights in the table are the version 1 values, written into `web/src/features/jobs/lib/matchFactors.ts`. If `MatchSnapshot.Version` goes up, update that file too.
+- New tests: three in `WhyThisTradieTests` (read back what was saved, no snapshot, unreadable snapshot). No test for the admin endpoint itself (the admin test harness has no blob service, same as A1) and no web unit-test runner exists.
+- Please check by hand: open a job that went through quick match in the admin web, expand "Why this tradie", and compare with the tradie's rating and distance; open an older job and see "No match details were saved".
 
 ## Decisions (owner)
 

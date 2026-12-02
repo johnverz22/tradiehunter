@@ -109,6 +109,50 @@ public class WhyThisTradieTests
         Assert.Equal("close", root.GetProperty("reasons")[0].GetString());
     }
 
+    // ---- Staff view of the snapshot ----
+
+    [Fact]
+    public void Staff_read_back_exactly_what_was_saved()
+    {
+        var ranked = new RankedTradieDto
+        {
+            TradieId = "t", Score = 0.8123, DistanceKm = 2.4, Rating = 4.8, HoursFit = 0.5,
+            Factors = new MatchFactorsDto { Distance = 0.9, Rating = 0.96, Hours = 0.5, Responsiveness = 0.8, Reliability = 0.9, Trust = 0.6, Load = null, NewTradieBoost = 0.03 },
+            Reasons = [new MatchReasonDto { Code = "close", Text = "2.4 km from the job" }, new MatchReasonDto { Code = "insured", Text = "Insured" }],
+        };
+
+        var read = MatchSnapshot.TryParse(MatchSnapshot.ToJson(ranked));
+
+        Assert.NotNull(read);
+        Assert.Equal(MatchSnapshot.Version, read.Version);
+        Assert.Equal(0.8123, read.Score, 4);
+        Assert.Equal(2.4, read.DistanceKm, 3);
+        Assert.Equal(4.8, read.Rating, 3);
+        Assert.Equal(0.5, read.HoursFit, 3);
+        Assert.Equal(0.9, read.Factors.Distance, 3);
+        Assert.Null(read.Factors.Load);
+        Assert.Equal(0.03, read.Factors.NewTradieBoost, 3);
+        Assert.Equal(new[] { "close", "insured" }, read.ReasonCodes);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void An_offer_with_no_snapshot_reads_as_none(string? json)
+    {
+        Assert.Null(MatchSnapshot.TryParse(json));
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("{\"version\": \"one\"}")]
+    [InlineData("[1,2,3]")]
+    public void A_snapshot_that_cannot_be_read_never_breaks_the_page(string json)
+    {
+        Assert.Null(MatchSnapshot.TryParse(json));
+    }
+
     // ---- Through the real ranking ----
 
     private static Point Akl() => new(174.7633, -36.8485) { SRID = 4326 };

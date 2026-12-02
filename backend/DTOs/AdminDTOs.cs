@@ -248,6 +248,39 @@ public class AdminJobDetailDto : AdminJobSummaryDto
     public List<AdminChatMessageDto> ChatTranscript { get; set; } = new();
     public List<AdminStatusHistoryDto> StatusHistory { get; set; } = new();
     public AdminCancellationFeeDto? CancellationFee { get; set; }
+
+    /// <summary>13b R2 follow-up: every offer made on the job, oldest first, with the saved match snapshot.</summary>
+    public List<AdminJobOfferDto> Offers { get; set; } = new();
+}
+
+/// <summary>One offer on a job as staff see it (13b R2 follow-up).</summary>
+public class AdminJobOfferDto
+{
+    public int Id { get; set; }
+    public string TradieId { get; set; } = string.Empty;
+    public string TradieName { get; set; } = string.Empty;
+    public DateTime OfferedAtUtc { get; set; }
+    public DateTime? RespondedAtUtc { get; set; }
+    public string Response { get; set; } = string.Empty;
+    public string Stage { get; set; } = string.Empty;
+
+    /// <summary>The ranking score when the offer was made; null for offers with no snapshot.</summary>
+    public double? MatchScore { get; set; }
+
+    /// <summary>Why the tradie was asked, as saved at the time. Null for offers made before R2 or not explained.</summary>
+    public AdminMatchSnapshotDto? Match { get; set; }
+}
+
+/// <summary>The factor values saved with an offer (see <c>MatchSnapshot</c>). Never changes after the offer.</summary>
+public class AdminMatchSnapshotDto
+{
+    public int Version { get; set; }
+    public double Score { get; set; }
+    public double DistanceKm { get; set; }
+    public double Rating { get; set; }
+    public double HoursFit { get; set; }
+    public MatchFactorsDto Factors { get; set; } = new();
+    public List<string> ReasonCodes { get; set; } = new();
 }
 
 public class AdminChatMessageDto
