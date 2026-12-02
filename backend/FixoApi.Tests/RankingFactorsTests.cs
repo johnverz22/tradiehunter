@@ -148,7 +148,11 @@ public class RankingFactorsTests
         var profileId = 1;
         foreach (var id in tradies)
         {
-            db.Users.Add(new ApplicationUser { Id = id, UserName = id, Email = $"{id}@test.nz", FirstName = id, LastName = "T" });
+            db.Users.Add(new ApplicationUser
+            {
+                Id = id, UserName = id, Email = $"{id}@test.nz", FirstName = id, LastName = "T",
+                CreatedAtUtc = DateTime.UtcNow.AddDays(-200), // established, so the new-tradie boost stays out of the way
+            });
             db.TradieProfiles.Add(new TradieProfile
             {
                 Id = profileId, UserId = id, TradeType = "Plumber", IsVerified = true, IsAvailable = true, Location = Akl(),
@@ -173,8 +177,10 @@ public class RankingFactorsTests
 
     private static int nextJobId = 100;
 
-    private static Job PastJob(string tradie, JobStatus status, bool cancelledByTradie = false, DateTimeOffset? start = null) => new()
+    private static Job PastJob(string tradie, JobStatus status, bool cancelledByTradie = false,
+        DateTimeOffset? start = null, int ageDays = 0) => new()
     {
+        CreatedAtUtc = DateTime.UtcNow.AddDays(-ageDays),
         Id = Interlocked.Increment(ref nextJobId), HomeownerId = "ho", Title = "Old", Category = TradeCategory.Plumber,
         ServiceId = 1, Status = status, Location = Akl(), MatchedTradieId = tradie,
         CancelledByUserId = cancelledByTradie ? tradie : null, ScheduledStartUtc = start,
@@ -184,6 +190,17 @@ public class RankingFactorsTests
     {
         JobId = 1, TradieId = tradie, Response = response, ExpiresAtUtc = DateTime.UtcNow,
     };
+
+    /// <summary>An answered offer sent <paramref name="ageDays"/> ago with a 10 minute window, answered after <paramref name="repliedAfterMinutes"/>.</summary>
+    private static JobOffer Reply(string tradie, double repliedAfterMinutes, int ageDays = 0, OfferResponse response = OfferResponse.Accepted)
+    {
+        var sent = DateTime.UtcNow.AddDays(-ageDays);
+        return new JobOffer
+        {
+            JobId = 1, TradieId = tradie, Response = response, OfferedAtUtc = sent,
+            ExpiresAtUtc = sent.AddMinutes(10), RespondedAtUtc = sent.AddMinutes(repliedAfterMinutes),
+        };
+    }
 
     private static List<string> Order(List<DTOs.RankedTradieDto> ranked) => ranked.Select(r => r.TradieId).ToList();
 
@@ -331,5 +348,135 @@ public class RankingFactorsTests
         await db.SaveChangesAsync();
 
         Assert.Equal(new[] { "new", "poor" }, Order(await sut.RankTradiesAsync(job)));
+    }
+
+    // ---- Response speed, history window, new-tradie boost ----
+
+    [Theory]
+    [InlineData(0, 1.0)]
+    [InlineData(5, 0.5)]
+    [InlineData(10, 0.0)]
+    [InlineData(30, 0.0)]  // after the window: clamped
+    [InlineData(-3, 1.0)]  // before the offer: clamped
+    public void Speed_is_one_for_an_instant_reply_and_zero_at_the_end_of_the_window(double minutes, double expected)
+    {
+        var sent = new DateTime(2027, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(expected, MatchScoring.Speed(sent, sent.AddMinutes(10), sent.AddMinutes(minutes)), 10);
+    }
+
+    [Fact]
+    public void Speed_of_an_empty_window_is_zero()
+    {
+        var t = new DateTime(2027, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(0.0, MatchScoring.Speed(t, t, t));
+    }
+
+    [Fact]
+    public void A_faster_replier_scores_higher_with_the_same_answered_share()
+    {
+        Assert.True(MatchScoring.Responsiveness(5, 5, speedTotal: 4.5, speedSamples: 5)
+                  > MatchScoring.Responsiveness(5, 5, speedTotal: 0.5, speedSamples: 5));
+    }
+
+    [Fact]
+    public void No_timed_replies_leaves_the_prior_untouched()
+    {
+        Assert.Equal(MatchScoring.ResponsivenessPrior, MatchScoring.Responsiveness(0, 0, 0, 0), 10);
+    }
+
+    [Theory]
+    [InlineData(0, 0, MatchScoring.NewTradieBoostMax)]
+    [InlineData(30, 0, MatchScoring.NewTradieBoostMax / 2)]
+    [InlineData(60, 0, 0.0)]
+    [InlineData(400, 0, 0.0)]
+    [InlineData(5, 3, 0.0)]   // three completed jobs ends it early
+    public void The_new_tradie_boost_fades_with_age_and_stops_after_three_jobs(double ageDays, int completed, double expected) =>
+        Assert.Equal(expected, MatchScoring.NewTradieBoost(ageDays, completed), 10);
+
+    [Fact]
+    public async Task A_tradie_who_replies_quickly_outranks_one_who_replies_at_the_last_minute()
+    {
+        var (db, sut, job) = await SetUpAsync(null, "fast", "slow");
+        using var _ = db;
+        for (var i = 0; i < 4; i++)
+        {
+            db.JobOffers.Add(Reply("fast", 1));
+            db.JobOffers.Add(Reply("slow", 9));
+        }
+        await db.SaveChangesAsync();
+
+        Assert.Equal(new[] { "fast", "slow" }, Order(await sut.RankTradiesAsync(job)));
+    }
+
+    [Fact]
+    public async Task An_answer_with_no_recorded_time_counts_as_answered_but_not_as_fast_or_slow()
+    {
+        var (db, sut, job) = await SetUpAsync(null, "old", "none");
+        using var _ = db;
+        var legacy = Reply("old", 0);
+        legacy.RespondedAtUtc = null; // answered before the column existed
+        db.JobOffers.Add(legacy);
+        await db.SaveChangesAsync();
+
+        var ranked = await sut.RankTradiesAsync(job);
+        var old = ranked.Single(r => r.TradieId == "old").Factors.Responsiveness;
+        var none = ranked.Single(r => r.TradieId == "none").Factors.Responsiveness;
+        Assert.True(old > none); // answered one offer, speed stays at the prior
+    }
+
+    [Fact]
+    public async Task History_older_than_a_year_no_longer_counts()
+    {
+        var (db, sut, job) = await SetUpAsync(null, "a", "b");
+        using var _ = db;
+        for (var i = 0; i < 4; i++)
+        {
+            db.Jobs.Add(PastJob("a", JobStatus.Cancelled, cancelledByTradie: true, ageDays: 400));
+            db.JobOffers.Add(Reply("a", 0, ageDays: 400, response: OfferResponse.TimedOut));
+        }
+        await db.SaveChangesAsync();
+
+        var ranked = await sut.RankTradiesAsync(job);
+        Assert.Equal(ranked[0].Score, ranked[1].Score);
+    }
+
+    [Fact]
+    public async Task History_inside_the_year_still_counts()
+    {
+        var (db, sut, job) = await SetUpAsync(null, "a", "b");
+        using var _ = db;
+        for (var i = 0; i < 4; i++)
+            db.Jobs.Add(PastJob("a", JobStatus.Cancelled, cancelledByTradie: true, ageDays: 300));
+        await db.SaveChangesAsync();
+
+        Assert.Equal(new[] { "b", "a" }, Order(await sut.RankTradiesAsync(job)));
+    }
+
+    [Fact]
+    public async Task A_brand_new_account_gets_a_small_lift_that_an_established_one_does_not()
+    {
+        var (db, sut, job) = await SetUpAsync(null, "veteran", "newbie");
+        using var _ = db;
+        (await db.Users.SingleAsync(u => u.Id == "newbie")).CreatedAtUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+
+        var ranked = await sut.RankTradiesAsync(job);
+        Assert.Equal(new[] { "newbie", "veteran" }, Order(ranked));
+        Assert.Equal(MatchScoring.NewTradieBoostMax, ranked[0].Factors.NewTradieBoost, 3);
+        Assert.Equal(0.0, ranked[1].Factors.NewTradieBoost);
+    }
+
+    [Fact]
+    public async Task The_new_tradie_lift_is_small_enough_that_a_much_closer_tradie_still_wins()
+    {
+        var (db, sut, job) = await SetUpAsync(null, "near", "newbie");
+        using var _ = db;
+        (await db.Users.SingleAsync(u => u.Id == "newbie")).CreatedAtUtc = DateTime.UtcNow;
+        // About 20 km north of the job, inside the 25 km radius.
+        (await db.TradieProfiles.SingleAsync(p => p.UserId == "newbie")).Location =
+            new Point(174.7633, -36.8485 + 0.18) { SRID = 4326 };
+        await db.SaveChangesAsync();
+
+        Assert.Equal("near", Order(await sut.RankTradiesAsync(job))[0]);
     }
 }

@@ -41,6 +41,13 @@ public class JobOffer
     /// </summary>
     public DateTime ExpiresAtUtc { get; set; }
 
+    /// <summary>
+    /// 13b R1: when the tradie themselves answered (accepted, declined or submitted a quote).
+    /// Null while pending, when the offer timed out or was closed by someone else, and on offers
+    /// answered before this column existed. Ranking uses it for response speed.
+    /// </summary>
+    public DateTime? RespondedAtUtc { get; set; }
+
     /// <summary>Current response state. Starts as Pending.</summary>
     public OfferResponse Response { get; set; } = OfferResponse.Pending;
 

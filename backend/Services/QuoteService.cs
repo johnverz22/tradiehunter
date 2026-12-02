@@ -224,6 +224,7 @@ public class QuoteService
         if (offer != null)
         {
             offer.Response = OfferResponse.Accepted;
+            offer.RespondedAtUtc = DateTime.UtcNow;
             if (!string.IsNullOrEmpty(offer.HangfireJobId))
             {
                 try { _hangfire.Delete(offer.HangfireJobId); }

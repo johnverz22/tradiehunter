@@ -704,6 +704,9 @@ namespace FixoApi.Migrations
                     b.Property<DateTime>("OfferedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("RespondedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Response")
                         .IsRequired()
                         .HasColumnType("text");

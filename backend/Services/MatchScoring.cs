@@ -37,6 +37,20 @@ public static class MatchScoring
     /// <summary>How many past outcomes it takes for history to outweigh the prior.</summary>
     public const double PriorStrength = 5;
 
+    /// <summary>Response speed with no timed replies yet. Equal to the answered-share prior, so a new tradie is neutral overall.</summary>
+    public const double SpeedPrior = ResponsivenessPrior;
+
+    /// <summary>Share of responsiveness that comes from answering at all; the rest is how fast.</summary>
+    private const double AnsweredShareOfResponsiveness = 0.7;
+
+    /// <summary>Offers and jobs older than this stop counting toward responsiveness and reliability.</summary>
+    public const int HistoryWindowDays = 365;
+
+    /// <summary>Largest score added for a brand-new tradie, fading to nothing over <see cref="NewTradieDays"/>.</summary>
+    public const double NewTradieBoostMax = 0.05;
+    public const int NewTradieDays = 60;
+    public const int NewTradieCompletedJobs = 3;
+
     private const double InsuranceShareOfTrust = 0.6;
     private const int CertificationsForFullTrust = 2;
 
@@ -63,15 +77,39 @@ public static class MatchScoring
     }
 
     /// <summary>Share of good outcomes, pulled toward <paramref name="prior"/> while the history is short.</summary>
-    public static double Smooth(int good, int total, double prior) =>
+    public static double Smooth(double good, int total, double prior) =>
         (good + prior * PriorStrength) / (total + PriorStrength);
 
     /// <summary>
     /// Offers the tradie answered (accepted or declined) out of those that ended in an answer or a
     /// timeout. Withdrawn, superseded and closed offers are not the tradie's doing and are not passed in.
     /// </summary>
-    public static double Responsiveness(int answered, int offered) =>
-        Smooth(answered, offered, ResponsivenessPrior);
+    public static double Responsiveness(int answered, int offered, double speedTotal = 0, int speedSamples = 0) =>
+        AnsweredShareOfResponsiveness * Smooth(answered, offered, ResponsivenessPrior)
+        + (1 - AnsweredShareOfResponsiveness) * Smooth(speedTotal, speedSamples, SpeedPrior);
+
+    /// <summary>
+    /// How quickly one offer was answered: 1 for an instant reply, falling in a straight line to 0 at
+    /// the end of the offer window. Replies after the window, or before the offer, are clamped.
+    /// </summary>
+    public static double Speed(DateTime offeredAtUtc, DateTime expiresAtUtc, DateTime respondedAtUtc)
+    {
+        var window = (expiresAtUtc - offeredAtUtc).TotalSeconds;
+        if (window <= 0) return 0;
+        var used = (respondedAtUtc - offeredAtUtc).TotalSeconds / window;
+        return 1.0 - Math.Clamp(used, 0.0, 1.0);
+    }
+
+    /// <summary>
+    /// A small, time-limited lift so a new tradie is seen at all. Only for an account younger than
+    /// <see cref="NewTradieDays"/> with fewer than <see cref="NewTradieCompletedJobs"/> completed jobs;
+    /// full on day one, fading in a straight line to nothing. Added to the score, never to a gate.
+    /// </summary>
+    public static double NewTradieBoost(double accountAgeDays, int completedJobs)
+    {
+        if (completedJobs >= NewTradieCompletedJobs || accountAgeDays >= NewTradieDays) return 0;
+        return NewTradieBoostMax * (1.0 - Math.Max(0, accountAgeDays) / NewTradieDays);
+    }
 
     /// <summary>Completed jobs out of completed plus those the tradie cancelled after being matched.</summary>
     public static double Reliability(int completed, int cancelledByTradie) =>

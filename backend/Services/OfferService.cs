@@ -289,7 +289,8 @@ public class OfferService
                          && o.TradieId == tradieId
                          && o.Response == OfferResponse.Pending
                          && o.ExpiresAtUtc > now)
-                .ExecuteUpdateAsync(s => s.SetProperty(o => o.Response, OfferResponse.Accepted));
+                .ExecuteUpdateAsync(s => s.SetProperty(o => o.Response, OfferResponse.Accepted)
+                                      .SetProperty(o => o.RespondedAtUtc, now));
         }
         else
         {
@@ -303,6 +304,7 @@ public class OfferService
             if (candidate != null)
             {
                 candidate.Response = OfferResponse.Accepted;
+                candidate.RespondedAtUtc = now;
                 await _context.SaveChangesAsync();
                 claimed = 1;
             }
@@ -432,6 +434,7 @@ public class OfferService
         }
 
         offer.Response = OfferResponse.Declined;
+        offer.RespondedAtUtc = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
         _logger.LogInformation(

@@ -466,16 +466,20 @@ public class MatchingService : IMatchingService
                 Distance: 1.0 - normDist,
                 Rating: rating / 5.0,
                 Hours: hoursFit,
-                Responsiveness: MatchScoring.Responsiveness(data.OffersAnswered, data.OffersClosed),
+                Responsiveness: MatchScoring.Responsiveness(
+                    data.OffersAnswered, data.OffersClosed, data.SpeedTotal, data.SpeedSamples),
                 Reliability: MatchScoring.Reliability(data.JobsCompleted, data.JobsCancelledByTradie),
                 Trust: MatchScoring.Trust(t.HasInsurance, data.ApprovedCertifications),
                 Load: MatchScoring.Load(data.BookedThatDay));
+
+            var newBoost = MatchScoring.NewTradieBoost(
+                (DateTime.UtcNow - t.User.CreatedAtUtc).TotalDays, data.JobsCompleted);
 
             return new RankedTradieDto
             {
                 TradieId      = t.UserId,
                 Name          = $"{t.User.FirstName} {t.User.LastName}".Trim(),
-                Score         = Math.Round(MatchScoring.Score(factors, scheduled), 4),
+                Score         = Math.Round(MatchScoring.Score(factors, scheduled) + newBoost, 4),
                 DistanceKm    = Math.Round(distKm, 1),
                 Rating        = Math.Round(stats.AvgRating, 1), // 0 when unrated
                 ScheduleMatch = hoursFit > 0,
@@ -489,6 +493,7 @@ public class MatchingService : IMatchingService
                     Reliability    = Math.Round(factors.Reliability, 3),
                     Trust          = Math.Round(factors.Trust, 3),
                     Load           = scheduled ? Math.Round(factors.Load, 3) : null,
+                    NewTradieBoost = Math.Round(newBoost, 4),
                 },
             };
         })
@@ -503,14 +508,14 @@ public class MatchingService : IMatchingService
     /// <summary>History behind one tradie's ranking factors (13b R1).</summary>
     private sealed record FactorData(
         List<(int Weekday, TimeSpan Start, TimeSpan End)> Windows,
-        int OffersAnswered, int OffersClosed,
+        int OffersAnswered, int OffersClosed, double SpeedTotal, int SpeedSamples,
         int JobsCompleted, int JobsCancelledByTradie,
         int ApprovedCertifications, int BookedThatDay);
 
     private sealed class FactorDataSet
     {
         public Dictionary<int, FactorData> ByProfileId { get; } = new();
-        private static readonly FactorData Empty = new([], 0, 0, 0, 0, 0, 0);
+        private static readonly FactorData Empty = new([], 0, 0, 0, 0, 0, 0, 0, 0);
         public FactorData For(TradieProfile t) => ByProfileId.GetValueOrDefault(t.Id, Empty);
     }
 
@@ -536,19 +541,28 @@ public class MatchingService : IMatchingService
 
         // Only outcomes that were the tradie's call: answered, or let run out. Withdrawn,
         // superseded and closed offers say nothing about them.
+        // History older than MatchScoring.HistoryWindowDays no longer counts (13b R1).
+        var since = DateTime.UtcNow.AddDays(-MatchScoring.HistoryWindowDays);
         var offers = (await _context.JobOffers
                 .AsNoTracking()
-                .Where(o => userIds.Contains(o.TradieId) &&
+                .Where(o => userIds.Contains(o.TradieId) && o.OfferedAtUtc >= since &&
                             (o.Response == OfferResponse.Accepted || o.Response == OfferResponse.Declined ||
                              o.Response == OfferResponse.TimedOut))
-                .Select(o => new { o.TradieId, o.Response })
+                .Select(o => new { o.TradieId, o.Response, o.OfferedAtUtc, o.ExpiresAtUtc, o.RespondedAtUtc })
                 .ToListAsync())
             .GroupBy(o => o.TradieId)
-            .ToDictionary(g => g.Key, g => (Answered: g.Count(o => o.Response != OfferResponse.TimedOut), Closed: g.Count()));
+            .ToDictionary(g => g.Key, g => (
+                Answered: g.Count(o => o.Response != OfferResponse.TimedOut),
+                Closed: g.Count(),
+                // Speed only from replies the tradie made themselves and that were timed.
+                SpeedTotal: g.Where(o => o.Response != OfferResponse.TimedOut && o.RespondedAtUtc != null)
+                             .Sum(o => MatchScoring.Speed(o.OfferedAtUtc, o.ExpiresAtUtc, o.RespondedAtUtc!.Value)),
+                SpeedSamples: g.Count(o => o.Response != OfferResponse.TimedOut && o.RespondedAtUtc != null)));
 
         var outcomes = (await _context.Jobs
                 .AsNoTracking()
                 .Where(j => j.MatchedTradieId != null && userIds.Contains(j.MatchedTradieId) &&
+                            j.CreatedAtUtc >= since &&
                             (j.Status == JobStatus.Completed ||
                              (j.Status == JobStatus.Cancelled && j.CancelledByUserId == j.MatchedTradieId)))
                 .Select(j => new { Tradie = j.MatchedTradieId!, j.Status })
@@ -594,7 +608,7 @@ public class MatchingService : IMatchingService
             outcomes.TryGetValue(t.UserId, out var j);
             set.ByProfileId[t.Id] = new FactorData(
                 windows[t.Id].ToList(),
-                o.Answered, o.Closed,
+                o.Answered, o.Closed, o.SpeedTotal, o.SpeedSamples,
                 j.Completed, j.Cancelled,
                 certifications.GetValueOrDefault(t.Id),
                 bookedByTradie.GetValueOrDefault(t.UserId));

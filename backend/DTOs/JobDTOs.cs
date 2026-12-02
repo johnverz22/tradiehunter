@@ -444,6 +444,9 @@ public class MatchFactorsDto
     public double Reliability { get; set; }
     public double Trust { get; set; }
     public double? Load { get; set; }
+
+    /// <summary>Extra score for a new tradie (0 to 0.05), added on top of the weighted sum.</summary>
+    public double NewTradieBoost { get; set; }
 }
 
 /// <summary>Response payload for a single offer (P3-07).</summary>
