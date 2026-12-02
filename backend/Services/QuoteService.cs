@@ -349,10 +349,10 @@ public class QuoteService
             other.RespondedAtUtc = acceptedAt;
         }
 
-        // Any still-pending quote-request offers are answered by this decision.
+        // Any still-pending quote-request offers are closed by this decision. Superseded, not Declined: the tradie did not answer, so it must not count as a reply (13b R1).
         foreach (var pendingOffer in job.Offers.Where(o => o.Response == OfferResponse.Pending))
         {
-            pendingOffer.Response = OfferResponse.Declined;
+            pendingOffer.Response = OfferResponse.Superseded;
             if (!string.IsNullOrEmpty(pendingOffer.HangfireJobId))
             {
                 try { _hangfire.Delete(pendingOffer.HangfireJobId); }

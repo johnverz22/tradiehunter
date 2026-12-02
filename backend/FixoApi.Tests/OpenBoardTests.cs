@@ -385,4 +385,47 @@ public class OpenBoardTests
         Assert.Equal(NotificationEvents.BoardJobPosted, eventKey);
         Assert.Equal(new[] { "tr-1" }, recipients);
     }
+
+    // ── 13b R1: closing the other quote requests is not a reply ──────────────
+
+    [Fact]
+    public async Task AcceptQuote_supersedes_the_other_pending_requests_instead_of_declining_them()
+    {
+        using var db = MakeDb();
+        await SeedBasicAsync(db);
+        var now = DateTime.UtcNow;
+        db.Jobs.Add(new Job
+        {
+            Id = 30, HomeownerId = "ho-1", Title = "Bathroom", Category = TradeCategory.Plumber, JobType = JobType.Project,
+            Status = JobStatus.Requested, OpenToBoard = false, ServiceId = 1, Location = Akl(0.01, 0.01),
+        });
+        db.Quotes.Add(new Quote
+        {
+            Id = 1, JobId = 30, TradieId = "tr-1", PricingModel = QuotePricingModel.Fixed, Amount = 1000m,
+            Status = QuoteStatus.Submitted, ValidUntilUtc = now.AddDays(2),
+        });
+        db.JobOffers.Add(new JobOffer
+        {
+            Id = 5, JobId = 30, TradieId = "tr-far", Kind = OfferKind.QuoteRequest, Response = OfferResponse.Pending,
+            OfferedAtUtc = now, ExpiresAtUtc = now.AddHours(24),
+        });
+        await db.SaveChangesAsync();
+
+        var sut = new QuoteService(
+            db,
+            new FakeJobStatusService(db),
+            new StubHubContext(),
+            new RecordingNotifications(),
+            new NoopHangfire(),
+            Microsoft.Extensions.Options.Options.Create(new JobFlowOptions()),
+            new PlatformSettings(db, Microsoft.Extensions.Options.Options.Create(new JobFlowOptions()), new RecordingAudit()),
+            MakeConfig(),
+            NullLogger<QuoteService>.Instance);
+
+        await sut.AcceptQuoteAsync(30, 1, "ho-1", new AcceptQuoteRequest());
+
+        var offer = await db.JobOffers.SingleAsync(o => o.Id == 5);
+        Assert.Equal(OfferResponse.Superseded, offer.Response);
+        Assert.Null(offer.RespondedAtUtc); // the tradie did not answer
+    }
 }
