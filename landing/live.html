@@ -817,10 +817,19 @@ document.querySelectorAll('.slot').forEach(slot => {
   if (!pager) return;
   const btns = [...pager.querySelectorAll('button')];
   const PILL = { home: 'pay', choose: 'lic' };   // Home shows the payment card; Choose lists licence-checked tradies
+  const pills = { pay: wrap.querySelector('.pf-pay'), lic: wrap.querySelector('.pf-lic') };
+  const live = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (live) wrap.classList.add('pills-live');   // badges start hidden; each pops in with its slide, then hides itself
+  let last = null, timer = 0;
   const sync = () => {
     const cur = btns.find(b => b.getAttribute('aria-current') === 'true');
     const key = cur ? (cur.getAttribute('aria-label') || '').toLowerCase() : '';
-    if (PILL[key]) wrap.dataset.pill = PILL[key]; else delete wrap.dataset.pill;
+    if (key === last) return;
+    last = key;
+    clearTimeout(timer);
+    Object.values(pills).forEach(p => p && p.classList.remove('boom'));
+    const p = pills[PILL[key]];
+    if (live && p) timer = setTimeout(() => { void p.offsetWidth; p.classList.add('boom'); }, 450);
   };
   new MutationObserver(sync).observe(pager, { attributes: true, attributeFilter: ['aria-current'], subtree: true });
   sync();

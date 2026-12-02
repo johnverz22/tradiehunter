@@ -127,9 +127,9 @@
 /* ~30% of the pill sits over the bezel: left pill hangs off the left edge, right pill off the right edge */
 .tph-float.pf-lic{right:calc(100% - 46px);top:65%;margin-top:-20px}
 .tph-float.pf-pay{left:calc(100% - 46px);top:24%;margin-top:-20px}
-/* slide-aware: the pill that matches the current slide gets a ring, the other one steps back */
-.phone-wrap[data-pill="lic"] .pf-pay,.phone-wrap[data-pill="pay"] .pf-lic{opacity:.55}
-.phone-wrap[data-pill="lic"] .pf-lic,.phone-wrap[data-pill="pay"] .pf-pay{box-shadow:0 0 0 3px rgba(255,212,149,.9),0 1px 3px rgba(8,14,40,.25),0 12px 28px rgba(8,14,40,.38)}
+/* Badges are hidden until their slide plays: app JS adds .pills-live to the phone wrap (motion allowed only),
+   then .boom to the matching pill. Without JS or under reduced motion both stay visible, static. */
+.tph-float::after{content:"";position:absolute;inset:-2px;border-radius:99px;border:2px solid #FFD495;opacity:0;pointer-events:none}
 
 /* Content switcher: a standalone control, detached from the phone (28px gap), vertically centred beside it */
 .pager{position:absolute;z-index:4;left:calc(100% + 28px);top:56%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;padding:8px;background:#0B1020;border:1px solid #ffffff3d;border-radius:30px;box-shadow:0 14px 34px rgba(5,9,26,.5),0 2px 6px rgba(5,9,26,.4)}
@@ -179,6 +179,12 @@
   .tph .scene.on .conf{animation:t-confetti 1.4s ease-out var(--d,0s) backwards}
   .tph-float.bob{animation:t-float 5.5s ease-in-out infinite}
   .tph-float.pf-lic.bob{animation-duration:6s;animation-delay:-2.6s}
+  .phone-wrap.pills-live .tph-float{opacity:0;visibility:hidden;scale:.2}
+  .phone-wrap.pills-live .tph-float.boom{animation:pill-boom 3.8s cubic-bezier(.3,1.4,.5,1) both,t-float 5.5s ease-in-out .6s infinite}
+  .phone-wrap.pills-live .tph-float.pf-lic.boom{animation-duration:3.8s,6s}
+  .phone-wrap.pills-live .tph-float.boom::after{animation:pill-ring .8s ease-out .05s both}
+  @keyframes pill-boom{0%{opacity:0;visibility:visible;scale:.2}10%{opacity:1;scale:1.22}17%{scale:.94}24%{scale:1}86%{opacity:1;visibility:visible;scale:1}100%{opacity:0;visibility:hidden;scale:.85}}
+  @keyframes pill-ring{0%{opacity:.95;scale:1}100%{opacity:0;scale:1.45}}
 }
 
 /* square panel variant: cropped app UI on a tinted card, no device frame (how-it-works steps) */
