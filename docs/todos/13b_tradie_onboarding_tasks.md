@@ -73,7 +73,7 @@ Phase 1 notes (for testing):
 Phase 2 follow-ups (gaps left by batch 3; each needs an owner decision or small build):
 - [x] A9 Insurance expiry: add an expiry date on approving an `Insurance` document, then reuse `LicenceExpiryJob` reminders and drop the badge (`HasInsurance`) on expiry (D2)
 - [x] A10 Enforce `Service.RequiresInsurance` in `TradieEligibility` and matching (stored and editable today, not enforced; D2). Decide first whether it blocks or only ranks
-- [ ] A11 Require `BankAccountVerified` before a payout is processed (A7 records it; payouts ignore it). Decide whether to block batch inclusion or only warn staff
+- [x] A11 Require `BankAccountVerified` before a payout is processed (A7 records it; payouts ignore it). Decide whether to block batch inclusion or only warn staff
 - [ ] A12 Mobile: route the `licence_expiring` and `licence_expired` pushes to the documents screen, and show the standard reject reason wording the same way as free text
 - [x] A13 API: require a note when the reject code is `other` (the web enforces it; the API accepts a bare `other`)
 

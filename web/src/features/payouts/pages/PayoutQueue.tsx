@@ -101,6 +101,11 @@ export const PayoutQueue: React.FC = () => {
           {!payout.hasBankDetails && (
             <span className="block t-meta c-danger">No bank details on file</span>
           )}
+          {payout.hasBankDetails && !payout.bankAccountVerified && payout.status === 'Pending' && (
+            <Link to={`/applications/${payout.tradieId}`} className="block t-meta c-danger cell-link">
+              Account name not checked: held from batches
+            </Link>
+          )}
         </div>
       ),
     },

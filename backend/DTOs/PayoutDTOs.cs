@@ -45,6 +45,9 @@ public class PayoutQueueItemDto
     /// <summary>False when the payout was created before the tradie supplied details.</summary>
     public bool HasBankDetails { get; set; }
 
+    /// <summary>13b A11: staff have checked the account name. Unchecked accounts are left out of batches.</summary>
+    public bool BankAccountVerified { get; set; }
+
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? ProcessedAtUtc { get; set; }
     public string? TransferReference { get; set; }

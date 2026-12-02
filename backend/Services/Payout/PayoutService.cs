@@ -91,13 +91,41 @@ public class PayoutService : IPayoutService
 
     public async Task<PayoutBatch?> CreateBatchAsync()
     {
-        var pendingPayouts = await _context.TradiePayouts
+        var withDetails = await _context.TradiePayouts
             .Where(p => p.Status == PayoutStatus.Pending && !string.IsNullOrWhiteSpace(p.BankAccountNumber))
             .ToListAsync();
 
+        // 13b A11: only tradies whose account name staff have checked (A7) are paid. The rest stay
+        // Pending and join a later batch once verified; staff are told how many are held.
+        var tradieIds = withDetails.Select(p => p.TradieId).Distinct().ToList();
+        var verifiedIds = await _context.TradieProfiles
+            .Where(p => p.BankAccountVerified && tradieIds.Contains(p.UserId))
+            .Select(p => p.UserId)
+            .ToListAsync();
+        var pendingPayouts = withDetails.Where(p => verifiedIds.Contains(p.TradieId)).ToList();
+        var held = withDetails.Where(p => !verifiedIds.Contains(p.TradieId)).ToList();
+
+        if (held.Count > 0)
+        {
+            var heldTradies = held.Select(p => p.TradieId).Distinct().Count();
+            await _notifications.SendToStaffAsync(new StaffAlert(
+                EventKey: NotificationEvents.PayoutBatchReady,
+                EntityKey: $"payout-held:{DateTime.UtcNow:yyyyMMdd}",
+                Heading: "Payouts held: bank account not checked",
+                Body: $"{held.Count} payout(s) for {heldTradies} tradie(s) were left out of the batch because the bank account name has not been checked. Open the tradie and use \"Account name matches\".",
+                Rows:
+                [
+                    new EmailSummaryRow("Held payouts", held.Count.ToString()),
+                    new EmailSummaryRow("Tradies", heldTradies.ToString()),
+                    new EmailSummaryRow("Total held", Money.Format(held.Sum(p => p.NetAmount), _locale.DefaultCurrency), Emphasize: true),
+                ],
+                AdminPath: "/payouts",
+                DedupWindow: TimeSpan.FromDays(1)));
+        }
+
         if (!pendingPayouts.Any())
         {
-            _logger.LogInformation("No pending payouts with bank details. Skipping batch creation.");
+            _logger.LogInformation("No pending payouts ready (bank details present and account checked). Skipping batch creation.");
             return null;
         }
 
@@ -306,6 +334,12 @@ public class PayoutService : IPayoutService
     private async Task<List<PayoutQueueItemDto>> ToQueueItemsAsync(IEnumerable<TradiePayout> payouts)
     {
         var rows = payouts.ToList();
+        var tradieIdsForRows = rows.Select(p => p.TradieId).Distinct().ToList();
+        var bankVerifiedIds = await _context.TradieProfiles
+            .AsNoTracking()
+            .Where(p => p.BankAccountVerified && tradieIdsForRows.Contains(p.UserId))
+            .Select(p => p.UserId)
+            .ToListAsync();
         var jobIds = rows.Select(p => p.JobId).Distinct().ToList();
         var jobs = await _context.Jobs
             .AsNoTracking()
@@ -333,6 +367,7 @@ public class PayoutService : IPayoutService
                 BankAccountName = p.BankAccountName,
                 BankAccountLast4 = Last4Digits(p.BankAccountNumber),
                 HasBankDetails = !string.IsNullOrWhiteSpace(p.BankAccountNumber),
+                BankAccountVerified = bankVerifiedIds.Contains(p.TradieId),
                 CreatedAtUtc = p.CreatedAtUtc,
                 ProcessedAtUtc = p.ProcessedAtUtc,
                 TransferReference = p.TransferReference

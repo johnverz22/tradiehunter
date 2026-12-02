@@ -813,6 +813,8 @@ export interface PayoutQueueItem {
   bankAccountLast4?: string | null;
   /** False when the payout was created before the tradie supplied bank details. */
   hasBankDetails: boolean;
+  /** Staff have checked the account name; unchecked accounts are left out of payout batches. */
+  bankAccountVerified: boolean;
   createdAtUtc: string;
   processedAtUtc?: string | null;
   transferReference?: string | null;

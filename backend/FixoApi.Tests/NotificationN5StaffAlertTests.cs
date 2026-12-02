@@ -210,6 +210,8 @@ public class NotificationN5StaffAlertTests
             BankAccountNumber = "01-0001-0000001-00",
         };
         db.TradiePayouts.Add(payout);
+        // 13b A11: a payout only joins a batch once the tradie's bank account name is checked.
+        db.TradieProfiles.Add(new TradieProfile { UserId = "tradie-1", TradeType = "Plumber", BankAccountVerified = true });
         await db.SaveChangesAsync();
 
         var notifications = new RecordingNotificationService();
