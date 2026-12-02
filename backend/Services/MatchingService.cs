@@ -18,9 +18,8 @@ namespace FixoApi.Services;
 /// Rule-based tradie matching engine with sequential offer dispatch (P3-02 → P3-06).
 ///
 /// Ranking algorithm (P3-02):
-///   Score = w_distance × (1 – normalisedDistance)
-///         + w_rating   × normalisedRating
-///         + w_schedule × scheduleBonus
+///   Score is the weighted sum in <see cref="MatchScoring"/> (13b R1): distance, rating, hours fit,
+///   responsiveness, reliability, trust extras and current load.
 ///
 /// Sequential offer flow (P3-03 → P3-06):
 ///   1. Rank candidates by score (Auto stage, strict radius).
@@ -47,11 +46,6 @@ public class MatchingService : IMatchingService
     private readonly int _offerWindowMinutes;
 
     private const double MetresPerKm = 1000.0;
-
-    // Scoring weights (sum to 1.0)
-    private const double WeightDistance = 0.50;
-    private const double WeightRating   = 0.35;
-    private const double WeightSchedule = 0.15;
 
     // Used for scoring only, so a tradie with no reviews is not ranked as a 0-star one.
     private const double NeutralRating = 3.5;
@@ -448,39 +442,8 @@ public class MatchingService : IMatchingService
         var tradieIds    = tradies.Select(t => t.UserId).ToList();
         var ratingLookup = await GetRatingLookupAsync(tradieIds);
 
-        // Fetch schedules for all candidates in one round-trip.
-        // v1.7 (P12-03): when the job has no schedule (flexible timing) the
-        // schedule weight is redistributed to distance/rating instead of every
-        // candidate silently scoring 0 on a component they can never satisfy.
-        double wDistance = WeightDistance, wRating = WeightRating, wSchedule = WeightSchedule;
-        int? scheduledWeekday = null;
-        HashSet<string> scheduledSet = new();
-
-        if (job.ScheduledStartUtc.HasValue)
-        {
-            // Working hours are New Zealand weekdays, so convert before taking the day.
-            var localStart = TimeZoneInfo.ConvertTime(
-                job.ScheduledStartUtc.Value,
-                TimeZoneInfo.FindSystemTimeZoneById(EarningsWeek.TimeZoneId));
-            scheduledWeekday = (int)localStart.DayOfWeek; // 0=Sunday … 6=Saturday
-            var scheduledTradieIds = await _context.TradieSchedules
-                .Where(s => tradieIds.Contains(s.TradieProfile.UserId) && s.Weekday == scheduledWeekday.Value)
-                .Select(s => s.TradieProfile.UserId)
-                .ToListAsync();
-            scheduledSet = scheduledTradieIds.ToHashSet();
-        }
-        else
-        {
-            // No schedule → redistribute the schedule weight proportionally.
-            var redistribute = WeightSchedule;
-            wDistance += redistribute * (WeightDistance / (WeightDistance + WeightRating));
-            wRating   += redistribute * (WeightRating   / (WeightDistance + WeightRating));
-            wSchedule  = 0.0;
-        }
-
-        // Max distance in metres within the searched radius (for normalisation).
-        double maxDistM  = radiusMetres;
-        double maxRating = 5.0;
+        var scheduled = job.ScheduledStartUtc.HasValue;
+        var factorData = await LoadFactorDataAsync(job, tradies);
 
         var ranked = tradies.Select(t =>
         {
@@ -490,29 +453,154 @@ public class MatchingService : IMatchingService
             var hasRating = ratingLookup.TryGetValue(t.UserId, out var stats);
             var rating = hasRating ? stats.AvgRating : NeutralRating;
 
-            var scheduleBonus = scheduledSet.Contains(t.UserId) ? 1.0 : 0.0;
+            // Distance is measured against the tradie's own radius, which can only narrow the platform one.
+            var ownRadiusM = Geo.EffectiveRadiusMetres(radiusMetres, t.ServiceRadiusKm);
+            var normDist = ownRadiusM > 0 ? Math.Min(1.0, distM / ownRadiusM) : 0;
 
-            var normDist = maxDistM > 0 ? distM / maxDistM : 0;
-            var normRat  = maxRating > 0 ? rating / maxRating : 0;
+            var data = factorData.For(t);
+            var hoursFit = scheduled
+                ? MatchScoring.HoursFit(data.Windows, job.ScheduledStartUtc!.Value, job.ScheduledEndUtc)
+                : 0.0;
 
-            var score = wDistance * (1.0 - normDist)
-                      + wRating   * normRat
-                      + wSchedule * scheduleBonus;
+            var factors = new MatchFactors(
+                Distance: 1.0 - normDist,
+                Rating: rating / 5.0,
+                Hours: hoursFit,
+                Responsiveness: MatchScoring.Responsiveness(data.OffersAnswered, data.OffersClosed),
+                Reliability: MatchScoring.Reliability(data.JobsCompleted, data.JobsCancelledByTradie),
+                Trust: MatchScoring.Trust(t.HasInsurance, data.ApprovedCertifications),
+                Load: MatchScoring.Load(data.BookedThatDay));
 
             return new RankedTradieDto
             {
                 TradieId      = t.UserId,
                 Name          = $"{t.User.FirstName} {t.User.LastName}".Trim(),
-                Score         = Math.Round(score, 4),
+                Score         = Math.Round(MatchScoring.Score(factors, scheduled), 4),
                 DistanceKm    = Math.Round(distKm, 1),
                 Rating        = Math.Round(stats.AvgRating, 1), // 0 when unrated
-                ScheduleMatch = scheduleBonus > 0,
+                ScheduleMatch = hoursFit > 0,
+                HoursFit      = hoursFit,
+                Factors       = new MatchFactorsDto
+                {
+                    Distance       = Math.Round(factors.Distance, 3),
+                    Rating         = Math.Round(factors.Rating, 3),
+                    Hours          = scheduled ? Math.Round(factors.Hours, 3) : null,
+                    Responsiveness = Math.Round(factors.Responsiveness, 3),
+                    Reliability    = Math.Round(factors.Reliability, 3),
+                    Trust          = Math.Round(factors.Trust, 3),
+                    Load           = scheduled ? Math.Round(factors.Load, 3) : null,
+                },
             };
         })
         .OrderByDescending(r => r.Score)
+        .ThenBy(r => r.DistanceKm)
         .ToList();
 
         return ranked;
+    }
+
+
+    /// <summary>History behind one tradie's ranking factors (13b R1).</summary>
+    private sealed record FactorData(
+        List<(int Weekday, TimeSpan Start, TimeSpan End)> Windows,
+        int OffersAnswered, int OffersClosed,
+        int JobsCompleted, int JobsCancelledByTradie,
+        int ApprovedCertifications, int BookedThatDay);
+
+    private sealed class FactorDataSet
+    {
+        public Dictionary<int, FactorData> ByProfileId { get; } = new();
+        private static readonly FactorData Empty = new([], 0, 0, 0, 0, 0, 0);
+        public FactorData For(TradieProfile t) => ByProfileId.GetValueOrDefault(t.Id, Empty);
+    }
+
+    /// <summary>
+    /// Loads everything the new factors need for all candidates in a handful of queries
+    /// (not one per tradie): working windows, answered offers, completed and cancelled jobs,
+    /// approved certifications, and booked work on the job's day.
+    /// </summary>
+    private async Task<FactorDataSet> LoadFactorDataAsync(Job job, List<TradieProfile> tradies)
+    {
+        var set = new FactorDataSet();
+        if (tradies.Count == 0) return set;
+
+        var userIds = tradies.Select(t => t.UserId).ToList();
+        var profileIds = tradies.Select(t => t.Id).ToList();
+
+        var windows = (await _context.TradieSchedules
+                .AsNoTracking()
+                .Where(s => profileIds.Contains(s.TradieProfileId))
+                .Select(s => new { s.TradieProfileId, s.Weekday, s.StartTime, s.EndTime })
+                .ToListAsync())
+            .ToLookup(s => s.TradieProfileId, s => (s.Weekday, Start: s.StartTime, End: s.EndTime));
+
+        // Only outcomes that were the tradie's call: answered, or let run out. Withdrawn,
+        // superseded and closed offers say nothing about them.
+        var offers = (await _context.JobOffers
+                .AsNoTracking()
+                .Where(o => userIds.Contains(o.TradieId) &&
+                            (o.Response == OfferResponse.Accepted || o.Response == OfferResponse.Declined ||
+                             o.Response == OfferResponse.TimedOut))
+                .Select(o => new { o.TradieId, o.Response })
+                .ToListAsync())
+            .GroupBy(o => o.TradieId)
+            .ToDictionary(g => g.Key, g => (Answered: g.Count(o => o.Response != OfferResponse.TimedOut), Closed: g.Count()));
+
+        var outcomes = (await _context.Jobs
+                .AsNoTracking()
+                .Where(j => j.MatchedTradieId != null && userIds.Contains(j.MatchedTradieId) &&
+                            (j.Status == JobStatus.Completed ||
+                             (j.Status == JobStatus.Cancelled && j.CancelledByUserId == j.MatchedTradieId)))
+                .Select(j => new { Tradie = j.MatchedTradieId!, j.Status })
+                .ToListAsync())
+            .GroupBy(j => j.Tradie)
+            .ToDictionary(g => g.Key, g => (Completed: g.Count(j => j.Status == JobStatus.Completed),
+                                            Cancelled: g.Count(j => j.Status == JobStatus.Cancelled)));
+
+        var certifications = (await _context.TradieCredentials
+                .AsNoTracking()
+                .Where(c => profileIds.Contains(c.TradieProfileId) &&
+                            c.Status == CredentialStatus.Approved && c.Type == CredentialType.Certification)
+                .Select(c => c.TradieProfileId)
+                .ToListAsync())
+            .GroupBy(id => id)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        // Booked work on the same New Zealand day as the job. Only meaningful for a scheduled job.
+        var bookedByTradie = new Dictionary<string, int>();
+        if (job.ScheduledStartUtc.HasValue)
+        {
+            var zone = TimeZoneInfo.FindSystemTimeZoneById(EarningsWeek.TimeZoneId);
+            var day = TimeZoneInfo.ConvertTime(job.ScheduledStartUtc.Value, zone).Date;
+            var windowStart = job.ScheduledStartUtc.Value.AddDays(-1);
+            var windowEnd = job.ScheduledStartUtc.Value.AddDays(1);
+            var booked = await _context.Jobs
+                .AsNoTracking()
+                .Where(j => j.Id != job.Id && j.MatchedTradieId != null && userIds.Contains(j.MatchedTradieId) &&
+                            (j.Status == JobStatus.Booked || j.Status == JobStatus.InProgress ||
+                             j.Status == JobStatus.AwaitingConfirmation) &&
+                            j.ScheduledStartUtc != null && j.ScheduledStartUtc >= windowStart && j.ScheduledStartUtc <= windowEnd)
+                .Select(j => new { Tradie = j.MatchedTradieId!, Start = j.ScheduledStartUtc!.Value })
+                .ToListAsync();
+            bookedByTradie = booked
+                .Where(b => TimeZoneInfo.ConvertTime(b.Start, zone).Date == day)
+                .GroupBy(b => b.Tradie)
+                .ToDictionary(g => g.Key, g => g.Count());
+        }
+
+        foreach (var t in tradies)
+        {
+            offers.TryGetValue(t.UserId, out var o);
+            outcomes.TryGetValue(t.UserId, out var j);
+            set.ByProfileId[t.Id] = new FactorData(
+                windows[t.Id].ToList(),
+                o.Answered, o.Closed,
+                j.Completed, j.Cancelled,
+                certifications.GetValueOrDefault(t.Id),
+                bookedByTradie.GetValueOrDefault(t.UserId));
+        }
+
+        return set;
     }
 
     // ── P3-03 / P3-04 / P3-05 / P3-06: Sequential offer dispatch ─────────────

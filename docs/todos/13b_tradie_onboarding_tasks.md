@@ -101,9 +101,19 @@ Phase 2 notes (batch 2: staff screens; for testing):
 - [x] G3 Primary trade leaves matching; optional headline trade for display (D5 decided)
 
 ## Phase 4 — ranking
-- [ ] R1 New factors (responsiveness, reliability, trust, load) and hours fit
+- [x] R1 New factors (responsiveness, reliability, trust, load) and hours fit
 - [ ] R2 "Why this tradie" explanations; store factor values with offers
 - [ ] R3 Keep the job open and alert staff when nobody is eligible
+
+### Batch 5 notes (R1)
+- Code written, **not compiled or run here** (no .NET SDK). Run `dotnet build` and `dotnet test`. No migration: nothing is stored yet (R2 stores factor values with offers).
+- `MatchScoring` (pure) holds the weights and each factor; `MatchingService.RankTradiesAsync` loads the history for all candidates in a few queries (schedules, offers, jobs, certifications, booked work) and scores them. Quick match, the tradie list and ranked offers all use it. The list's order follows the same score.
+- Weights are the 13a starting values: distance 30, rating 25, hours 15, responsiveness 10, reliability 10, trust 5, load 5. A flexible job drops hours and load and rescales the rest.
+- Distance is now measured against the tradie's own radius (it was the platform radius), so a tradie with a 10 km radius scores low at 9 km.
+- `RankedTradieDto` gains `HoursFit` and `Factors`; `ScheduleMatch` keeps meaning "works that day".
+- Not done, on purpose: **response speed** (`JobOffer` has no responded-at time, so only the share answered counts); **a time window** on history (all past jobs and offers count); **the new-tradie boost** from the audit (the 3.5-star neutral rating and the history priors already keep new tradies from ranking last); **price** stays out of the default order.
+- Decisions to confirm: the weights; the priors (0.75 and 0.85); that only the tradie's own cancellations hurt reliability; and that a tradie outside their hours is ranked lower, not excluded.
+- New tests: `RankingFactorsTests` (pure rule, then each factor through the real ranking).
 
 ## Decisions (owner)
 

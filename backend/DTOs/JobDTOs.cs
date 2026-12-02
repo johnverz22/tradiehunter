@@ -426,6 +426,24 @@ public class RankedTradieDto
     public double DistanceKm { get; set; }
     public double Rating { get; set; }
     public bool ScheduleMatch { get; set; }
+
+    /// <summary>13b R1: 1 inside the tradie's working hours, 0.5 on a working day but outside the hours, 0 otherwise.</summary>
+    public double HoursFit { get; set; }
+
+    /// <summary>13b R1: the factor values behind <see cref="Score"/>, each 0 to 1. Stored with offers in R2.</summary>
+    public MatchFactorsDto Factors { get; set; } = new();
+}
+
+/// <summary>13b R1: ranking factor values for one tradie on one job. Hours and load are null for a job with no scheduled time.</summary>
+public class MatchFactorsDto
+{
+    public double Distance { get; set; }
+    public double Rating { get; set; }
+    public double? Hours { get; set; }
+    public double Responsiveness { get; set; }
+    public double Reliability { get; set; }
+    public double Trust { get; set; }
+    public double? Load { get; set; }
 }
 
 /// <summary>Response payload for a single offer (P3-07).</summary>
