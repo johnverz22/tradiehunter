@@ -435,6 +435,58 @@ document.querySelectorAll('.slot').forEach(slot => {
 });
 
 document.getElementById('yr').textContent = new Date().getFullYear();
+
+/* ---- Smooth anchor scrolling: eased, distance-aware, interruptible ---- */
+(() => {
+  const root = document.documentElement;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let raf = 0;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // easeInOutCubic
+  const cancel = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } };
+
+  function targetY(el) {
+    if (el.id === 'top') return 0;
+    const pad = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+    const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    const y = el.getBoundingClientRect().top + window.scrollY - pad - margin;
+    return Math.max(0, Math.min(y, root.scrollHeight - window.innerHeight));
+  }
+
+  function animateTo(y) {
+    cancel();
+    const from = window.scrollY, dist = y - from;
+    if (Math.abs(dist) < 2) return;
+    const dur = Math.min(1100, 650 + Math.abs(dist) * 0.12);
+    const start = performance.now();
+    root.style.scrollBehavior = 'auto'; // we drive every frame ourselves
+    const step = now => {
+      const t = Math.min(1, (now - start) / dur);
+      window.scrollTo(0, from + dist * ease(t));
+      raf = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    raf = requestAnimationFrame(step);
+  }
+
+  // Stop if the visitor grabs the scroll themselves
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(ev =>
+    window.addEventListener(ev, cancel, { passive: true }));
+
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const id = decodeURIComponent(a.getAttribute('href').slice(1));
+    const el = id ? document.getElementById(id) : null;
+    if (!el) return;
+    e.preventDefault();
+    history.pushState(null, '', '#' + id);
+    if (reduce.matches) { root.style.scrollBehavior = 'auto'; window.scrollTo(0, targetY(el)); }
+    else animateTo(targetY(el));
+    el.setAttribute('tabindex', '-1');
+    el.focus({ preventScroll: true });
+  });
+})();
+
 </script>
 </body>
 </html>
