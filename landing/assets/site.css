@@ -96,3 +96,6 @@ header.top nav a{display:inline-flex;align-items:center;min-height:44px}
 footer .links a{display:inline-flex;align-items:center;min-height:44px}
 footer a[href^="mailto:"]{display:inline-block;padding:10px 0}
 :focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:6px}
+
+.nav .btn{white-space:nowrap}
+@media (max-width:360px){.nav .btn{padding:0 14px;font-size:.92rem}.brand{font-size:1rem;gap:8px}}

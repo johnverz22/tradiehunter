@@ -127,14 +127,16 @@
 .tph-float.ok svg{color:var(--success)}.tph-float.gold svg{color:var(--accent)}
 
 /* scene pager under the hero phone */
-.pager{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:16px -40px 0}
-@media (min-width:901px){.pager{flex-wrap:nowrap;width:max-content;max-width:none;margin:16px 50% 0;transform:translateX(-50%)}}
-.pager button{appearance:none;border:1px solid #ffffff40;background:#ffffff14;color:#fff;font:600 .8rem var(--font-display);min-height:44px;padding:0 14px;white-space:nowrap;border-radius:99px;cursor:pointer;transition:background .2s,color .2s,transform .2s}
-.pager button:hover{background:#ffffff2e}
-.pager button[aria-current="true"]{background:#fff;color:#1E3A8A;border-color:#fff}
-@media (max-width:900px){.pager{margin:16px 0 0}}
-@media (pointer:coarse){.pager button{padding:0 16px}}
+/* Vertical icon menu docked at the bottom-right of the phone; labels appear on hover/focus */
+.pager{position:absolute;z-index:4;right:-62px;bottom:48px;display:flex;flex-direction:column;gap:8px;margin:0}
+.pager button{appearance:none;position:relative;display:grid;place-items:center;width:46px;height:46px;padding:0;border:1px solid #ffffff40;border-radius:50%;background:#ffffff1f;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;cursor:pointer;transition:background .2s,color .2s,transform .2s,box-shadow .2s}
+.pager button svg{width:22px;height:22px}
+.pager button:hover{background:#ffffff38;transform:translateX(-2px)}
+.pager button[aria-current="true"]{background:#fff;color:#1E3A8A;border-color:#fff;box-shadow:0 6px 18px rgba(8,14,40,.35)}
+.pager button::after{content:attr(data-tip);position:absolute;right:calc(100% + 10px);top:50%;transform:translate(6px,-50%);padding:6px 11px;border-radius:99px;background:#0B1020;color:#fff;font:600 .78rem var(--font-display);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+.pager button:hover::after,.pager button:focus-visible::after{opacity:1;transform:translate(0,-50%)}
 .pager button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (max-width:480px){.hero-art .phone-wrap{width:min(250px,calc(100% - 76px))}.pager{right:-58px;bottom:40px}}
 
 /* ---------- animation (only when a scene is .on, and never under reduced motion) ---------- */
 @media (prefers-reduced-motion:no-preference){
@@ -205,3 +207,5 @@
 @media (prefers-reduced-motion:no-preference){.js .tph:not(.ready)::before{animation:sk-shimmer 1.4s ease-in-out infinite}}
 .tph>.dev{transition:opacity .4s ease}
 @media (prefers-reduced-motion:reduce){.tph>.dev{transition:none}}
+
+@media (max-width:360px){.hero-art .phone-wrap{width:min(230px,calc(100% - 72px))}.pager{right:-54px}.pager button{width:44px;height:44px}}
