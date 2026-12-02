@@ -13,8 +13,6 @@ public interface IAdminService
 
     Task<AdminUserDetailDto?> GetUserDetailAsync(string userId);
 
-    Task<bool> VerifyUserAsync(string userId, string? adminUserId = null);
-
     /// <summary>Deactivates the user, recording <paramref name="reason"/>; null when the user does not exist.</summary>
     Task<UserStatusChangeResult?> DeactivateUserAsync(string userId, string reason, string? adminUserId = null);
 

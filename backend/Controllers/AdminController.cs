@@ -114,17 +114,6 @@ public class AdminController : ControllerBase
         return Ok(user);
     }
 
-    /// <summary>Mark a tradie as verified (sets IsVerified on their TradieProfile).</summary>
-    [HttpPost("users/{id}/verify")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> VerifyUser(string id)
-    {
-        var success = await _admin.VerifyUserAsync(id, CurrentUserId);
-        if (!success) return NotFound(new { message = "User not found or has no tradie profile." });
-        return NoContent();
-    }
-
     /// <summary>Deactivate a user — disables login via Identity lockout. A staff note is required.</summary>
     [HttpPost("users/{id}/deactivate")]
     [ProducesResponseType<UserStatusChangeResult>(StatusCodes.Status200OK)]
@@ -345,6 +334,7 @@ public class AdminController : ControllerBase
 
         var result = await _admin.ReviewCredentialAsync(id, request, CurrentUserId);
         if (result.NotFound) return NotFound(new { message = "Credential not found." });
+        if (result.Conflict) return Conflict(new { message = result.Error });
         if (!result.Succeeded) return BadRequest(new { message = result.Error });
         return Ok(result.Credential);
     }

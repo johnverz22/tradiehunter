@@ -121,6 +121,25 @@ public class AdminTradieDetailsDto
 
     /// <summary>Plain-language reasons the tradie is excluded from suggestions (empty when offerable).</summary>
     public List<string> EligibilityIssues { get; set; } = new();
+
+    /// <summary>13b A8: the same reasons with the stable codes <c>TradieEligibility</c> uses (F3.1).</summary>
+    public List<EligibilityReasonDto> EligibilityReasons { get; set; } = new();
+
+    /// <summary>13b A4: set when staff verified this tradie by hand; survives credential reviews.</summary>
+    public string? VerifiedOverrideReason { get; set; }
+    public DateTime? VerifiedOverrideAtUtc { get; set; }
+
+    /// <summary>13b A7: when staff last confirmed the payout account matches the tradie.</summary>
+    public DateTime? BankVerifiedAtUtc { get; set; }
+}
+
+public class EligibilityReasonDto
+{
+    /// <summary>account_not_active, unavailable, offline, no_location, no_rate_for_service, not_licensed.</summary>
+    public string Code { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+    public int? ServiceId { get; set; }
+    public string? ServiceName { get; set; }
 }
 
 public class AdminCredentialDto
@@ -130,6 +149,7 @@ public class AdminCredentialDto
     public string Status { get; set; } = string.Empty;
     public string OriginalFileName { get; set; } = string.Empty;
     public string? RejectReason { get; set; }
+    public string? RejectReasonCode { get; set; }
     public DateTime? ReviewedAtUtc { get; set; }
     public DateTime SubmittedAtUtc { get; set; }
     public string? LicenceBoard { get; set; }
@@ -371,8 +391,14 @@ public class ReviewCredentialRequest
     /// <summary>"Approved" or "Rejected" (case-insensitive).</summary>
     public string Status { get; set; } = string.Empty;
 
-    /// <summary>Required when Status is Rejected.</summary>
+    /// <summary>
+    /// Required when Status is Rejected, unless <see cref="RejectReasonCode"/> is given (then the
+    /// code's standard wording is used when this is empty). Used as the note when both are sent.
+    /// </summary>
     public string? RejectReason { get; set; }
+
+    /// <summary>13b A3: one of the codes from <c>GET /api/admin/applications/reject-codes</c>.</summary>
+    public string? RejectReasonCode { get; set; }
 
     /// <summary>
     /// Required when approving a License (13b A1): the board the licence was checked with
@@ -417,6 +443,8 @@ public class ReviewCredentialResult
 {
     public bool Succeeded { get; set; }
     public bool NotFound { get; set; }
+    /// <summary>13b A3: another staff member holds a live claim on this application.</summary>
+    public bool Conflict { get; set; }
     public string? Error { get; set; }
     public ReviewedCredentialDto? Credential { get; set; }
 }

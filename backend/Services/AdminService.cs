@@ -444,6 +444,7 @@ public class AdminService : IAdminService
                 Status = c.Status.ToString(),
                 OriginalFileName = c.OriginalFileName,
                 RejectReason = c.RejectReason,
+                RejectReasonCode = c.RejectReasonCode,
                 ReviewedAtUtc = c.ReviewedAtUtc,
                 SubmittedAtUtc = c.SubmittedAtUtc,
                 LicenceBoard = c.LicenceBoard,
@@ -466,42 +467,18 @@ public class AdminService : IAdminService
             }).ToList(),
             IsOfferable = issues.Count == 0,
             EligibilityIssues = issues,
-        };
-    }
-
-    public async Task<bool> VerifyUserAsync(string userId, string? adminUserId = null)
-    {
-        var tp = await _db.TradieProfiles.FirstOrDefaultAsync(t => t.UserId == userId);
-        if (tp is null)
-        {
-            _logger.LogWarning("Verify: no TradieProfile found for user {UserId}", userId);
-            return false;
-        }
-
-        var before = new { tp.UserId, tp.IsVerified };
-        tp.IsVerified = true;
-        await _db.SaveChangesAsync();
-        await _audit.LogAsync(adminUserId, "user.verify", "TradieProfile", userId, before, new { tp.UserId, tp.IsVerified });
-        _logger.LogInformation("User {UserId} verified by admin", userId);
-
-        try
-        {
-            await _notifications.NotifyAsync(
-                NotificationEvents.UserVerified,
-                userId,
-                "Account verified",
-                "Your tradie account has been verified by our team.",
-                data: new Dictionary<string, string>
+            EligibilityReasons = EligibilityReasons.ForProfile(
+                    user.IsActive, tp.IsVerified, tp.IsAvailable, presenceStatus.Online, tp.Location != null,
+                    rates.Select(r => new RateFact(r.ServiceId, r.Service.Name, r.Service.RequiresLicence, r.Service.LicenceBoard)).ToList(),
+                    heldLicences)
+                .Select(r => new EligibilityReasonDto
                 {
-                    ["type"] = NotificationEvents.UserVerified,
-                });
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "UserVerified notification for {UserId} failed.", userId);
-        }
-
-        return true;
+                    Code = r.Code, Message = r.Message, ServiceId = r.ServiceId, ServiceName = r.ServiceName,
+                }).ToList(),
+            VerifiedOverrideReason = tp.VerifiedOverrideReason,
+            VerifiedOverrideAtUtc = tp.VerifiedOverrideAtUtc,
+            BankVerifiedAtUtc = tp.BankVerifiedAtUtc,
+        };
     }
 
     public async Task<UserStatusChangeResult?> DeactivateUserAsync(string userId, string reason, string? adminUserId = null)
@@ -1088,8 +1065,24 @@ public class AdminService : IAdminService
         if (cred is null)
             return new ReviewCredentialResult { NotFound = true };
 
-        if (status == CredentialStatus.Rejected && string.IsNullOrWhiteSpace(request.RejectReason))
-            return new ReviewCredentialResult { Error = "RejectReason is required when rejecting." };
+        // 13b A3: someone else is already reviewing this application.
+        var nowForClaim = DateTime.UtcNow;
+        if (ApplicationReview.IsClaimedByOther(cred.TradieProfile.ReviewClaimedById,
+                cred.TradieProfile.ReviewClaimedAtUtc, adminUserId, nowForClaim))
+            return new ReviewCredentialResult
+            {
+                Conflict = true,
+                Error = "Another staff member is reviewing this application. Take it over first.",
+            };
+
+        var rejectCode = status == CredentialStatus.Rejected
+            ? ApplicationReview.FindRejectCode(request.RejectReasonCode)
+            : null;
+        var rejectText = string.IsNullOrWhiteSpace(request.RejectReason)
+            ? rejectCode?.Label
+            : request.RejectReason!.Trim();
+        if (status == CredentialStatus.Rejected && string.IsNullOrWhiteSpace(rejectText))
+            return new ReviewCredentialResult { Error = "RejectReason or a valid RejectReasonCode is required when rejecting." };
 
         // 13b A1/A2: approving a licence records what was checked and when it runs out.
         string? licBoard = null;
@@ -1120,7 +1113,11 @@ public class AdminService : IAdminService
         cred.LicenceExpiresUtc = licExpires;
         cred.ReviewedById = adminUserId;
         cred.ReviewedAtUtc = DateTime.UtcNow;
-        cred.RejectReason = status == CredentialStatus.Rejected ? request.RejectReason!.Trim() : null;
+        cred.RejectReason = status == CredentialStatus.Rejected ? rejectText : null;
+        cred.RejectReasonCode = status == CredentialStatus.Rejected ? rejectCode?.Code : null;
+        // A stale expiry notice must not suppress reminders for a re-approved licence.
+        cred.ExpiryReminderStage = 0;
+        cred.ExpiredNoticeSentUtc = null;
 
         // 13b D3/D4: identity alone decides whether a tradie is verified. A licence only unlocks
         // licensed services, and reviewing any other document never changes verification, so a
@@ -1132,9 +1129,12 @@ public class AdminService : IAdminService
         await _db.SaveChangesAsync();
         if (cred.Type == CredentialType.Identity)
         {
-            cred.TradieProfile.IsVerified = await _db.TradieCredentials.AnyAsync(c =>
+            var hasApprovedIdentity = await _db.TradieCredentials.AnyAsync(c =>
                 c.TradieProfileId == cred.TradieProfileId &&
                 c.Type == CredentialType.Identity && c.Status == CredentialStatus.Approved);
+            // 13b A4: a staff override keeps the tradie verified whatever this review decided.
+            cred.TradieProfile.IsVerified = ApplicationReview.IsVerified(
+                hasApprovedIdentity, cred.TradieProfile.VerifiedOverrideAtUtc != null);
         }
             
         // P10-09: Insurance Badge logic
@@ -1149,7 +1149,7 @@ public class AdminService : IAdminService
         await _audit.LogAsync(adminUserId, "credential.review", "TradieCredential", credentialId.ToString(),
             before, new
             {
-                cred.Id, Status = cred.Status.ToString(), cred.RejectReason, cred.ReviewedById,
+                cred.Id, Status = cred.Status.ToString(), cred.RejectReason, cred.RejectReasonCode, cred.ReviewedById,
                 cred.LicenceBoard, cred.LicenceNumber, cred.LicenceExpiresUtc,
             });
 

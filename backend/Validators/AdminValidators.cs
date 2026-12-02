@@ -16,10 +16,15 @@ public class ReviewCredentialRequestValidator : AbstractValidator<ReviewCredenti
 
         RuleFor(x => x.RejectReason)
             .NotEmpty()
-            .MaximumLength(500)
             .When(x => string.Equals(x.Status, nameof(CredentialStatus.Rejected),
-                StringComparison.OrdinalIgnoreCase))
-            .WithMessage("RejectReason is required when rejecting a credential.");
+                StringComparison.OrdinalIgnoreCase) &&
+                FixoApi.Services.ApplicationReview.FindRejectCode(x.RejectReasonCode) == null)
+            .WithMessage("RejectReason or a valid RejectReasonCode is required when rejecting a credential.");
+        RuleFor(x => x.RejectReason).MaximumLength(500);
+
+        RuleFor(x => x.RejectReasonCode)
+            .Must(c => string.IsNullOrWhiteSpace(c) || FixoApi.Services.ApplicationReview.FindRejectCode(c) != null)
+            .WithMessage("RejectReasonCode is not a known code.");
 
         RuleFor(x => x.LicenceBoard).MaximumLength(20);
         RuleFor(x => x.LicenceClass).MaximumLength(50);
