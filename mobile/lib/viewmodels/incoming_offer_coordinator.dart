@@ -138,7 +138,7 @@ class IncomingOfferCoordinator extends StateNotifier<IncomingOfferQueue>
         state = event.offerId.isNotEmpty
             ? state.removeOffer(event.offerId)
             : state.removeJob(event.jobId);
-      case OfferEventType.unknown:
+      case OfferEventType.exhausted || OfferEventType.unknown:
         break;
     }
   }

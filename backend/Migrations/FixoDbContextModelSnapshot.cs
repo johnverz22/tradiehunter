@@ -583,6 +583,9 @@ namespace FixoApi.Migrations
                     b.Property<string>("MatchedTradieId")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("MatchingExhaustedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("MaterialsBy")
                         .IsRequired()
                         .HasColumnType("text");

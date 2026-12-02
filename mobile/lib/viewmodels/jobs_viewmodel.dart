@@ -237,6 +237,14 @@ class MatchingProgressNotifier extends StateNotifier<MatchingProgressState> {
       case OfferEventType.accepted:
       case OfferEventType.superseded:
         state = state.copyWith(phase: MatchingPhase.matched, reason: null);
+      case OfferEventType.exhausted:
+        // 13b R3: nobody is free right now, but the job is held open.
+        state = state.copyWith(
+          phase: MatchingPhase.noTradieFound,
+          reason:
+              'No tradie is free right now. We\'re keeping your job open and '
+              'our team has been told. You can also choose a tradie yourself.',
+        );
       case OfferEventType.closed:
       case OfferEventType.unknown:
         break;

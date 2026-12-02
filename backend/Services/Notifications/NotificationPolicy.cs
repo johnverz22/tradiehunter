@@ -77,6 +77,10 @@ public static class NotificationEvents
     public const string JobAwaitingPayment = "job_awaiting_payment";
     public const string JobPaymentReview = "job_payment_review";
 
+    // Matching ran out of tradies (13b R3).
+    public const string NoTradieAvailable = "no_tradie_available";
+    public const string NoTradieAvailableStaffAlert = "no_tradie_available_staff_alert";
+
     // Offers, quotes, adjustments (N3).
     public const string OfferAccepted = "offer_accepted";
     public const string OfferDeclined = "offer_declined";
@@ -169,6 +173,7 @@ public static class NotificationPolicy
         Def(NotificationEvents.JobPaymentReview, Trade, true, EmailPolicy.Fallback, "Homeowner uploaded a receipt; staff are verifying."),
         Def(NotificationEvents.OfferAccepted, Home, true, EmailPolicy.Fallback, "Tradie accepted the request."),
         Def(NotificationEvents.OfferDeclined, Home, true, EmailPolicy.Fallback, "Tradie declined the request."),
+        Def(NotificationEvents.NoTradieAvailable, Home, true, EmailPolicy.Fallback, "No tradie is free yet; the job is held open."),
         Def(NotificationEvents.OfferExpired, Both, true, EmailPolicy.Fallback, "Offer window passed without a response."),
         Def(NotificationEvents.OfferWithdrawn, Trade, true, EmailPolicy.None, "Homeowner withdrew their request."),
         Def(NotificationEvents.OfferSuperseded, Trade, true, EmailPolicy.None, "Another tradie accepted the job."),
@@ -189,6 +194,7 @@ public static class NotificationPolicy
 
         // ── Staff alerts: email always, no push ───────────────────────────────
         Def(NotificationEvents.DisputeStaffAlert, Staff, false, EmailPolicy.Always, "A dispute or flag needs staff attention."),
+        Def(NotificationEvents.NoTradieAvailableStaffAlert, Staff, false, EmailPolicy.Always, "Matching found no eligible tradie for a job."),
         Def(NotificationEvents.LicenceExpiredStaffAlert, Staff, false, EmailPolicy.Always, "A tradie's licence expired and its services paused."),
         Def(NotificationEvents.CredentialStaffAlert, Staff, false, EmailPolicy.Always, "A tradie credential is waiting for review."),
         Def(NotificationEvents.ReceiptAwaitingVerification, Staff, false, EmailPolicy.Always, "A payment receipt is waiting for verification."),

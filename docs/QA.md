@@ -37,7 +37,7 @@ Accounts (create fresh per run): HOMEOWNER-A (verified), HOMEOWNER-B (unverified
 ## 3. Homeowner
 
 1. **Post a job:** address search (no lat/long fields; editing the address clears coordinates and rates), description, photos (max 5 × 10 MB), timing, urgency. No edit once an offer exists.
-2. **Matching:** v1/Quick match: one pending offer, countdown from server expiry, decline/timeout → next, broadened stage, `no_tradie_found` terminal with retry.
+2. **Matching:** v1/Quick match: one pending offer, countdown from server expiry, decline/timeout → next, broadened stage, nobody eligible holds the job open (staff alerted, homeowner told) and `no_tradie_found` cancels it only after the hold, with retry.
 3. **Payment (v1 before booking / v2 after approval):** unique reference code, copyable bank details, receipt upload, "under review" vs "verified" copy, rejection → re-upload, no placeholder bank account.
 4. **Execution:** `Booked` shows named tradie, schedule, Open chat; v1 confirm completion / v2 itemised approval.
 5. **Communication:** chat unlocks at `Booked`; messages list shows avatar, preview, time, unread; quick replies.

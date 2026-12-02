@@ -1,4 +1,5 @@
 using FixoApi.Data;
+using FixoApi.Email;
 using FixoApi.DTOs;
 using FixoApi.Enums;
 using FixoApi.Hubs;
@@ -27,7 +28,8 @@ namespace FixoApi.Services;
 ///   3. Create a JobOffer, schedule Hangfire timeout (P3-04).
 ///   4. Emit SignalR + FCM (P3-03 / P3-10).
 ///   5. When Auto list exhausted → Broadened stage (P3-05).
-///   6. When Broadened list also exhausted → Cancel job (P3-06).
+///   6. When Broadened list also exhausted → hold the job open, tell the homeowner, alert staff;
+///      cancel only if still unmatched after the hold (13b R3).
 ///
 /// Uses EF Core spatial LINQ (NetTopologySuite) — never raw PostGIS SQL.
 /// </summary>
@@ -40,10 +42,12 @@ public class MatchingService : IMatchingService
     private readonly IJobStatusService _jobStatusService;
     private readonly ILogger<MatchingService> _logger;
     private readonly ITradiePresenceService? _presence;
+    private readonly INotificationService? _notifications;
 
     private readonly double _radiusKm;
     private readonly double _broadenedRadiusKm;
     private readonly int _offerWindowMinutes;
+    private readonly int _exhaustedHoldHours;
 
     private const double MetresPerKm = 1000.0;
 
@@ -58,8 +62,10 @@ public class MatchingService : IMatchingService
         IJobStatusService jobStatusService,
         IConfiguration config,
         ILogger<MatchingService> logger,
-        ITradiePresenceService? presence = null)
+        ITradiePresenceService? presence = null,
+        INotificationService? notifications = null)
     {
+        _notifications    = notifications;
         _context          = context;
         _jobHub           = jobHub;
         _push             = push;
@@ -70,6 +76,7 @@ public class MatchingService : IMatchingService
         _radiusKm         = config.GetValue<double>("Matching:RadiusKm", 25.0);
         _broadenedRadiusKm = config.GetValue<double>("Matching:BroadenedRadiusKm", 50.0);
         _offerWindowMinutes = config.GetValue<int>("Matching:OfferWindowMinutes", 10);
+        _exhaustedHoldHours = Math.Max(1, config.GetValue<int>("Matching:ExhaustedHoldHours", 24));
     }
 
     // ── FindMatchesAsync (legacy broadcast helper) ────────────────────────────
@@ -678,23 +685,99 @@ public class MatchingService : IMatchingService
             return;
         }
 
-        // --- Terminal path: no tradie found (P3-06) ---
-        _logger.LogWarning(
-            "SendNextOfferAsync: job {JobId} — all candidates exhausted. Cancelling.", jobId);
+        // --- Terminal path: nobody eligible (13b R3) ---
+        // The job stays open instead of being cancelled: the homeowner is told, staff are alerted and
+        // the job is closed only if it is still unmatched after the hold (MatchingHoldExpiryJob).
+        await HoldJobOpenAsync(job, alreadyOfferedIds.Count);
+    }
+
+    /// <summary>
+    /// 13b R3: nobody eligible is left. Stamps the job, schedules the end of the hold, tells the
+    /// homeowner and alerts staff, once. A repeat call (the homeowner retrying while the hold is
+    /// still running) only refreshes the homeowner's open screens: the clock is not restarted and
+    /// nobody is alerted twice.
+    /// </summary>
+    private async Task HoldJobOpenAsync(Job job, int offersMade)
+    {
+        var firstTime = job.MatchingExhaustedAtUtc == null;
+        if (firstTime)
+        {
+            job.MatchingExhaustedAtUtc = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            _logger.LogWarning(
+                "SendNextOfferAsync: job {JobId} — all candidates exhausted. Holding open for {Hours} h.",
+                job.Id, _exhaustedHoldHours);
+
+            try
+            {
+                _hangfire.Schedule<MatchingHoldExpiryJob>(
+                    j => j.ExecuteAsync(job.Id), TimeSpan.FromHours(_exhaustedHoldHours));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not schedule the hold expiry for job {JobId}.", job.Id);
+            }
+
+            await NotifyExhaustedAsync(job, offersMade);
+        }
 
         try
         {
-            await _jobStatusService.TransitionAsync(
-                jobId,
-                JobStatus.Cancelled,
-                actorUserId,
-                UserRole.Staff,           // system acts on behalf of platform
-                ReasonCode.no_tradie_found,
-                "Matching exhausted — no available tradie found.");
+            await _jobHub.Clients.Group(JobHub.GroupName(job.Id)).SendAsync("OfferLifecycleEvent",
+                new OfferLifecyclePayload
+                {
+                    EventType = "MatchingExhausted",
+                    JobId = job.Id,
+                    JobTitle = job.Title,
+                    OfferIndex = offersMade,
+                });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "SendNextOfferAsync: failed to cancel job {JobId}.", jobId);
+            _logger.LogWarning(ex, "Could not announce the exhausted match for job {JobId}.", job.Id);
+        }
+    }
+
+    private async Task NotifyExhaustedAsync(Job job, int offersMade)
+    {
+        if (_notifications == null) return;
+
+        var hold = _exhaustedHoldHours == 1 ? "1 hour" : $"{_exhaustedHoldHours} hours";
+        try
+        {
+            await _notifications.NotifyAsync(
+                NotificationEvents.NoTradieAvailable, job.HomeownerId,
+                "No tradie is free yet",
+                $"We couldn't find an available tradie for \"{job.Title}\" yet. We're keeping it open for {hold} " +
+                "and our team has been told. You can also choose a tradie yourself from the list.",
+                new Dictionary<string, string>
+                {
+                    ["jobId"] = job.Id.ToString(),
+                    ["type"] = NotificationEvents.NoTradieAvailable,
+                });
+
+            var service = await _context.Services.FindAsync(job.ServiceId);
+            await _notifications.SendToStaffAsync(new StaffAlert(
+                EventKey: NotificationEvents.NoTradieAvailableStaffAlert,
+                EntityKey: $"job:{job.Id}",
+                Heading: $"No eligible tradie — {job.Title}",
+                Body: $"Matching ran out of eligible tradies for job {job.Id}. It is held open for {hold} " +
+                      "and will be cancelled if nobody is found. Consider finding a tradie by hand or widening what they can take.",
+                Rows:
+                [
+                    new EmailSummaryRow("Job", job.Title),
+                    new EmailSummaryRow("Service", service?.Name ?? $"#{job.ServiceId}"),
+                    new EmailSummaryRow("Offers made", offersMade.ToString()),
+                    new EmailSummaryRow("Held open for", hold, Emphasize: true),
+                ],
+                AdminPath: $"/jobs/{job.Id}",
+                DedupWindow: TimeSpan.FromHours(_exhaustedHoldHours)));
+        }
+        catch (Exception ex)
+        {
+            // A failed alert must not undo the hold.
+            _logger.LogError(ex, "Could not send the no-tradie notices for job {JobId}.", job.Id);
         }
     }
 
@@ -723,6 +806,7 @@ public class MatchingService : IMatchingService
             MatchScore       = tradie.Score,
             MatchFactorsJson = MatchSnapshot.ToJson(tradie),
         };
+        job.MatchingExhaustedAtUtc = null; // 13b R3: matching is running again
         _context.JobOffers.Add(offer);
         await _context.SaveChangesAsync(); // flush to get offer.Id
 

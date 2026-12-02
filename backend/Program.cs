@@ -315,6 +315,7 @@ builder.Services.AddScoped<FixoApi.Jobs.OfferTimeoutJob>();
 // P3-03: starts the sequential matching run in its own scope (a scoped
 // DbContext cannot outlive the request that would have triggered it inline).
 builder.Services.AddScoped<FixoApi.Jobs.SendOfferJob>();
+builder.Services.AddScoped<FixoApi.Jobs.MatchingHoldExpiryJob>(); // 13b R3
 
 // P4-06: expires a job whose manual payment was never verified. Armed by
 // IJobStatusService whenever a job enters AwaitingPayment.

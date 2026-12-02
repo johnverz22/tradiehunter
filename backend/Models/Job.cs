@@ -137,6 +137,13 @@ public class Job
     [MaxLength(5000)]
     public string? ScopeNotes { get; set; }
 
+    /// <summary>
+    /// 13b R3: when quick match ran out of eligible tradies and the job was held open instead of
+    /// cancelled. Null otherwise; cleared when a new offer is sent. After the hold
+    /// (<c>Matching:ExhaustedHoldHours</c>) <c>MatchingHoldExpiryJob</c> cancels it if still unmatched.
+    /// </summary>
+    public DateTime? MatchingExhaustedAtUtc { get; set; }
+
     /// <summary>Plan 10 (Q7.3): project is visible on the tradie "Available jobs" board and takes quotes without an invite.</summary>
     public bool OpenToBoard { get; set; }
 

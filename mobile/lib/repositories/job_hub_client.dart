@@ -304,6 +304,9 @@ enum OfferEventType {
   withdrawn,
   superseded,
   closed,
+
+  /// 13b R3: quick match ran out of eligible tradies and the job is held open.
+  exhausted,
   unknown;
 
   static OfferEventType parse(String? raw) => switch (raw?.toLowerCase()) {
@@ -314,6 +317,7 @@ enum OfferEventType {
     'offerwithdrawn' => OfferEventType.withdrawn,
     'offersuperseded' => OfferEventType.superseded,
     'offerclosed' => OfferEventType.closed,
+    'matchingexhausted' => OfferEventType.exhausted,
     _ => OfferEventType.unknown,
   };
 }

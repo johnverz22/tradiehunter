@@ -24,5 +24,9 @@ String routeForMessage(Map<String, dynamic> data) {
   if (type == 'quote_submitted' && jobId != null && jobId.isNotEmpty) {
     return '/jobs/$jobId/quotes';
   }
+  // No tradie was free (13b R3): the job is held open, so go and pick one by hand.
+  if (type == 'no_tradie_available' && jobId != null && jobId.isNotEmpty) {
+    return '/jobs/$jobId/tradies';
+  }
   return routeForMessageType(type is String ? type : null);
 }

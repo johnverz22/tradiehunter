@@ -178,7 +178,7 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
             OfferEventType.closed:
           _pendingOffers.remove(event.jobId);
           _refreshJobsAndOffers();
-        case OfferEventType.unknown:
+        case OfferEventType.exhausted || OfferEventType.unknown:
           break;
       }
     });

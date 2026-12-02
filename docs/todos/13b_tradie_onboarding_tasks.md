@@ -103,7 +103,7 @@ Phase 2 notes (batch 2: staff screens; for testing):
 ## Phase 4 — ranking
 - [x] R1 New factors (responsiveness, reliability, trust, load) and hours fit
 - [x] R2 "Why this tradie" explanations; store factor values with offers
-- [ ] R3 Keep the job open and alert staff when nobody is eligible
+- [x] R3 Keep the job open and alert staff when nobody is eligible
 
 ### Batch 5 notes (R1)
 - Code written, **not compiled or run here** (no .NET SDK). Run `dotnet build` and `dotnet test`. No migration in R1 itself; R2 below stores the factor values with offers.
@@ -126,6 +126,20 @@ Phase 2 notes (batch 2: staff screens; for testing):
 - Mobile: `TradieListEntry.reasons` and `thTradieReasons` (first two). **The card does not show them yet**, so no golden moves; showing the lines is a small design decision (one line under the rating row) for the owner.
 - **Not done:** no staff screen reads `MatchFactorsJson` yet. It is there for a database query or the next staff batch.
 - New tests: `WhyThisTradieTests` (the rule, the snapshot JSON, real ranking and the list) and `test/tradie_list_reasons_test.dart`. No test for the direct-request snapshot (the harness needs a full eligibility setup).
+
+### Batch 7 notes (R3)
+- Code written, **not compiled or run here** (no .NET or Flutter SDK). Run `dotnet ef migrations has-pending-model-changes` first (hand-written migration `JobMatchingExhausted`), then `dotnet build` and `dotnet test`, then `flutter analyze` and `flutter test`.
+- **What changed:** when quick match has no eligible tradie left (strict list and broadened list both empty), the job is no longer cancelled on the spot. It stays `Requested`, `Job.MatchingExhaustedAtUtc` is stamped, and:
+  - the homeowner gets the policy event `no_tradie_available` (push, email fallback): "We're keeping it open for N hours and our team has been told", with the push opening the choose-a-tradie list;
+  - staff get `no_tradie_available_staff_alert` (email, never push), deduplicated per job for the length of the hold, linking to `/jobs/{id}`;
+  - an open matching screen gets an `OfferLifecycleEvent` of type `MatchingExhausted` and shows the existing "No tradies available" panel with copy saying the job is still open;
+  - `MatchingHoldExpiryJob` is scheduled for the end of the hold. If the job is still `Requested`, still stamped, past the hold and has no pending offer, it is cancelled with `no_tradie_found`, as it used to be straight away. Anything else (matched, cancelled, got a new offer, hold cleared) is left alone.
+- **Retry during the hold:** the homeowner's retry runs matching again. If someone is now eligible an offer is sent and the stamp is cleared. If not, the stamp and clock are kept, nobody is alerted twice, and the screen is told again.
+- **Setting:** `Matching:ExhaustedHoldHours` (default 24, minimum 1), read by both `MatchingService` and `MatchingHoldExpiryJob`. A hold of 24 h is my default, so please confirm or change it.
+- **Failure behaviour:** a failed notification or alert never undoes the hold; a failure to schedule the expiry is logged (the job then stays open until someone cancels it, so watch for that in the logs).
+- **Not changed:** direct v2 requests still do no auto-dispatch and never reach this path. Staff cancel or re-offer from the existing admin job screens; there is no new "re-run matching" button.
+- Mobile: new `OfferEventType.exhausted`, handled in the matching progress state and ignored (no-op) by the tradie home screen, the incoming-offer coordinator and the request-sent screen. The push type `no_tradie_available` routes to `/jobs/{id}/tradies`.
+- New tests: `HoldJobOpenTests` (stays open and stamped, homeowner and staff told once, hold scheduled, retry does not repeat or restart, failing notifications keep the hold, new offer clears it, expiry job cases, policy rules) and `test/matching_held_open_test.dart`.
 
 ## Decisions (owner)
 

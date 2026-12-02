@@ -154,6 +154,7 @@ class _ThMatchingScreenState extends ConsumerState<ThMatchingScreen> {
         case OfferEventType.closed:
           _returnToList('This job is no longer open.');
         case OfferEventType.created:
+        case OfferEventType.exhausted:
         case OfferEventType.unknown:
           break;
       }
