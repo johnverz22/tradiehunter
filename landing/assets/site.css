@@ -1,0 +1,85 @@
+/* Shared site chrome: tokens, base, sticky header, buttons, footer.
+   Loaded by index.html, terms/ and privacy/ so the three pages cannot drift apart.
+   Tokens mirror docs/design/mobile/tokens/tokens.json v2 (Trust Navy + Gold), light and dark. */
+:root{
+  --paper:#F4F6FB; --surface:#FFFFFF; --surface-alt:#EBEFF8;
+  --text:#0F172A; --text-soft:#4B5A71; --text-brand:#1E3A8A;
+  --brand:#1E3A8A; --on-brand:#FFFFFF; --tint-brand:#E3E9FA;
+  --accent:#B45309; --on-accent:#FFFFFF; --accent-text:#8A3F06; --accent-tint:#FDF0E0;
+  --line:#DCE2EF; --success:#157A3A; --success-tint:#DDF5E5;
+  --hero-start:#1E3A8A; --hero-end:#2849B5; --on-hero:#FFFFFF; --hero-gold:#FFD495;
+  --glass:#FFFFFFDB;
+  --font-display:'Lexend',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-body:'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --r-small:10px; --r-control:16px; --r-card:20px; --r-hero:28px; --r-pill:999px;
+  --gutter:20px; --max:1120px; --section-pad:72px;
+  --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06);
+  --shadow-lift:0 2px 4px rgba(15,23,42,.06),0 18px 40px rgba(15,23,42,.14);
+  --header-shadow:0 8px 28px rgba(15,23,42,.08);
+  --ease-out:cubic-bezier(.2,.7,.2,1);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#0A101E; --surface:#121A2D; --surface-alt:#1A2540;
+    --text:#E8EDF8; --text-soft:#9DAAC4; --text-brand:#8FA8F2;
+    --brand:#8FA8F2; --on-brand:#0A101E; --tint-brand:#1C2B52;
+    --accent:#E8A04C; --on-accent:#1A1005; --accent-text:#F2B567; --accent-tint:#2D2110;
+    --line:#26345A; --success:#4ADE80; --success-tint:#10301E;
+    --hero-start:#17255C; --hero-end:#2A44A0;
+    --glass:#121A2DD1;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+    --shadow-lift:0 2px 4px rgba(0,0,0,.4),0 18px 40px rgba(0,0,0,.5);
+    --header-shadow:0 8px 28px rgba(0,0,0,.45);
+  }
+  .logo-light{display:none!important} .logo-dark{display:block!important}
+}
+
+/* base */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--paper);color:var(--text);font-family:var(--font-body);font-size:18px;line-height:1.55;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom,0)}
+img{max-width:100%;display:block}
+a{color:var(--text-brand)}
+p{margin:0}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gutter)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+.logo-dark{display:none}
+
+/* header */
+header.top{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0);transition:box-shadow .3s ease}
+header.top.scrolled{box-shadow:var(--header-shadow)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font-family:var(--font-display);font-weight:700;font-size:1.15rem;line-height:1.55}
+.brand img{width:34px;height:34px;transition:transform .35s var(--ease-out)}
+.brand:hover img{transform:rotate(-8deg) scale(1.06)}
+.nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0}
+.nav li{margin:0}
+.nav ul a{position:relative;display:block;padding:6px 0;text-decoration:none;color:var(--text-soft);font-weight:600;font-size:.98rem;transition:color .2s}
+.nav ul a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease-out)}
+.nav ul a:hover,.nav ul a[aria-current]{color:var(--text)}
+.nav ul a:hover::after,.nav ul a[aria-current]::after{transform:scaleX(1)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:var(--r-control);border:0;font:600 1rem/1.55 var(--font-display);text-decoration:none;cursor:pointer;background:var(--brand);color:var(--on-brand);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.btn:active{transform:translateY(0) scale(.97);box-shadow:none}
+.btn.sm{min-height:44px;padding:0 18px;font-size:.95rem}
+.btn.ghost{background:transparent;color:var(--text-brand);box-shadow:inset 0 0 0 2px var(--line);transition:transform .15s,box-shadow .15s,background .2s}
+.btn.ghost:hover{background:var(--tint-brand);box-shadow:inset 0 0 0 2px var(--brand)}
+@media (max-width:760px){.nav ul{display:none}}
+
+/* reading progress bar along the bottom edge of the header (scroll-driven, no JS) */
+@supports (animation-timeline:scroll()){
+  header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:linear-gradient(90deg,var(--accent),var(--hero-gold));transform:scaleX(0);transform-origin:0 50%;animation:th-progress linear both;animation-timeline:scroll(root block);pointer-events:none}
+  @keyframes th-progress{to{transform:scaleX(1)}}
+}
+
+/* footer */
+footer{padding:40px 0 48px;border-top:1px solid var(--line);color:var(--text-soft);font-size:.95rem;line-height:1.55}
+footer .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px}
+footer a{color:var(--text-soft)}
+footer .brand{font-size:1rem}
+footer .brand+p{margin-top:10px}
+footer .links{display:flex;gap:20px;flex-wrap:wrap}
+footer .links a{transition:color .2s}
+footer .links a:hover{color:var(--text)}
