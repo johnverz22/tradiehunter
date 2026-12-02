@@ -96,8 +96,8 @@ Phase 2 notes (batch 2: staff screens; for testing):
 - No web unit-test runner exists (Playwright e2e only), so the form rules in `credentials/lib/licenceForm.ts` have no test yet.
 
 ## Phase 3 — gating
-- [ ] G1 Quick match, list, board and board notify use `TradieEligibility`
-- [ ] G2 Table-driven route × gate tests
+- [x] G1 Quick match, list, board and board notify use `TradieEligibility`
+- [x] G2 Table-driven route × gate tests
 - [ ] G3 Primary trade leaves matching; optional headline trade for display (D5 decided)
 
 ## Phase 4 — ranking

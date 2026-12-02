@@ -61,7 +61,6 @@ public class BoardJobNotifyJob
         var cap = Math.Clamp(_config.GetValue<int>("Matching:BoardNotifyCap", DefaultNotifyCap), 1, 200);
         var searchArea = Geo.SearchArea(job.Location, radiusMetres);
 
-        var service = await _context.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == job.ServiceId, ct);
 
         var blockedIds = await _context.UserBlocks
             .AsNoTracking()
@@ -80,27 +79,26 @@ public class BoardJobNotifyJob
                 !blockedIds.Contains(r.TradieProfile.UserId) &&
                 r.TradieProfile.Location.Intersects(searchArea));
 
-        if (service != null && service.RequiresLicence)
-        {
-            candidatesQuery = candidatesQuery.Where(r =>
-                _context.TradieCredentials.Any(c =>
-                    c.TradieProfileId == r.TradieProfileId &&
-                    c.Status == CredentialStatus.Approved &&
-                    c.Type == CredentialType.License));
-        }
-
         var inBox = await candidatesQuery
             .Select(r => new { r.TradieProfile.UserId, r.TradieProfile.Location })
             .ToListAsync(ct);
 
-        var recipientIds = inBox
-            .Select(c => (c.UserId, Dist: Geo.HaversineMetres(c.Location!, job.Location)))
-            .Where(c => c.Dist <= radiusMetres)
-            .OrderBy(c => c.Dist)
-            .Select(c => c.UserId)
-            .Distinct()
-            .Take(cap)
-            .ToList();
+        // 13b G1: the SQL above only narrows the pool. TradieEligibility is the one rule that
+        // decides (licence board and expiry, insurance, block, radius), so this job can never
+        // notify someone the quote step would refuse.
+        var recipientIds = new List<string>();
+        foreach (var c in inBox
+                     .Select(c => (c.UserId, Dist: Geo.HaversineMetres(c.Location!, job.Location)))
+                     .Where(c => c.Dist <= radiusMetres)
+                     .OrderBy(c => c.Dist)
+                     .Select(c => c.UserId)
+                     .Distinct())
+        {
+            var refusal = await TradieEligibility.CheckNewWorkAsync(
+                _context, c, job.HomeownerId, job.ServiceId, job.Location, radiusKm);
+            if (refusal == null) recipientIds.Add(c);
+            if (recipientIds.Count >= cap) break;
+        }
 
         if (_presence != null && recipientIds.Count > 0)
         {

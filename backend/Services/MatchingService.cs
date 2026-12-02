@@ -140,6 +140,8 @@ public class MatchingService : IMatchingService
             tradies = tradies.Where(t => onlineIds.Contains(t.UserId)).ToList();
         }
 
+        tradies = await KeepEligibleAsync(job, tradies, t => t.UserId, ignoreMissingRate: true);
+
         if (tradies.Count == 0)
             return new List<TradieMatchDto>();
 
@@ -306,6 +308,8 @@ public class MatchingService : IMatchingService
                 .ToList();
         }
 
+        candidates = await KeepEligibleAsync(job, candidates, r => r.TradieProfile.UserId, ignoreMissingRate: false);
+
         if (candidates.Count == 0)
             return new List<TradieListDto>();
 
@@ -439,6 +443,8 @@ public class MatchingService : IMatchingService
             var onlineIds = await _presence.FilterOnlineAsync(tradies.Select(t => t.UserId));
             tradies = tradies.Where(t => onlineIds.Contains(t.UserId)).ToList();
         }
+
+        tradies = await KeepEligibleAsync(job, tradies, t => t.UserId, ignoreMissingRate: true);
 
         if (tradies.Count == 0)
             return new List<RankedTradieDto>();
@@ -723,6 +729,26 @@ public class MatchingService : IMatchingService
     /// P8-02: user ids that must never be matched with this homeowner —
     /// tradies they blocked plus tradies who blocked them.
     /// </summary>
+    /// <summary>
+    /// 13b G1: the SQL prefilters only narrow the pool; <see cref="TradieEligibility"/> is the one
+    /// rule that decides who may be offered this job, so every path agrees with the quote and
+    /// accept steps. Trade-type paths pass <paramref name="ignoreMissingRate"/> until G3 moves them
+    /// to priced services.
+    /// </summary>
+    private async Task<List<T>> KeepEligibleAsync<T>(
+        Job job, List<T> candidates, Func<T, string> userId, bool ignoreMissingRate)
+    {
+        var kept = new List<T>(candidates.Count);
+        foreach (var c in candidates)
+        {
+            var refusal = await TradieEligibility.CheckNewWorkAsync(
+                _context, userId(c), job.HomeownerId, job.ServiceId, job.Location, _radiusKm);
+            if (refusal == null || (ignoreMissingRate && refusal == IneligibilityReason.NoRateForService))
+                kept.Add(c);
+        }
+        return kept;
+    }
+
     private async Task<HashSet<string>> GetBlockedTradieIdsAsync(string homeownerId)
     {
         if (string.IsNullOrEmpty(homeownerId)) return new HashSet<string>();
