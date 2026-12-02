@@ -157,9 +157,9 @@ Phase 2 notes (batch 2: staff screens; for testing):
 - Please check by hand: open a job that went through quick match in the admin web, expand "Why this tradie", and compare with the tradie's rating and distance; open an older job and see "No match details were saved".
 
 ### Batch 10 notes (small leftovers)
-- **Verification banner (S4):** the "Not verified yet" banner on the tradie home now opens the setup checklist (`/tradie/setup`) instead of step 0 of the wizard. The banner cannot know which item is missing, and the checklist lists them and opens the one step that fixes each; it also shows "Go to home" once nothing is missing. `phase5_tr_home_test.dart` now expects `/tradie/setup`. Not compiled or run here (no Flutter SDK): run `flutter analyze` and `flutter test`.
+- **Verification banner (S4):** the "Not verified yet" banner on the tradie home now opens the setup checklist (`/tradie/setup`) instead of step 0 of the wizard. The banner cannot know which item is missing, and the checklist lists them and opens the one step that fixes each; it also shows "Go to home" once nothing is missing. `phase5_tr_home_test.dart` now expects `/tradie/setup`. Owner ran `flutter analyze` and `flutter test` locally: all green.
 - **Web unit tests:** added `vitest` (`^4.1.12`, chosen because 5.x needs Node 22 and CI runs Node 20) as a dev dependency and `npm test` (`vitest run --dir src`; `--dir` keeps it away from the Playwright files in `e2e/`). First test file: `licenceForm.test.ts` (10 tests: approve rules for licence and insurance, today versus yesterday, trimmed and upper-cased request fields, local-day helper). Passed here with `tsc -b`, `oxlint`, `design:check`, `design:legacy` and `vite build`. The lock file was written with `--legacy-peer-deps` because npm's resolver crashed on vitest's optional browser-test peers; a plain `npm ci` from it works.
-- **CI:** `npm test` is not wired into `.github/workflows/ci.yml` yet.
+- **CI:** `npm test` now runs in the `web-build-test` job of `.github/workflows/ci.yml` (after Lint, before Build). Owner ran all tests locally: all green.
 - **Still open (needs you):** the GST wording on the rate screen (S3), and whether staff want a "re-run matching" button.
 
 ## Decisions (owner)
