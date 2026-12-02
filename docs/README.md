@@ -12,6 +12,7 @@ One file per type. History lives in git; nothing here is versioned by folder. St
 | [OPERATIONS.md](OPERATIONS.md) | Email and Firebase/Google runbooks |
 | [TESTING.md](TESTING.md) | How to run automated tests, seeds, verification scripts |
 | [QA.md](QA.md) | Manual release pass by actor, including v1.7 cases |
+| [MANUAL-TESTING-JOURNEYS.md](MANUAL-TESTING-JOURNEYS.md) | Manual pass by user journey after automated e2e: rules, dummy data (Auckland addresses), steps, expected results |
 | [DESIGN.md](DESIGN.md) | Visual system, tokens, components, frame inventory, audit gates |
 | [ai/AI-TOOLING.md](ai/AI-TOOLING.md) | Agent rules, skills, MCP servers, design toolchain |
 | `design/` | Design systems: `mobile/` (v2 tokens master, AST screens, Flutter widgets, mockups) and `web/` (admin: inherits mobile tokens, component kit, mockups). Each has `node tools/build.mjs [--check]`. Legacy v1.7 archived at `archive/design-legacy-v1/` |
