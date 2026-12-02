@@ -44,6 +44,7 @@ public class PayoutBankCheckTests
         var jobId = 1;
         foreach (var (id, verified) in tradies)
         {
+            db.Users.Add(new ApplicationUser { Id = id, UserName = id, Email = $"{id}@test.nz", FirstName = id, LastName = "T" });
             db.TradieProfiles.Add(new TradieProfile { UserId = id, TradeType = "Plumber", BankAccountVerified = verified });
             db.TradiePayouts.Add(Payout(id, jobId++));
         }
