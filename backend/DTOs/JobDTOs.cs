@@ -341,6 +341,9 @@ public class TradieListDto
     /// <summary>Server-computed composite score; sort=best orders by this.</summary>
     public double Score { get; set; }
 
+    /// <summary>13b R2: why this tradie ranks well for this job, up to three lines, good news only.</summary>
+    public List<MatchReasonDto> Reasons { get; set; } = new();
+
     public string? Bio { get; set; }
 }
 
@@ -432,6 +435,16 @@ public class RankedTradieDto
 
     /// <summary>13b R1: the factor values behind <see cref="Score"/>, each 0 to 1. Stored with offers in R2.</summary>
     public MatchFactorsDto Factors { get; set; } = new();
+
+    /// <summary>13b R2: up to three plain-language reasons this tradie ranks well. Good news only.</summary>
+    public List<MatchReasonDto> Reasons { get; set; } = new();
+}
+
+/// <summary>13b R2: one "why this tradie" line. <see cref="Code"/> is stable for the apps; <see cref="Text"/> is ready to show.</summary>
+public class MatchReasonDto
+{
+    public string Code { get; set; } = string.Empty;
+    public string Text { get; set; } = string.Empty;
 }
 
 /// <summary>13b R1: ranking factor values for one tradie on one job. Hours and load are null for a job with no scheduled time.</summary>

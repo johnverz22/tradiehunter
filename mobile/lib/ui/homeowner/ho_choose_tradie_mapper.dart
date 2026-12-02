@@ -39,6 +39,11 @@ String thTradieNoRatingFallback(TradieListEntry e) => (e.completedJobs ?? 0) > 0
     ? '${e.completedJobs} jobs completed'
     : 'New to Fixo';
 
+/// 13b R2: the server's "why this tradie" lines, at most [max] of them. Empty
+/// when the server sent none; never invented on the device.
+List<String> thTradieReasons(TradieListEntry e, {int max = 2}) =>
+    e.reasons.take(max).toList();
+
 /// Distance line: server-rendered string first, then the numeric distance,
 /// then the v1 "unavailable" copy. Never a fabricated zero.
 String thTradieDistanceLine(TradieListEntry e) {

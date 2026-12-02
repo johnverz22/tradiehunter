@@ -73,6 +73,7 @@ Ordered by launch impact.
 | 14 | **Onboarding Phase 0** ([13b](todos/13b_tradie_onboarding_tasks.md)): 🟡 code written, not verified by the owner. Test migration `NormalizeTradieTradeType` on a copy of the dev DB, then the app and API changes. Staff must re-check approved `License` files uploaded before the document type picker (F2.3) | Owner + staff |
 | 15 | **Onboarding Phase 2, batch 3** ([13b](todos/13b_tradie_onboarding_tasks.md) A3, A4, A6, A7, A8): ✅ tests all green (owner). Still manual: click-through of Applications, manual verification, payout check and the `licence-expiry-job`. Open follow-ups A9 to A13 (insurance expiry and enforcement, bank check before payout, mobile push routing, `other` note rule) | Owner |
 | 16 | **Onboarding Phase 2 follow-ups, Phase 3 and ranking R1** ([13b](todos/13b_tradie_onboarding_tasks.md) A9 to A13, G1 to G3, R1): 🟡 code written and pushed, **not compiled or run** (no .NET or Flutter where it was written). Run `dotnet build` and `dotnet test`, then `flutter analyze` and `flutter test`. Expect existing payout batches to be held until staff click "Account name matches" | Owner |
+| 17 | **Ranking R2: why this tradie** ([13b](todos/13b_tradie_onboarding_tasks.md) R2): 🟡 code written and pushed, **not compiled or run**. New migration `JobOfferMatchSnapshot` (hand-written; run `dotnet ef migrations has-pending-model-changes`), then `dotnet test`, `flutter analyze`, `flutter test`. The mobile card does not show the lines yet | Owner |
 
 ## Conflicts found while consolidating
 

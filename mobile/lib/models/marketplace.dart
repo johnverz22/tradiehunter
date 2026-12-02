@@ -909,6 +909,10 @@ class TradieListEntry {
   final double? score;
   final String? bio;
 
+  /// 13b R2: plain-language "why this tradie" lines from the server, good news
+  /// only, at most three. Empty when the server sent none.
+  final List<String> reasons;
+
   const TradieListEntry({
     required this.tradieId,
     required this.name,
@@ -928,6 +932,7 @@ class TradieListEntry {
     this.isGstRegistered,
     this.score,
     this.bio,
+    this.reasons = const [],
   });
 
   /// Name shown on the card — business name when present, else the person.
@@ -966,6 +971,11 @@ class TradieListEntry {
       isGstRegistered: json['isGstRegistered'] as bool?,
       score: (json['score'] as num?)?.toDouble(),
       bio: json['bio'] as String?,
+      reasons: [
+        for (final r in (json['reasons'] as List<dynamic>? ?? const []))
+          if (r is Map<String, dynamic> && (r['text'] as String?)?.trim().isNotEmpty == true)
+            (r['text'] as String).trim(),
+      ],
     );
   }
 }

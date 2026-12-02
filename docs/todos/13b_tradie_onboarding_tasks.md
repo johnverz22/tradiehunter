@@ -102,11 +102,11 @@ Phase 2 notes (batch 2: staff screens; for testing):
 
 ## Phase 4 — ranking
 - [x] R1 New factors (responsiveness, reliability, trust, load) and hours fit
-- [ ] R2 "Why this tradie" explanations; store factor values with offers
+- [x] R2 "Why this tradie" explanations; store factor values with offers
 - [ ] R3 Keep the job open and alert staff when nobody is eligible
 
 ### Batch 5 notes (R1)
-- Code written, **not compiled or run here** (no .NET SDK). Run `dotnet build` and `dotnet test`. No migration: nothing is stored yet (R2 stores factor values with offers).
+- Code written, **not compiled or run here** (no .NET SDK). Run `dotnet build` and `dotnet test`. No migration in R1 itself; R2 below stores the factor values with offers.
 - `MatchScoring` (pure) holds the weights and each factor; `MatchingService.RankTradiesAsync` loads the history for all candidates in a few queries (schedules, offers, jobs, certifications, booked work) and scores them. Quick match, the tradie list and ranked offers all use it. The list's order follows the same score.
 - Weights are the 13a starting values: distance 30, rating 25, hours 15, responsiveness 10, reliability 10, trust 5, load 5. A flexible job drops hours and load and rescales the rest.
 - Distance is now measured against the tradie's own radius (it was the platform radius), so a tradie with a 10 km radius scores low at 9 km.
@@ -117,6 +117,15 @@ Phase 2 notes (batch 2: staff screens; for testing):
 - **New-tradie boost:** up to +0.05 on the score, fading in a straight line over the first 60 days of the account and gone once the tradie has 3 completed jobs. It is added to the score only, never to a gate. It uses the account's creation date (there is no "went live" date stored), so a tradie who waits weeks for approval loses part of it. `Factors.NewTradieBoost` shows the value.
 - Still out, on purpose: **price** stays out of the default order. Fixed: when a homeowner picks a quote, the other pending quote requests are now saved as `Superseded` (was `Declined`, `QuoteService.AcceptQuoteAsync`), so they no longer count as a reply from the tradie. Quote slot counts only apply to jobs still `Requested`, so they are unaffected. Offers already saved as `Declined` this way are not corrected.
 - New tests: `RankingFactorsTests` (pure rule, then each factor through the real ranking).
+
+### Batch 6 notes (R2)
+- Code written, **not compiled or run here** (no .NET or Flutter SDK). Run `dotnet ef migrations has-pending-model-changes` first (migration and snapshot are hand-written), then `dotnet build` and `dotnet test`, then `flutter analyze` and `flutter test`.
+- **Why this tradie:** `MatchExplanation` (pure) turns the factor values into at most three plain lines, strongest weighted factor first: close (under about a third of the tradie's own radius), rated 4.5 or more, works at the time asked, replies quickly, finishes the jobs they take, insured, no other jobs that day, new to the platform. Good news only: nothing is said about a weak factor, and a tradie with no reviews is never called highly rated. Hours and "no other jobs that day" are skipped for a flexible job. Lines come back as `Reasons` (`code` + `text`) on `RankedTradieDto` and on `TradieListDto`, so the homeowner's list carries them.
+- **Stored with offers:** new columns `JobOffers.MatchScore` (double) and `JobOffers.MatchFactorsJson` (text), migration `JobOfferMatchSnapshot`. Written when the offer is created and never changed after: auto and broadened offers (`MatchingService`) and the homeowner's direct requests (`OfferService`, best effort: a tradie outside the ranked list, or a ranking failure, leaves the columns empty and never blocks the request). The JSON holds `version`, `score`, `distanceKm`, `rating`, `hoursFit`, all factor values (including the new-tradie boost) and the reason codes. `MatchSnapshot.Version` is 1; bump it if the factors or weights change.
+- Offers made before R2 have no snapshot. The snapshot is **not** sent to tradies or homeowners (`OfferDto` is unchanged).
+- Mobile: `TradieListEntry.reasons` and `thTradieReasons` (first two). **The card does not show them yet**, so no golden moves; showing the lines is a small design decision (one line under the rating row) for the owner.
+- **Not done:** no staff screen reads `MatchFactorsJson` yet. It is there for a database query or the next staff batch.
+- New tests: `WhyThisTradieTests` (the rule, the snapshot JSON, real ranking and the list) and `test/tradie_list_reasons_test.dart`. No test for the direct-request snapshot (the harness needs a full eligibility setup).
 
 ## Decisions (owner)
 

@@ -319,6 +319,7 @@ public class MatchingService : IMatchingService
         // the schedule weight to distance/rating instead of scoring 0.
         var ranked = await RankTradiesAsync(job, broadened: false);
         var scoreById = ranked.ToDictionary(r => r.TradieId, r => r.Score);
+        var reasonsById = ranked.ToDictionary(r => r.TradieId, r => r.Reasons);
 
         var rows = candidates.Select(rate =>
         {
@@ -356,6 +357,7 @@ public class MatchingService : IMatchingService
                 // drives "Incl. GST" vs "No GST charged" on the client.
                 IsGstRegistered = t.IsGstRegistered,
                 Score          = score,
+                Reasons        = reasonsById.GetValueOrDefault(t.UserId) ?? new List<MatchReasonDto>(),
                 Bio            = t.Bio,
             };
         });
@@ -475,6 +477,9 @@ public class MatchingService : IMatchingService
             var newBoost = MatchScoring.NewTradieBoost(
                 (DateTime.UtcNow - t.User.CreatedAtUtc).TotalDays, data.JobsCompleted);
 
+            var reasons = MatchExplanation.Reasons(
+                factors, scheduled, distKm, hasRating ? stats.AvgRating : null, newBoost);
+
             return new RankedTradieDto
             {
                 TradieId      = t.UserId,
@@ -495,6 +500,7 @@ public class MatchingService : IMatchingService
                     Load           = scheduled ? Math.Round(factors.Load, 3) : null,
                     NewTradieBoost = Math.Round(newBoost, 4),
                 },
+                Reasons       = reasons.Select(r => new MatchReasonDto { Code = r.Code, Text = r.Text }).ToList(),
             };
         })
         .OrderByDescending(r => r.Score)
@@ -713,6 +719,9 @@ public class MatchingService : IMatchingService
             // request time. On accept the value becomes the job's rate.
             HourlyRateSnapshot = hourlyRateSnapshot,
             Kind         = OfferKind.Instant,
+            // 13b R2: keep why this tradie was next in line.
+            MatchScore       = tradie.Score,
+            MatchFactorsJson = MatchSnapshot.ToJson(tradie),
         };
         _context.JobOffers.Add(offer);
         await _context.SaveChangesAsync(); // flush to get offer.Id

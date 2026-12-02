@@ -41,6 +41,7 @@ public class OfferService
     private readonly IOptions<JobFlowOptions> _flowOptions;
     private readonly ILogger<OfferService> _logger;
     private readonly ITradiePresenceService? _presence;
+    private readonly IMatchingService? _matching;
     private readonly double _radiusKm;
 
     public OfferService(
@@ -52,8 +53,10 @@ public class OfferService
         IOptions<JobFlowOptions> flowOptions,
         ILogger<OfferService> logger,
         ITradiePresenceService? presence = null,
-        IConfiguration? config = null)
+        IConfiguration? config = null,
+        IMatchingService? matching = null)
     {
+        _matching = matching;
         _context = context;
         _jobStatusService = jobStatusService;
         _jobHub = jobHub;
@@ -63,6 +66,28 @@ public class OfferService
         _logger = logger;
         _presence = presence;
         _radiusKm = config?.GetValue<double?>("Matching:RadiusKm") ?? TradieEligibility.DefaultRadiusKm;
+    }
+
+    /// <summary>
+    /// 13b R2: saves the tradie's ranking for this job on the offer. Best effort: a tradie outside the
+    /// ranked list (or any failure in ranking) leaves the columns empty and never blocks the request.
+    /// </summary>
+    private async Task TryAttachMatchSnapshotAsync(Job job, JobOffer offer)
+    {
+        if (_matching == null) return;
+        try
+        {
+            var ranked = await _matching.RankTradiesAsync(job);
+            var mine = ranked.FirstOrDefault(r => r.TradieId == offer.TradieId);
+            if (mine == null) return;
+            offer.MatchScore = mine.Score;
+            offer.MatchFactorsJson = MatchSnapshot.ToJson(mine);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not save the match snapshot for job {JobId}, tradie {TradieId}.",
+                job.Id, offer.TradieId);
+        }
     }
 
     /// <summary>
@@ -162,6 +187,9 @@ public class OfferService
             Message = string.IsNullOrWhiteSpace(request.Message) ? null : request.Message.Trim(),
             Kind = kind,
         };
+
+        // 13b R2: keep the score and factors the tradie had for this job when they were asked.
+        await TryAttachMatchSnapshotAsync(job, offer);
 
         _context.JobOffers.Add(offer);
         await _context.SaveChangesAsync();

@@ -697,6 +697,12 @@ namespace FixoApi.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("MatchFactorsJson")
+                        .HasColumnType("text");
+
+                    b.Property<double?>("MatchScore")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("Message")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");

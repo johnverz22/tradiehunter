@@ -75,6 +75,20 @@ public class JobOffer
     /// <summary>v1.7 (P12-23): Instant = hourly accept/decline; QuoteRequest = asks the tradie to submit a quote.</summary>
     public OfferKind Kind { get; set; } = OfferKind.Instant;
 
+    // ── 13b R2: why this tradie ───────────────────────────────────────────────
+
+    /// <summary>
+    /// 13b R2: the ranking score when this offer was made. Null for offers made before R2 and for
+    /// requests where the tradie was outside the ranked list. Never updated afterwards.
+    /// </summary>
+    public double? MatchScore { get; set; }
+
+    /// <summary>
+    /// 13b R2: JSON snapshot of the factor values behind <see cref="MatchScore"/> (see <c>MatchSnapshot</c>).
+    /// Staff-facing: it is not sent to the tradie or the homeowner.
+    /// </summary>
+    public string? MatchFactorsJson { get; set; }
+
     // ── Hangfire integration ──────────────────────────────────────────────────
 
     /// <summary>
