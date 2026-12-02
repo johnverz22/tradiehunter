@@ -65,6 +65,11 @@ public static class NotificationEvents
     public const string CredentialDecision = "credential_decision";
     public const string UserVerified = "user_verified";
 
+    // Licence expiry (13b A6).
+    public const string LicenceExpiring = "licence_expiring";
+    public const string LicenceExpired = "licence_expired";
+    public const string LicenceExpiredStaffAlert = "licence_expired_staff_alert";
+
     // Job status transitions for the counterparty (N3).
     public const string JobBooked = "job_booked";
     public const string JobInProgress = "job_in_progress";
@@ -150,11 +155,13 @@ public static class NotificationPolicy
         Def(NotificationEvents.DisputeResolved, Both, true, EmailPolicy.Always, "Staff resolved the dispute (completed or cancelled)."),
         Def(NotificationEvents.CredentialDecision, Trade, true, EmailPolicy.Always, "Credential approved or rejected, with the reason."),
         Def(NotificationEvents.PayoutProcessed, Trade, true, EmailPolicy.Always, "Payout transferred to the tradie."),
+        Def(NotificationEvents.LicenceExpired, Trade, true, EmailPolicy.Always, "A licence expired; its services are paused until a new one is approved."),
 
         // ── Fallback: email only when push did not land ───────────────────────
         Def(NotificationEvents.DisputeEvidenceAdded, Both, true, EmailPolicy.Fallback, "The other party added dispute evidence."),
         Def(NotificationEvents.CredentialSubmitted, Trade, true, EmailPolicy.Fallback, "Confirmation that a credential upload was received."),
         Def(NotificationEvents.UserVerified, Trade, true, EmailPolicy.Fallback, "Staff verified the tradie."),
+        Def(NotificationEvents.LicenceExpiring, Trade, true, EmailPolicy.Fallback, "A licence expires soon; upload the renewal to keep working."),
         Def(NotificationEvents.JobBooked, Both, true, EmailPolicy.Fallback, "Job booked."),
         Def(NotificationEvents.JobInProgress, Home, true, EmailPolicy.Fallback, "Tradie checked in; work started."),
         Def(NotificationEvents.JobAwaitingConfirmation, Home, true, EmailPolicy.Fallback, "Tradie finished; homeowner must confirm."),
@@ -182,6 +189,7 @@ public static class NotificationPolicy
 
         // ── Staff alerts: email always, no push ───────────────────────────────
         Def(NotificationEvents.DisputeStaffAlert, Staff, false, EmailPolicy.Always, "A dispute or flag needs staff attention."),
+        Def(NotificationEvents.LicenceExpiredStaffAlert, Staff, false, EmailPolicy.Always, "A tradie's licence expired and its services paused."),
         Def(NotificationEvents.CredentialStaffAlert, Staff, false, EmailPolicy.Always, "A tradie credential is waiting for review."),
         Def(NotificationEvents.ReceiptAwaitingVerification, Staff, false, EmailPolicy.Always, "A payment receipt is waiting for verification."),
         Def(NotificationEvents.PaymentSlaBreach, Staff, false, EmailPolicy.Always, "A receipt has waited past the verification SLA."),

@@ -323,6 +323,7 @@ builder.Services.AddScoped<FixoApi.Jobs.PaymentExpiryJob>();
 builder.Services.AddScoped<FixoApi.Jobs.PayoutBatchJob>();
 builder.Services.AddScoped<FixoApi.Jobs.RevealReviewsJob>();
 builder.Services.AddScoped<FixoApi.Jobs.PaymentSlaJob>();
+builder.Services.AddScoped<FixoApi.Jobs.LicenceExpiryJob>(); // 13b A6
 
 // v1.7 (P12-18): expires stale pending price adjustments.
 builder.Services.AddScoped<FixoApi.Jobs.AdjustmentExpiryJob>();
@@ -406,6 +407,11 @@ RecurringJob.AddOrUpdate<FixoApi.Jobs.PaymentSlaJob>(
     "payment-sla-job",
     j => j.ExecuteAsync(),
     "*/15 * * * *"); // Every 15 minutes
+
+RecurringJob.AddOrUpdate<FixoApi.Jobs.LicenceExpiryJob>(
+    "licence-expiry-job",
+    j => j.ExecuteAsync(CancellationToken.None),
+    "0 19 * * *"); // Daily at 19:00 UTC (early morning in NZ)
 
 RecurringJob.AddOrUpdate<FixoApi.Jobs.EmailBounceReportJob>(
     "email-bounce-report-job",
