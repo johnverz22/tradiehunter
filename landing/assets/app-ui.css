@@ -100,7 +100,8 @@
 .tph .dock{flex:none;display:flex;height:72px;padding-bottom:20px;background:linear-gradient(var(--glass),var(--glass)),var(--paper);border-top:1px solid var(--line);margin-top:auto}
 .tph .dock>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 10.5px var(--font-display);color:var(--textSoft)}
 .tph .dock .on{color:var(--textBrand)}.tph .dock .ico{height:24px;display:flex;align-items:center}
-.tph .dock .post{color:var(--accentText)}.tph .dock .post .pt{width:48px;height:48px;border-radius:16px;background:var(--accent);color:var(--onAccent);display:flex;align-items:center;justify-content:center;margin-top:-18px}
+.tph .dock .post{color:var(--accentText)}.tph .dock .post .pt{width:62px;height:62px;border-radius:20px;background:var(--accent);color:var(--onAccent);display:flex;align-items:center;justify-content:center;margin-top:-26px;box-shadow:0 8px 18px rgba(180,83,9,.35)}
+.tph .dock .ico{position:relative}.tph .dock .nb{position:absolute;top:-6px;right:-9px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--accent);color:var(--onAccent);font:700 10px/16px var(--font-display);text-align:center}
 .tph .sticky{margin-top:auto;padding:14px 20px 28px;background:var(--glass);border-top:1px solid var(--line);display:flex;gap:10px}
 .tph .photos{display:flex;gap:10px}
 .tph .photos>div{flex:1;aspect-ratio:1;border-radius:16px;background:linear-gradient(145deg,var(--tintBrand),var(--surfaceAlt));border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--textBrand)}
@@ -141,7 +142,6 @@
   @keyframes t-type{from{max-width:0}to{max-width:var(--w,16em)}}
   @keyframes t-press{0%{transform:none}35%{transform:scale(.95)}100%{transform:none}}
   @keyframes t-tap{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.7)}}
-  @keyframes t-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
   @keyframes t-on-pill{from{background:var(--surface);color:var(--text);border-color:var(--line)}to{background:var(--brand);color:var(--onBrand);border-color:var(--brand)}}
   @keyframes t-on-seg{from{background:transparent;box-shadow:none;color:var(--textSoft)}to{background:var(--surface);box-shadow:0 1px 3px rgba(15,23,42,.12);color:var(--text)}}
   @keyframes t-star{0%{color:var(--track);transform:scale(.6)}60%{transform:scale(1.35)}100%{color:var(--accent);transform:none}}
@@ -159,7 +159,6 @@
   .tph .scene.on .slr{animation:t-slide-r .55s var(--ease-out) var(--d,0s) backwards}
   .tph .scene.on .press{animation:t-press .35s ease var(--d,0s) both}
   .tph .scene.on .tap{animation:t-tap .7s ease-out var(--d,0s) backwards}
-  .tph .scene.on .fill{transform-origin:left;animation:t-fill .8s var(--ease-out) var(--d,0s) backwards}
   .tph .scene.on .pl.sel{animation:t-on-pill .3s ease var(--d,0s) backwards}
   .tph .scene.on .seg .sel{animation:t-on-seg .3s ease var(--d,0s) backwards}
   .tph .scene.on .star.sel{animation:t-star .5s cubic-bezier(.3,1.5,.5,1) var(--d,0s) backwards}
@@ -179,3 +178,18 @@
 .tph.sq .isl,.tph.sq .sb{display:none}
 .tph.sq .pan{position:relative;margin:auto;width:344px;display:flex;flex-direction:column;gap:12px}
 .tph.sq .pan.tilt{transform:rotate(-2deg)}
+
+/* home screen tile grid */
+.tph .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 10px}
+.tph .tiles .tile .tb{aspect-ratio:1.25;margin-bottom:4px}
+
+/* welcome / splash scene (full bleed, sits under the status bar) */
+.tph .scene.splash{padding-top:0;background:linear-gradient(180deg,#0A2468 0%,#0C2C78 30%,#4A5A98 52%,#D98A45 78%,#F2AC55 100%);overflow:hidden}
+.tph .dev:has(.scene.splash.on) .sb{color:#fff}
+.tph .sp-sun{position:absolute;left:62%;top:62%;width:34px;height:34px;border-radius:50%;background:#FFE3A8;box-shadow:0 0 60px 24px rgba(255,200,120,.55)}
+.tph .sp-city{position:absolute;left:0;right:0;bottom:0;width:100%;height:230px}
+.tph .sp-in{position:absolute;left:0;right:0;top:26%;display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff}
+.tph .sp-name{font:800 40px/1.1 var(--font-display);letter-spacing:-.5px;margin-top:14px}
+.tph .sp-name span{color:var(--heroGold)}
+.tph .sp-rule{display:block;width:48px;height:2px;background:var(--heroGold);margin:14px 0 12px;border-radius:2px}
+.tph .sp-tag{font:400 15px var(--font-body)}
