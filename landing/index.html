@@ -3,123 +3,321 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TradieHunter | Coming soon to Auckland</title>
-<meta name="description" content="TradieHunter is coming soon to Auckland: licence-checked local tradies, hourly rates and ratings up front, and pay only after the work is approved.">
+<title>TradieHunter | Find a trusted tradie in minutes</title>
+<meta name="description" content="TradieHunter connects New Zealand homeowners with licence-checked local tradies. See the rate and rating up front, chat in the app, and pay only after the work is approved.">
 <meta name="theme-color" content="#1E3A8A" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A101E" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://tradiehunter.com/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32x32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="TradieHunter">
-<meta property="og:title" content="TradieHunter | Coming soon to Auckland">
-<meta property="og:description" content="Trusted tradies, sorted fast. Launching first in Auckland.">
+<meta property="og:title" content="TradieHunter | Find a trusted tradie in minutes">
+<meta property="og:description" content="Licence-checked local tradies, transparent hourly rates, pay after the work is approved. Coming to Auckland.">
 <meta property="og:url" content="https://tradiehunter.com/">
 <meta property="og:image" content="https://tradiehunter.com/assets/img/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TradieHunter: a trusted tradie, booked in minutes. The TradieHunter app showing nearby tradies with their hourly rates and ratings.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://tradiehunter.com/assets/img/og-image.jpg">
+
 <script>document.documentElement.classList.add("js")</script>
 <link rel="preload" href="assets/fonts/lexend-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="stylesheet" href="assets/app-ui.css">
+
 <script src="assets/site.js" defer></script>
 <script src="assets/app-ui.js" defer></script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Organization","name":"TradieHunter","url":"https://tradiehunter.com/","logo":"https://tradiehunter.com/assets/brand/logo.svg","email":"support@tradiehunter.com","areaServed":{"@type":"City","name":"Auckland"}}
+</script>
+
 <style>
-/* COMING-SOON PAGE. Swap with the full site using ./swap.sh (see README). Shared tokens, header and footer come from assets/site.css. */
-body{display:flex;flex-direction:column;min-height:100svh}
-main{flex:1;display:flex;flex-direction:column}
-h1{font:700 clamp(2.1rem,5.4vw,3.6rem)/1.12 var(--font-display);letter-spacing:-.01em;margin:0}
-.hero{flex:1;background:linear-gradient(150deg,var(--hero-start),var(--hero-end));color:var(--on-hero);position:relative;overflow:hidden;display:flex;align-items:center;padding:56px 0}
-.hero::before{content:"";position:absolute;right:-120px;top:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(closest-side,#E8A04C38,transparent)}
-.hero::after{content:"";position:absolute;left:-180px;bottom:-220px;width:480px;height:480px;border-radius:50%;background:radial-gradient(closest-side,#ffffff1c,transparent)}
-.grid{position:relative;z-index:1;display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;width:100%}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:var(--r-pill);background:#ffffff22;font:600 .85rem var(--font-display);letter-spacing:.04em;margin-bottom:20px}
-.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--hero-gold)}
-h1 em{font-style:normal;color:var(--hero-gold)}
-.lead{font-size:1.2rem;opacity:.9;margin-top:18px;max-width:52ch}
-.points{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:10px}
-.points li{display:flex;gap:10px;align-items:center;font-weight:600}
-.points .tick{flex:none;width:24px;height:24px;border-radius:50%;background:#ffffff22;color:var(--hero-gold);display:grid;place-items:center;font-size:.85rem}
-.stores{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
-.store{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 20px 8px 16px;border-radius:var(--r-control);background:#0B1020;color:#fff;text-decoration:none;border:1px solid #ffffff33;transition:transform .2s var(--ease-out),border-color .2s}
-.store:hover{transform:translateY(-3px);border-color:#ffffff66}
+/* Tokens, base, header, buttons and footer live in assets/site.css (shared with terms/ and privacy/). */
+h1,h2,h3{font-family:var(--font-display);font-weight:600;line-height:1.15;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(2.1rem,5.2vw,3.5rem);font-weight:700}
+h2{font-size:clamp(1.6rem,3.4vw,2.35rem)}
+h3{font-size:1.2rem}
+section{padding:var(--section-pad) 0}
+section[id]{scroll-margin-top:calc(var(--section-pad) * -1 + 28px)}
+.eyebrow{font-family:var(--font-display);font-size:.8rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-text);margin-bottom:12px}
+.lead{font-size:1.2rem;color:var(--text-soft);max-width:60ch}
+
+/* hero */
+.hero{background:linear-gradient(150deg,var(--hero-start),var(--hero-end));color:var(--on-hero);padding:64px 0 0;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;right:-120px;top:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(closest-side,#E8A04C38,transparent);z-index:1}
+.hero::after{content:"";position:absolute;left:-180px;bottom:-220px;width:480px;height:480px;border-radius:50%;background:radial-gradient(closest-side,#ffffff1c,transparent);z-index:1}
+.hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:var(--hero-gold)}
+.hero .lead{color:#fff;opacity:.88;margin-top:20px}
+.hero .eyebrow{color:var(--hero-gold)}
+.hero-copy{padding-bottom:64px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:var(--r-pill);background:#ffffff22;font-size:.92rem;font-weight:600;margin-top:24px}
+.pill i{position:relative;width:8px;height:8px;border-radius:50%;background:var(--hero-gold)}
+.stores{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.store{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 20px 8px 16px;border-radius:var(--r-control);background:#0B1020;color:#fff;text-decoration:none;border:1px solid #ffffff33;transition:transform .2s var(--ease-out),box-shadow .2s,border-color .2s}
+.store:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.3);border-color:#ffffff66}
+.store:active{transform:translateY(0) scale(.98)}
 .store svg{width:26px;height:26px;flex:none}
+@media (max-width:420px){.stores .store{padding-inline:12px;gap:8px}.store b{font-size:.98rem}}
+@media (max-width:360px){.stores{gap:8px}.stores .store{padding-inline:9px;gap:6px}.store svg{width:22px;height:22px}.store b{font-size:.9rem}}
 .store small{display:block;font-size:.72rem;opacity:.75;line-height:1.1}
-.store b{display:block;font:600 1.05rem var(--font-display);line-height:1.2}
-.notify{margin-top:22px;font-size:1rem}
-.notify a{color:var(--hero-gold);font-weight:600}
-.art{display:flex;justify-content:center}
-.phone-wrap{position:relative;width:min(290px,100%)}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0));transform:translate(-50%,40px);opacity:0;background:var(--text);color:var(--paper);padding:14px 22px;border-radius:var(--r-control);font:600 .95rem var(--font-display);box-shadow:var(--shadow);transition:.25s;z-index:50;pointer-events:none;max-width:calc(100% - 32px)}
+.store b{white-space:nowrap;display:block;font:600 1.05rem var(--font-display);line-height:1.2}
+.on-light .store{background:var(--text);color:var(--paper);border-color:transparent}
+.hero-art{display:flex;justify-content:center;padding:8px 0 40px}
+.phone-wrap{position:relative;width:min(300px,100%,max(260px,calc((100svh - 190px) * .4875)))}
+.hero-art .tph{width:100%}
+
+/* hero video background */
+.hero-bg{position:absolute;inset:0;overflow:hidden;z-index:0}
+.hero .hero-bg,.hero .hero-bg.skeleton{background:#1E3A8A url(assets/video/hero-poster.jpg) 70% 20%/cover no-repeat;animation:none}
+.hero-bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 20%;opacity:0;transition:opacity .6s ease}
+.hero-bg.loaded video{opacity:1}
+.hero-bg-tint{position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,16,30,.35) 0%,rgba(10,16,30,0) 30%),linear-gradient(90deg,rgba(30,58,138,.82) 0%,rgba(30,58,138,.5) 42%,rgba(30,58,138,.12) 75%,rgba(10,16,30,.05) 100%)}
+.hero-bg.still{background-image:url(assets/video/hero-poster.jpg);background-size:cover;background-position:70% 20%}
+.hero-bg-toggle{position:absolute;left:16px;bottom:16px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0B1020cc;color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:background .2s,border-color .2s}
+.hero-bg-toggle:hover{background:#0B1020e6;border-color:#ffffff66}
+.hero-bg-toggle svg{width:18px;height:18px}
+.hero-bg-toggle .ico-play{display:none}
+.hero-bg-toggle[aria-pressed="true"] .ico-play{display:block}
+.hero-bg-toggle[aria-pressed="true"] .ico-pause{display:none}
+@media (prefers-reduced-motion:reduce),(max-width:699px){
+  .hero-bg{background-image:url(assets/video/hero-poster.jpg);background-size:cover;background-position:70% 20%;animation:none}
+  .hero-bg video{display:none}
+}
+
+/* image slots: shimmering skeleton until the real image has loaded, then a soft fade-in */
+.slot{position:relative;overflow:hidden;background:var(--surface-alt)}
+.slot:not(.loaded){background:linear-gradient(100deg,var(--sk-a) 30%,var(--sk-b) 50%,var(--sk-a) 70%);background-size:300% 100%}
+@media (prefers-reduced-motion:no-preference){.slot:not(.loaded){animation:sk-shimmer 1.4s ease-in-out infinite}}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;opacity:0;transition:opacity .45s ease}
+.slot.loaded img{opacity:1}
+.slot.loaded{background:none}
+.slot.failed{animation:none}
+@media (prefers-reduced-motion:reduce){.slot img{transition:none}}
+
+/* trades */
+.trades{padding:28px 0;background:var(--surface);border-bottom:1px solid var(--line)}
+.trades .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;justify-content:center}
+.trades span.l{font-weight:600;color:var(--text-soft)}
+.chip{padding:8px 18px;border-radius:var(--r-pill);background:var(--tint-brand);color:var(--text-brand);font:600 .95rem var(--font-display);transition:transform .2s var(--ease-out),background .2s,color .2s}
+.chip:hover{transform:translateY(-2px);background:var(--brand);color:var(--on-brand)}
+
+/* steps */
+.head{text-align:center;max-width:720px;margin:0 auto 44px}
+.head .lead{margin:14px auto 0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--shadow);transition:transform .3s var(--ease-out),box-shadow .3s}
+.card:hover{transform:translateY(-6px);box-shadow:var(--shadow-lift)}
+.card .art{border-bottom:1px solid var(--line);overflow:hidden}
+.card .art .tph{transition:transform .7s var(--ease-out)}
+.card:hover .art .tph{transform:scale(1.03)}
+.card .body{padding:22px 24px 26px}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent-tint);color:var(--accent-text);font:700 1rem var(--font-display);margin-bottom:12px;transition:transform .3s cubic-bezier(.3,1.6,.5,1),background .2s,color .2s}
+.card:hover .num{transform:rotate(-8deg) scale(1.12);background:var(--accent);color:var(--on-accent)}
+.card p{color:var(--text-soft);margin-top:8px}
+
+/* split */
+.alt{background:var(--surface)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.split.rev .split-art{order:-1}
+.split ul{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:14px}
+.split li{display:flex;gap:12px;align-items:flex-start}
+.tick{flex:none;width:26px;height:26px;border-radius:50%;background:var(--success-tint);color:var(--success);display:grid;place-items:center;font-weight:700;font-size:.9rem;margin-top:2px}
+.stage{position:relative;overflow:hidden;border-radius:var(--r-hero);padding:48px 24px;background:linear-gradient(160deg,var(--tint-brand),var(--surface-alt));border:1px solid var(--line);display:grid;place-items:center}
+.stage::before{content:"";position:absolute;right:-110px;top:-110px;width:340px;height:340px;border-radius:50%;background:radial-gradient(closest-side,#E8A04C40,transparent)}
+.stage.warm{background:linear-gradient(160deg,var(--accent-tint),var(--surface-alt))}
+.stage.warm::before{right:auto;left:-110px;background:radial-gradient(closest-side,#8FA8F244,transparent)}
+.stage .tph{width:min(290px,100%);position:relative}
+.photo .split-art .slot{aspect-ratio:16/10;border-radius:var(--r-hero)}
+
+/* features */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.feat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:26px;transition:transform .3s var(--ease-out),box-shadow .3s,border-color .3s}
+.feat:hover{transform:translateY(-4px);box-shadow:var(--shadow-lift);border-color:var(--brand)}
+.feat .ic{width:46px;height:46px;border-radius:14px;background:var(--tint-brand);color:var(--text-brand);display:grid;place-items:center;margin-bottom:16px;transition:transform .35s cubic-bezier(.3,1.6,.5,1),background .25s,color .25s}
+.feat:hover .ic{background:var(--brand);color:var(--on-brand);transform:rotate(-8deg) scale(1.08)}
+.feat .ic svg{width:24px;height:24px}
+.feat p{color:var(--text-soft);margin-top:8px;font-size:1rem}
+
+/* cta */
+.cta{background:linear-gradient(150deg,var(--hero-start),var(--hero-end));color:var(--on-hero);border-radius:var(--r-hero);padding:56px 32px;text-align:center}
+.cta .stores{justify-content:center}
+.cta p{opacity:.88;margin:14px auto 0;max-width:52ch}
+.cta .note{font-size:.95rem;margin-top:20px;opacity:.75}
+.cta a{color:var(--hero-gold)}
+
+/* faq */
+.faq{max-width:760px;margin:0 auto;display:grid;gap:12px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-control);padding:0 20px;transition:border-color .2s,box-shadow .2s}
+details:hover{border-color:var(--brand)}
+details[open]{box-shadow:var(--shadow)}
+summary{cursor:pointer;list-style:none;padding:18px 0;font:600 1.05rem var(--font-display);display:flex;justify-content:space-between;gap:16px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:1.4rem;color:var(--accent-text);transition:transform .25s var(--ease-out)}
+details[open] summary::after{transform:rotate(45deg)}
+details p{padding:0 0 18px;color:var(--text-soft)}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0));transform:translate(-50%,40px);opacity:0;background:var(--text);color:var(--paper);padding:14px 22px;border-radius:var(--r-control);font:600 .95rem var(--font-display);box-shadow:var(--shadow);transition:.25s;z-index:50;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
 .toast.show{transform:translate(-50%,0);opacity:1}
-.trades{padding:22px 0;background:var(--surface);border-bottom:1px solid var(--line)}
-.trades .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px}
-.trades .l{font-weight:600;color:var(--text-soft)}
-.chip{padding:8px 18px;border-radius:var(--r-pill);background:var(--tint-brand);color:var(--text-brand);font:600 .95rem var(--font-display)}
+
+/* ---------- tablet and below ---------- */
 @media (max-width:900px){
-  .hero{padding:40px 0 36px}
-  .grid{grid-template-columns:1fr;gap:32px;text-align:left}
-  .phone-wrap{width:min(250px,100%)}
+  :root{--section-pad:56px}
+  .tph-float{display:none}
+  .hero{padding-top:44px}
+  .hero .grid{grid-template-columns:1.1fr .9fr;gap:24px}
+  .hero-copy{padding-bottom:32px}
+  .hero-art{padding:8px 0 40px}
+  .hero .lead{font-size:1.1rem}
+  .head{margin-bottom:32px}
+  .steps{gap:16px}
+  .card .body{padding:18px 18px 22px}
+  .card h3{font-size:1.1rem}
+  .features{grid-template-columns:repeat(2,1fr);gap:16px}
+  .feat{padding:22px}
+  .split{gap:32px}
+  .stage{padding:36px 16px}
+  .stage .tph{width:min(240px,100%)}
+  .cta{padding:44px 24px}
 }
+
+/* ---------- phones ---------- */
 @media (max-width:640px){
+  :root{--gutter:18px;--section-pad:48px}
   body{font-size:17px}
-  .lead{font-size:1.08rem}
+  .hero{padding-top:32px}
+  .hero .grid,.split{grid-template-columns:1fr}
+  .hero-copy{padding-bottom:4px}
+  .hero .lead,.lead{font-size:1.08rem}
+  .stores{margin-top:22px}
   .store{flex:1 1 calc(50% - 6px);min-width:0;padding:8px 14px 8px 12px;gap:10px}
+  .hero-art{padding:20px 0 36px}
+  .phone-wrap{width:min(250px,100%)}
+  .split.rev .split-art{order:0}
+  .stage{padding:28px 16px}
+  .stage .tph{width:min(250px,100%)}
+  .features{grid-template-columns:1fr}
+  .trades{padding:22px 0}
+  .trades .wrap{gap:10px}
+  .trades span.l{flex:1 0 100%;text-align:center}
+  /* three steps become a swipeable row instead of three screens of scrolling */
+  .steps{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:84%;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 calc(var(--gutter) * -1);padding:4px var(--gutter) 18px;scroll-padding-inline:var(--gutter)}
+  .steps::-webkit-scrollbar{display:none}
+  .steps>.card{scroll-snap-align:start}
+  .cta{padding:40px 20px;border-radius:24px}
+  .cta .stores{flex-direction:column}
+  .cta .store{flex:none;justify-content:center}
+  .faq summary{padding:16px 0}
 }
-@media (hover:none){.store:hover{transform:none}}
+
+/* touch screens: no hover lifts that stick after a tap */
+@media (hover:none){
+  .card:hover,.feat:hover,.chip:hover,.store:hover{transform:none}
+  .card:hover .art .tph{transform:none}
+  .card:hover .num,.feat:hover .ic{transform:none}
+}
+
+/* ---------- motion (all of it is off under prefers-reduced-motion) ---------- */
 @media (prefers-reduced-motion:no-preference){
-  @keyframes cs-rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
-  .copy>*{animation:cs-rise .8s var(--ease-out) backwards}
-  .copy>:nth-child(2){animation-delay:.08s}.copy>:nth-child(3){animation-delay:.16s}.copy>:nth-child(4){animation-delay:.24s}.copy>:nth-child(5){animation-delay:.32s}.copy>:nth-child(6){animation-delay:.4s}
-  .art{animation:cs-rise 1s var(--ease-out) .2s backwards}
+  /* hero: staggered entrance on load */
+  @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+  @keyframes rise-art{from{opacity:0;transform:translateY(56px) scale(.96)}to{opacity:1;transform:none}}
+  .hero-copy>*{animation:rise .8s var(--ease-out) backwards;animation-delay:calc(var(--i,0) * 90ms + 60ms)}
+  .hero-copy>:nth-child(2){--i:1}.hero-copy>:nth-child(3){--i:2}.hero-copy>:nth-child(4){--i:3}.hero-copy>:nth-child(5){--i:4}
+  .hero-art{animation:rise-art 1s var(--ease-out) .25s backwards}
+  /* hero: slow drifting glows */
+  @keyframes drift{to{transform:translate(-50px,70px) scale(1.12)}}
+  @keyframes drift-b{to{transform:translate(60px,-40px) scale(1.1)}}
+  .hero::before{animation:drift 14s ease-in-out infinite alternate}
+  .hero::after{animation:drift-b 16s ease-in-out infinite alternate}
+  /* "launching" dot pings */
+  @keyframes ping{0%{transform:scale(1);opacity:.7}80%,100%{transform:scale(3.2);opacity:0}}
+  .pill i::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--hero-gold);animation:ping 2.2s ease-out infinite}
+  /* download banner: slow gradient shift */
+  @keyframes sheen{to{background-position:100% 100%}}
+  .cta{background-size:170% 170%;background-position:0 0;animation:sheen 12s ease-in-out infinite alternate}
+  /* FAQ: smooth open/close where the browser supports it */
+  details{interpolate-size:allow-keywords}
+  details::details-content{height:0;overflow:hidden;transition:height .3s var(--ease-out),content-visibility .3s allow-discrete}
+  details[open]::details-content{height:auto}
+
+  /* scroll reveal: classes are added by the script at the bottom, so nothing is hidden without JS */
+  .reveal{opacity:0;transform:translateY(28px);transition:opacity .7s var(--ease-out) var(--d,0ms),transform .7s var(--ease-out) var(--d,0ms)}
+  .reveal.in{opacity:1;transform:none}
+  .split-art.reveal{transform:translateY(28px) scale(.96)}
+  .split-art.reveal.in{transform:none}
+  .reveal .tick,.reveal .num{transform:scale(0)}
+  @keyframes pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+  .reveal.in .tick{animation:pop .5s cubic-bezier(.3,1.6,.5,1) calc(var(--d,0ms) + 280ms) backwards;transform:none}
+  .reveal.in .num{animation:pop .5s cubic-bezier(.3,1.6,.5,1) calc(var(--d,0ms) + 300ms) backwards;transform:none}
 }
 </style>
 </head>
-<body data-page="coming-soon">
+<body>
+<a class="skip-link" href="#top">Skip to content</a>
 
 <header class="top">
   <div class="wrap nav">
-    <a class="brand" href="./" aria-label="TradieHunter home">
+    <a class="brand" href="#top" aria-label="TradieHunter home">
       <img class="logo-light" src="assets/brand/logo.svg" alt="" width="34" height="34">
       <img class="logo-dark" src="assets/brand/logo-white.svg" alt="" width="34" height="34">
       TradieHunter
     </a>
-    <a class="btn sm" href="mailto:support@tradiehunter.com?subject=Notify%20me%20when%20TradieHunter%20launches">Notify me</a>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#homeowners">Homeowners</a></li>
+        <li><a href="#tradies">Tradies</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+    <a class="btn sm" href="#download">Get the app</a>
   </div>
 </header>
 
 <main id="top">
-  <section class="hero">
-    <div class="wrap grid">
-      <div class="copy">
-        <span class="eyebrow"><i></i> Coming soon · Launching first in Auckland</span>
-        <h1>Trusted tradies, <em>sorted fast.</em></h1>
-        <p class="lead">TradieHunter is almost here. Describe the job once, see each tradie’s rate and rating up front, chat in the app, and pay only after the work is approved.</p>
-        <ul class="points">
-          <li><span class="tick" aria-hidden="true">✓</span> Licence-checked local tradies</li>
-          <li><span class="tick" aria-hidden="true">✓</span> Hourly rates you can see before you book</li>
-          <li><span class="tick" aria-hidden="true">✓</span> Pay after you approve the work</li>
-        </ul>
-        <div class="stores">
-          <a class="store" data-store="ios" href="#download" aria-label="Download on the App Store">
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg skeleton" aria-hidden="true">
+    <video autoplay muted loop playsinline preload="auto" poster="assets/video/hero-poster.jpg" disablepictureinpicture tabindex="-1" width="1280" height="720">
+      <source src="assets/video/hero-bg.webm" type="video/webm">
+      <source src="assets/video/hero-bg.mp4" type="video/mp4">
+    </video>
+    <div class="hero-bg-tint"></div>
+  </div>
+  <button class="hero-bg-toggle" type="button" aria-label="Pause background video" aria-pressed="false">
+    <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+    <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+  </button>
+  <div class="wrap grid">
+    <div class="hero-copy">
+      <p class="eyebrow">New Zealand's tradie marketplace</p>
+      <h1>A trusted tradie, <em>booked in minutes.</em></h1>
+      <p class="lead">Describe the job once. See each tradie's rate and rating up front, chat in the app, and pay only after the work is approved.</p>
+      <div class="stores" id="hero-stores">
+        <a class="store" data-store="ios" href="#download" aria-label="Download on the App Store">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7c1.300 0 2.100-1.100 2.800-2.200.9-1.300 1.300-2.500 1.300-2.600-.1 0-2.500-1-2.500-3.900zM14.200 5.800c.6-.8 1.100-1.900.9-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.900 1 .1 2.100-.5 2.800-1.300z"/></svg>
           <span><small>Download on the</small><b>App Store</b></span>
         </a>
-          <a class="store" data-store="android" href="#download" aria-label="Get it on Google Play">
+        <a class="store" data-store="android" href="#download" aria-label="Get it on Google Play">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.5l9.300-9.200L4.900 2.300c-.4-.3-.9 0-.9.500zm11.700 8.100 2.700-2.700-11.200-6.400 8.500 9.100zm0 2.200-8.500 9.100 11.200-6.400-2.700-2.700zm4.100-2.300-2.300-1.300-2.900 2.900 2.900 2.900 2.300-1.300c.8-.5.8-2.700 0-3.200z"/></svg>
           <span><small>Get it on</small><b>Google Play</b></span>
         </a>
-        </div>
-        <p class="notify">Want to hear when we launch? <a href="mailto:support@tradiehunter.com?subject=Notify%20me%20when%20TradieHunter%20launches">Email us</a> and we’ll let you know.</p>
       </div>
-      <div class="art">
-        <div class="phone-wrap" data-phone-wrap>
-<div class="tph" role="img" aria-label="Animated preview of the TradieHunter app: the welcome screen and the homeowner home screen.">
+      <p class="pill"><i></i> Launching first in Auckland</p>
+    </div>
+    <div class="hero-art">
+      <div class="phone-wrap" data-phone-wrap>
+        <span class="tph-float pf-lic bob"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg> Licence-checked</span>
+        <span class="tph-float pf-pay bob"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg> Pay after approval</span>
+        <div class="tph" role="img" aria-label="Animated preview of the TradieHunter app: the welcome screen, the homeowner home screen with a payment due, posting a job, choosing a verified tradie and a booked job.">
 <div class="dev" aria-hidden="true"><div class="isl"></div><div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div>
 <div class="scene splash" data-dur="2200" aria-hidden="true">
 <div class="sp-sun"></div>
@@ -144,20 +342,262 @@ h1 em{font-style:normal;color:var(--hero-gold)}
 <div class="dock"><div class="on"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></span>Home</div><div class=""><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V5h6v3"/></svg></span>Jobs</div><div class="post" aria-label="Post job"><span class="pt press" style="--d:3.4s"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M12 9v6M9 12h6"/></svg></span></div><div class=""><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><b class="nb">2</b></span>Chat</div><div class=""><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span>Profile</div></div>
 <i class="tap" style="--x:195px;--y:735px;--d:3.3s"></i>
 </div>
+<div class="scene" data-dur="5600">
+<div class="appbar rise"><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="tx"><div class="title">Post a job</div><div class="ameta soft">Describe it. No price needed yet.</div></div></div>
+<div class="abody" style="gap:12px">
+<div class="seg rise" style="--d:0.1s"><div class="on sel" style="--d:2.4s">Quick job · hourly</div><div>Project</div></div>
+<div class="fld rise" style="--d:0.2s"><small>Job title</small><div class="fv"><span class="type" style="--w:11em;--n:19;--td:1.3s;--d:.7s">Leaking kitchen tap</span></div></div>
+<div class="fld rise" style="--d:0.3s"><small>Service</small><div class="fv" style="justify-content:space-between"><span style="display:flex;gap:8px;align-items:center"><span class="brandc aic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></span>Plumbing</span><span class="soft aic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></div></div>
+<div class="col rise" style="gap:8px" style="--d:0.4s"><div class="label soft" style="font-size:10.5px">When</div>
+<div class="pills"><span class="pl on sel" style="--d:2.4s">Flexible</span><span class="pl">ASAP</span><span class="pl"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg> Pick a date</span></div></div>
+<div class="fld rise" style="--d:0.5s"><small>Job address</small><div class="fv"><span class="brandc aic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></span>14 Marine Parade</div></div>
+<div class="dash rise" style="--d:0.6s"><span class="aic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></span>Add photos</div>
+</div>
+<div class="sticky"><div class="abtn k-accent press" style="--d:4.5s">Choose a tradie</div></div>
+<i class="tap" style="--x:60px;--y:377px;--d:2.2s"></i><i class="tap" style="--x:195px;--y:745px;--d:4.45s"></i>
+</div>
+<div class="scene" data-dur="5000">
+<div class="appbar rise"><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="tx"><div class="title">Choose a tradie</div><div class="ameta soft">Leaking kitchen tap · Plumbing</div></div></div>
+<div class="abody" style="gap:12px">
+<div class="pills rise" style="--d:0.1s"><span class="pl on"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4"/></svg> Sort</span><span class="pl">Rating</span><span class="pl">Distance</span><span class="pl">Rate</span></div>
+<div class="acard sl accent" style="gap:12px;--d:.3s"><div class="arow" style="gap:14px;align-items:flex-start"><div class="av">AP</div><div class="col tx" style="flex:1;gap:2px"><div class="title">Aroha Plumbing</div><div class="ameta soft"><span class="accentc" style="display:inline-flex;vertical-align:-3px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span> <b style="color:var(--text)">4.9</b> (128) · 2.4 km</div></div><div class="col" style="align-items:flex-end"><div class="money">$85</div><div class="ameta soft" style="font-size:11.5px">/hr incl. GST</div></div></div><div class="arow" style="gap:8px;flex-wrap:wrap"><span class="badge b-ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg> Verified</span><span class="badge b-brand">Insured</span><span class="badge b-accent"><i class="dotc"></i> Available now</span></div></div>
+<div class="acard sl" style="gap:12px;--d:.55s"><div class="arow" style="gap:14px;align-items:flex-start"><div class="av">JW</div><div class="col tx" style="flex:1;gap:2px"><div class="title">Jake’s Plumbing</div><div class="ameta soft"><span class="accentc" style="display:inline-flex;vertical-align:-3px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span> <b style="color:var(--text)">4.8</b> (94) · 3.1 km</div></div><div class="col" style="align-items:flex-end"><div class="money">$79</div><div class="ameta soft" style="font-size:11.5px">/hr incl. GST</div></div></div><div class="arow" style="gap:8px;flex-wrap:wrap"><span class="badge b-ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg> Verified</span><span class="badge b-brand">Insured</span><span class="badge b-accent"><i class="dotc"></i> Available now</span></div></div>
+<div class="acard sl" style="gap:12px;--d:.8s"><div class="arow" style="gap:14px;align-items:flex-start"><div class="av">HS</div><div class="col tx" style="flex:1;gap:2px"><div class="title">Hemi &amp; Sons</div><div class="ameta soft"><span class="accentc" style="display:inline-flex;vertical-align:-3px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span> <b style="color:var(--text)">4.7</b> (61) · 5.6 km</div></div><div class="col" style="align-items:flex-end"><div class="money">$90</div><div class="ameta soft" style="font-size:11.5px">/hr incl. GST</div></div></div><div class="arow" style="gap:8px;flex-wrap:wrap"><span class="badge b-ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg> Verified</span><span class="badge b-brand">Insured</span><span class="badge b-accent"><i class="dotc"></i> Available now</span></div></div>
+</div>
+<div class="sticky"><div class="abtn k-accent press" style="--d:3.9s"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg> Quick match for me</div></div>
+<i class="tap" style="--x:195px;--y:745px;--d:3.85s"></i>
+</div>
+<div class="scene" data-dur="5200">
+<div class="appbar rise"><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="tx"><div class="title">Leaking kitchen tap</div><div class="ameta soft">Booked</div></div></div>
+<div class="abody" style="gap:12px">
+<div class="acard rise" style="gap:10px;--d:.1s"><div class="cpb"><i class="d"></i><i class="d"></i><i class="c"></i><i class=""></i><i class=""></i></div>
+<div class="arow" style="justify-content:space-between;align-items:center;gap:8px"><div class="col"><div class="title">Booked for Tue, 10:00 am</div><div class="ameta soft">Aroha Plumbing will check in on arrival.</div></div><span class="badge b-ok pop" style="--d:1.2s">Booked</span></div></div>
+<div class="acard rise" style="--d:.35s"><div class="arow" style="gap:14px;align-items:center"><div class="av">AP</div><div class="col tx" style="flex:1"><div class="title">Aroha Plumbing</div><div class="ameta soft">$85/hr incl. GST · locked</div></div><div class="ibtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></div></div></div>
+<div class="acard rise" style="--d:.6s"><div class="tl">
+<div class="done rise" style="--d:0.9s"><u><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></u><span>Request accepted<small>Aroha Plumbing · yesterday 4:12 pm</small></span></div><div class="cur rise" style="--d:1.05s"><u></u><span>Booked<small>Tue 10:00 am</small></span></div><div class=" rise" style="--d:1.2s"><u></u><span>Check-in on site</span></div><div class=" rise" style="--d:1.35s"><u></u><span>Work complete and hours entered</span></div><div class=" rise" style="--d:1.5s"><u></u><span>Approve final amount and pay</span></div>
 </div></div>
-        </div>
+<div class="abtn k-primary rise" style="--d:1.8s"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg> Message Aroha</div>
+</div>
+<div class="dock"><div class=""><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></span>Home</div><div class="on"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V5h6v3"/></svg></span>Jobs</div><div class="post" style="gap:0"><span class="pt"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M12 9v6M9 12h6"/></svg></span></div><div class=""><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span>Chat</div><div class=""><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span>Profile</div></div>
+</div>
+</div></div>
+        <div class="pager" data-pager role="group" aria-label="Preview screens"><button type="button" aria-label="Welcome" data-tip="Welcome" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.500 9.500l4.700-1.800L12 3z"/><path d="M19 15v4M17 17h4"/></svg></button><button type="button" aria-label="Home" data-tip="Home" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button><button type="button" aria-label="Post a job" data-tip="Post a job" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg></button><button type="button" aria-label="Choose" data-tip="Choose" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0114 0"/><path d="M16 11l2 2 4-4"/></svg></button><button type="button" aria-label="Booked" data-tip="Booked" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4"/></svg></button></div>
       </div>
     </div>
-  </section>
-  <div class="trades">
-    <div class="wrap"><span class="l">Trades at launch</span><span class="chip">Plumbing</span><span class="chip">Electrical</span><span class="chip">Building</span><span class="chip">Handyman</span><span class="chip">Cleaning</span><span class="chip">Painting</span></div>
   </div>
+</div>
+
+<!-- TRADES -->
+<div class="trades">
+  <div class="wrap">
+    <span class="l">Trades at launch</span>
+    <span class="chip">Plumbing</span><span class="chip">Electrical</span><span class="chip">Building</span>
+    <span class="chip">Handyman</span><span class="chip">Cleaning</span><span class="chip">Painting</span>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">How it works</p>
+      <h2>From “my tap is leaking” to a confirmed tradie</h2>
+      <p class="lead">No post-and-wait. Three steps, all in the app.</p>
+    </div>
+    <div class="steps">
+      <article class="card">
+        <div class="art"><div class="tph sq" role="img" aria-label="Animated preview: describing a leaking tap by choosing a trade, adding photos and an address."><div class="dev" aria-hidden="true"><div class="scene base" data-dur="6500"><div class="pan">
+<div class="fld rise"><small>Job title</small><div class="fv"><span class="type" style="--w:11em;--n:19;--td:1.2s;--d:.4s">Leaking kitchen tap</span></div></div>
+<div class="pills rise" style="--d:.15s"><span class="pl on sel" style="--d:1.9s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg> Plumbing</span><span class="pl"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg> Electrical</span><span class="pl"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c0-3 2-4 4-4l9-9 3 3-9 9c0 2-1 4-4 4z"/></svg> Painting</span></div>
+<div class="photos"><div class=" pop" style="--d:1.9s"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></div><div class="p1 pop" style="--d:2.1s"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></div><div class=" pop" style="--d:2.3s"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></div></div>
+<div class="fld rise" style="--d:.5s"><small>Job address</small><div class="fv"><span class="brandc aic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></span>14 Marine Parade</div></div>
+<i class="tap" style="--x:52px;--y:142px;--d:1.8s"></i></div></div></div></div></div>
+        <div class="body"><span class="num">1</span><h3>Describe the job</h3><p>Tap a few chips, add photos and your address. It takes a minute, not a form.</p></div>
+      </article>
+      <article class="card">
+        <div class="art"><div class="tph sq" role="img" aria-label="Animated preview: nearby tradies appearing with their rating, rate and verified badge."><div class="dev" aria-hidden="true"><div class="scene base" data-dur="6500">
+<div style="position:absolute;inset:0;overflow:hidden"><i class="radar" style="position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;border:2px solid var(--brand);opacity:0;--d:0.0s"></i><i class="radar" style="position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;border:2px solid var(--brand);opacity:0;--d:0.8s"></i><i class="radar" style="position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;border:2px solid var(--brand);opacity:0;--d:1.6s"></i></div>
+<div class="pan">
+<div class="arow rise" style="gap:8px;align-items:center;justify-content:center"><span class="badge b-glass" style="background:var(--surface);color:var(--textBrand);border:1px solid var(--line)"><i class="dotc"></i> Offering your job to nearby tradies</span></div>
+<div class="acard pop accent" style="gap:12px;--d:.9s"><div class="arow" style="gap:14px;align-items:flex-start"><div class="av">AP</div><div class="col tx" style="flex:1;gap:2px"><div class="title">Aroha Plumbing</div><div class="ameta soft"><span class="accentc" style="display:inline-flex;vertical-align:-3px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span> <b style="color:var(--text)">4.9</b> (128) · 2.4 km</div></div><div class="col" style="align-items:flex-end"><div class="money">$85</div><div class="ameta soft" style="font-size:11.5px">/hr incl. GST</div></div></div><div class="arow" style="gap:8px;flex-wrap:wrap"><span class="badge b-ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg> Verified</span><span class="badge b-brand">Insured</span><span class="badge b-accent"><i class="dotc"></i> Available now</span></div></div>
+<div class="acard pop" style="gap:12px;--d:1.5s"><div class="arow" style="gap:14px;align-items:flex-start"><div class="av">JW</div><div class="col tx" style="flex:1;gap:2px"><div class="title">Jake’s Plumbing</div><div class="ameta soft"><span class="accentc" style="display:inline-flex;vertical-align:-3px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span> <b style="color:var(--text)">4.8</b> (94) · 3.1 km</div></div><div class="col" style="align-items:flex-end"><div class="money">$79</div><div class="ameta soft" style="font-size:11.5px">/hr incl. GST</div></div></div></div>
+</div></div></div></div></div>
+        <div class="body"><span class="num">2</span><h3>Get matched</h3><p>We offer your job to nearby, qualified tradies. You see their rate, rating and badges before you commit.</p></div>
+      </article>
+      <article class="card">
+        <div class="art"><div class="tph sq" role="img" aria-label="Animated preview: approving the final amount, then both sides leaving a review."><div class="dev" aria-hidden="true"><div class="scene base" data-dur="3600"><div class="pan">
+<div class="ahero rise" style="gap:2px;padding:16px 18px"><div class="label gold">Amount to pay</div><div class="moneyLg" style="font-size:30px">$261.00</div><div class="ameta" style="opacity:.85">NZD · incl. GST</div></div>
+<div class="acard rise" style="--d:.2s;padding:10px 16px"><div class="kv"><span class="kl">Labour · 2.5 h × $85</span><b>$212.50</b></div><div class="kv"><span class="kl">Approved extras</span><b>$48.50</b></div><div class="kv" style="font:600 16px var(--font-display)"><span>Job total</span><span>$261.00</span></div></div>
+<div class="dash rise" style="--d:.4s"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><div class="col"><span>Upload your receipt</span></div></div>
+</div></div>
+<div class="scene" data-dur="4200"><div class="pan" style="align-items:center;text-align:center;position:relative"><i class="conf" style="position:absolute;left:38%;top:58%;width:8px;height:8px;border-radius:50%;background:var(--accent);--dx:-90px;--dy:-40px;--d:1.9s"></i><i class="conf" style="position:absolute;left:44%;top:58%;width:8px;height:8px;border-radius:50%;background:var(--brand);--dx:-60px;--dy:-70px;--d:1.94s"></i><i class="conf" style="position:absolute;left:50%;top:58%;width:8px;height:8px;border-radius:50%;background:var(--heroGold);--dx:0px;--dy:-80px;--d:1.98s"></i><i class="conf" style="position:absolute;left:56%;top:58%;width:8px;height:8px;border-radius:50%;background:var(--accent);--dx:60px;--dy:-68px;--d:2.02s"></i><i class="conf" style="position:absolute;left:62%;top:58%;width:8px;height:8px;border-radius:50%;background:var(--brand);--dx:92px;--dy:-36px;--d:2.06s"></i><i class="conf" style="position:absolute;left:42%;top:58%;width:8px;height:8px;border-radius:50%;background:var(--success);--dx:-100px;--dy:26px;--d:2.1s"></i><i class="conf" style="position:absolute;left:58%;top:58%;width:8px;height:8px;border-radius:50%;background:var(--heroGold);--dx:96px;--dy:30px;--d:2.1399999999999997s"></i>
+<div class="av lg pop">AP</div><div class="h2 rise" style="--d:.2s">Job completed</div>
+<div class="stars"><span class="on star sel" style="--d:1.2s"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span><span class="on star sel" style="--d:1.38s"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span><span class="on star sel" style="--d:1.56s"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span><span class="on star sel" style="--d:1.74s"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span><span class="on star sel" style="--d:1.92s"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span></div>
+<div class="badge b-ok pop" style="--d:2.4s;align-self:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg> Reviews are revealed together</div>
+</div></div></div></div></div>
+        <div class="body"><span class="num">3</span><h3>Approve, pay, review</h3><p>Chat in the app, then approve the finished work and pay. Both sides leave a review.</p></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- HOMEOWNERS -->
+<section id="homeowners" class="alt">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">For homeowners</p>
+      <h2>Know who’s turning up, and what it costs</h2>
+      <p class="lead" style="margin-top:14px">Hiring a tradie shouldn’t feel like a gamble.</p>
+      <ul>
+        <li><span class="tick">✓</span><span><b>Rates you can see.</b> Tradies set their own hourly rate. The price you see is the price, GST-inclusive where the tradie charges GST.</span></li>
+        <li><span class="tick">✓</span><span><b>Licence-checked.</b> Licences are required for regulated trades like plumbing, gas, drainlaying and electrical, and insurance is badged.</span></li>
+        <li><span class="tick">✓</span><span><b>Pay after the work.</b> You pay once you’ve approved the job. Extras like materials need your approval in the app first.</span></li>
+        <li><span class="tick">✓</span><span><b>Everything in one place.</b> Chat, photos, schedule and reminders for each job.</span></li>
+      </ul>
+      <p style="margin-top:28px"><a class="btn" href="#download">Get the app</a></p>
+    </div>
+    <div class="split-art">
+      <div class="stage"><div class="tph" role="img" aria-label="Animated preview of the TradieHunter app: chatting with a tradie, approving an extra cost, then seeing the amount to pay."><div class="dev" aria-hidden="true"><div class="isl"></div><div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div><div class="scene base" data-dur="7600">
+<div class="appbar rise"><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="tx"><div class="title">Aroha Plumbing</div><div class="ameta soft">Leaking kitchen tap</div></div></div>
+<div class="abody" style="gap:14px;padding-top:12px">
+<div class="bub sl" style="--d:.3s"><div>Kia ora Mere, I’ll be there around 10.</div><small>8:41 am</small></div>
+<div class="bub me slr" style="--d:1.3s"><div>Perfect, the gate code is 4471.</div><small>8:44 am</small></div>
+<div class="bub sl" style="--d:2.4s"><div>Thanks. Found a worn cartridge, sending an extra cost request now.</div><small>9:20 am</small></div>
+<div class="acard accent pop" style="--d:3.8s;padding:12px 16px;flex-direction:row;gap:10px;align-items:center;font-size:14px"><span class="ok aic check"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>Extra cost $48.50 approved by Mere</div>
+<div class="bub me slr" style="--d:5s"><div>Approved, thanks!</div><small>9:24 am</small></div>
+</div>
+<div class="arow" style="gap:10px;padding:12px 20px 30px;border-top:1px solid var(--line);align-items:center"><div class="fld" style="flex:1;min-height:48px;color:var(--textSoft)">Message</div><div class="ibtn" style="background:var(--brand);color:var(--onBrand);border:0;border-radius:16px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg></div></div>
+</div><div class="scene" data-dur="6000">
+<div class="appbar rise"><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="tx"><div class="title">Payment</div><div class="ameta soft">Leaking kitchen tap</div></div></div>
+<div class="abody" style="gap:14px">
+<div class="ahero pop" style="--d:.1s;gap:2px"><div class="label gold">Amount to pay</div><div class="moneyLg">$261.00</div><div class="ameta" style="opacity:.85">NZD · incl. GST</div></div>
+<div class="acard rise" style="--d:.4s;padding:8px 16px"><div class="kv"><span class="kl">Labour · 2.5 h × $85</span><b>$212.50</b></div><div class="kv"><span class="kl">Approved extras</span><b>$48.50</b></div><div class="kv" style="font:600 16px var(--font-display)"><span>Job total</span><span>$261.00</span></div></div>
+<div class="dash rise" style="--d:.8s"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><div class="col"><span>Upload your receipt</span><span style="font:400 12.5px var(--font-body);opacity:.85">Staff verify it, then the job completes</span></div></div>
+</div>
+<div class="sticky"><div class="abtn k-accent press" style="--d:4.2s">Upload bank receipt</div></div>
+<i class="tap" style="--x:195px;--y:745px;--d:4.15s"></i>
+</div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- TRADIES -->
+<section id="tradies">
+  <div class="wrap split rev">
+    <div>
+      <p class="eyebrow">For tradies</p>
+      <h2>Steady local work, and certainty you’ll be paid</h2>
+      <p class="lead" style="margin-top:14px">Built as a lead and cash-flow tool, not another social network.</p>
+      <ul>
+        <li><span class="tick">✓</span><span><b>Nearby jobs, one tap.</b> Accept or decline offers that match your trade, area and schedule.</span></li>
+        <li><span class="tick">✓</span><span><b>You set the rate.</b> Your hourly rate is locked in when the job is booked.</span></li>
+        <li><span class="tick">✓</span><span><b>Reliable payment.</b> Homeowners pay the platform, staff verify it, and your payout follows.</span></li>
+        <li><span class="tick">✓</span><span><b>Fair reviews.</b> Reviews are two-way and blind, so neither side can retaliate.</span></li>
+      </ul>
+      <p style="margin-top:28px"><a class="btn ghost" href="#download">Join as a tradie</a></p>
+    </div>
+    <div class="split-art">
+      <div class="stage warm"><div class="tph" role="img" aria-label="Animated preview of the TradieHunter tradie app: a new job offer with a countdown, then the accepted job ready for check-in."><div class="dev" aria-hidden="true"><div class="isl"></div><div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div><div class="scene base" data-dur="7000">
+<div class="appbar rise"><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="tx"><div class="title">New request</div><div class="ameta soft">Received 2 min ago · Job #TH-4821</div></div></div>
+<div class="abody" style="gap:12px">
+<div class="ahero pop" style="--d:.1s;gap:2px;padding:18px 20px"><div class="arow" style="justify-content:space-between;align-items:flex-start"><div class="col"><div class="label gold">Offer expires in</div><div class="moneyLg" style="font-size:38px;margin-top:2px" data-count="09:41">09:41</div></div><span class="badge b-glass">Quick job</span></div><div class="ameta" style="opacity:.85;margin-top:6px">Online tradies get offers first. If you don’t respond, it goes to the next tradie.</div></div>
+<div class="acard rise" style="--d:.5s;gap:8px"><div class="arow" style="gap:8px"><span class="badge b-brand"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg> Plumbing</span><span class="badge b-accent"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg> Flexible timing</span></div><div class="h2">Leaking kitchen tap</div><div class="soft" style="font-size:14.5px;line-height:1.4">Drips constantly, worse when the hot water is on. Water pools under the sink after a few hours.</div></div>
+<div class="title rise" style="--d:.9s">Photos from the homeowner</div>
+<div class="photos"><div class=" pop" style="--d:1.1s"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></div><div class="p1 pop" style="--d:1.2200000000000002s"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></div><div class=" pop" style="--d:1.34s"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></div></div>
+</div>
+<div class="sticky"><div class="abtn k-secondary" style="flex:1">Decline</div><div class="abtn k-accent press" style="flex:1.7;--d:5.6s">Accept job</div></div>
+<i class="tap" style="--x:268px;--y:745px;--d:5.55s"></i>
+</div><div class="scene" data-dur="5800">
+<div class="appbar rise"><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="tx"><div class="title">Leaking kitchen tap</div><div class="ameta soft">Booked · Tue, 10:00 am</div></div></div>
+<div class="abody" style="gap:12px">
+<div class="acard rise" style="gap:10px;--d:.1s"><div class="cpb"><i class="d"></i><i class="d"></i><i class="c"></i><i class=""></i><i class=""></i></div><div class="arow" style="justify-content:space-between;align-items:center"><div class="col"><div class="title">Ready to start?</div><div class="ameta soft">Check in when you arrive on site.</div></div><span class="badge b-ok pop" style="--d:1s">Booked</span></div></div>
+<div class="acard rise" style="--d:.3s"><div class="kv"><span class="kl">Service</span><b>Plumbing</b></div><div class="kv"><span class="kl">Rate</span><b>$85/hr incl. GST</b></div><div class="kv"><span class="kl">Estimate</span><b>Confirmed on completion</b></div></div>
+<div class="acard rise" style="--d:.5s"><div class="tl"><div class="done rise" style="--d:0.8s"><u><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></u><span>Accepted<small>Yesterday 4:12 pm</small></span></div><div class="cur rise" style="--d:0.92s"><u></u><span>Booked<small>Tue, 10:00 am</small></span></div><div class=" rise" style="--d:1.04s"><u></u><span>Check in</span></div><div class=" rise" style="--d:1.1600000000000001s"><u></u><span>Complete and enter hours</span></div><div class=" rise" style="--d:1.28s"><u></u><span>Paid</span></div></div></div>
+</div>
+<div class="sticky"><div class="abtn k-accent press" style="--d:4.4s"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg> Check in</div></div>
+<i class="tap" style="--x:195px;--y:745px;--d:4.35s"></i>
+</div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST -->
+<section class="alt">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Why TradieHunter</p>
+      <h2>Accountability built in</h2>
+    </div>
+    <div class="features">
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Verified tradies</h3><p>Licence uploads are checked by our admin team for regulated trades before matching.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Fast matching</h3><p>Jobs are offered to the best-fit tradies in turn, so you’re not waiting on a quote.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6H9.500a3.500 3.500 0 000 7h5a3.500 3.500 0 010 7H6"/></svg></div><h3>Transparent pricing</h3><p>Hourly rates shown up front. Price changes are recorded and need your approval.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div><h3>In-app chat</h3><p>Talk to your tradie about the job once it’s booked. No phone-number swapping.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6.500 7 .8-5.200 4.800 1.400 7L12 17.500 5.800 21l1.400-7L2 9.300l7-.8L12 2z"/></svg></div><h3>Blind two-way reviews</h3><p>Homeowners and tradies review each other. Both are revealed together.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.700 21a2 2 0 01-3.400 0"/></svg></div><h3>Disputes handled</h3><p>If something goes wrong, our team steps in with evidence from both sides. Target resolution: 48 hours.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- PHOTO BAND -->
+<section class="photo">
+  <div class="wrap split">
+    <div class="split-art">
+      <div class="slot light-slot"><img src="assets/img/trust-photo.webp" decoding="async" width="1600" height="1000" alt="A friendly tradie chatting with a homeowner at the front door of an Auckland home" loading="lazy"></div>
+    </div>
+    <div>
+      <p class="eyebrow">Local, and accountable</p>
+      <h2>Real tradies. Real homes. Real ratings.</h2>
+      <p class="lead" style="margin-top:14px">Every review comes from a completed job, and every tradie’s rate, rating and badges are visible before you book.</p>
+      <p style="margin-top:28px"><a class="btn" href="#download">Get the app</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- DOWNLOAD -->
+<section id="download">
+  <div class="wrap">
+    <div class="cta on-light">
+      <p class="eyebrow" style="color:var(--hero-gold)">Get the app</p>
+      <h2>Your next job, sorted from your phone</h2>
+      <p>One app for homeowners and tradies. Choose your role when you sign up.</p>
+      <div class="stores" id="cta-stores">
+        <a class="store" data-store="ios" href="#download" aria-label="Download on the App Store" style="background:#0B1020;color:#fff">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7c1.300 0 2.100-1.100 2.800-2.200.9-1.300 1.300-2.500 1.300-2.600-.1 0-2.500-1-2.500-3.900zM14.200 5.800c.6-.8 1.100-1.900.9-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.900 1 .1 2.100-.5 2.800-1.300z"/></svg>
+          <span><small>Download on the</small><b>App Store</b></span>
+        </a>
+        <a class="store" data-store="android" href="#download" aria-label="Get it on Google Play" style="background:#0B1020;color:#fff">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.5l9.300-9.200L4.900 2.300c-.4-.3-.9 0-.9.500zm11.700 8.100 2.700-2.700-11.200-6.400 8.500 9.100zm0 2.200-8.500 9.100 11.200-6.400-2.700-2.700zm4.100-2.300-2.300-1.300-2.900 2.900 2.900 2.900 2.300-1.300c.8-.5.8-2.700 0-3.200z"/></svg>
+          <span><small>Get it on</small><b>Google Play</b></span>
+        </a>
+      </div>
+      <p class="note">Store links go live at launch. Questions? <a href="mailto:support@tradiehunter.com">support@tradiehunter.com</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="alt">
+  <div class="wrap">
+    <div class="head"><p class="eyebrow">FAQ</p><h2>Good questions</h2></div>
+    <div class="faq">
+      <details><summary>Where is TradieHunter available?</summary><p>We’re launching first in Auckland, with more of New Zealand to follow.</p></details>
+      <details><summary>Which trades can I book?</summary><p>Plumbing, electrical, building, handyman, cleaning and painting.</p></details>
+      <details><summary>When do I pay?</summary><p>After you’ve approved the finished work. You pay by bank transfer to the platform, our team verifies the payment, and the tradie is paid out. There are no deposits.</p></details>
+      <details><summary>What if the price changes mid-job?</summary><p>Materials or extra work are added in the app as a price adjustment, and nothing is billed until you’ve explicitly approved it.</p></details>
+      <details><summary>How do you check tradies?</summary><p>Tradies in regulated trades must upload their licence, which our admin team verifies. Insurance is optional and shown as a badge. Ratings come from real, completed jobs.</p></details>
+      <details><summary>Is it free for homeowners?</summary><p>Tradies set their own rates and the price you see is the price you pay. TradieHunter charges tradies a commission on completed jobs.</p></details>
+      <details><summary>How can I get help?</summary><p>Email <a href="mailto:support@tradiehunter.com">support@tradiehunter.com</a>. Support hours are 8am to 6pm NZT.</p></details>
+    </div>
+  </div>
+</section>
+
 </main>
 
 <footer>
   <div class="wrap row">
     <div>
-      <a class="brand" href="./" style="font-size:1rem"><img class="logo-light" src="assets/brand/logo.svg" alt="" width="34" height="34"><img class="logo-dark" src="assets/brand/logo-white.svg" alt="" width="34" height="34">TradieHunter</a>
+      <a class="brand" href="#top" style="font-size:1rem"><img class="logo-light" src="assets/brand/logo.svg" alt="" width="34" height="34"><img class="logo-dark" src="assets/brand/logo-white.svg" alt="" width="34" height="34">TradieHunter</a>
       <p style="margin-top:10px">© <span id="yr">2026</span> TradieHunter. Made in New Zealand.</p>
     </div>
     <div class="links">
@@ -169,16 +609,246 @@ h1 em{font-style:normal;color:var(--hero-gold)}
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
-/* Store buttons: put the real URLs here when the apps are published. While '#', a tap shows a "coming soon" toast. */
-const STORE_LINKS = { ios: '#', android: '#' };
-const toast = document.getElementById('toast'); let toastTimer;
-function showToast(msg){ toast.textContent = msg; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2600); }
+/* ---- Store links: replace '#' with real URLs when the apps are published ---- */
+const STORE_LINKS = {
+  ios: '#',      // e.g. https://apps.apple.com/nz/app/tradiehunter/idXXXXXXXXX
+  android: '#'   // e.g. https://play.google.com/store/apps/details?id=com.tradiehunter.app
+};
+
+const toast = document.getElementById('toast');
+let toastTimer;
+function showToast(msg){
+  toast.textContent = msg; toast.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+}
 document.querySelectorAll('[data-store]').forEach(a => {
   const url = STORE_LINKS[a.dataset.store];
   if (url && url !== '#') { a.href = url; a.target = '_blank'; a.rel = 'noopener'; return; }
-  a.addEventListener('click', e => { e.preventDefault(); showToast('The app is coming soon. Email us and we’ll tell you when it launches.'); });
+  a.addEventListener('click', e => { e.preventDefault(); showToast('The app is coming soon. Store links go live at launch.'); });
 });
+
+/* ---- Image slots: hide the placeholder once the real image loads ---- */
+document.querySelectorAll('.slot').forEach(slot => {
+  const img = slot.querySelector('img');
+  if (!img) return;
+  const ok = () => slot.classList.add('loaded');
+  const bad = () => { img.remove(); slot.classList.add('failed'); };
+  if (img.complete) { img.naturalWidth ? ok() : bad(); }
+  else { img.addEventListener('load', ok); img.addEventListener('error', bad); }
+});
+
+/* ---- Smooth anchor scrolling: eased, distance-aware, interruptible ---- */
+(() => {
+  const root = document.documentElement;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let raf = 0;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // easeInOutCubic
+  const cancel = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } };
+
+  function targetY(el) {
+    if (el.id === 'top') return 0;
+    const pad = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+    const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    const y = el.getBoundingClientRect().top + window.scrollY - pad - margin;
+    return Math.max(0, Math.min(y, root.scrollHeight - window.innerHeight));
+  }
+
+  function animateTo(y) {
+    cancel();
+    const from = window.scrollY, dist = y - from;
+    if (Math.abs(dist) < 2) return;
+    const dur = Math.min(1100, 650 + Math.abs(dist) * 0.12);
+    const start = performance.now();
+    root.style.scrollBehavior = 'auto'; // we drive every frame ourselves
+    const step = now => {
+      const t = Math.min(1, (now - start) / dur);
+      window.scrollTo(0, from + dist * ease(t));
+      raf = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    raf = requestAnimationFrame(step);
+  }
+
+  // Stop if the visitor grabs the scroll themselves
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(ev =>
+    window.addEventListener(ev, cancel, { passive: true }));
+
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const id = decodeURIComponent(a.getAttribute('href').slice(1));
+    const el = id ? document.getElementById(id) : null;
+    if (!el) return;
+    e.preventDefault();
+    history.pushState(null, '', '#' + id);
+    if (reduce.matches) { root.style.scrollBehavior = 'auto'; window.scrollTo(0, targetY(el)); }
+    else animateTo(targetY(el));
+    el.setAttribute('tabindex', '-1');
+    el.focus({ preventScroll: true });
+  });
+})();
+
+/* ---- Scroll reveal: fade/slide content in as it enters the viewport ---- */
+(() => {
+  if (!matchMedia('(prefers-reduced-motion: no-preference)').matches || !('IntersectionObserver' in window)) return;
+  const mark = (els, step = 80) => els.forEach((el, i) => { el.classList.add('reveal'); el.style.setProperty('--d', i * step + 'ms'); });
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+  mark($$('.head'));
+  mark($$('.trades .wrap > *'), 55);
+  $$('.steps').forEach(g => mark([...g.children], 110));
+  $$('.features').forEach(g => mark([...g.children], 80));
+  $$('.split').forEach(g => {
+    const art = g.querySelector('.split-art');
+    const col = [...g.children].find(c => c !== art);
+    mark([art], 0);
+    mark([...col.children].flatMap(c => c.tagName === 'UL' ? [...c.children] : [c]), 90);
+  });
+  $$('.faq').forEach(g => mark([...g.children], 60));
+  mark($$('.cta'));
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el = e.target;
+      io.unobserve(el);
+      el.classList.add('in');
+      // Hand control back to the element's own hover/transition rules once the entrance is done
+      const wait = (parseFloat(el.style.getPropertyValue('--d')) || 0) + 1200;
+      setTimeout(() => { el.classList.remove('reveal', 'in'); el.style.removeProperty('--d'); }, wait);
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+  $$('.reveal').forEach(el => io.observe(el));
+})();
+
+/* ---- Scroll-spy: underline the nav link for the section in view ---- */
+(() => {
+  if (!('IntersectionObserver' in window)) return;
+  const links = [...document.querySelectorAll('.nav ul a[href^="#"]')];
+  const byId = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const spy = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      const link = byId.get(e.target.id);
+      if (!link) return;
+      if (e.isIntersecting) { links.forEach(a => a.removeAttribute('aria-current')); link.setAttribute('aria-current', 'true'); }
+      else link.removeAttribute('aria-current');
+    });
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  byId.forEach((_, id) => { const sec = document.getElementById(id); if (sec) spy.observe(sec); });
+})();
+
+/* ---- Hero background video: poster fallback, pause/resume, user toggle ---- */
+(() => {
+  const hero = document.querySelector('.hero');
+  const bg = hero && hero.querySelector('.hero-bg');
+  if (!bg) return;
+  const video = bg.querySelector('video');
+  const toggle = hero.querySelector('.hero-bg-toggle');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const small = matchMedia('(max-width: 699px)');
+  const saveData = 'connection' in navigator && navigator.connection.saveData;
+  const stillWanted = () => reduce.matches || small.matches || saveData;
+
+  const showPoster = () => {
+    if (video) video.remove();
+    bg.classList.remove('skeleton', 'loaded');
+    bg.classList.add('still');
+    if (toggle) toggle.remove();
+  };
+
+  if (!video || stillWanted()) { showPoster(); return; }
+
+  let inView = true, userPaused = false, pageReady = false;
+  const sync = () => {
+    const play = pageReady && inView && !document.hidden && !userPaused;
+    if (play) video.play().catch(() => {});
+    else video.pause();
+  };
+
+  // Hold the autoplay until the page has settled: video decode is the heaviest
+  // main-thread cost on the page, so it must not compete with initial render.
+  video.pause();
+  const start = () => {
+    pageReady = true;
+    (window.requestIdleCallback || (cb => setTimeout(cb, 200)))(() => sync());
+  };
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, { once: true });
+
+  // Some browsers never fire loadeddata for a paused, autoplay-gated video, so also listen for
+  // canplay and check readyState directly. The poster is the background meanwhile, so nothing is blank.
+  video.muted = true; video.defaultMuted = true;
+  const markLoaded = () => {
+    if (bg.classList.contains('loaded')) return;
+    bg.classList.remove('skeleton');
+    bg.classList.add('loaded');
+    sync();
+  };
+  ['loadeddata', 'canplay', 'playing'].forEach(ev => video.addEventListener(ev, markLoaded));
+  if (video.readyState >= 2) markLoaded();
+  video.addEventListener('error', showPoster);
+  video.querySelectorAll('source').forEach(src => src.addEventListener('error', () => {
+    if (!video.currentSrc) showPoster();
+  }));
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }).observe(bg);
+  }
+  document.addEventListener('visibilitychange', sync);
+  [reduce, small].forEach(m => m.addEventListener('change', () => { if (stillWanted()) showPoster(); }));
+
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      userPaused = !userPaused;
+      toggle.setAttribute('aria-pressed', String(userPaused));
+      toggle.setAttribute('aria-label', userPaused ? 'Play background video' : 'Pause background video');
+      sync();
+    });
+  }
+  sync();
+})();
+
+/* ---- Hero: slide-aware badges + arrow-key navigation for the content switcher ---- */
+(() => {
+  const wrap = document.querySelector('[data-phone-wrap]');
+  const pager = wrap && wrap.querySelector('[data-pager]');
+  if (!pager) return;
+  const btns = [...pager.querySelectorAll('button')];
+  const PILL = { home: 'pay', choose: 'lic' };   // Home shows the payment card; Choose lists licence-checked tradies
+  const pills = { pay: wrap.querySelector('.pf-pay'), lic: wrap.querySelector('.pf-lic') };
+  const live = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last = null, timer = 0;
+  const sync = () => {
+    const cur = btns.find(b => b.getAttribute('aria-current') === 'true');
+    const key = cur ? (cur.getAttribute('aria-label') || '').toLowerCase() : '';
+    if (key === last) return;
+    last = key;
+    clearTimeout(timer);
+    Object.values(pills).forEach(p => p && p.classList.remove('boom'));
+    const p = pills[PILL[key]];
+    if (!p) return;
+    timer = setTimeout(() => {
+      void p.offsetWidth; p.classList.add('boom');
+      if (!live) timer = setTimeout(() => p.classList.remove('boom'), 3800);   // reduced motion: no keyframes, so hide by timer
+    }, live ? 450 : 200);
+  };
+  new MutationObserver(sync).observe(pager, { attributes: true, attributeFilter: ['aria-current'], subtree: true });
+  sync();
+  pager.addEventListener('keydown', e => {
+    const i = btns.indexOf(document.activeElement);
+    if (i < 0) return;
+    let n = i;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') n = (i + 1) % btns.length;
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') n = (i - 1 + btns.length) % btns.length;
+    else if (e.key === 'Home') n = 0;
+    else if (e.key === 'End') n = btns.length - 1;
+    else return;
+    e.preventDefault(); btns[n].focus();
+  });
+})();
+
 </script>
 </body>
 </html>
