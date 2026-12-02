@@ -55,7 +55,7 @@ Phase 1 notes (for testing):
 - S6 (mobile): the payout step now has a Business and GST card (business name, licence/registration number up to 30 characters, GST switch). Empty text is not sent, so a save never blanks a stored value.
 - S7 (mobile): no app change needed, because the existing 422 handling already shows the server `message` on the step banner. Worth checking by hand.
 - S3: services are grouped by trade (primary trade first) with a "Licence needed" tag from the new `requiresLicence` field on `GET /api/tradie/services`. The re-tick bug was the rate text box keeping its old text after untick; it is now cleared. **GST basis is not shown**: the code does not say whether an hourly rate is GST-inclusive (only quotes are), so this needs your decision before copy is added.
-- S4: the profile rows "Services and rates" and "Credentials" now open `?step=1` and `?step=2`. The home verification banner still opens the whole wizard because `phase5_tr_home_test.dart` asserts that route.
+- S4: the profile rows "Services and rates" and "Credentials" now open `?step=1` and `?step=2`. The home verification banner opened the whole wizard at the time; batch 10 below sends it to the setup checklist instead.
 - S5: each enabled day has start and end buttons that open a time picker (`setDayTimes`). The existing start-before-end check still applies on save.
 - Phase 1 is complete and tested: owner ran the local tests, all green.
 - The mobile 2x-text-scale fix on the sign-in and sign-up brand row, and the seven stale test expectations, landed first.
@@ -93,7 +93,7 @@ Phase 2 notes (batch 2: staff screens; for testing):
 - Credential queue: approving a `License` opens a dialog for board (suggests EWRB, PGDB, LBP; any board can be typed), licence number, optional class and expiry date. Confirm stays disabled until board, number and a date today or later are filled in (same rule as the API). The queue has a "Waiting" age column and the API already sorts oldest first. Dialog and result text now say what each type does: Identity verifies, licence unlocks only the services from its board, other documents leave verification alone.
 - Settings → "Service requirements": one row per service with a licence switch, board, and an insurance switch (labelled not enforced yet), saved per row to `PUT /api/admin/services/{id}/requirements`.
 - Please check by hand: approve a licence from the web (the 400 from batch 1 is gone), then see a plumbing licence fail to open an electrical service; turn carpentry's licence on and off in Settings and watch matching follow.
-- No web unit-test runner exists (Playwright e2e only), so the form rules in `credentials/lib/licenceForm.ts` have no test yet.
+- No web unit-test runner existed (Playwright e2e only), so the form rules in `credentials/lib/licenceForm.ts` had no test; batch 10 adds one.
 
 ## Phase 3 — gating
 - [x] G1 Quick match, list, board and board notify use `TradieEligibility`
@@ -155,6 +155,12 @@ Phase 2 notes (batch 2: staff screens; for testing):
 - The weights in the table are the version 1 values, written into `web/src/features/jobs/lib/matchFactors.ts`. If `MatchSnapshot.Version` goes up, update that file too.
 - New tests: three in `WhyThisTradieTests` (read back what was saved, no snapshot, unreadable snapshot). No test for the admin endpoint itself (the admin test harness has no blob service, same as A1) and no web unit-test runner exists.
 - Please check by hand: open a job that went through quick match in the admin web, expand "Why this tradie", and compare with the tradie's rating and distance; open an older job and see "No match details were saved".
+
+### Batch 10 notes (small leftovers)
+- **Verification banner (S4):** the "Not verified yet" banner on the tradie home now opens the setup checklist (`/tradie/setup`) instead of step 0 of the wizard. The banner cannot know which item is missing, and the checklist lists them and opens the one step that fixes each; it also shows "Go to home" once nothing is missing. `phase5_tr_home_test.dart` now expects `/tradie/setup`. Not compiled or run here (no Flutter SDK): run `flutter analyze` and `flutter test`.
+- **Web unit tests:** added `vitest` (`^4.1.12`, chosen because 5.x needs Node 22 and CI runs Node 20) as a dev dependency and `npm test` (`vitest run --dir src`; `--dir` keeps it away from the Playwright files in `e2e/`). First test file: `licenceForm.test.ts` (10 tests: approve rules for licence and insurance, today versus yesterday, trimmed and upper-cased request fields, local-day helper). Passed here with `tsc -b`, `oxlint`, `design:check`, `design:legacy` and `vite build`. The lock file was written with `--legacy-peer-deps` because npm's resolver crashed on vitest's optional browser-test peers; a plain `npm ci` from it works.
+- **CI:** `npm test` is not wired into `.github/workflows/ci.yml` yet.
+- **Still open (needs you):** the GST wording on the rate screen (S3), and whether staff want a "re-run matching" button.
 
 ## Decisions (owner)
 

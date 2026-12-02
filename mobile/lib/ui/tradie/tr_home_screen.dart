@@ -360,7 +360,9 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
           isVerified: profile?['isVerified'] as bool?,
         ))
           TrVerificationBanner(
-            onReview: () => context.push('/tradie/onboarding'),
+            // 13b S4: the checklist shows which item is missing and opens the
+            // one step that fixes it, instead of dropping the tradie at step 0.
+            onReview: () => context.push('/tradie/setup'),
           ),
         TrLeadsSection(
           leads: groups.leads,

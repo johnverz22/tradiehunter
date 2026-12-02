@@ -254,6 +254,7 @@ void main() {
             '/tradie/requests/:id',
             '/tradie/jobs/:id',
             '/tradie/onboarding',
+            '/tradie/setup',
           ])
             GoRoute(
               path: p,
@@ -390,7 +391,7 @@ void main() {
       expect(profileRepo.availabilityCalls, [false]);
     });
 
-    testWidgets('verification banner links to the setup wizard', (
+    testWidgets('verification banner links to the setup checklist', (
       tester,
     ) async {
       await pump(tester, [_job('c', 'Completed')], verified: false);
@@ -400,7 +401,7 @@ void main() {
       await tester.ensureVisible(find.text('Review my setup'));
       await tester.tap(find.text('Review my setup'));
       await tester.pumpAndSettle();
-      expect(find.text('At /tradie/onboarding'), findsOneWidget);
+      expect(find.text('At /tradie/setup'), findsOneWidget);
     });
 
     testWidgets('survives 200% text on a narrow phone', (tester) async {
