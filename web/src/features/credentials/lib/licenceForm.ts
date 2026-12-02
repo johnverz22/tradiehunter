@@ -35,6 +35,18 @@ export function licenceRequestFields(v: LicenceFormValues) {
   };
 }
 
+/** Mirrors the API: an insurance certificate needs a future expiry day to be approved (13b A9). */
+export function insuranceFormError(v: LicenceFormValues, today: string): string | null {
+  if (!v.expiresOn) return 'Enter the expiry date on the certificate.';
+  if (v.expiresOn < today) return 'That certificate has already expired.';
+  return null;
+}
+
+/** Request fields for approving an `Insurance` document: the API reads the expiry from `licenceExpiresOn`. */
+export function insuranceRequestFields(v: LicenceFormValues) {
+  return { licenceExpiresOn: `${v.expiresOn}T00:00:00` };
+}
+
 /** Local calendar day as `YYYY-MM-DD` (what a date input compares against). */
 export function todayIso(now: Date = new Date()): string {
   const m = String(now.getMonth() + 1).padStart(2, '0');

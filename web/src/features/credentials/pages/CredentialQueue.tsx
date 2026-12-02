@@ -15,6 +15,8 @@ import { formatAge, formatDate } from '../../../utils/format';
 import {
   EMPTY_LICENCE_FORM,
   KNOWN_BOARDS,
+  insuranceFormError,
+  insuranceRequestFields,
   licenceFormError,
   licenceRequestFields,
   todayIso,
@@ -72,6 +74,9 @@ function reviewSummary(reviewed: ReviewedCredential): string {
     if (reviewed.type === 'License') {
       return `Approved ${what}. It unlocks ${reviewed.licenceBoard ?? ''} services until ${formatDate(reviewed.licenceExpiresUtc)}. ${name} ${reviewed.tradieIsVerified ? 'is verified' : 'is not verified until their identity is approved'}.`;
     }
+    if (reviewed.type === 'Insurance') {
+      return `Approved ${what}. The insurance badge shows until ${formatDate(reviewed.licenceExpiresUtc)}. This does not change whether ${name} is verified.`;
+    }
     return `Approved ${what}. This does not change whether ${name} is verified.`;
   }
   if (reviewed.type !== 'Identity') return `Rejected ${what}. ${name}'s verification is unchanged.`;
@@ -88,6 +93,8 @@ function approveMessage(c: PendingCredential): string {
       return `Approve ${what}? The tradie becomes verified. Check the name matches their profile and payout account name.`;
     case 'License':
       return `Approve ${what}? It unlocks only the services that need a licence from the board you enter. Check the licence on the public register first.`;
+    case 'Insurance':
+      return `Approve ${what}? The insurance badge shows until the expiry date you enter. This does not change whether the tradie is verified.`;
     default:
       return `Approve ${what}? This does not change whether the tradie is verified.`;
   }
@@ -136,7 +143,9 @@ export const CredentialQueue: React.FC = () => {
             ? { status: 'Rejected', rejectReason: rejectReason.trim() }
             : credential.type === 'License'
               ? { status: 'Approved', ...licenceRequestFields(licence) }
-              : { status: 'Approved' },
+              : credential.type === 'Insurance'
+                ? { status: 'Approved', ...insuranceRequestFields(licence) }
+                : { status: 'Approved' },
       });
       setSuccessMessage(reviewSummary(reviewed));
       // Reviewing the only row left on a page would leave it empty — step back.
@@ -152,7 +161,13 @@ export const CredentialQueue: React.FC = () => {
 
   const needsLicenceDetails =
     pendingAction?.kind === 'approve' && pendingAction.credential.type === 'License';
-  const licenceError = needsLicenceDetails ? licenceFormError(licence, todayIso()) : null;
+  const needsInsuranceDetails =
+    pendingAction?.kind === 'approve' && pendingAction.credential.type === 'Insurance';
+  const licenceError = needsLicenceDetails
+    ? licenceFormError(licence, todayIso())
+    : needsInsuranceDetails
+      ? insuranceFormError(licence, todayIso())
+      : null;
   const setLicenceField = (field: keyof LicenceFormValues, value: string) =>
     setLicence((prev) => ({ ...prev, [field]: value }));
 
@@ -369,6 +384,26 @@ export const CredentialQueue: React.FC = () => {
                 </Field>
               </div>
             </div>
+          )}
+          {needsInsuranceDetails && (
+            <Field
+              label="Expiry date"
+              help="From the certificate of currency."
+              error={licence.expiresOn && licenceError ? licenceError : undefined}
+            >
+              {(a11y) => (
+                <input
+                  {...a11y}
+                  className="field"
+                  type="date"
+                  min={todayIso()}
+                  value={licence.expiresOn}
+                  autoFocus
+                  data-autofocus
+                  onChange={(e) => setLicenceField('expiresOn', e.target.value)}
+                />
+              )}
+            </Field>
           )}
           {pendingAction.kind === 'reject' && (
             <Field

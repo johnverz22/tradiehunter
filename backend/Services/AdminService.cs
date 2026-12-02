@@ -1105,6 +1105,17 @@ public class AdminService : IAdminService
                 return new ReviewCredentialResult { Error = "That licence has already expired." };
         }
 
+        // 13b A9: approving an insurance certificate records when it runs out (same field and rule
+        // as a licence, but no board or number).
+        if (status == CredentialStatus.Approved && cred.Type == CredentialType.Insurance)
+        {
+            if (request.LicenceExpiresOn is null)
+                return new ReviewCredentialResult { Error = "Approving insurance needs the expiry date on the certificate." };
+            licExpires = LicenceRules.ExpiryInstant(request.LicenceExpiresOn.Value);
+            if (licExpires <= DateTime.UtcNow)
+                return new ReviewCredentialResult { Error = "That insurance certificate has already expired." };
+        }
+
         var before = new
         {
             cred.Id, Status = cred.Status.ToString(), cred.RejectReason,
@@ -1142,8 +1153,11 @@ public class AdminService : IAdminService
         }
             
         // P10-09: Insurance Badge logic
+        var insuranceNow = DateTime.UtcNow;
         cred.TradieProfile.HasInsurance = await _db.TradieCredentials.AnyAsync(c =>
-            c.TradieProfileId == cred.TradieProfileId && c.Type == CredentialType.Insurance && c.Status == CredentialStatus.Approved);
+            c.TradieProfileId == cred.TradieProfileId && c.Type == CredentialType.Insurance &&
+            c.Status == CredentialStatus.Approved &&
+            (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > insuranceNow));
             
         await _db.SaveChangesAsync();
 

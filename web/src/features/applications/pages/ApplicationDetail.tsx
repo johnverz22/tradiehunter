@@ -13,6 +13,8 @@ import { useReviewCredential } from '../../credentials/hooks/useCredentials';
 import {
   EMPTY_LICENCE_FORM,
   KNOWN_BOARDS,
+  insuranceFormError,
+  insuranceRequestFields,
   licenceFormError,
   licenceRequestFields,
   todayIso,
@@ -117,7 +119,9 @@ export const ApplicationDetail: React.FC = () => {
           request:
             c.type === 'License'
               ? { status: 'Approved', ...licenceRequestFields(licence) }
-              : { status: 'Approved' },
+              : c.type === 'Insurance'
+                ? { status: 'Approved', ...insuranceRequestFields(licence) }
+                : { status: 'Approved' },
         }),
       );
     }
@@ -145,7 +149,12 @@ export const ApplicationDetail: React.FC = () => {
   };
 
   const needsLicence = dialog?.kind === 'approve' && dialog.credential.type === 'License';
-  const licenceError = needsLicence ? licenceFormError(licence, todayIso()) : null;
+  const needsInsurance = dialog?.kind === 'approve' && dialog.credential.type === 'Insurance';
+  const licenceError = needsLicence
+    ? licenceFormError(licence, todayIso())
+    : needsInsurance
+      ? insuranceFormError(licence, todayIso())
+      : null;
   const needsNote = dialog?.kind === 'override' || dialog?.kind === 'revoke';
   const rejecting = dialog?.kind === 'reject';
   const confirmDisabled =
@@ -170,7 +179,9 @@ export const ApplicationDetail: React.FC = () => {
         ? 'The tradie becomes verified. Check the name matches their profile and payout account name.'
         : dialog.credential.type === 'License'
           ? 'It unlocks only the services that need a licence from the board you enter. Check the public register first.'
-          : 'This does not change whether the tradie is verified.'
+          : dialog.credential.type === 'Insurance'
+            ? 'The insurance badge shows until the expiry date you enter. This does not change whether the tradie is verified.'
+            : 'This does not change whether the tradie is verified.'
       : dialog.kind === 'reject'
         ? 'Choose why. The tradie sees this and can upload a replacement.'
         : dialog.kind === 'override'
@@ -284,6 +295,9 @@ export const ApplicationDetail: React.FC = () => {
                   {c.licenceClass ? ` · ${c.licenceClass}` : ''} · expires{' '}
                   {formatDate(c.licenceExpiresUtc)}
                 </p>
+              )}
+              {c.type === 'Insurance' && c.status === 'Approved' && c.licenceExpiresUtc && (
+                <p className="t-meta muted">Insurance expires {formatDate(c.licenceExpiresUtc)}</p>
               )}
               {c.status === 'Rejected' && c.rejectReason && (
                 <p className="t-meta muted">
@@ -509,6 +523,26 @@ export const ApplicationDetail: React.FC = () => {
                 )}
               </Field>
             </div>
+          )}
+          {needsInsurance && (
+            <Field
+              label="Expiry date"
+              help="From the certificate of currency."
+              error={licence.expiresOn && licenceError ? licenceError : undefined}
+            >
+              {(a11y) => (
+                <input
+                  {...a11y}
+                  className="field"
+                  type="date"
+                  min={todayIso()}
+                  value={licence.expiresOn}
+                  autoFocus
+                  data-autofocus
+                  onChange={(e) => setLicenceField('expiresOn', e.target.value)}
+                />
+              )}
+            </Field>
           )}
           {rejecting && (
             <Field label="Reason">

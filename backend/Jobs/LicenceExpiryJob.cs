@@ -34,7 +34,8 @@ public class LicenceExpiryJob
 
         var due = await _db.TradieCredentials
             .Include(c => c.TradieProfile).ThenInclude(p => p.User)
-            .Where(c => c.Type == CredentialType.License && c.Status == CredentialStatus.Approved &&
+            .Where(c => (c.Type == CredentialType.License || c.Type == CredentialType.Insurance) &&
+                        c.Status == CredentialStatus.Approved &&
                         c.LicenceExpiresUtc != null && c.LicenceExpiresUtc <= horizon &&
                         c.LicenceExpiresUtc >= staleBefore &&
                         c.ExpiredNoticeSentUtc == null)
@@ -47,32 +48,53 @@ public class LicenceExpiryJob
             if (stage == LicenceExpiry.StageNone || stage <= c.ExpiryReminderStage) continue;
 
             var tradieId = c.TradieProfile.UserId;
-            var board = string.IsNullOrWhiteSpace(c.LicenceBoard) ? "licence" : $"{c.LicenceBoard} licence";
+            var isInsurance = c.Type == CredentialType.Insurance;
+            var board = isInsurance
+                ? "insurance"
+                : string.IsNullOrWhiteSpace(c.LicenceBoard) ? "licence" : $"{c.LicenceBoard} licence";
             var lastDay = LicenceExpiry.LastValidDay(c.LicenceExpiresUtc.Value).ToString("d MMM yyyy");
             var data = new Dictionary<string, string> { ["credentialId"] = c.Id.ToString() };
 
             if (stage == LicenceExpiry.StageExpired)
             {
-                var paused = await PausedServicesAsync(c, now, ct);
-                var pausedText = paused.Count == 0
-                    ? "No services were affected."
-                    : $"These services are paused until a new licence is approved: {string.Join(", ", paused)}.";
+                string pausedText;
+                if (isInsurance)
+                {
+                    // A9: expiry drops the badge, unless another current certificate remains.
+                    c.TradieProfile.HasInsurance = await _db.TradieCredentials.AnyAsync(o =>
+                        o.TradieProfileId == c.TradieProfileId && o.Id != c.Id &&
+                        o.Type == CredentialType.Insurance && o.Status == CredentialStatus.Approved &&
+                        (o.LicenceExpiresUtc == null || o.LicenceExpiresUtc > now), ct);
+                    pausedText = c.TradieProfile.HasInsurance
+                        ? "Another current certificate keeps your insurance badge."
+                        : "Your insurance badge has been removed from your profile.";
+                }
+                else
+                {
+                    var paused = await PausedServicesAsync(c, now, ct);
+                    pausedText = paused.Count == 0
+                        ? "No services were affected."
+                        : $"These services are paused until a new licence is approved: {string.Join(", ", paused)}.";
+                }
 
                 await _notifications.NotifyAsync(
                     NotificationEvents.LicenceExpired, tradieId,
                     $"Your {board} has expired",
-                    $"Your {board} expired on {lastDay}. {pausedText} Upload your renewed licence to start receiving that work again.",
+                    $"Your {board} expired on {lastDay}. {pausedText} " +
+                    (isInsurance
+                        ? "Upload your renewed certificate of currency to get the badge back."
+                        : "Upload your renewed licence to start receiving that work again."),
                     data, ct: ct);
 
                 await _notifications.SendToStaffAsync(new StaffAlert(
                     EventKey: NotificationEvents.LicenceExpiredStaffAlert,
                     EntityKey: $"credential:{c.Id}",
-                    Heading: $"Licence expired — {c.TradieProfile.User.FullName}",
+                    Heading: $"{(isInsurance ? "Insurance" : "Licence")} expired — {c.TradieProfile.User.FullName}",
                     Body: $"{c.TradieProfile.User.FullName}'s {board} expired on {lastDay}. {pausedText}",
                     Rows:
                     [
                         new EmailSummaryRow("Tradie", c.TradieProfile.User.FullName),
-                        new EmailSummaryRow("Licence", $"{board} {c.LicenceNumber}".Trim()),
+                        new EmailSummaryRow(isInsurance ? "Insurance" : "Licence", $"{board} {c.LicenceNumber}".Trim()),
                         new EmailSummaryRow("Expired", lastDay, Emphasize: true),
                     ],
                     AdminPath: $"/users/{tradieId}",
@@ -86,7 +108,10 @@ public class LicenceExpiryJob
                 await _notifications.NotifyAsync(
                     NotificationEvents.LicenceExpiring, tradieId,
                     $"Your {board} expires soon",
-                    $"Your {board} runs out on {lastDay} ({days} day{(days == 1 ? "" : "s")} left). Upload the renewal now so your licensed work is not paused.",
+                    $"Your {board} runs out on {lastDay} ({days} day{(days == 1 ? "" : "s")} left). " +
+                    (isInsurance
+                        ? "Upload the renewal now so your insurance badge stays on your profile."
+                        : "Upload the renewal now so your licensed work is not paused."),
                     data, ct: ct);
             }
 

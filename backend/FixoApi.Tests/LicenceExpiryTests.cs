@@ -147,4 +147,68 @@ public class LicenceExpiryTests
         Assert.Empty(notes.Sent);
         Assert.Empty(notes.Staff);
     }
+
+    // ---- 13b A9: insurance certificates share the expiry job and drop the badge on expiry.
+
+    private static async Task<(LicenceExpiryJob Job, FixoDbContext Db, Notes Notes, TradieCredential Cred)> SeedInsurance(
+        double daysLeft, bool otherCurrentCertificate = false)
+    {
+        var (job, db, notes, cred) = await Seed(daysLeft);
+        cred.Type = CredentialType.Insurance;
+        cred.LicenceBoard = null;
+        cred.LicenceNumber = null;
+        (await db.TradieProfiles.FindAsync(1))!.HasInsurance = true;
+        if (otherCurrentCertificate)
+            db.TradieCredentials.Add(new TradieCredential
+            {
+                TradieProfileId = 1, Type = CredentialType.Insurance, Status = CredentialStatus.Approved,
+                FileKey = "i2", OriginalFileName = "i2.pdf", LicenceExpiresUtc = DateTime.UtcNow.AddYears(1),
+            });
+        await db.SaveChangesAsync();
+        return (job, db, notes, cred);
+    }
+
+    [Fact]
+    public async Task Insurance_gets_the_same_reminders()
+    {
+        var (job, _, notes, _) = await SeedInsurance(20);
+        await job.ExecuteAsync();
+        var sent = Assert.Single(notes.Sent);
+        Assert.Equal(NotificationEvents.LicenceExpiring, sent.Event);
+        Assert.Contains("insurance", sent.Body);
+    }
+
+    [Fact]
+    public async Task Expired_insurance_drops_the_badge_and_alerts_staff()
+    {
+        var (job, db, notes, _) = await SeedInsurance(-1);
+
+        await job.ExecuteAsync();
+
+        Assert.False((await db.TradieProfiles.FindAsync(1))!.HasInsurance);
+        Assert.Contains("badge has been removed", Assert.Single(notes.Sent).Body);
+        Assert.Single(notes.Staff);
+    }
+
+    [Fact]
+    public async Task Another_current_certificate_keeps_the_badge()
+    {
+        var (job, db, _, _) = await SeedInsurance(-1, otherCurrentCertificate: true);
+        await job.ExecuteAsync();
+        Assert.True((await db.TradieProfiles.FindAsync(1))!.HasInsurance);
+    }
+
+    [Fact]
+    public void Current_insurance_needs_approval_and_an_unexpired_date()
+    {
+        var now = DateTime.UtcNow;
+        TradieCredential Make(CredentialStatus st, DateTime? exp, CredentialType t = CredentialType.Insurance) =>
+            new() { Type = t, Status = st, LicenceExpiresUtc = exp };
+
+        Assert.True(LicenceRules.IsCurrentInsurance(Make(CredentialStatus.Approved, now.AddDays(1)), now));
+        Assert.True(LicenceRules.IsCurrentInsurance(Make(CredentialStatus.Approved, null), now));
+        Assert.False(LicenceRules.IsCurrentInsurance(Make(CredentialStatus.Approved, now.AddSeconds(-1)), now));
+        Assert.False(LicenceRules.IsCurrentInsurance(Make(CredentialStatus.Pending, now.AddDays(1)), now));
+        Assert.False(LicenceRules.IsCurrentInsurance(Make(CredentialStatus.Approved, now.AddDays(1), CredentialType.License), now));
+    }
 }

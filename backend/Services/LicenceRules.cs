@@ -23,4 +23,15 @@ public static class LicenceRules
         c.Type == Enums.CredentialType.License &&
         (serviceBoard == null || c.LicenceBoard == serviceBoard) &&
         (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > nowUtc);
+
+    /// <summary>
+    /// 13b A9: an approved Insurance certificate counts for the badge until its expiry day ends.
+    /// A certificate approved before expiry dates existed has no date and keeps counting.
+    /// Insurance reuses <c>LicenceExpiresUtc</c> as its expiry date; the licence rules above only
+    /// look at <c>License</c> credentials, so the two never mix.
+    /// </summary>
+    public static bool IsCurrentInsurance(TradieCredential c, DateTime nowUtc) =>
+        c.Status == Enums.CredentialStatus.Approved &&
+        c.Type == Enums.CredentialType.Insurance &&
+        (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > nowUtc);
 }
