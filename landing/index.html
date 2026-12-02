@@ -20,7 +20,7 @@
 <meta property="og:image" content="https://tradiehunter.nz/assets/img/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="TradieHunter: a trusted tradie, booked in minutes. App screen showing a verified, five-star tradie.">
+<meta property="og:image:alt" content="TradieHunter: a trusted tradie, booked in minutes. The TradieHunter app showing nearby tradies with their hourly rates and ratings.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://tradiehunter.nz/assets/img/og-image.jpg">
 
@@ -28,8 +28,10 @@
 <link rel="preload" href="assets/fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/app-ui.css">
 
 <script src="assets/site.js" defer></script>
+<script src="assets/app-ui.js" defer></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Organization","name":"TradieHunter","url":"https://tradiehunter.nz/","logo":"https://tradiehunter.nz/assets/brand/logo.svg","email":"support@tradiehunter.nz","areaServed":{"@type":"City","name":"Auckland"}}
 </script>
@@ -49,7 +51,7 @@ section[id]{scroll-margin-top:calc(var(--section-pad) * -1 + 28px)}
 .hero{background:linear-gradient(150deg,var(--hero-start),var(--hero-end));color:var(--on-hero);padding:64px 0 0;position:relative;overflow:hidden}
 .hero::before{content:"";position:absolute;right:-120px;top:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(closest-side,#E8A04C38,transparent)}
 .hero::after{content:"";position:absolute;left:-180px;bottom:-220px;width:480px;height:480px;border-radius:50%;background:radial-gradient(closest-side,#ffffff1c,transparent)}
-.hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:end;position:relative;z-index:1}
+.hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;position:relative;z-index:1}
 .hero h1 em{font-style:normal;color:var(--hero-gold)}
 .hero .lead{color:#fff;opacity:.88;margin-top:20px}
 .hero .eyebrow{color:var(--hero-gold)}
@@ -64,8 +66,9 @@ section[id]{scroll-margin-top:calc(var(--section-pad) * -1 + 28px)}
 .store small{display:block;font-size:.72rem;opacity:.75;line-height:1.1}
 .store b{display:block;font:600 1.05rem var(--font-display);line-height:1.2}
 .on-light .store{background:var(--text);color:var(--paper);border-color:transparent}
-.hero-art{display:flex;justify-content:center}
-.hero-art .slot{width:min(380px,100%);aspect-ratio:3/4;border-radius:var(--r-hero) var(--r-hero) 0 0}
+.hero-art{display:flex;justify-content:center;padding:8px 0 56px}
+.phone-wrap{position:relative;width:min(300px,100%)}
+.hero-art .tph{width:100%}
 
 /* image slots: show a labelled placeholder until the real asset exists */
 .slot{position:relative;overflow:hidden;background:repeating-linear-gradient(135deg,#ffffff14 0 14px,#ffffff08 14px 28px);border:2px dashed #ffffff55}
@@ -87,9 +90,9 @@ section[id]{scroll-margin-top:calc(var(--section-pad) * -1 + 28px)}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--shadow);transition:transform .3s var(--ease-out),box-shadow .3s}
 .card:hover{transform:translateY(-6px);box-shadow:var(--shadow-lift)}
-.card .slot{aspect-ratio:1/1;border-radius:0;border-width:0 0 2px}
-.card .slot img{transition:transform .7s var(--ease-out)}
-.card:hover .slot img{transform:scale(1.05)}
+.card .art{border-bottom:1px solid var(--line);overflow:hidden}
+.card .art .tph{transition:transform .7s var(--ease-out)}
+.card:hover .art .tph{transform:scale(1.03)}
 .card .body{padding:22px 24px 26px}
 .num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent-tint);color:var(--accent-text);font:700 1rem var(--font-display);margin-bottom:12px;transition:transform .3s cubic-bezier(.3,1.6,.5,1),background .2s,color .2s}
 .card:hover .num{transform:rotate(-8deg) scale(1.12);background:var(--accent);color:var(--on-accent)}
@@ -102,7 +105,11 @@ section[id]{scroll-margin-top:calc(var(--section-pad) * -1 + 28px)}
 .split ul{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:14px}
 .split li{display:flex;gap:12px;align-items:flex-start}
 .tick{flex:none;width:26px;height:26px;border-radius:50%;background:var(--success-tint);color:var(--success);display:grid;place-items:center;font-weight:700;font-size:.9rem;margin-top:2px}
-.split-art .slot{aspect-ratio:4/5;border-radius:var(--r-hero)}
+.stage{position:relative;overflow:hidden;border-radius:var(--r-hero);padding:48px 24px;background:linear-gradient(160deg,var(--tint-brand),var(--surface-alt));border:1px solid var(--line);display:grid;place-items:center}
+.stage::before{content:"";position:absolute;right:-110px;top:-110px;width:340px;height:340px;border-radius:50%;background:radial-gradient(closest-side,#E8A04C40,transparent)}
+.stage.warm{background:linear-gradient(160deg,var(--accent-tint),var(--surface-alt))}
+.stage.warm::before{right:auto;left:-110px;background:radial-gradient(closest-side,#8FA8F244,transparent)}
+.stage .tph{width:min(290px,100%);position:relative}
 .photo .split-art .slot{aspect-ratio:16/10;border-radius:var(--r-hero)}
 
 /* features */
@@ -135,6 +142,7 @@ details p{padding:0 0 18px;color:var(--text-soft)}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0));transform:translate(-50%,40px);opacity:0;background:var(--text);color:var(--paper);padding:14px 22px;border-radius:var(--r-control);font:600 .95rem var(--font-display);box-shadow:var(--shadow);transition:.25s;z-index:50;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
 .toast.show{transform:translate(-50%,0);opacity:1}
 
+@media (max-width:640px){.tph-float{display:none}}
 @media (max-width:900px){
   .hero .grid,.split{grid-template-columns:1fr}
   .hero-copy{padding-bottom:8px}
@@ -223,8 +231,66 @@ details p{padding:0 0 18px;color:var(--text-soft)}
       <p class="pill"><i></i> Launching first in Auckland</p>
     </div>
     <div class="hero-art">
-      <div class="slot" data-label="hero-phone.webp (phone showing the tradie match screen)">
-        <img src="assets/img/hero-phone.webp" width="900" height="1200" alt="The TradieHunter app showing a matched, licence-checked electrician with their hourly rate and rating" fetchpriority="high">
+      <div class="phone-wrap" data-phone-wrap>
+        <span class="tph-float ok bob" style="left:-128px;top:60%"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg> Licence-checked</span>
+        <span class="tph-float gold bob" style="right:-140px;top:11%;animation-delay:-2.2s"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg> Pay after approval</span>
+        <div class="tph" role="img" aria-label="Animated preview of the TradieHunter app: posting a job, choosing a verified tradie, a booked job and approving the final amount.">
+<div class="dev" aria-hidden="true"><div class="isl"></div><div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div>
+<div class="scene base" data-dur="5800">
+<div class="appbar rise"><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="tx"><div class="title">Post a job</div><div class="ameta soft">Describe it. No price needed yet.</div></div></div>
+<div class="abody" style="gap:12px">
+<div class="seg rise" style="--d:0.1s"><div class="on sel" style="--d:2.4s">Quick job · hourly</div><div>Project</div></div>
+<div class="fld rise" style="--d:0.2s"><small>Job title</small><div class="fv"><span class="type" style="--w:11em;--n:19;--td:1.3s;--d:.7s">Leaking kitchen tap</span></div></div>
+<div class="fld rise" style="--d:0.3s"><small>Service</small><div class="fv" style="justify-content:space-between"><span style="display:flex;gap:8px;align-items:center"><span class="brandc aic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></span>Plumbing</span><span class="soft aic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></div></div>
+<div class="col rise" style="gap:8px" style="--d:0.4s"><div class="label soft" style="font-size:10.5px">When</div>
+<div class="pills"><span class="pl on sel" style="--d:2.4s">Flexible</span><span class="pl">ASAP</span><span class="pl"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg> Pick a date</span></div></div>
+<div class="fld rise" style="--d:0.5s"><small>Job address</small><div class="fv"><span class="brandc aic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></span>14 Marine Parade</div></div>
+<div class="dash rise" style="--d:0.6s"><span class="aic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></span>Add photos</div>
+</div>
+<div class="sticky"><div class="abtn k-accent press" style="--d:4.5s">Choose a tradie</div></div>
+<i class="tap" style="--x:60px;--y:377px;--d:2.2s"></i><i class="tap" style="--x:195px;--y:745px;--d:4.45s"></i>
+</div>
+<div class="scene" data-dur="5000">
+<div class="appbar rise"><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="tx"><div class="title">Choose a tradie</div><div class="ameta soft">Leaking kitchen tap · Plumbing</div></div></div>
+<div class="abody" style="gap:12px">
+<div class="pills rise" style="--d:0.1s"><span class="pl on"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4"/></svg> Sort</span><span class="pl">Rating</span><span class="pl">Distance</span><span class="pl">Rate</span></div>
+<div class="acard sl accent" style="gap:12px;--d:.3s"><div class="arow" style="gap:14px;align-items:flex-start"><div class="av">AP</div><div class="col tx" style="flex:1;gap:2px"><div class="title">Aroha Plumbing</div><div class="ameta soft"><span class="accentc" style="display:inline-flex;vertical-align:-3px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span> <b style="color:var(--text)">4.9</b> (128) · 2.4 km</div></div><div class="col" style="align-items:flex-end"><div class="money">$85</div><div class="ameta soft" style="font-size:11.5px">/hr incl. GST</div></div></div><div class="arow" style="gap:8px;flex-wrap:wrap"><span class="badge b-ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg> Verified</span><span class="badge b-brand">Insured</span><span class="badge b-accent"><i class="dotc"></i> Available now</span></div></div>
+<div class="acard sl" style="gap:12px;--d:.55s"><div class="arow" style="gap:14px;align-items:flex-start"><div class="av">JW</div><div class="col tx" style="flex:1;gap:2px"><div class="title">Jake’s Plumbing</div><div class="ameta soft"><span class="accentc" style="display:inline-flex;vertical-align:-3px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span> <b style="color:var(--text)">4.8</b> (94) · 3.1 km</div></div><div class="col" style="align-items:flex-end"><div class="money">$79</div><div class="ameta soft" style="font-size:11.5px">/hr incl. GST</div></div></div><div class="arow" style="gap:8px;flex-wrap:wrap"><span class="badge b-ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg> Verified</span><span class="badge b-brand">Insured</span><span class="badge b-accent"><i class="dotc"></i> Available now</span></div></div>
+<div class="acard sl" style="gap:12px;--d:.8s"><div class="arow" style="gap:14px;align-items:flex-start"><div class="av">HS</div><div class="col tx" style="flex:1;gap:2px"><div class="title">Hemi &amp; Sons</div><div class="ameta soft"><span class="accentc" style="display:inline-flex;vertical-align:-3px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span> <b style="color:var(--text)">4.7</b> (61) · 5.6 km</div></div><div class="col" style="align-items:flex-end"><div class="money">$90</div><div class="ameta soft" style="font-size:11.5px">/hr incl. GST</div></div></div><div class="arow" style="gap:8px;flex-wrap:wrap"><span class="badge b-ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg> Verified</span><span class="badge b-brand">Insured</span><span class="badge b-accent"><i class="dotc"></i> Available now</span></div></div>
+</div>
+<div class="sticky"><div class="abtn k-accent press" style="--d:3.9s"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg> Quick match for me</div></div>
+<i class="tap" style="--x:195px;--y:745px;--d:3.85s"></i>
+</div>
+<div class="scene" data-dur="5200">
+<div class="appbar rise"><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="tx"><div class="title">Leaking kitchen tap</div><div class="ameta soft">Booked</div></div></div>
+<div class="abody" style="gap:12px">
+<div class="acard rise" style="gap:10px;--d:.1s"><div class="cpb"><i class="d"><b class="fill" style="position:absolute;inset:0;background:inherit;--d:0.3s"></b></i><i class="d"><b class="fill" style="position:absolute;inset:0;background:inherit;--d:0.55s"></b></i><i class="c"><b class="fill" style="position:absolute;inset:0;background:inherit;--d:0.8s"></b></i><i class=""><b class="fill" style="position:absolute;inset:0;background:inherit;--d:1.05s"></b></i><i class=""><b class="fill" style="position:absolute;inset:0;background:inherit;--d:1.3s"></b></i></div>
+<div class="arow" style="justify-content:space-between;align-items:center;gap:8px"><div class="col"><div class="title">Booked for Tue, 10:00 am</div><div class="ameta soft">Aroha Plumbing will check in on arrival.</div></div><span class="badge b-ok pop" style="--d:1.2s">Booked</span></div></div>
+<div class="acard rise" style="--d:.35s"><div class="arow" style="gap:14px;align-items:center"><div class="av">AP</div><div class="col tx" style="flex:1"><div class="title">Aroha Plumbing</div><div class="ameta soft">$85/hr incl. GST · locked</div></div><div class="ibtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></div></div></div>
+<div class="acard rise" style="--d:.6s"><div class="tl">
+<div class="done rise" style="--d:0.9s"><u><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></u><span>Request accepted<small>Aroha Plumbing · yesterday 4:12 pm</small></span></div><div class="cur rise" style="--d:1.05s"><u></u><span>Booked<small>Tue 10:00 am</small></span></div><div class=" rise" style="--d:1.2s"><u></u><span>Check-in on site</span></div><div class=" rise" style="--d:1.35s"><u></u><span>Work complete and hours entered</span></div><div class=" rise" style="--d:1.5s"><u></u><span>Approve final amount and pay</span></div>
+</div></div>
+<div class="abtn k-primary rise" style="--d:1.8s"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg> Message Aroha</div>
+</div>
+<div class="dock"><div class=""><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></span>Home</div><div class="on"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V5h6v3"/></svg></span>Jobs</div><div class="post" style="gap:0"><span class="pt"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M12 9v6M9 12h6"/></svg></span>Post job</div><div class=""><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span>Chat</div><div class=""><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span>Profile</div></div>
+</div>
+<div class="scene" data-dur="5000">
+<div class="arow rise" style="justify-content:space-between;align-items:center;padding:8px 20px 6px"><div class="col"><div class="ameta soft">Kia ora,</div><div class="h1">Mere</div></div><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17v-6a6 6 0 1 1 12 0v6l2 2H4zM10 21h4"/></svg></div></div>
+<div class="abody" style="gap:14px">
+<div class="ahero pop" style="--d:.2s;gap:4px"><div class="label gold">Needs your attention</div><div class="h1" style="font-size:22px">Approve final amount</div><div class="ameta" style="opacity:.85">Leaking kitchen tap · Aroha Plumbing</div>
+<div class="arow" style="justify-content:space-between;align-items:center;margin-top:10px"><div class="col"><div class="moneyLg">$261.00</div><div class="ameta" style="opacity:.85;font-size:12px">Incl. GST · 2.5 h + 1 extra</div></div><div class="abtn small k-inverse press" style="width:auto;padding:0 22px;--d:3.4s">Review</div></div></div>
+<div class="fld rise" style="--d:.4s;flex-direction:row;align-items:center;gap:10px;color:var(--textSoft)"><span class="aic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg></span>What needs doing?</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px"><div class="tile pop" style="--d:0.5s"><div class="tb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></div>Plumbing</div><div class="tile pop" style="--d:0.58s"><div class="tb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div>Electrical</div><div class="tile pop" style="--d:0.66s"><div class="tb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c0-3 2-4 4-4l9-9 3 3-9 9c0 2-1 4-4 4z"/></svg></div>Painting</div><div class="tile pop" style="--d:0.74s"><div class="tb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg></div>Cleaning</div></div>
+<div class="arow rise" style="justify-content:space-between;align-items:baseline;--d:.9s"><div class="h2" style="font-size:18px">Active jobs</div><div class="ameta brandc" style="font-weight:600">See all</div></div>
+<div class="acard rise" style="--d:1s;gap:10px"><div class="arow" style="justify-content:space-between;align-items:center"><div class="col"><div class="title">Leaking kitchen tap</div><div class="ameta soft">Aroha Plumbing</div></div><span class="badge b-accent">Awaiting approval</span></div><div class="cpb"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i></div></div>
+</div>
+<div class="dock"><div class="on"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></span>Home</div><div class=""><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V5h6v3"/></svg></span>Jobs</div><div class="post" style="gap:0"><span class="pt"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M12 9v6M9 12h6"/></svg></span>Post job</div><div class=""><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span>Chat</div><div class=""><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span>Profile</div></div>
+<i class="tap" style="--x:331px;--y:262px;--d:3.3s"></i>
+</div>
+</div></div>
+        <div class="pager" data-pager aria-label="Preview screens">
+          <button type="button" aria-current="true">Post a job</button><button type="button" aria-current="false">Choose</button><button type="button" aria-current="false">Booked</button><button type="button" aria-current="false">Approve</button>
+        </div>
       </div>
     </div>
   </div>
@@ -249,15 +315,35 @@ details p{padding:0 0 18px;color:var(--text-soft)}
     </div>
     <div class="steps">
       <article class="card">
-        <div class="slot light-slot" data-label="step-1-describe.webp"><img src="assets/img/step-1-describe.webp" width="800" height="800" alt="A homeowner describing a job by tapping simple chips and adding photos" loading="lazy"></div>
+        <div class="art"><div class="tph sq" role="img" aria-label="Animated preview: describing a leaking tap by choosing a trade, adding photos and an address."><div class="dev" aria-hidden="true"><div class="scene base" data-dur="6500"><div class="pan">
+<div class="fld rise"><small>Job title</small><div class="fv"><span class="type" style="--w:11em;--n:19;--td:1.2s;--d:.4s">Leaking kitchen tap</span></div></div>
+<div class="pills rise" style="--d:.15s"><span class="pl on sel" style="--d:1.9s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg> Plumbing</span><span class="pl"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg> Electrical</span><span class="pl"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c0-3 2-4 4-4l9-9 3 3-9 9c0 2-1 4-4 4z"/></svg> Painting</span></div>
+<div class="photos"><div class=" pop" style="--d:1.9s"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></div><div class="p1 pop" style="--d:2.1s"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></div><div class=" pop" style="--d:2.3s"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></div></div>
+<div class="fld rise" style="--d:.5s"><small>Job address</small><div class="fv"><span class="brandc aic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></span>14 Marine Parade</div></div>
+<i class="tap" style="--x:52px;--y:142px;--d:1.8s"></i></div></div></div></div></div>
         <div class="body"><span class="num">1</span><h3>Describe the job</h3><p>Tap a few chips, add photos and your address. It takes a minute, not a form.</p></div>
       </article>
       <article class="card">
-        <div class="slot light-slot" data-label="step-2-match.webp"><img src="assets/img/step-2-match.webp" width="800" height="800" alt="A matched tradie card with rating, hourly rate and verified badges" loading="lazy"></div>
+        <div class="art"><div class="tph sq" role="img" aria-label="Animated preview: nearby tradies appearing with their rating, rate and verified badge."><div class="dev" aria-hidden="true"><div class="scene base" data-dur="6500">
+<div style="position:absolute;inset:0;overflow:hidden"><i class="radar" style="position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;border:2px solid var(--brand);opacity:0;--d:0.0s"></i><i class="radar" style="position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;border:2px solid var(--brand);opacity:0;--d:0.8s"></i><i class="radar" style="position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;border:2px solid var(--brand);opacity:0;--d:1.6s"></i></div>
+<div class="pan">
+<div class="arow rise" style="gap:8px;align-items:center;justify-content:center"><span class="badge b-glass" style="background:var(--surface);color:var(--textBrand);border:1px solid var(--line)"><i class="dotc"></i> Offering your job to nearby tradies</span></div>
+<div class="acard pop accent" style="gap:12px;--d:.9s"><div class="arow" style="gap:14px;align-items:flex-start"><div class="av">AP</div><div class="col tx" style="flex:1;gap:2px"><div class="title">Aroha Plumbing</div><div class="ameta soft"><span class="accentc" style="display:inline-flex;vertical-align:-3px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span> <b style="color:var(--text)">4.9</b> (128) · 2.4 km</div></div><div class="col" style="align-items:flex-end"><div class="money">$85</div><div class="ameta soft" style="font-size:11.5px">/hr incl. GST</div></div></div><div class="arow" style="gap:8px;flex-wrap:wrap"><span class="badge b-ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg> Verified</span><span class="badge b-brand">Insured</span><span class="badge b-accent"><i class="dotc"></i> Available now</span></div></div>
+<div class="acard pop" style="gap:12px;--d:1.5s"><div class="arow" style="gap:14px;align-items:flex-start"><div class="av">JW</div><div class="col tx" style="flex:1;gap:2px"><div class="title">Jake’s Plumbing</div><div class="ameta soft"><span class="accentc" style="display:inline-flex;vertical-align:-3px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span> <b style="color:var(--text)">4.8</b> (94) · 3.1 km</div></div><div class="col" style="align-items:flex-end"><div class="money">$79</div><div class="ameta soft" style="font-size:11.5px">/hr incl. GST</div></div></div></div>
+</div></div></div></div></div>
         <div class="body"><span class="num">2</span><h3>Get matched</h3><p>We offer your job to nearby, qualified tradies. You see their rate, rating and badges before you commit.</p></div>
       </article>
       <article class="card">
-        <div class="slot light-slot" data-label="step-3-pay-review.webp"><img src="assets/img/step-3-pay-review.webp" width="800" height="800" alt="A finished job with a payment confirmation and a two-way review" loading="lazy"></div>
+        <div class="art"><div class="tph sq" role="img" aria-label="Animated preview: approving the final amount, then both sides leaving a review."><div class="dev" aria-hidden="true"><div class="scene base" data-dur="3600"><div class="pan">
+<div class="ahero rise" style="gap:2px;padding:16px 18px"><div class="label gold">Amount to pay</div><div class="moneyLg" style="font-size:30px">$261.00</div><div class="ameta" style="opacity:.85">NZD · incl. GST</div></div>
+<div class="acard rise" style="--d:.2s;padding:10px 16px"><div class="kv"><span class="kl">Labour · 2.5 h × $85</span><b>$212.50</b></div><div class="kv"><span class="kl">Approved extras</span><b>$48.50</b></div><div class="kv" style="font:600 16px var(--font-display)"><span>Job total</span><span>$261.00</span></div></div>
+<div class="dash rise" style="--d:.4s"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><div class="col"><span>Upload your receipt</span></div></div>
+</div></div>
+<div class="scene" data-dur="4200"><div class="pan" style="align-items:center;text-align:center;position:relative"><i class="conf" style="position:absolute;left:38%;top:58%;width:8px;height:8px;border-radius:50%;background:var(--accent);--dx:-90px;--dy:-40px;--d:1.9s"></i><i class="conf" style="position:absolute;left:44%;top:58%;width:8px;height:8px;border-radius:50%;background:var(--brand);--dx:-60px;--dy:-70px;--d:1.94s"></i><i class="conf" style="position:absolute;left:50%;top:58%;width:8px;height:8px;border-radius:50%;background:var(--heroGold);--dx:0px;--dy:-80px;--d:1.98s"></i><i class="conf" style="position:absolute;left:56%;top:58%;width:8px;height:8px;border-radius:50%;background:var(--accent);--dx:60px;--dy:-68px;--d:2.02s"></i><i class="conf" style="position:absolute;left:62%;top:58%;width:8px;height:8px;border-radius:50%;background:var(--brand);--dx:92px;--dy:-36px;--d:2.06s"></i><i class="conf" style="position:absolute;left:42%;top:58%;width:8px;height:8px;border-radius:50%;background:var(--success);--dx:-100px;--dy:26px;--d:2.1s"></i><i class="conf" style="position:absolute;left:58%;top:58%;width:8px;height:8px;border-radius:50%;background:var(--heroGold);--dx:96px;--dy:30px;--d:2.1399999999999997s"></i>
+<div class="av lg pop">AP</div><div class="h2 rise" style="--d:.2s">Job completed</div>
+<div class="stars"><span class="on star sel" style="--d:1.2s"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span><span class="on star sel" style="--d:1.38s"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span><span class="on star sel" style="--d:1.56s"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span><span class="on star sel" style="--d:1.74s"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span><span class="on star sel" style="--d:1.92s"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.5 22 12 18l-6.5 4 1.8-7.7L2 9.6 9 9z"/></svg></span></div>
+<div class="badge b-ok pop" style="--d:2.4s;align-self:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg> Reviews are revealed together</div>
+</div></div></div></div></div>
         <div class="body"><span class="num">3</span><h3>Approve, pay, review</h3><p>Chat in the app, then approve the finished work and pay. Both sides leave a review.</p></div>
       </article>
     </div>
@@ -280,7 +366,26 @@ details p{padding:0 0 18px;color:var(--text-soft)}
       <p style="margin-top:28px"><a class="btn" href="#download">Get the app</a></p>
     </div>
     <div class="split-art">
-      <div class="slot light-slot" data-label="homeowner-phone.webp"><img src="assets/img/homeowner-phone.webp" width="800" height="1000" alt="Job status screen in the TradieHunter app showing chat and the approved price" loading="lazy"></div>
+      <div class="stage"><div class="tph" role="img" aria-label="Animated preview of the TradieHunter app: chatting with a tradie, approving an extra cost, then seeing the amount to pay."><div class="dev" aria-hidden="true"><div class="isl"></div><div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div><div class="scene base" data-dur="7600">
+<div class="appbar rise"><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="tx"><div class="title">Aroha Plumbing</div><div class="ameta soft">Leaking kitchen tap</div></div></div>
+<div class="abody" style="gap:14px;padding-top:12px">
+<div class="bub sl" style="--d:.3s"><div>Kia ora Mere, I’ll be there around 10.</div><small>8:41 am</small></div>
+<div class="bub me slr" style="--d:1.3s"><div>Perfect, the gate code is 4471.</div><small>8:44 am</small></div>
+<div class="bub sl" style="--d:2.4s"><div>Thanks. Found a worn cartridge, sending an extra cost request now.</div><small>9:20 am</small></div>
+<div class="acard accent pop" style="--d:3.8s;padding:12px 16px;flex-direction:row;gap:10px;align-items:center;font-size:14px"><span class="ok aic check"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>Extra cost $48.50 approved by Mere</div>
+<div class="bub me slr" style="--d:5s"><div>Approved, thanks!</div><small>9:24 am</small></div>
+</div>
+<div class="arow" style="gap:10px;padding:12px 20px 30px;border-top:1px solid var(--line);align-items:center"><div class="fld" style="flex:1;min-height:48px;color:var(--textSoft)">Message</div><div class="ibtn" style="background:var(--brand);color:var(--onBrand);border:0;border-radius:16px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg></div></div>
+</div><div class="scene" data-dur="6000">
+<div class="appbar rise"><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="tx"><div class="title">Payment</div><div class="ameta soft">Leaking kitchen tap</div></div></div>
+<div class="abody" style="gap:14px">
+<div class="ahero pop" style="--d:.1s;gap:2px"><div class="label gold">Amount to pay</div><div class="moneyLg">$261.00</div><div class="ameta" style="opacity:.85">NZD · incl. GST</div></div>
+<div class="acard rise" style="--d:.4s;padding:8px 16px"><div class="kv"><span class="kl">Labour · 2.5 h × $85</span><b>$212.50</b></div><div class="kv"><span class="kl">Approved extras</span><b>$48.50</b></div><div class="kv" style="font:600 16px var(--font-display)"><span>Job total</span><span>$261.00</span></div></div>
+<div class="dash rise" style="--d:.8s"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><div class="col"><span>Upload your receipt</span><span style="font:400 12.5px var(--font-body);opacity:.85">Staff verify it, then the job completes</span></div></div>
+</div>
+<div class="sticky"><div class="abtn k-accent press" style="--d:4.2s">Upload bank receipt</div></div>
+<i class="tap" style="--x:195px;--y:745px;--d:4.15s"></i>
+</div></div></div></div>
     </div>
   </div>
 </section>
@@ -301,7 +406,26 @@ details p{padding:0 0 18px;color:var(--text-soft)}
       <p style="margin-top:28px"><a class="btn ghost" href="#download">Join as a tradie</a></p>
     </div>
     <div class="split-art">
-      <div class="slot light-slot" data-label="tradie-phone.webp"><img src="assets/img/tradie-phone.webp" width="800" height="1000" alt="A tradie reviewing a nearby job offer with accept and decline buttons" loading="lazy"></div>
+      <div class="stage warm"><div class="tph" role="img" aria-label="Animated preview of the TradieHunter tradie app: a new job offer with a countdown, then the accepted job ready for check-in."><div class="dev" aria-hidden="true"><div class="isl"></div><div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div><div class="scene base" data-dur="7000">
+<div class="appbar rise"><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="tx"><div class="title">New request</div><div class="ameta soft">Received 2 min ago · Job #TH-4821</div></div></div>
+<div class="abody" style="gap:12px">
+<div class="ahero pop" style="--d:.1s;gap:2px;padding:18px 20px"><div class="arow" style="justify-content:space-between;align-items:flex-start"><div class="col"><div class="label gold">Offer expires in</div><div class="moneyLg" style="font-size:38px;margin-top:2px" data-count="09:41">09:41</div></div><span class="badge b-glass">Quick job</span></div><div class="ameta" style="opacity:.85;margin-top:6px">Online tradies get offers first. If you don’t respond, it goes to the next tradie.</div></div>
+<div class="acard rise" style="--d:.5s;gap:8px"><div class="arow" style="gap:8px"><span class="badge b-brand"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg> Plumbing</span><span class="badge b-accent"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg> Flexible timing</span></div><div class="h2">Leaking kitchen tap</div><div class="soft" style="font-size:14.5px;line-height:1.4">Drips constantly, worse when the hot water is on. Water pools under the sink after a few hours.</div></div>
+<div class="title rise" style="--d:.9s">Photos from the homeowner</div>
+<div class="photos"><div class=" pop" style="--d:1.1s"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></div><div class="p1 pop" style="--d:1.2200000000000002s"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></div><div class=" pop" style="--d:1.34s"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></div></div>
+</div>
+<div class="sticky"><div class="abtn k-secondary" style="flex:1">Decline</div><div class="abtn k-accent press" style="flex:1.7;--d:5.6s">Accept job</div></div>
+<i class="tap" style="--x:268px;--y:745px;--d:5.55s"></i>
+</div><div class="scene" data-dur="5800">
+<div class="appbar rise"><div class="ibtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="tx"><div class="title">Leaking kitchen tap</div><div class="ameta soft">Booked · Tue, 10:00 am</div></div></div>
+<div class="abody" style="gap:12px">
+<div class="acard rise" style="gap:10px;--d:.1s"><div class="cpb"><i class="d"><b class="fill" style="position:absolute;inset:0;background:inherit;--d:0.3s"></b></i><i class="d"><b class="fill" style="position:absolute;inset:0;background:inherit;--d:0.5s"></b></i><i class="c"><b class="fill" style="position:absolute;inset:0;background:inherit;--d:0.7s"></b></i><i class=""><b class="fill" style="position:absolute;inset:0;background:inherit;--d:0.9000000000000001s"></b></i><i class=""><b class="fill" style="position:absolute;inset:0;background:inherit;--d:1.1s"></b></i></div><div class="arow" style="justify-content:space-between;align-items:center"><div class="col"><div class="title">Ready to start?</div><div class="ameta soft">Check in when you arrive on site.</div></div><span class="badge b-ok pop" style="--d:1s">Booked</span></div></div>
+<div class="acard rise" style="--d:.3s"><div class="kv"><span class="kl">Service</span><b>Plumbing</b></div><div class="kv"><span class="kl">Rate</span><b>$85/hr incl. GST</b></div><div class="kv"><span class="kl">Estimate</span><b>Confirmed on completion</b></div></div>
+<div class="acard rise" style="--d:.5s"><div class="tl"><div class="done rise" style="--d:0.8s"><u><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></u><span>Accepted<small>Yesterday 4:12 pm</small></span></div><div class="cur rise" style="--d:0.92s"><u></u><span>Booked<small>Tue, 10:00 am</small></span></div><div class=" rise" style="--d:1.04s"><u></u><span>Check in</span></div><div class=" rise" style="--d:1.1600000000000001s"><u></u><span>Complete and enter hours</span></div><div class=" rise" style="--d:1.28s"><u></u><span>Paid</span></div></div></div>
+</div>
+<div class="sticky"><div class="abtn k-accent press" style="--d:4.4s"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg> Check in</div></div>
+<i class="tap" style="--x:195px;--y:745px;--d:4.35s"></i>
+</div></div></div></div>
     </div>
   </div>
 </section>

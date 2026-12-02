@@ -8,12 +8,14 @@ landing/
 ├── assets/
 │   ├── site.css      # shared tokens, base, sticky header, buttons, footer (used by all 3 pages)
 │   ├── site.js       # shared: header scroll shadow, footer year
+│   ├── app-ui.css    # animated app mockups (.tph): app components + scene animations, index.html only
+│   ├── app-ui.js     # scales the mockups and plays their scenes in a loop
 │   ├── legal.css     # terms/privacy document styles only (scoped to <main>)
 │   ├── fonts/        # Lexend + Source Sans 3 (self-hosted, copied from web/public/fonts)
 │   ├── brand/        # logo.svg, logo-white.svg (byte-for-byte from docs/design/brand/svg)
-│   ├── img/          # webp images + og-image.jpg (prompts in IMAGE_PROMPTS.md)
+│   ├── img/          # trust-photo.webp + og-image.jpg (prompt in IMAGE_PROMPTS.md)
 │   └── favicon*, apple-touch-icon.png
-├── IMAGE_PROMPTS.md  # prompts for each image asset + exact filenames/sizes
+├── IMAGE_PROMPTS.md  # prompt for the one remaining photo, and how og-image.jpg is made
 ├── terms/ privacy/   # legal pages (draft), styled by assets/site.css + assets/legal.css
 ├── robots.txt
 └── sitemap.xml
@@ -28,11 +30,15 @@ cd landing && python3 -m http.server 8080   # open http://localhost:8080
 ## Before launch
 
 1. **Store links:** edit `STORE_LINKS` at the bottom of `index.html`. While a value is `#`, tapping a store button shows a "coming soon" toast.
-2. **Images:** all in `assets/img/`. To replace one, keep the filename and size (see `IMAGE_PROMPTS.md`). `og-image.jpg` was rendered from the page itself; re-export it if the headline changes.
+2. **Images:** the only raster images left are `trust-photo.webp` (a photo, see `IMAGE_PROMPTS.md`) and `og-image.jpg`. Keep filenames and sizes when replacing. `og-image.jpg` is a render of the real app screen: re-export it if the headline or the Choose-a-tradie screen changes.
 3. **Terms / Privacy:** drafts live in `terms/index.html` and `privacy/index.html` (served at `/terms/` and `/privacy/`, matching `backend/appsettings.json`). They are **unreviewed drafts**: have a NZ lawyer review them, fill every yellow `<mark class="review">` item, then delete the `.draft-banner` and the highlights. Keep them in step with `docs/SPECS.md` (cancellation fee, commission, retention, providers). The retention periods are specified but the purge jobs aren't built yet.
 4. **Hosting:** any static host works (Cloudflare Pages, Netlify, GitHub Pages, Azure Static Web Apps). Point the publish directory at `landing/` and the `tradiehunter.nz` domain at it.
 
 ## Design notes
+
+- **App screens are live HTML, not images.** The phones in the hero, "How it works" and the homeowner/tradie sections are built from the app's own components (`docs/design/mobile/tools/mockup.css`) and tokens, so they follow light/dark like the app. They loop through scenes taken from the design mockups (`docs/design/mobile/mockups/index.html`): post a job, choose a tradie, booked, approve; chat and payment; a new lead and check-in. Sample data (Mere, Aroha Plumbing, $85/hr, $261.00) is copied from those mockups, not real. When a screen changes in the mockups, update the matching scene in `index.html`.
+- **How the animation works.** Each `.tph` holds `.scene` screens. `assets/app-ui.js` adds `.on` to the current scene; elements inside use `.rise/.pop/.sl/.slr/.type/.press/.tap/.fill` with `--d` (delay) for the timeline, so adding a beat is just a new delay. It only runs while the phone is on screen and the tab is visible. With JS off or `prefers-reduced-motion`, the first scene (`.base`) shows as a still, finished screen.
+- Class names inside `.tph` avoid the page's own (`.card`, `.btn`, `.hero`, `.sr`...): they are `acard`, `abtn`, `ahero`, `slr`, etc. Keep it that way, otherwise page rules leak into the mockups.
 
 - **Header and footer are shared.** Edit them in `assets/site.css` (and keep the markup identical in `index.html`, `terms/` and `privacy/`); never re-declare header/footer rules per page.
 - **Motion** (hero entrance, scroll reveals, hover lifts, scroll-spy, header progress bar) is CSS + a small inline script, and is switched off entirely under `prefers-reduced-motion`. Reveal classes are added by JS, so content is never hidden if JS fails.
