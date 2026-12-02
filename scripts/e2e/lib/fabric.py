@@ -70,7 +70,14 @@ def check_fabric(manifest: dict) -> list[str]:
             die(f"cannot log in as manifest {role} {p['email']} (deactivated by --cleanup? re-provision)")
     prof = http("GET", f"{API}/profile", token=tokens["tradie"])[1] or {}
     if prof.get("isVerified") is not True:
-        die("manifest tradie is not verified — fabric personas must hold an approved credential")
+        die("manifest tradie is not verified — fabric personas must hold an approved Identity document (13b D3)")
+    ready = (http("GET", f"{API}/tradie/readiness", token=tokens["tradie"])[1] or {})
+    if ready.get("state") != "live":
+        warnings.append(f"manifest tradie readiness is {ready.get('state')!r} (missing {ready.get('missing')}), not 'live'; "
+                        "the manifest predates the 13b fabric — re-provision (e2e-personas.py) for flows that depend on setup state")
+    if prof.get("bankAccountNumber") and prof.get("bankAccountVerified") is not True:
+        warnings.append("manifest tradie payout account is not staff-checked (13b A7/A11): their payouts stay Pending "
+                        "until checked — re-provision, or flows that pay out will hold the payout")
     if prof.get("isAvailable") is False:
         warnings.append("manifest tradie is unavailable; the demo will set availability through the API")
     if not prof.get("bankAccountNumber"):

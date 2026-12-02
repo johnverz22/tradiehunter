@@ -197,13 +197,17 @@ try {
   await scene('credentials', async () => {
     await caption('Admin: reviews tradie credentials — approve one, reject one');
     await goto('/credentials');
-    const rows = page.locator('table tbody tr', { hasText: /demo-tour-/ });
-    await rows.first().waitFor({ state: 'visible', timeout: 10_000 });
-    await click(rows.first().getByRole('button', { name: /approve/i }));
+    // 13b: approving an Insurance or License document opens a dialog that needs an expiry date (and
+    // board + number for a licence), so the scene approves the Certification (no extra fields, no
+    // effect on verification) and rejects the Insurance. The orchestrator uploads one of each.
+    const cert = page.locator('table tbody tr', { hasText: /demo-tour-certification/ });
+    const insurance = page.locator('table tbody tr', { hasText: /demo-tour-insurance/ });
+    await cert.first().waitFor({ state: 'visible', timeout: 10_000 });
+    await click(cert.first().getByRole('button', { name: /approve/i }));
     await click(page.getByRole('dialog').getByRole('button', { name: /approve/i }));
     await beat(1.5);
-    if ((await rows.count()) > 0) {
-      await click(rows.first().getByRole('button', { name: /reject/i }));
+    if ((await insurance.count()) > 0) {
+      await click(insurance.first().getByRole('button', { name: /reject/i }));
       const dialog = page.getByRole('dialog');
       await type(dialog.getByRole('textbox').first(), 'Document is blurry — please re-upload a clear copy.');
       await click(dialog.getByRole('button', { name: /reject/i }));

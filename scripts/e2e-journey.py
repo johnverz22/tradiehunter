@@ -623,7 +623,12 @@ def run_hourly_decline_reoffer(rec):
 
 def run_withdraw_no_match_repost(rec):
     """Plan 08 P2.5: job with no matches -> homeowner withdraws -> re-posts
-    in Auckland -> cancels via POST /cancel."""
+    in Auckland -> cancels via POST /cancel.
+
+    13b R3 (plan 12 U0.5): quick match no longer cancels a job when nobody is eligible, it holds it open
+    (`Requested`, stamped, for Matching:ExhaustedHoldHours). The stamp itself is on no DTO, so the API
+    can only show its effect: the job is still `Requested` after matching has run out. Alerts (homeowner
+    push, one staff email) and the 24 h expiry are covered by the booking_hourly_no_match_hold flow."""
     ho = rec.step("login homeowner", lambda: login(HOMEOWNER))
     # Invercargill coordinates: outside Auckland tradies' 25 km service radius.
     no_match_job = rec.step(
@@ -638,6 +643,16 @@ def run_withdraw_no_match_repost(rec):
         need(isinstance(matches, list) and len(matches) == 0, "expected 0 matches, got %r" % res)
 
     rec.step("confirm 0 matches in remote area", check_no_matches)
+
+    def held_open():
+        # Matching runs on a background worker. Give it time to reach "nobody eligible" (it used to
+        # cancel the job at that point), then confirm the job is still open and was not cancelled.
+        time.sleep(5)
+        status = status_of(no_match_job, ho)
+        need(status == "Requested", "job %d is %r after matching ran out, expected Requested (held open, 13b R3)"
+             % (no_match_job, status))
+
+    rec.step("job is held open, not cancelled, when nobody is eligible", held_open)
     rec.step("homeowner withdraws remote job (DELETE)", lambda: delete("/jobs/%d" % no_match_job, ho))
     rec.step("remote job Cancelled", lambda: wait_status(no_match_job, ho, "Cancelled"))
 

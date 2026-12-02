@@ -131,8 +131,8 @@ def prepare_fabric(manifest: dict, show: Show) -> None:
                                   "(manifest persona had none; admin payout scene needs them) — fabric gap, "
                                   "fixed in e2e-personas.py for new runs")
         # Two PENDING credentials for the admin's approve/reject scene. Fabric personas arrive
-        # already verified (one approved credential), so these only add queue rows; the tradie stays
-        # verified. Uploaded as the tradie through the real route: the native file picker can't be driven.
+        # already verified (an approved Identity document, 13b D3), so these only add queue rows; the
+        # tradie stays verified. Uploaded as the tradie through the real route: the native file picker can't be driven.
         for cred_type in ("Insurance", "Certification"):
             PERSONAS.upload_credential(jwt, f"{CRED_PREFIX}{cred_type.lower()}.png", cred_type,
                                        f"demo-{manifest.get('runId')}-{cred_type.lower()}")

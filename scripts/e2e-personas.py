@@ -19,14 +19,22 @@ the API has no delete route, so rows remain but can no longer log in.
 How verification works (no DB writes, ever)
   * Email OTPs and the staff-invite token are emailed; the dev stack delivers
     them to MailHog, whose HTTP API (MAILHOG_URL, default :8025) is read here.
-  * Tradie verification follows the MVP rule "verified while holding >= 1
-    approved credential": upload a credential, a staff persona approves it via
-    POST /admin/credentials/{id}/review, then GET /profile must say isVerified.
+  * Tradie verification follows the 13b rules (plan 12 U0.5): ONLY an approved
+    Identity document sets isVerified.  Each tradie therefore uploads an Identity
+    document and a staff persona approves it via POST /admin/credentials/{id}/review.
+    A service that requires a licence also gets a License approved with the
+    service's board, a number and a future expiry (a bare approve is a 400), and a
+    service that requires insurance gets an Insurance approved with an expiry.
+    The tradie then also gets weekly hours (POST /tradie/schedule), payout details
+    and a staff bank check (POST /admin/applications/{userId}/bank-verification), and
+    GET /tradie/readiness must say "live" or provisioning stops.
 
 Manifest (JSON, schemaVersion 1)
   {schemaVersion, runId, createdAtUtc, apiUrl, serviceId, tradeType,
+   serviceGates: {requiresLicence, licenceBoard, requiresInsurance},
    personas: [{role, index, email, password, firstName, lastName, userId,
-               verified, credentialId, hourlyRate, bankAccountLast4}],
+               verified, credentialId, hourlyRate, bankAccountLast4,
+               credentials, licenceBoard, bankVerified, readiness}],
    jobs: []}            <- later tiers append {id, scenario, homeownerEmail, ...}
 It holds throw-away test passwords in clear text; the file is chmod 600 and
 lives under test-logs/ (git-ignored) by default.
@@ -63,7 +71,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -398,7 +406,69 @@ def ensure_payout_details(jwt: str, p: dict):
     return True
 
 
-def onboard_tradie(p: dict, jwt: str, service_id: int, trade_type: str, reviewer: str, run_id: str):
+def future_expiry(days: int = 365) -> str:
+    """A UTC expiry day well in the future, in the shape the web queue sends
+    (`YYYY-MM-DDT00:00:00`). The API treats a licence as valid through that day."""
+    return (datetime.now(timezone.utc) + timedelta(days=days)).strftime("%Y-%m-%dT00:00:00")
+
+
+def service_gates(staff_token: str, service_id: int) -> dict:
+    """The licence / insurance rules staff configured for the service (13b D1/D2), read through the
+    admin API: GET /tradie/services only says whether a licence is needed, not which board."""
+    rows = call("GET", "/admin/services", staff_token)
+    for s in rows if isinstance(rows, list) else []:
+        if isinstance(s, dict) and int(s.get("id", -1)) == int(service_id):
+            return {
+                "requiresLicence": bool(s.get("requiresLicence")),
+                "licenceBoard": s.get("licenceBoard"),
+                "requiresInsurance": bool(s.get("requiresInsurance")),
+            }
+    raise StepFailed("service %s not found in GET /admin/services" % service_id)
+
+
+def approve_credential(reviewer: str, cred_id: int, **fields):
+    """POST /admin/credentials/{id}/review as Approved. `fields` carries the 13b extras:
+    licenceBoard / licenceNumber / licenceExpiresOn (License) or licenceExpiresOn (Insurance)."""
+    return call("POST", "/admin/credentials/%d/review" % cred_id, reviewer, dict({"status": "Approved"}, **fields))
+
+
+def ensure_schedule(jwt: str):
+    """Weekly hours Mon-Sun 08:00-18:00 through POST /tradie/schedule (readiness needs at least one
+    day). Weekday 0 = Sunday. Skipped when the tradie already has hours."""
+    existing = call("GET", "/tradie/schedule", jwt)
+    if isinstance(existing, list) and existing:
+        return False
+    slots = [{"weekday": d, "startTime": "08:00:00", "endTime": "18:00:00"} for d in range(7)]
+    call("POST", "/tradie/schedule", jwt, {"schedule": slots})
+    check = call("GET", "/tradie/schedule", jwt)
+    if not (isinstance(check, list) and len(check) == 7):
+        raise StepFailed("weekly hours did not round-trip through /tradie/schedule: %r" % (check,))
+    return True
+
+
+def verify_bank(reviewer: str, p: dict):
+    """Staff check of the payout account (13b A7). Without it A11 holds the tradie's payouts in
+    Pending, so every flow that pays out needs it. Must run AFTER the bank details are written
+    (a later PUT /profile that changes them clears the check)."""
+    call("POST", "/admin/applications/%s/bank-verification" % urllib.parse.quote(p["userId"]), reviewer,
+         {"verified": True, "note": "e2e persona fabric"})
+    p["bankVerified"] = True
+
+
+def assert_live(jwt: str, p: dict):
+    """The tradie must read as `live` (13b S1) or later flows would test an unfinished account."""
+    r = call("GET", "/tradie/readiness", jwt) or {}
+    p["readiness"] = r.get("state")
+    if p["readiness"] != "live":
+        raise StepFailed(
+            "readiness for %s is %r (missing %s), expected 'live' — a setup step is missing from the fabric"
+            % (p["email"], r.get("state"), r.get("missing"))
+        )
+
+
+def onboard_tradie(p: dict, jwt: str, service_id: int, trade_type: str, reviewer: str, run_id: str,
+                   gates: dict | None = None):
+    gates = gates or {}
     n = p["index"]
     call(
         "PUT",
@@ -425,18 +495,39 @@ def onboard_tradie(p: dict, jwt: str, service_id: int, trade_type: str, reviewer
         raise StepFailed("rate round-trip mismatch for %s: sent %s, stored %s" % (p["email"], rate, got))
     p["hourlyRate"] = "%d.00" % rate
 
-    p["credentialId"] = upload_credential(jwt, "license-%s-%d.png" % (run_id, n), "License", "%s-%d" % (run_id, n))
+    ensure_schedule(jwt)
 
-    call("POST", "/admin/credentials/%d/review" % p["credentialId"], reviewer, {"status": "Approved"})
+    # Identity decides isVerified (13b D3). It is the credential the persona's `credentialId` names.
+    tag = "%s-%d" % (run_id, n)
+    p["credentials"] = {}
+    p["credentials"]["Identity"] = upload_credential(jwt, "identity-%s-%d.png" % (run_id, n), "Identity", tag)
+    p["credentialId"] = p["credentials"]["Identity"]
+    approve_credential(reviewer, p["credentialId"])
     profile = call("GET", "/profile", jwt) or {}
     p["userId"] = str(profile.get("id") or "")
     p["verified"] = profile.get("isVerified") is True
     if not p["verified"]:
         raise StepFailed(
-            "credential %s approved but /profile.isVerified is %r for %s — verification rule changed?"
+            "Identity credential %s approved but /profile.isVerified is %r for %s — verification rule changed?"
             % (p["credentialId"], profile.get("isVerified"), p["email"])
         )
+
+    # Licence / insurance only when the service needs them, with the fields the API now demands.
+    if gates.get("requiresLicence"):
+        board = gates.get("licenceBoard") or "PGDB"  # a service with no board accepts any board
+        lic = upload_credential(jwt, "license-%s-%d.png" % (run_id, n), "License", tag)
+        approve_credential(reviewer, lic, licenceBoard=board, licenceNumber="E2E-%s-%d" % (run_id.upper(), n),
+                           licenceExpiresOn=future_expiry())
+        p["credentials"]["License"] = lic
+        p["licenceBoard"] = board
+    if gates.get("requiresInsurance"):
+        ins = upload_credential(jwt, "insurance-%s-%d.png" % (run_id, n), "Insurance", tag)
+        approve_credential(reviewer, ins, licenceExpiresOn=future_expiry())
+        p["credentials"]["Insurance"] = ins
+
     ensure_payout_details(jwt, p)
+    verify_bank(reviewer, p)
+    assert_live(jwt, p)
 
 
 def mk_persona(run_id: str, role: str, n: int) -> dict:
@@ -452,6 +543,10 @@ def mk_persona(run_id: str, role: str, n: int) -> dict:
         "credentialId": None,
         "hourlyRate": None,
         "bankAccountLast4": None,
+        "credentials": {},
+        "licenceBoard": None,
+        "bankVerified": False,
+        "readiness": None,
     }
 
 
@@ -484,6 +579,7 @@ def provision(args) -> int:
         "apiUrl": api_base()[:-4],
         "serviceId": None,
         "tradeType": None,
+        "serviceGates": None,
         "personas": personas,
         "jobs": [],
     }
@@ -517,8 +613,12 @@ def provision(args) -> int:
             jwt = register_verified(p)
             if manifest["serviceId"] is None:
                 manifest["serviceId"], manifest["tradeType"] = pick_service(jwt, args.service_id)
-            onboard_tradie(p, jwt, manifest["serviceId"], manifest["tradeType"], reviewer, run_id)
-            say("tradie    %s  (credential %s approved, $%s/h, payout ••%s)" % (p["email"], p["credentialId"], p["hourlyRate"], p["bankAccountLast4"]))
+                manifest["serviceGates"] = service_gates(reviewer, manifest["serviceId"])
+            onboard_tradie(p, jwt, manifest["serviceId"], manifest["tradeType"], reviewer, run_id,
+                           manifest["serviceGates"])
+            say("tradie    %s  (%s approved, $%s/h, payout ••%s checked, readiness %s)" % (
+                p["email"], "+".join(p["credentials"]) or "no credential", p["hourlyRate"],
+                p["bankAccountLast4"], p["readiness"]))
             save()
     except Unreachable:
         raise
