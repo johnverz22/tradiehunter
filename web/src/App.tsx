@@ -24,6 +24,16 @@ const JobDetail = React.lazy(() =>
 const Disputes = React.lazy(() =>
   import('./features/disputes/pages/DisputesPage').then((m) => ({ default: m.DisputesPage })),
 );
+const ApplicationList = React.lazy(() =>
+  import('./features/applications/pages/ApplicationList').then((m) => ({
+    default: m.ApplicationList,
+  })),
+);
+const ApplicationDetail = React.lazy(() =>
+  import('./features/applications/pages/ApplicationDetail').then((m) => ({
+    default: m.ApplicationDetail,
+  })),
+);
 const CredentialQueue = React.lazy(() =>
   import('./features/credentials/pages/CredentialQueue').then((m) => ({
     default: m.CredentialQueue,
@@ -132,6 +142,8 @@ function App() {
           <Route path="users/:id" element={<UserDetail />} />
           <Route path="jobs" element={<JobList />} />
           <Route path="jobs/:id" element={<JobDetail />} />
+          <Route path="applications" element={<ApplicationList />} />
+          <Route path="applications/:userId" element={<ApplicationDetail />} />
           <Route path="credentials" element={<CredentialQueue />} />
           <Route path="payments" element={<PaymentQueue />} />
           <Route path="payments/overdue" element={<OverduePayments />} />

@@ -13,7 +13,9 @@ import { PageHeader } from '../../../components/PageHeader';
 import { useBreakpoint } from '../../../hooks/useBreakpoint';
 import {
   useUserDetail,
-  useVerifyUser,
+  useOverrideVerify,
+  useRevokeVerifyOverride,
+  useVerifyBank,
   useWarnUser,
   useSuspendUser,
   useResolveUserFlags,
@@ -56,13 +58,15 @@ export const UserDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const { isPhone } = useBreakpoint();
   const { data: user, isLoading, isError, error, refetch } = useUserDetail(id ?? '');
-  const verifyMutation = useVerifyUser();
+  const overrideMutation = useOverrideVerify();
+  const revokeMutation = useRevokeVerifyOverride();
+  const bankMutation = useVerifyBank();
   const warnMutation = useWarnUser();
   const suspendMutation = useSuspendUser();
   const resolveFlagsMutation = useResolveUserFlags();
 
   const [confirmModal, setConfirmModal] = useState<
-    'verify' | 'warn' | 'suspend' | 'resolveFlags' | null
+    'verify' | 'revokeVerify' | 'warn' | 'suspend' | 'resolveFlags' | null
   >(null);
   const [statusAction, setStatusAction] = useState<AccountStatusAction | null>(null);
   const [actionReason, setActionReason] = useState('');
@@ -103,8 +107,11 @@ export const UserDetailPage: React.FC = () => {
   }
 
   const handleAction = async () => {
-    if (confirmModal === 'verify') await verifyMutation.mutateAsync(user.id);
-    else if (confirmModal === 'warn') {
+    if (confirmModal === 'verify') {
+      await overrideMutation.mutateAsync({ id: user.id, reason: actionReason.trim() });
+    } else if (confirmModal === 'revokeVerify') {
+      await revokeMutation.mutateAsync({ id: user.id, reason: actionReason.trim() });
+    } else if (confirmModal === 'warn') {
       await warnMutation.mutateAsync({ id: user.id, reason: actionReason });
     } else if (confirmModal === 'suspend') {
       await suspendMutation.mutateAsync({ id: user.id, reason: actionReason });
@@ -189,12 +196,18 @@ export const UserDetailPage: React.FC = () => {
 
   const hasOpenFlags = user.flags?.some((f) => !f.resolved) ?? false;
   const canVerify = !user.isVerified && user.role === 'Tradie';
+  const hasOverride = !!user.tradieDetails?.verifiedOverrideAtUtc;
 
   const actionButtons = (
     <>
       {canVerify && (
         <Button kind="accent" onClick={() => setConfirmModal('verify')}>
-          Verify NZBN
+          Verify manually
+        </Button>
+      )}
+      {hasOverride && (
+        <Button kind="secondary" onClick={() => setConfirmModal('revokeVerify')}>
+          Remove manual verification
         </Button>
       )}
       {hasOpenFlags && (
@@ -268,7 +281,13 @@ export const UserDetailPage: React.FC = () => {
             </div>
           </section>
 
-          <ProfileDetailsCard user={user} />
+          <ProfileDetailsCard
+            user={user}
+            onVerifyBank={(verified) =>
+              bankMutation.mutate({ id: user.id, verified })
+            }
+            bankBusy={bankMutation.isPending}
+          />
 
           {user.tradieDetails && (
             <>
@@ -347,7 +366,7 @@ export const UserDetailPage: React.FC = () => {
           {/* Primary / main action */}
           {canVerify ? (
             <Button kind="accent" block onClick={() => setConfirmModal('verify')}>
-              Verify NZBN
+              Verify manually
             </Button>
           ) : hasOpenFlags ? (
             <Button kind="primary" block onClick={() => setConfirmModal('resolveFlags')}>
@@ -409,8 +428,10 @@ export const UserDetailPage: React.FC = () => {
         open={confirmModal !== null}
         title={
           confirmModal === 'verify'
-            ? `Verify ${user.fullName}?`
-            : confirmModal === 'warn'
+            ? `Verify ${user.fullName} manually?`
+            : confirmModal === 'revokeVerify'
+              ? `Remove manual verification for ${user.fullName}?`
+              : confirmModal === 'warn'
               ? `Warn ${user.fullName}?`
               : confirmModal === 'suspend'
                 ? `Suspend ${user.fullName}?`
@@ -420,8 +441,10 @@ export const UserDetailPage: React.FC = () => {
         }
         message={
           confirmModal === 'verify'
-            ? 'This will mark the tradie as verified and make them eligible for job matches.'
-            : confirmModal === 'resolveFlags'
+            ? 'Use this only when you have checked their identity another way. It makes the tradie eligible for job matches and stays in place even if an Identity document is later rejected. The reason is recorded in the audit log.'
+            : confirmModal === 'revokeVerify'
+              ? 'Verification will then depend on an approved Identity document alone, so the tradie may stop receiving work. The reason is recorded in the audit log.'
+              : confirmModal === 'resolveFlags'
               ? 'This will mark all open flags as resolved for this user.'
               : confirmModal === 'warn' || confirmModal === 'suspend'
                 ? 'Please provide a reason for this action. It will be recorded.'
@@ -429,8 +452,10 @@ export const UserDetailPage: React.FC = () => {
         }
         confirmLabel={
           confirmModal === 'verify'
-            ? 'Verify'
-            : confirmModal === 'warn'
+            ? 'Verify manually'
+            : confirmModal === 'revokeVerify'
+              ? 'Remove verification'
+              : confirmModal === 'warn'
               ? 'Send Warning'
               : confirmModal === 'suspend'
                 ? 'Suspend Account'
@@ -438,9 +463,12 @@ export const UserDetailPage: React.FC = () => {
                   ? 'Resolve Flags'
                   : ''
         }
-        destructive={['warn', 'suspend'].includes(confirmModal || '')}
+        destructive={['warn', 'suspend', 'revokeVerify'].includes(confirmModal || '')}
         confirmDisabled={
-          (confirmModal === 'warn' || confirmModal === 'suspend') &&
+          (confirmModal === 'warn' ||
+            confirmModal === 'suspend' ||
+            confirmModal === 'verify' ||
+            confirmModal === 'revokeVerify') &&
           actionReason.trim().length === 0
         }
         onConfirm={handleAction}
@@ -449,7 +477,10 @@ export const UserDetailPage: React.FC = () => {
           setActionReason('');
         }}
       >
-        {(confirmModal === 'warn' || confirmModal === 'suspend') && (
+        {(confirmModal === 'warn' ||
+          confirmModal === 'suspend' ||
+          confirmModal === 'verify' ||
+          confirmModal === 'revokeVerify') && (
           <Field label="Reason" help="Required. It is recorded with the action.">
             {(a11y) => (
               <textarea

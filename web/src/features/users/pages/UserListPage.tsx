@@ -5,9 +5,8 @@ import { PageHeader } from '../../../components/PageHeader';
 import { FilterBar } from '../../../components/FilterBar';
 import { DataTable, type ColumnDef, type RowAction } from '../../../components/DataTable';
 import { StatusBadge } from '../../../components/StatusBadge';
-import { ConfirmModal } from '../../../components/ConfirmModal';
 import { Pagination } from '../../../components/Pagination';
-import { useUserList, useVerifyUser } from '../hooks/useUsers';
+import { useUserList } from '../hooks/useUsers';
 import { AccountStatusModal, type AccountStatusAction } from '../components/AccountStatusModal';
 import type { AdminUserListItem } from '../../../services/adminApi';
 
@@ -24,11 +23,6 @@ export const UserListPage: React.FC = () => {
   const [sortBy, setSortBy] = useState<SortKey>('createdAt');
   const [sortDesc, setSortDesc] = useState(true);
 
-  const [confirmAction, setConfirmAction] = useState<{
-    type: 'verify';
-    id: string;
-    name: string;
-  } | null>(null);
   const [statusChange, setStatusChange] = useState<{
     action: AccountStatusAction;
     id: string;
@@ -44,7 +38,6 @@ export const UserListPage: React.FC = () => {
     sortBy,
     sortDesc,
   });
-  const verifyMutation = useVerifyUser();
 
   const toggleSort = (key: string) => {
     const k = key as SortKey;
@@ -53,12 +46,6 @@ export const UserListPage: React.FC = () => {
       setSortBy(k);
       setSortDesc(false);
     }
-  };
-
-  const handleConfirm = async () => {
-    if (!confirmAction) return;
-    await verifyMutation.mutateAsync(confirmAction.id);
-    setConfirmAction(null);
   };
 
   const activeFiltersCount = (role ? 1 : 0) + (flaggedOnly ? 1 : 0);
@@ -120,8 +107,8 @@ export const UserListPage: React.FC = () => {
     const actions: RowAction[] = [];
     if (!user.isVerified && user.role === 'Tradie') {
       actions.push({
-        label: 'Verify',
-        onClick: () => setConfirmAction({ type: 'verify', id: user.id, name: user.fullName }),
+        label: 'Review application',
+        onClick: () => navigate(`/applications/${user.id}`),
         variant: 'ghost',
         primary: true,
       });
@@ -223,16 +210,6 @@ export const UserListPage: React.FC = () => {
             />
           ) : undefined
         }
-      />
-
-      {/* Verify confirm */}
-      <ConfirmModal
-        open={confirmAction !== null}
-        title={`Verify ${confirmAction?.name ?? ''}?`}
-        message="This will mark the tradie as verified. They will be eligible for job matches."
-        confirmLabel="Verify"
-        onConfirm={handleConfirm}
-        onCancel={() => setConfirmAction(null)}
       />
 
       {/* Deactivate / reactivate with required note */}

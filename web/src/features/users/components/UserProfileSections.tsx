@@ -6,6 +6,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Banner } from '../../../components/Banner';
+import { Button } from '../../../components/Button';
 import { DataTable, type ColumnDef } from '../../../components/DataTable';
 import { DescriptionList, InfoRow } from '../../../components/DescriptionList';
 import { StatusBadge } from '../../../components/StatusBadge';
@@ -35,7 +36,12 @@ const Stars: React.FC<{ rating: number }> = ({ rating }) => (
 
 // ── Profile the user filled in on mobile ──────────────────────────────────────
 
-export const ProfileDetailsCard: React.FC<{ user: AdminUserDetail }> = ({ user }) => {
+export const ProfileDetailsCard: React.FC<{
+  user: AdminUserDetail;
+  /** 13b A7: confirm or withdraw that the payout account matches the tradie. */
+  onVerifyBank?: (verified: boolean) => void;
+  bankBusy?: boolean;
+}> = ({ user, onVerifyBank, bankBusy }) => {
   const t = user.tradieDetails;
   return (
     <section className="card">
@@ -67,6 +73,22 @@ export const ProfileDetailsCard: React.FC<{ user: AdminUserDetail }> = ({ user }
                     {t.bankAccountName ? `${t.bankAccountName} · ` : ''}
                     <span className="mono">{t.bankAccountMasked}</span>{' '}
                     <StatusBadge status={t.bankAccountVerified ? 'Verified' : 'Unverified'} />
+                    {t.bankAccountVerified && t.bankVerifiedAtUtc && (
+                      <span className="t-meta muted"> checked {new Date(t.bankVerifiedAtUtc).toLocaleDateString()}</span>
+                    )}
+                    {onVerifyBank && (
+                      <>
+                        {' '}
+                        <Button
+                          kind="secondary"
+                          size="sm"
+                          loading={bankBusy}
+                          onClick={() => onVerifyBank(!t.bankAccountVerified)}
+                        >
+                          {t.bankAccountVerified ? 'Withdraw check' : 'Account name matches'}
+                        </Button>
+                      </>
+                    )}
                   </>
                 ) : (
                   MISSING
@@ -178,14 +200,22 @@ export const EligibilityCard: React.FC<{ details: AdminTradieDetails }> = ({ det
       <StatusBadge status={details.isOfferable ? 'Active' : 'Inactive'} />
     </div>
     <div className="card-body">
+      {details.verifiedOverrideAtUtc && (
+        <p className="t-meta muted">
+          Verified by hand on {new Date(details.verifiedOverrideAtUtc).toLocaleDateString()}
+          {details.verifiedOverrideReason ? `: ${details.verifiedOverrideReason}` : ''}
+        </p>
+      )}
       {details.isOfferable ? (
         <p>Eligible to be suggested to homeowners within their service area.</p>
       ) : (
         <>
           <p>Not suggested to homeowners right now:</p>
           <ul className="stack">
-            {details.eligibilityIssues.map((issue) => (
-              <li key={issue}>{issue}</li>
+            {details.eligibilityReasons.map((reason) => (
+              <li key={`${reason.code}-${reason.serviceId ?? ''}-${reason.message}`}>
+                <span className="mono t-meta muted">{reason.code}</span> {reason.message}
+              </li>
             ))}
           </ul>
         </>

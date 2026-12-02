@@ -105,7 +105,13 @@ export interface AdminCredential {
   status: 'Pending' | 'Approved' | 'Rejected' | string;
   originalFileName: string;
   rejectReason?: string;
+  rejectReasonCode?: string | null;
   reviewedAtUtc?: string;
+  submittedAtUtc?: string;
+  licenceBoard?: string | null;
+  licenceClass?: string | null;
+  licenceNumber?: string | null;
+  licenceExpiresUtc?: string | null;
 }
 
 export interface AdminTradieRate {
@@ -141,6 +147,28 @@ export interface AdminTradieDetails {
   schedule: AdminScheduleSlot[];
   isOfferable: boolean;
   eligibilityIssues: string[];
+  /** Same codes as the server-side eligibility rule (13b A8). */
+  eligibilityReasons: EligibilityReason[];
+  /** Set when staff verified the tradie by hand (13b A4). */
+  verifiedOverrideReason?: string | null;
+  verifiedOverrideAtUtc?: string | null;
+  /** When staff last confirmed the payout account (13b A7). */
+  bankVerifiedAtUtc?: string | null;
+}
+
+export type EligibilityReasonCode =
+  | 'account_not_active'
+  | 'unavailable'
+  | 'offline'
+  | 'no_location'
+  | 'no_rate_for_service'
+  | 'not_licensed';
+
+export interface EligibilityReason {
+  code: EligibilityReasonCode | string;
+  message: string;
+  serviceId?: number | null;
+  serviceName?: string | null;
 }
 
 export interface AdminUserDetail extends AdminUserListItem {
@@ -185,8 +213,106 @@ export const fetchUsers = (params: UserListParams = {}): Promise<PagedResult<Adm
 export const fetchUserDetail = (id: string): Promise<AdminUserDetail> =>
   api.get(`/admin/users/${id}`).then((r) => r.data);
 
-export const verifyUser = (id: string): Promise<void> =>
-  api.post(`/admin/users/${id}/verify`).then(() => undefined);
+// ── Application review (13b A3/A4/A7) ─────────────────────────────────────────
+
+export type SlaColour = 'green' | 'amber' | 'red';
+export type ReadinessState = 'incomplete' | 'waiting_for_review' | 'action_needed' | 'live';
+
+export interface ApplicationClaim {
+  claimedById: string;
+  claimedByName: string;
+  claimedAtUtc: string;
+  isMine: boolean;
+}
+
+export interface ApplicationListItem {
+  tradieUserId: string;
+  tradieName: string;
+  tradieEmail: string;
+  tradeType: string;
+  businessName?: string | null;
+  state: ReadinessState;
+  pendingCount: number;
+  oldestSubmittedAtUtc?: string | null;
+  waitingMinutes: number;
+  sla: SlaColour;
+  claim?: ApplicationClaim | null;
+}
+
+export interface ApplicationCredential extends AdminCredential {
+  downloadUrl: string;
+  submittedAtUtc: string;
+}
+
+export interface ReadinessItem {
+  code: string;
+  done: boolean;
+  required: boolean;
+  detail?: string | null;
+}
+
+export interface RejectReasonCodeOption {
+  code: string;
+  label: string;
+}
+
+export interface ApplicationDetail {
+  tradieUserId: string;
+  tradieName: string;
+  tradieEmail: string;
+  phone?: string | null;
+  tradeType: string;
+  businessName?: string | null;
+  registrationNumber?: string | null;
+  isVerified: boolean;
+  readiness: { state: ReadinessState; items: ReadinessItem[]; missing: string[] };
+  waitingMinutes: number;
+  sla: SlaColour;
+  claim?: ApplicationClaim | null;
+  credentials: ApplicationCredential[];
+  eligibilityReasons: EligibilityReason[];
+  verifiedOverrideReason?: string | null;
+  verifiedOverrideAtUtc?: string | null;
+  verifiedOverrideByName?: string | null;
+  bankAccountName?: string | null;
+  bankAccountMasked?: string | null;
+  bankAccountVerified: boolean;
+  bankVerifiedAtUtc?: string | null;
+  rejectReasonCodes: RejectReasonCodeOption[];
+}
+
+export const fetchApplications = (
+  params: { page?: number; pageSize?: number } = {},
+): Promise<PagedResult<ApplicationListItem>> =>
+  api.get('/admin/applications', { params }).then((r) => r.data);
+
+export const fetchApplication = (userId: string): Promise<ApplicationDetail> =>
+  api.get(`/admin/applications/${userId}`).then((r) => r.data);
+
+export const claimApplication = (userId: string, takeOver = false): Promise<void> =>
+  api
+    .post(`/admin/applications/${userId}/claim`, null, { params: { takeOver } })
+    .then(() => undefined);
+
+export const releaseApplication = (userId: string): Promise<void> =>
+  api.delete(`/admin/applications/${userId}/claim`).then(() => undefined);
+
+export const overrideVerifyUser = (userId: string, reason: string): Promise<void> =>
+  api.post(`/admin/applications/${userId}/verify-override`, { reason }).then(() => undefined);
+
+export const revokeVerifyOverride = (userId: string, reason: string): Promise<void> =>
+  api
+    .post(`/admin/applications/${userId}/verify-override/revoke`, { reason })
+    .then(() => undefined);
+
+export const verifyBankAccount = (
+  userId: string,
+  verified: boolean,
+  note?: string,
+): Promise<void> =>
+  api
+    .post(`/admin/applications/${userId}/bank-verification`, { verified, note })
+    .then(() => undefined);
 
 export const deactivateUser = (id: string, reason: string): Promise<UserStatusChangeResult> =>
   api.post(`/admin/users/${id}/deactivate`, { reason }).then((r) => r.data);
@@ -393,8 +519,10 @@ export const fetchPendingCredentials = (
 
 export interface ReviewCredentialRequest {
   status: 'Approved' | 'Rejected';
-  /** Required by the backend when Status is `Rejected`. */
+  /** Required when Status is `Rejected` unless a `rejectReasonCode` is given (then it is the note). */
   rejectReason?: string;
+  /** One of the codes from `fetchRejectCodes` (13b A3). */
+  rejectReasonCode?: string;
   /** Required when approving a `License`: board, number and expiry day (`YYYY-MM-DDT00:00:00`). */
   licenceBoard?: string;
   licenceClass?: string;

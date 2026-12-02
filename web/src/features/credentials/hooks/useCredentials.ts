@@ -40,6 +40,7 @@ export const useReviewCredential = () => {
       qc.invalidateQueries({ queryKey: QUEUE_KEY });
       // Approving/rejecting can flip `isVerified` on the tradie's user record.
       qc.invalidateQueries({ queryKey: ['admin', 'users'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'applications'] });
     },
   });
 };

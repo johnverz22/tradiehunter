@@ -9,6 +9,7 @@ import {
   ScrollText,
   Settings,
   Banknote,
+  ClipboardCheck,
 } from 'lucide-react';
 import type { NavItem } from './SidebarNav';
 
@@ -16,6 +17,7 @@ export const navItems: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { to: '/users', label: 'Users', Icon: Users },
   { to: '/jobs', label: 'Jobs', Icon: Briefcase },
+  { to: '/applications', label: 'Applications', Icon: ClipboardCheck },
   { to: '/credentials', label: 'Credentials', Icon: ShieldCheck },
   { to: '/payments', label: 'Payments', Icon: Wallet },
   { to: '/payouts', label: 'Payouts', Icon: Banknote },

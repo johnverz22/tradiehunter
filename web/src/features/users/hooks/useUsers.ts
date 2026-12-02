@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchUsers,
   fetchUserDetail,
-  verifyUser,
+  overrideVerifyUser,
+  revokeVerifyOverride,
+  verifyBankAccount,
   deactivateUser,
   reactivateUser,
   warnUser,
@@ -38,11 +40,39 @@ export const useUserDetail = (id: string) =>
     },
   });
 
-export const useVerifyUser = () => {
+/** 13b A4: verify by hand. The reason is mandatory and goes in the audit log. */
+export const useOverrideVerify = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => verifyUser(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'users'] }),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => overrideVerifyUser(id, reason),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'users'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'applications'] });
+    },
+  });
+};
+
+export const useRevokeVerifyOverride = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => revokeVerifyOverride(id, reason),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'users'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'applications'] });
+    },
+  });
+};
+
+/** 13b A7: confirm (or withdraw confirmation) that the payout account matches the tradie. */
+export const useVerifyBank = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, verified, note }: { id: string; verified: boolean; note?: string }) =>
+      verifyBankAccount(id, verified, note),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'users'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'applications'] });
+    },
   });
 };
 
