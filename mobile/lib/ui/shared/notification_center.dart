@@ -137,7 +137,9 @@ class ThNotification {
       'reminders' || 'reminder' => 'reminders',
       'jobs' || 'job' => 'jobs',
       'account' => 'account',
-      _ => type == 'credential_decision'
+      _ => type == 'credential_decision' ||
+              type == 'licence_expiring' ||
+              type == 'licence_expired'
           ? 'account'
           : _categoryFromTitle(title),
     };

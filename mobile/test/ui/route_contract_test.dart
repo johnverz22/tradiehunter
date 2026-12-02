@@ -41,6 +41,15 @@ void main() {
     expect(routeForMessageType('unknown'), '/messages');
   });
 
+  test('licence and insurance expiry pushes open the credentials step', () {
+    expect(routeForMessageType('licence_expiring'), '/tradie/onboarding?step=2');
+    expect(routeForMessageType('licence_expired'), '/tradie/onboarding?step=2');
+    expect(
+      routeForMessage(<String, dynamic>{'type': 'licence_expired', 'credentialId': '7'}),
+      '/tradie/onboarding?step=2',
+    );
+  });
+
   test('router path snapshot preserves the mobile route contract', () {
     expect(_paths(appRouter.configuration.routes).toList(), <String>[
       '/',

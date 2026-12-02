@@ -7,6 +7,9 @@ String routeForMessageType(String? type) => switch (type) {
   // Credential approval / rejection: open the notifications inbox so the
   // tradie can see the decision details.
   'credential_decision' => '/notifications',
+  // Licence / insurance expiry reminders (13b A12): open the credentials step so
+  // the tradie can upload the renewal straight away.
+  'licence_expiring' || 'licence_expired' => '/tradie/onboarding?step=2',
   _ => '/messages',
 };
 

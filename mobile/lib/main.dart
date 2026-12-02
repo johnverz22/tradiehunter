@@ -184,7 +184,8 @@ class _ThAppState extends ConsumerState<ThApp> {
     // Credential decision (approved / rejected): re-fetch the tradie profile so
     // that isVerified and the verification banner update immediately without
     // requiring a manual pull-to-refresh.
-    if (message.data['type'] == 'credential_decision') {
+    if (message.data['type'] == 'credential_decision' ||
+        message.data['type'] == 'licence_expired') {
       ref.read(profileViewModelProvider.notifier).loadProfile();
     }
 

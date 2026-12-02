@@ -65,6 +65,18 @@ public class ApplicationReviewTests
     public void A_rejection_needs_a_known_code_or_a_note_and_other_needs_a_note(string? code, string? note, bool ok) =>
         Assert.Equal(ok, ApplicationReview.RejectionError(code, note) is null);
 
+    [Fact]
+    public void The_reason_the_tradie_reads_combines_the_standard_wording_and_the_note()
+    {
+        var label = ApplicationReview.FindRejectCode("unreadable")!.Label;
+        Assert.Equal(label, ApplicationReview.RejectionText("unreadable", null));
+        Assert.Equal($"{label} Page 2 is cut off.", ApplicationReview.RejectionText("unreadable", " Page 2 is cut off. "));
+        Assert.Equal("Free text only", ApplicationReview.RejectionText(null, "Free text only"));
+        Assert.Equal("Different person", ApplicationReview.RejectionText("other", "Different person"));
+        Assert.Equal("Typed note", ApplicationReview.RejectionText("nope", "Typed note"));
+        Assert.Null(ApplicationReview.RejectionText(null, null));
+    }
+
     [Theory]
     [InlineData(true, false, true)]
     [InlineData(false, true, true)]

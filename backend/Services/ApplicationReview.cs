@@ -56,6 +56,20 @@ public static class ApplicationReview
         return null;
     }
 
+    /// <summary>
+    /// 13b A12: the one text the tradie reads as the rejection reason. A code alone shows its
+    /// standard wording; a note alone shows the note; a code with a note shows both (standard
+    /// wording first), except <c>other</c>, whose wording only points at the note.
+    /// </summary>
+    public static string? RejectionText(string? code, string? note)
+    {
+        var trimmed = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        var known = FindRejectCode(code);
+        if (trimmed is null) return known?.Label;
+        if (known is null || known.Code == "other") return trimmed;
+        return $"{known.Label} {trimmed}";
+    }
+
     /// <summary>Green under 24 hours, amber from 24, red from 48.</summary>
     public static string SlaColour(TimeSpan waiting) =>
         waiting >= RedAfter ? SlaRed : waiting >= AmberAfter ? SlaAmber : SlaGreen;

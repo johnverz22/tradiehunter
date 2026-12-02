@@ -1083,9 +1083,7 @@ public class AdminService : IAdminService
         var rejectCode = status == CredentialStatus.Rejected
             ? ApplicationReview.FindRejectCode(request.RejectReasonCode)
             : null;
-        var rejectText = string.IsNullOrWhiteSpace(request.RejectReason)
-            ? rejectCode?.Label
-            : request.RejectReason!.Trim();
+        var rejectText = ApplicationReview.RejectionText(request.RejectReasonCode, request.RejectReason);
         if (status == CredentialStatus.Rejected)
         {
             var rejectionError = ApplicationReview.RejectionError(request.RejectReasonCode, request.RejectReason);
