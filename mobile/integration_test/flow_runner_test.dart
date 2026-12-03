@@ -30,6 +30,7 @@ import 'scenes/payment_scenes.dart';
 import 'scenes/tradie_setup_scenes.dart';
 import 'scenes/u5_scenes.dart';
 import 'scenes/u6_notification_scenes.dart';
+import 'scenes/u6_safety_scenes.dart';
 import 'scenes/u6_scenes.dart';
 
 const _flowId = String.fromEnvironment('FLOW', defaultValue: '');
@@ -111,6 +112,10 @@ final Map<String, Map<String, FlowSceneFn>> _flows = {
   'notifications': {
     'homeowner': _notificationsHomeowner,
     'tradie': _notificationsTradie,
+  },
+  'safety_blocks_reports': {
+    'homeowner': _safetyHomeowner,
+    'tradie': _safetyTradie,
   },
 };
 
@@ -1301,6 +1306,38 @@ Future<void> _notificationsTradie(
   await signInAs(tester, manifest.tradieEmail, manifest.tradiePassword);
   await pumpFor(tester, const Duration(seconds: 3));
   await notificationsTradieUi(tester);
+  appRouter.go('/tradie');
+  await Demo.beat(tester, 2);
+}
+
+Future<void> _safetyHomeowner(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  final listJob = int.parse(await Demo.waitData(tester, 'list_job'));
+  final tradieId = await Demo.waitData(tester, 'tradie_id');
+  await gotoLogin(tester);
+  await Demo.signal('homeowner_ready');
+  await Demo.waitSignal(tester, 'go');
+
+  await Demo.step('homeowner', 'Homeowner: signs in');
+  await signInAs(tester, manifest.homeownerEmail, manifest.homeownerPassword);
+  await pumpFor(tester, const Duration(seconds: 3));
+  await safetyHomeownerUi(tester, listJobId: listJob, tradieId: tradieId);
+  appRouter.go('/home');
+  await Demo.beat(tester, 2);
+}
+
+Future<void> _safetyTradie(WidgetTester tester, ManifestData manifest) async {
+  final boardJob = int.parse(await Demo.waitData(tester, 'board_job'));
+  await gotoLogin(tester);
+  await Demo.signal('tradie_ready');
+  await Demo.waitSignal(tester, 'go');
+
+  await Demo.step('tradie', 'Tradie: signs in');
+  await signInAs(tester, manifest.tradieEmail, manifest.tradiePassword);
+  await pumpFor(tester, const Duration(seconds: 3));
+  await safetyTradieUi(tester, boardJobId: boardJob);
   appRouter.go('/tradie');
   await Demo.beat(tester, 2);
 }

@@ -82,14 +82,18 @@ Future<void> notificationsHomeownerUi(
   expect(center.unreadCount, 2);
 
   await Demo.step('homeowner', 'Homeowner: filters the inbox');
-  await Demo.tapText(tester, 'Payments');
+  expect(await Demo.tapText(tester, 'Payments'), isTrue);
+  await Demo.beat(tester);
   expect(find.text('No Payments notifications'), findsOneWidget);
-  await Demo.tapText(tester, 'All');
+  expect(await Demo.tapText(tester, 'All'), isTrue);
+  await Demo.beat(tester);
   expect(find.text('New quote received'), findsOneWidget);
 
   await Demo.step('homeowner', 'Homeowner: opens a notice and it is marked read');
-  await Demo.tapText(tester, 'New quote received');
+  expect(await Demo.tapText(tester, 'New quote received'), isTrue);
+  await pumpFor(tester, kNetworkSettle);
   expect(center.unreadCount, 1);
+  // An inbox row only marks itself read; the push tap is what routes.
 
   // Push-tap routing (plan 10 F5 fix): quote_submitted lands on the quotes list.
   await Demo.step('homeowner', 'Homeowner: quote push tap opens the quotes list');
@@ -163,7 +167,8 @@ Future<void> notificationsTradieUi(WidgetTester tester) async {
   expect(routeForMessage({'type': 'licence_expired'}), expiringRoute);
 
   await Demo.step('tradie', 'Tradie: expiry push tap opens the documents step');
-  await Demo.tapText(tester, 'Your licence expires soon');
+  expect(await Demo.tapText(tester, 'Your licence expires soon'), isTrue);
+  // An inbox row only marks itself read; the push tap is what routes.
   appRouter.go(expiringRoute);
   await pumpFor(tester, kNetworkSettle);
   await Demo.beat(tester);

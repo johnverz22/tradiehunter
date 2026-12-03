@@ -60,6 +60,9 @@ def _create_hourly_job(ho: str, service_id: int, label: str) -> int:
 def _book_with_tradie(ho: str, tr: str, tradie_id: str, service_id: int, label: str) -> int:
     """Hourly job -> direct request -> accept -> Booked (v2)."""
     job_id = _create_hourly_job(ho, service_id, label)
+    # Presence has a 3-minute grace and the pre-roll is long: stamp it again
+    # right before each direct request or OfferService answers tradie_unreachable.
+    post("/profile/availability", tr, {"available": True})
     offer = post(f"/jobs/{job_id}/request", ho, {"tradieId": tradie_id}) or {}
     need(offer.get("id") is not None, f"direct request returned no offer: {offer!r}")
 
@@ -170,7 +173,7 @@ def _post_asserts(ctx: FlowContext) -> None:
     def money(v):
         try:
             return Decimal(str(v))
-        except Exception:  # noqa: BLE001
+        except (ArithmeticError, ValueError):
             return None
 
     def earnings_reflect_job() -> bool:
@@ -179,6 +182,10 @@ def _post_asserts(ctx: FlowContext) -> None:
         return earned is not None and pending is not None and (earned > 0 or pending > 0)
 
     poll("earnings reflect the completed job", earnings_reflect_job, timeout=30)
+    e = get("/tradie/earnings", tr) or {}
+    for field in ("earnedNet", "pendingNet"):
+        value = money(e.get(field))
+        need(value is not None and value >= 0, f"/tradie/earnings {field} is not a non-negative decimal: {e.get(field)!r}")
 
     board = get("/tradie/available-jobs?pageSize=50", tr) or {}
     items = board.get("items", board.get("data", board)) if isinstance(board, dict) else board

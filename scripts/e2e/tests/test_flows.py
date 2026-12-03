@@ -365,6 +365,7 @@ class TourCompositionTests(unittest.TestCase):
                 "booking_review",
                 "tradie_daily",
                 "notifications",
+                "safety_blocks_reports",
             ],
         )
 
@@ -463,3 +464,191 @@ class NotificationsFlowTests(unittest.TestCase):
              mock.patch.object(mod, "get", side_effect=fake_get):
             with self.assertRaises(Exception):
                 mod._post_asserts(ctx)
+
+
+class _FakeSafetyApi:
+    """Stateful stand-in for the API calls the safety flow makes."""
+
+    REPORT_NOTE = "Reported by user ho-1: E2E report from the safety flow"
+
+    def __init__(self, old_flags=None):
+        from e2e.lib.api import StepFailed
+
+        self.StepFailed = StepFailed
+        self.blocked = False
+        self.next_id = 100
+        self.board_job = None
+        self.flags = list(old_flags or [])
+        self.refusal = "POST /jobs/1/request -> HTTP 400: tradie_unreachable: not available for this service"
+
+    def _open_flag(self):
+        return next((f for f in self.flags if f["type"] == "Abuse" and not f["resolved"]), None)
+
+    def report(self, note):
+        flag = self._open_flag()
+        if flag is None:
+            flag = {"id": 50 + len(self.flags), "type": "Abuse", "counter": 0, "thresholdHit": False,
+                    "resolved": False, "note": ""}
+            self.flags.append(flag)
+        flag["counter"] += 1
+        flag["thresholdHit"] = flag["counter"] >= 3
+        flag["note"] = (flag["note"] + "\n" + note).strip()
+
+    def get(self, path, token=None):
+        if path == "/profile":
+            return {"id": "tradie-1" if token == "tr" else "ho-1"}
+        if path.endswith("/tradies"):
+            return [] if self.blocked else [{"tradieId": "tradie-1"}]
+        if path.startswith("/tradie/available-jobs"):
+            return {"items": [] if self.blocked else [{"id": self.board_job}]}
+        if path == "/profile/blocks":
+            return [{"blockedUserId": "tradie-1"}] if self.blocked else []
+        if path == "/admin/users/tradie-1":
+            return {"flags": self.flags}
+        return {}
+
+    def post(self, path, token=None, body=None):
+        if path == "/jobs":
+            self.next_id += 1
+            if (body or {}).get("jobType") == "Project":
+                self.board_job = self.next_id
+            return {"id": self.next_id}
+        if path == "/profile/report":
+            self.report("Reported by user ho-1: %s" % body["reason"])
+            return None
+        if path.endswith("/flags/resolve"):
+            for f in self.flags:
+                f["resolved"] = True
+            return None
+        if path.endswith("/request"):
+            if self.blocked:
+                raise self.StepFailed(self.refusal)
+            return {"id": 1}
+        return {}
+
+    def delete(self, path, token=None):
+        if path.startswith("/profile/block/"):
+            if not self.blocked:
+                raise self.StepFailed("DELETE -> HTTP 404")
+            self.blocked = False
+        return None
+
+    def patch(self, mod):
+        def fake_poll(desc, fn, timeout=None):
+            if not fn():
+                raise self.StepFailed("poll failed: %s" % desc)
+
+        return [
+            mock.patch.object(mod, "get", side_effect=self.get),
+            mock.patch.object(mod, "post", side_effect=self.post),
+            mock.patch.object(mod, "delete", side_effect=self.delete),
+            mock.patch.object(mod, "poll", side_effect=fake_poll),
+            mock.patch.object(mod, "status_of", return_value="Cancelled"),
+        ]
+
+
+class SafetyFlowTests(unittest.TestCase):
+    def _ctx(self, mod):
+        from e2e.lib.flow import FlowContext
+        from e2e.lib.stage import Show
+
+        return FlowContext(
+            flow=mod.FLOW,
+            manifest_path=Path("/tmp/m.json"),
+            manifest={
+                "serviceId": 1,
+                "personas": [
+                    {"role": "homeowner", "email": "ho@fixo.test", "password": "x"},
+                    {"role": "tradie", "email": "tr@fixo.test", "password": "x"},
+                    {"role": "staff", "email": "st@fixo.test", "password": "x"},
+                ],
+            },
+            run_dir=Path("/tmp"),
+            show=Show(False),
+            ctl="http://127.0.0.1:5099",
+            _tokens={("homeowner", 0): "ho", ("tradie", 0): "tr", ("staff", 0): "st"},
+        )
+
+    def _run(self, api, fn, mod, *args):
+        patches = api.patch(mod)
+        for p in patches:
+            p.start()
+        try:
+            return fn(*args)
+        finally:
+            for p in patches:
+                p.stop()
+
+    def _simulate_ui(self, api):
+        """What the homeowner and staff do on screen between pre-roll and post-asserts."""
+        api.report(api.REPORT_NOTE)
+        api.blocked = True
+        for f in api.flags:
+            if not f["resolved"]:
+                f["resolved"] = True
+
+    def test_descriptor_contract(self):
+        from e2e.flows import safety_blocks_reports as mod
+
+        self.assertEqual(mod.FLOW.actors, ("homeowner", "tradie", "admin"))
+        self.assertEqual(mod.FLOW.personas, PersonaNeeds(1, 1, 1))
+        self.assertIn("safety_blocks_reports", flow_registry.TOUR_ORDER)
+
+    def test_pre_roll_primes_two_reports_and_ignores_old_resolved_flags(self):
+        from e2e.flows import safety_blocks_reports as mod
+
+        old = [{"id": 7, "type": "Abuse", "counter": 3, "thresholdHit": True, "resolved": True, "note": "old"}]
+        api = _FakeSafetyApi(old_flags=old)
+        data = self._run(api, mod._pre_roll, mod, self._ctx(mod))
+
+        self.assertEqual(data["tradie_id"], "tradie-1")
+        self.assertEqual(data["known_flag_ids"], "7")
+        self.assertNotEqual(data["list_job"], data["board_job"])
+        new = [f for f in api.flags if f["id"] != 7]
+        self.assertEqual(len(new), 1)
+        self.assertEqual(new[0]["counter"], 2)
+        self.assertFalse(new[0]["thresholdHit"])
+
+    def test_pre_roll_fails_if_tradie_not_listed_before_block(self):
+        from e2e.flows import safety_blocks_reports as mod
+
+        api = _FakeSafetyApi()
+        api.blocked = True  # a leftover block that cannot be cleared
+        api.delete = lambda path, token=None: None
+        with self.assertRaises(Exception):
+            self._run(api, mod._pre_roll, mod, self._ctx(mod))
+
+    def test_post_asserts_pass_and_restore_the_fabric(self):
+        from e2e.flows import safety_blocks_reports as mod
+
+        api = _FakeSafetyApi()
+        ctx = self._ctx(mod)
+        ctx.data.update(self._run(api, mod._pre_roll, mod, ctx))
+        self._simulate_ui(api)
+        self._run(api, mod._post_asserts, mod, ctx)
+        self.assertFalse(api.blocked, "post-asserts must unblock so later flows are unaffected")
+
+    def test_post_asserts_fail_when_refusal_discloses_the_block(self):
+        from e2e.flows import safety_blocks_reports as mod
+
+        api = _FakeSafetyApi()
+        api.refusal = "POST /jobs/1/request -> HTTP 400: tradie_unreachable: you blocked this user"
+        ctx = self._ctx(mod)
+        ctx.data.update(self._run(api, mod._pre_roll, mod, ctx))
+        self._simulate_ui(api)
+        with self.assertRaises(Exception) as caught:
+            self._run(api, mod._post_asserts, mod, ctx)
+        self.assertIn("discloses", str(caught.exception))
+        self.assertFalse(api.blocked, "cleanup must run even when an assertion fails")
+
+    def test_post_asserts_fail_when_flag_not_resolved_by_staff(self):
+        from e2e.flows import safety_blocks_reports as mod
+
+        api = _FakeSafetyApi()
+        ctx = self._ctx(mod)
+        ctx.data.update(self._run(api, mod._pre_roll, mod, ctx))
+        api.report(api.REPORT_NOTE)
+        api.blocked = True  # staff never resolved the flag
+        with self.assertRaises(Exception) as caught:
+            self._run(api, mod._post_asserts, mod, ctx)
+        self.assertIn("resolved", str(caught.exception))

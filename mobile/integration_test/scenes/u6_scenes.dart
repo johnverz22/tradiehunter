@@ -21,6 +21,10 @@ Future<void> tradieSetAvailabilityUi(
 }) async {
   final switchFinder = find.byKey(const Key('availability_button'));
   if (switchFinder.evaluate().isEmpty) {
+    await Demo.note(
+      'tradie',
+      'Fallback: availability switch not on screen, toggled via the API.',
+    );
     await ApiHelper.setAvailability(
       manifest.tradieEmail,
       manifest.tradiePassword,
@@ -95,14 +99,27 @@ Future<void> tradieJobsAndBoardUi(
   expect(find.text('My jobs'), findsOneWidget);
 
   // Filter chips: Done shows the completed fixture job, All restores the list.
-  if (await Demo.tapText(tester, 'Done')) {
-    await Demo.beat(tester);
-    await Demo.tapText(tester, 'All');
-    await Demo.beat(tester);
-  }
+  expect(
+    await Demo.tapText(tester, 'Done'),
+    isTrue,
+    reason: 'Done filter chip not found on the tradie jobs list',
+  );
+  await pumpFor(tester, kNetworkSettle);
+  await Demo.beat(tester);
+  expect(find.textContaining('E2E daily completed'), findsWidgets);
+  expect(
+    await Demo.tapText(tester, 'All'),
+    isTrue,
+    reason: 'All filter chip not found on the tradie jobs list',
+  );
+  await Demo.beat(tester);
 
   // Open-projects board.
   if (!await Demo.tapKey(tester, 'open_available_jobs_button')) {
+    await Demo.note(
+      'tradie',
+      'Fallback: Browse button not tappable, opened the board by route.',
+    );
     appRouter.go('/tradie/available-jobs');
   }
   await pumpFor(tester, kNetworkSettle);
@@ -114,6 +131,10 @@ Future<void> tradieJobsAndBoardUi(
     await tester.ensureVisible(viewBtn.first);
     await tester.tap(viewBtn.first);
   } else {
+    await Demo.note(
+      'tradie',
+      'Fallback: board card not on screen, opened its detail by route.',
+    );
     appRouter.go('/tradie/available-jobs/$boardJobId');
   }
   await pumpFor(tester, kNetworkSettle);
@@ -128,6 +149,10 @@ Future<void> tradieJobsAndBoardUi(
     await tester.ensureVisible(card.first);
     await tester.tap(card.first);
   } else {
+    await Demo.note(
+      'tradie',
+      'Fallback: booked job card not on screen, opened its detail by route.',
+    );
     appRouter.go('/tradie/jobs/$bookedJobId');
   }
   await pumpFor(tester, kNetworkSettle);
