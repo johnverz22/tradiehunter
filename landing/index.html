@@ -97,6 +97,39 @@ section[id]{scroll-margin-top:calc(var(--section-pad) * -1 + 28px)}
   .hero-bg video{display:none}
 }
 
+/* hero slider: slide 1 is the hero above, slide 2 is the promo video. Slide 1 stays in flow and sets the height; slide 2 fades in on top (opacity only), so nothing shifts */
+.hs{position:relative}
+.hs-slides{display:grid;touch-action:pan-y}
+.hs-slide{grid-area:1/1;min-width:0;position:relative;isolation:isolate}   /* isolate: the hero's own z-indexes must not paint over slide 2 */
+.hs[data-idx="1"] .hs-s1{visibility:hidden;transition:visibility 0s linear .5s}
+.hs-s2{z-index:1;opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s linear .5s}
+.hs[data-idx="1"] .hs-s2{opacity:1;visibility:visible;transition-delay:0s}
+.hs[data-idx="1"] .hero-bg-toggle{visibility:hidden}
+.hs-media{position:absolute;inset:0;overflow:hidden;background:#0B1020;container-type:size}
+.hs-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;background:#0B1020}
+@container (aspect-ratio < 3/2){.hs-media video{object-fit:contain}}
+.hs-btn,.hs-dot,.hs-sound,.hs-play{font:inherit;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hs-ctl{position:absolute;z-index:6;left:calc((100% - min(100%,var(--max)))/2 + var(--gutter) - 8px);bottom:10px;display:flex;align-items:center;padding:0 4px;border-radius:var(--r-pill);background:#0B1020b8;border:1px solid #ffffff2e;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.hs-ctl[hidden],.hs-sound[hidden],.hs-play[hidden]{display:none}
+.hs-btn{width:44px;height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center;padding:0}
+.hs-btn:hover,.hs-sound:hover{background:#ffffff1f}
+.hs-btn svg{width:18px;height:18px}
+.hs-pause .ico-play,.hs-pause[data-paused="true"] .ico-pause{display:none}
+.hs-pause[data-paused="true"] .ico-play{display:block}
+.hs-dots{display:flex}
+.hs-dot{position:relative;width:44px;height:44px;border:0;background:none;padding:0}
+.hs-dot::before{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#ffffff80;transition:transform .3s var(--ease-out),background .3s}
+.hs-dot.is-on::before{transform:scaleX(2.2);background:var(--hero-gold)}
+.hs-sound{position:absolute;z-index:6;right:calc((100% - min(100%,var(--max)))/2 + var(--gutter) - 8px);bottom:10px;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff2e;background:#0B1020b8;display:grid;place-items:center;padding:0;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.hs-sound svg{width:20px;height:20px}
+.hs-sound .ico-on,.hs-sound.is-on .ico-off{display:none}
+.hs-sound.is-on .ico-on{display:block}
+.hs-play{position:absolute;z-index:5;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:2px solid #ffffffd9;background:#0B1020b8;display:grid;place-items:center;padding:0;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:transform .2s var(--ease-out),background .2s}
+.hs-play:hover{background:#0B1020e6;transform:scale(1.05)}
+.hs-play svg{width:34px;height:34px;margin-left:4px}
+@media (max-width:900px){.hs[data-ready] .hero{padding-bottom:28px}}
+@media (max-width:699px){.hs-play{width:64px;height:64px;margin:-32px 0 0 -32px}.hs-play svg{width:26px;height:26px}}
+
 /* image slots: shimmering skeleton until the real image has loaded, then a soft fade-in */
 .slot{position:relative;overflow:hidden;background:var(--surface-alt)}
 .slot:not(.loaded){background:linear-gradient(100deg,var(--sk-a) 30%,var(--sk-b) 50%,var(--sk-a) 70%);background-size:300% 100%}
@@ -289,7 +322,10 @@ details p{padding:0 0 18px;color:var(--text-soft)}
 
 <main id="top">
 
-<!-- HERO -->
+<!-- HERO SLIDER: slide 1 = the hero, slide 2 = promo video (JS reveals slide 2 and the controls; without JS only slide 1 shows) -->
+<div class="hs" data-hs data-idx="0" role="region" aria-roledescription="carousel" aria-label="TradieHunter highlights">
+<div class="hs-slides" data-hs-slides aria-live="off">
+<div class="hs-slide hs-s1" role="group" aria-roledescription="slide" aria-label="1 of 2">
 <div class="hero">
   <div class="hero-bg skeleton" aria-hidden="true">
     <video muted loop playsinline preload="auto" poster="assets/video/hero-poster.jpg" disablepictureinpicture tabindex="-1" width="1280" height="720">
@@ -386,6 +422,30 @@ details p{padding:0 0 18px;color:var(--text-soft)}
       </div>
     </div>
   </div>
+</div>
+</div>
+<div class="hs-slide hs-s2" role="group" aria-roledescription="slide" aria-label="2 of 2" hidden inert>
+  <div class="hs-media">
+    <video muted playsinline preload="none" disablepictureinpicture tabindex="-1" width="1280" height="720" aria-label="TradieHunter promo video: Post. Match. Get it done. Pay only after the work is approved."></video>
+    <button class="hs-play" type="button" aria-label="Play promo video with sound" hidden>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <button class="hs-sound" type="button" aria-pressed="false" aria-label="Turn sound on" hidden>
+      <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 5 6M21 9l-5 6"/></svg>
+      <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+    </button>
+  </div>
+</div>
+</div>
+<div class="hs-ctl" role="group" aria-label="Slide controls" hidden>
+  <button class="hs-btn hs-prev" type="button" aria-label="Previous slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+  <div class="hs-dots"><button class="hs-dot is-on" type="button" aria-label="Go to slide 1" aria-current="true"></button><button class="hs-dot" type="button" aria-label="Go to slide 2"></button></div>
+  <button class="hs-btn hs-next" type="button" aria-label="Next slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+  <button class="hs-btn hs-pause" type="button" aria-label="Pause automatic slide rotation" data-paused="false">
+    <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+    <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+  </button>
+</div>
 </div>
 
 <!-- TRADES -->
@@ -735,9 +795,9 @@ document.querySelectorAll('.slot').forEach(slot => {
 
   if (!video || stillWanted()) { showPoster(); return; }
 
-  let inView = true, userPaused = false, pageReady = false;
+  let inView = true, userPaused = false, pageReady = false, slideOn = true;
   const sync = () => {
-    const play = pageReady && inView && !document.hidden && !userPaused;
+    const play = pageReady && inView && slideOn && !document.hidden && !userPaused;
     if (play) video.play().catch(() => {});
     else video.pause();
   };
@@ -778,6 +838,7 @@ document.querySelectorAll('.slot').forEach(slot => {
     toggle.classList.add('is-visible');
   }
   document.addEventListener('visibilitychange', sync);
+  document.addEventListener('hs:slide', e => { slideOn = e.detail.index === 0; sync(); });   // hero slider: pause this clip while slide 2 is showing
   [reduce, small].forEach(m => m.addEventListener('change', () => { if (stillWanted()) showPoster(); }));
 
   // Keep the control in step with real playback, including autoplay blocks.
@@ -840,6 +901,226 @@ document.querySelectorAll('.slot').forEach(slot => {
     else return;
     e.preventDefault(); btns[n].focus();
   });
+})();
+
+/* ---- Hero slider: slide 1 = the hero, slide 2 = promo video (lazy, muted until the visitor asks for sound) ---- */
+(() => {
+  const root = document.querySelector('[data-hs]');
+  if (!root) return;
+  const $ = (s, r = root) => r.querySelector(s);
+  const slides = $('[data-hs-slides]'), s1 = $('.hs-s1'), s2 = $('.hs-s2');
+  const video = $('video', s2), playBtn = $('.hs-play', s2), soundBtn = $('.hs-sound', s2);
+  const ctl = $('.hs-ctl'), dots = [...root.querySelectorAll('.hs-dot')], pauseBtn = $('.hs-pause');
+  if (!slides || !s1 || !s2 || !video || !ctl) return;
+
+  const DWELL1 = 10000, FALLBACK2 = 26000, POSTER_DWELL = 10000;   // slide 2 normally ends on the video's `ended` event (20s)
+  const SRC = {
+    poster: 'assets/video/tradiehunter-promo-poster.jpg',
+    webm: 'assets/video/tradiehunter-promo-720p.webm',
+    mp4: 'assets/video/tradiehunter-promo-720p.mp4'
+  };
+  const KEY = 'tph-hero-sound';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const reducedData = matchMedia('(prefers-reduced-data: reduce)');
+  const narrow = matchMedia('(max-width: 699px)');
+  const canAuto = () => !reduce.matches && !reducedData.matches && !narrow.matches &&
+    !(navigator.connection && navigator.connection.saveData);
+  const autoRotate = () => !reduce.matches;
+  const pref = {
+    get() { try { return sessionStorage.getItem(KEY); } catch (e) { return null; } },
+    set(v) { try { sessionStorage.setItem(KEY, v); } catch (e) {} }
+  };
+
+  let idx = 0, userPaused = false, hover = false, kbFocus = false, offscreen = false;
+  let mode = 'video';            // 'video' | 'poster' (poster + big play button)
+  let sourcesReady = false, shouldPlay = false, firstPlaying = false, entry = 0;
+  let armed = false, timer = 0, remaining = 0, t0 = 0, deferred = false;
+
+  video.muted = true; video.defaultMuted = true;
+
+  /* ---- lazy loading: nothing is fetched until window load + idle ---- */
+  const loadPoster = () => { if (!video.getAttribute('poster')) video.setAttribute('poster', SRC.poster); };
+  const loadSources = () => {
+    if (sourcesReady) return;
+    sourcesReady = true;
+    [['webm', 'video/webm'], ['mp4', 'video/mp4']].forEach(([k, type]) => {
+      const s = document.createElement('source'); s.src = SRC[k]; s.type = type; video.appendChild(s);
+    });
+    video.preload = 'metadata';
+    video.load();
+  };
+  const idle = () => { loadPoster(); if (canAuto()) loadSources(); };
+  const whenIdle = () => (window.requestIdleCallback || (cb => setTimeout(cb, 200)))(idle);
+
+  /* ---- auto-advance timer that can pause and resume with the time it had left ---- */
+  const held = () => userPaused || hover || kbFocus || document.hidden || offscreen;
+  const disarm = () => { clearTimeout(timer); timer = 0; armed = false; };
+  const arm = ms => {
+    disarm();
+    if (!autoRotate()) return;
+    remaining = ms; armed = true; sync();
+  };
+  function sync() {
+    if (deferred && !held()) { deferred = false; go(0, false); return; }
+    if (!armed) return;
+    if (held()) {
+      if (timer) { remaining = Math.max(0, remaining - (Date.now() - t0)); clearTimeout(timer); timer = 0; }
+    } else if (!timer) {
+      t0 = Date.now();
+      timer = setTimeout(() => { timer = 0; armed = false; go(idx + 1, false); }, remaining);
+    }
+  }
+
+  /* ---- video ---- */
+  const updateSound = () => {
+    const on = !video.muted;
+    soundBtn.hidden = !(idx === 1 && mode === 'video');
+    soundBtn.setAttribute('aria-pressed', String(on));
+    soundBtn.setAttribute('aria-label', on ? 'Mute' : 'Turn sound on');
+    soundBtn.classList.toggle('is-on', on);
+  };
+  const setMode = m => { mode = m; playBtn.hidden = m !== 'poster'; updateSound(); };
+  async function startVideo(withSound) {
+    loadPoster(); loadSources();
+    try { video.currentTime = 0; } catch (e) {}
+    video.muted = !withSound;
+    try { await video.play(); return true; } catch (e) {}
+    if (withSound) { video.muted = true; try { await video.play(); return true; } catch (e) {} }
+    return false;
+  }
+  function vsync() {       // video decode only runs while the tab is visible and the hero is on screen
+    if (idx !== 1 || mode !== 'video' || !shouldPlay) return;
+    if (document.hidden || offscreen) { if (!video.paused) video.pause(); }
+    else if (video.paused && !video.ended) video.play().catch(() => {});
+  }
+  function enter2(user) {
+    const tok = ++entry;
+    firstPlaying = true;
+    if (canAuto()) {
+      setMode('video');
+      shouldPlay = true;
+      arm(FALLBACK2);
+      // a remembered "sound on" choice only applies when the visitor themselves navigated here (a click, tap or key press)
+      startVideo(!!user && pref.get() === '1').then(ok => {
+        if (tok !== entry || idx !== 1) return;
+        if (!ok) { shouldPlay = false; video.pause(); video.muted = true; setMode('poster'); arm(POSTER_DWELL); }
+        else vsync();
+      });
+    } else {
+      loadPoster(); shouldPlay = false; setMode('poster'); arm(POSTER_DWELL);
+    }
+    updateSound();
+  }
+  function leave2() {
+    entry++; shouldPlay = false;
+    video.pause(); video.muted = true;
+    updateSound();
+  }
+  video.addEventListener('playing', () => {
+    if (idx !== 1) return;
+    if (firstPlaying) { firstPlaying = false; if (!deferred) arm(FALLBACK2); }   // buffering time does not eat the 20s
+    updateSound();
+  });
+  video.addEventListener('volumechange', updateSound);
+  video.addEventListener('ended', () => {
+    if (idx !== 1 || !autoRotate()) return;
+    disarm();
+    if (held()) deferred = true; else go(0, false);
+  });
+  video.addEventListener('error', e => {
+    if (idx !== 1) return;
+    const last = video.querySelector('source:last-of-type');
+    if (e.target !== video && e.target !== last) return;
+    if (video.currentSrc && e.target !== video) return;
+    shouldPlay = false; setMode('poster');
+  }, true);
+  playBtn.addEventListener('click', async () => {
+    const tok = ++entry;
+    pref.set('1');
+    setMode('video'); shouldPlay = true; firstPlaying = true;
+    const ok = await startVideo(true);          // tapping play is the visitor's request for sound
+    if (tok !== entry || idx !== 1) return;
+    if (!ok) { shouldPlay = false; setMode('poster'); return; }
+    arm(FALLBACK2); updateSound();
+  });
+  soundBtn.addEventListener('click', () => {
+    video.muted = !video.muted;
+    pref.set(video.muted ? '0' : '1');
+    updateSound();
+  });
+
+  /* ---- slides ---- */
+  function go(i, user) {
+    i = (i + 2) % 2;
+    if (i === idx) return;
+    const out = idx === 0 ? s1 : s2;
+    const a = document.activeElement;
+    idx = i; deferred = false; disarm();
+    root.dataset.idx = String(i);
+    if (a && out.contains(a)) dots[i].focus({ preventScroll: true });
+    s1.inert = i !== 0; s2.inert = i !== 1;
+    dots.forEach((d, k) => { d.classList.toggle('is-on', k === i); if (k === i) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+    document.dispatchEvent(new CustomEvent('hs:slide', { detail: { index: i } }));
+    if (i === 1) enter2(user); else { leave2(); arm(DWELL1); }
+  }
+
+  /* ---- controls ---- */
+  const live = () => slides.setAttribute('aria-live', userPaused || !autoRotate() ? 'polite' : 'off');
+  const pauseUI = () => {
+    pauseBtn.dataset.paused = String(userPaused);
+    pauseBtn.setAttribute('aria-label', userPaused ? 'Start automatic slide rotation' : 'Pause automatic slide rotation');
+    live();
+  };
+  pauseBtn.addEventListener('click', () => { userPaused = !userPaused; pauseUI(); sync(); });
+  $('.hs-prev').addEventListener('click', () => go(idx - 1, true));
+  $('.hs-next').addEventListener('click', () => go(idx + 1, true));
+  dots.forEach((d, k) => d.addEventListener('click', () => go(k, true)));
+  root.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.target.closest && e.target.closest('[data-pager]')) return;   // the phone's own pager owns its arrow keys
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(idx + 1, true); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1, true); }
+  });
+
+  /* swipe on touch / pen (vertical scrolling stays native via touch-action: pan-y) */
+  let sx = 0, sy = 0, tracking = false;
+  slides.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || !e.isPrimary) return; sx = e.clientX; sy = e.clientY; tracking = true; });
+  slides.addEventListener('pointerup', e => {
+    if (!tracking) return; tracking = false;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? idx + 1 : idx - 1, true);
+  });
+  slides.addEventListener('pointercancel', () => { tracking = false; });
+
+  /* ---- pause rules: hover, keyboard focus inside, hidden tab, off-screen ---- */
+  root.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hover = true; sync(); } });
+  root.addEventListener('pointerleave', () => { if (hover) { hover = false; sync(); } });
+  const focusSync = () => {
+    const a = document.activeElement;
+    let v = !!(a && a !== document.body && root.contains(a));
+    if (v) { try { v = a.matches(':focus-visible'); } catch (e) {} }   // a mouse click that leaves focus on a button must not freeze rotation
+    if (v !== kbFocus) { kbFocus = v; sync(); }
+  };
+  root.addEventListener('focusin', focusSync);
+  root.addEventListener('focusout', () => setTimeout(focusSync, 0));
+  document.addEventListener('visibilitychange', () => { sync(); vsync(); });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => { offscreen = !e.isIntersecting; sync(); vsync(); }).observe(root);
+  }
+  reduce.addEventListener('change', () => {
+    live();
+    if (reduce.matches) {
+      disarm();
+      if (idx === 1 && mode === 'video') { shouldPlay = false; video.pause(); video.muted = true; setMode('poster'); }
+    } else arm(idx === 0 ? DWELL1 : (mode === 'video' ? FALLBACK2 : POSTER_DWELL));
+  });
+
+  /* ---- go live: reveal slide 2 and the controls; start the clock after load ---- */
+  s2.hidden = false; ctl.hidden = false; root.setAttribute('data-ready', '');
+  setMode(canAuto() ? 'video' : 'poster'); playBtn.hidden = true; soundBtn.hidden = true;
+  pauseUI();
+  const start = () => { whenIdle(); arm(DWELL1); };
+  if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
 })();
 
 </script>

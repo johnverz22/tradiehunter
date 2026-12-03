@@ -14,7 +14,8 @@ landing/
 │   ├── fonts/        # Lexend + Source Sans 3 (self-hosted, copied from web/public/fonts)
 │   ├── brand/        # logo.svg, logo-white.svg (byte-for-byte from docs/design/brand/svg)
 │   ├── img/          # trust-photo.webp + og-image.jpg (prompt in IMAGE_PROMPTS.md)
-│   ├── video/        # hero-bg.webm + hero-bg.mp4 + hero-poster.jpg (looping hero background)
+│   ├── video/        # hero-bg.webm + hero-bg.mp4 + hero-poster.jpg (looping hero background);
+│   │                 # tradiehunter-promo-720p.webm + .mp4 + tradiehunter-promo-poster.jpg (hero slide 2)
 │   └── favicon*, apple-touch-icon.png
 ├── IMAGE_PROMPTS.md  # prompt for the one remaining photo, and how og-image.jpg is made
 ├── terms/ privacy/   # legal pages (draft), styled by assets/site.css + assets/legal.css
@@ -50,6 +51,21 @@ cd landing && python3 -m http.server 8080   # open http://localhost:8080
 2. **Images:** the only raster images left are `trust-photo.webp` (a photo, see `IMAGE_PROMPTS.md`) and `og-image.jpg`. Keep filenames and sizes when replacing. `og-image.jpg` is a render of the real app screen: re-export it if the headline or the Choose-a-tradie screen changes.
 3. **Terms / Privacy:** drafts live in `terms/index.html` and `privacy/index.html` (served at `/terms/` and `/privacy/`, matching `backend/appsettings.json`). They are **unreviewed drafts**: have a NZ lawyer review them, fill every yellow `<mark class="review">` item, then delete the `.draft-banner` and the highlights. Keep them in step with `docs/SPECS.md` (cancellation fee, commission, retention, providers). The retention periods are specified but the purge jobs aren't built yet.
 4. **Hosting:** any static host works (Cloudflare Pages, Netlify, GitHub Pages, Azure Static Web Apps). Point the publish directory at `landing/` and the `tradiehunter.com` domain at it.
+
+## Hero slider
+
+The hero is a two-slide carousel (`<div class="hs" data-hs>` in `live.html`, `index.html` and `coming-soon.html`; the markup, CSS and the "Hero slider" script are identical in all three, so edit them together). Slide 1 is the original hero, untouched (`.hero`, the phone scene pager, the `hero-bg` clip). Slide 2 is the promo video, full-bleed, with its headline, logo and store badges baked into the video, so there is no HTML overlay copy.
+
+- **Files:** `assets/video/tradiehunter-promo-720p.webm` (primary), `tradiehunter-promo-720p.mp4` (fallback) and `tradiehunter-promo-poster.jpg`. 20.0s, 16:9, with an audio track. Both videos stay under ~1.5MB. They are already covered by the `/assets/video/` cache header in `vercel.json` and are not in `.vercelignore`.
+- **Timing:** slide 1 dwells 10s. Slide 2 advances on the video's `ended` event (it needs its full 20s), with a 26s fallback timer if `ended` never fires, and restarts from 0:00 every time it becomes active. The loop is 1 → 2 → 1. The clock starts at `window` load.
+- **Pausing:** auto-advance pauses on mouse hover, on keyboard focus inside the carousel, when the tab is hidden and when the hero is off-screen, and resumes with the time it had left. A mouse click that leaves focus on a button does not count as focus. The visible pause/play button (WCAG 2.2.2) stops rotation until pressed again. `aria-live` is `off` while rotating and `polite` once paused.
+- **Controls:** dots (44px hit areas), prev/next, swipe on touch/pen, left/right arrow keys. They sit bottom-left over the video; the sound button sits bottom-right, so the bottom-centre store badges stay clear. The phone pager's own arrow keys are not hijacked.
+- **Crossfade:** about 500ms, opacity only. Slide 1 stays in flow and sets the height; slide 2 is an overlay, so nothing shifts. Below ~900px wide the hero gets 28px extra bottom padding so the controls do not sit on the phone. In a box narrower than 3:2 the video is shown with `object-fit: contain` (cover would crop the baked-in text); otherwise it is `cover`.
+- **Loading:** the video element has `preload="none"` and no sources. After `load` + idle the poster is fetched and, if autoplay is allowed, the WebM/MP4 sources are attached with `preload="metadata"`. `play()` is only called when slide 2 becomes active. The hero background clip is paused while slide 2 is showing.
+- **Sound:** never autoplays with sound. The 44px speaker button (`aria-pressed`, "Turn sound on" / "Mute") is the only way to unmute while the video is playing. The choice is remembered in `sessionStorage` (`tph-hero-sound`) and only applies when the visitor themselves navigates to slide 2 (dots, arrows, swipe, keys); automatic rotation always starts muted. Leaving slide 2 pauses the video and mutes it again.
+- **No autoplay (poster + big play button):** if `play()` is rejected, or under `saveData`, `prefers-reduced-data`, or a viewport under 700px, the sources are not loaded. Slide 2 shows the poster with a play button, and tapping it plays WITH sound. Rotation continues from the poster after 10s.
+- **Reduced motion:** no auto-advance and no autoplay. The page starts on slide 1; slide 2 is the poster with a play button. Dots and arrows still work, and `aria-live` is `polite`.
+- **No JS:** slide 1 renders as normal, slide 2 and the controls stay `hidden`.
 
 ## Design notes
 
