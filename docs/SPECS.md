@@ -139,7 +139,7 @@ Net           = Gross − Commission
 
 ## 9. Admin web (React, Staff + Superadmin)
 
-Dashboard (credential queue count, timing metrics shown as "—" when unavailable), users + flags, credential queue (approve/reject with reason), applications (tradies with documents waiting, oldest first, SLA colour green under 24 h / amber from 24 h / red from 48 h; a soft claim that lapses after 60 min; documents, setup checklist, eligibility reason codes, standard rejection reason codes, audited manual verification, payout account name check), payment queue (SLA colours; v2 rows show itemised amount and completion date, plus overdue view), refund queue, payout queue + batch detail (masked bank details, process modal), disputes, audit/settings, job detail with progress stepper. Superadmin-only: staff invites, Hangfire.
+Dashboard (credential queue count, timing metrics shown as "—" when unavailable), users + flags, credential queue (approve/reject with reason), applications (tradies with documents waiting, oldest first, SLA colour green under 24 h / amber from 24 h / red from 48 h; a soft claim that lapses after 60 min; documents, setup checklist, eligibility reason codes, standard rejection reason codes, audited manual verification, payout account name check), payment queue (SLA colours; v2 rows show itemised amount and completion date, plus overdue view), refund queue, payout queue + batch detail (masked bank details, process modal), disputes, audit/settings, job detail with progress stepper. Superadmin-only: staff invites, Hangfire. The invite email links to the public page `/staff/activate?token=…` (email, new password, confirmation; `POST /api/admin/staff/set-password`), after which the invitee signs in on `/login`.
 
 ## 10. Mobile UX contract (v1.5 → v1.6)
 

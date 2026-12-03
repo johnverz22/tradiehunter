@@ -13,14 +13,22 @@ export async function adminLogin(ctx, creds = ctx.staff, { who = 'Admin' } = {})
   });
 }
 
-/** Wrong credentials: the form shows an alert and stays on /login. */
-export async function adminLoginRejected(ctx, email, password) {
+/**
+ * Wrong credentials: the form shows an alert and stays on /login.
+ * Pass `alertText` (a RegExp) and `caption` to also assert what the alert says.
+ */
+export async function adminLoginRejected(ctx, email, password, { alertText, caption } = {}) {
   await ctx.scene('login_rejected', async () => {
-    await ctx.caption('Admin: wrong credentials are refused');
+    await ctx.caption(caption ?? 'Admin: wrong credentials are refused');
     await ctx.type(ctx.page.getByLabel('Email Address'), email);
     await ctx.type(ctx.page.getByLabel('Password', { exact: true }), password);
     await ctx.click(ctx.page.getByRole('button', { name: 'Sign In' }));
-    await ctx.page.getByRole('alert').waitFor({ state: 'visible', timeout: 10_000 });
+    const alert = ctx.page.getByRole('alert');
+    await alert.waitFor({ state: 'visible', timeout: 10_000 });
+    if (alertText) {
+      const shown = (await alert.first().innerText()).trim();
+      if (!alertText.test(shown)) throw new Error(`sign-in alert should match ${alertText}, shows: ${shown.slice(0, 160)}`);
+    }
     if (!/\/login/.test(ctx.page.url())) throw new Error(`expected to stay on /login, at ${ctx.page.url()}`);
     await ctx.beat(2);
   });

@@ -304,6 +304,14 @@ class PayoutsCleanupTests(unittest.TestCase):
         self.assertEqual(restored, [("tr-id", "12-3456-7890123-00")])
 
 
+def _pending_http(method, url, body=None, token=None, timeout=15):
+    """Fake API: the invite is accepted (200); both sign-in routes answer the pending-invite refusal."""
+    if "/auth/" in url:
+        return 401, {"code": "invite_pending",
+                     "message": "This invite hasn't been accepted yet. Use the link in your invite email."}
+    return 200, {}
+
+
 class StaffInviteHelperTests(unittest.TestCase):
     def test_throwaway_identity_is_never_the_persona_and_meets_password_rules(self):
         from e2e.flows.admin_staff_invite import staff_identity
@@ -324,6 +332,149 @@ class StaffInviteHelperTests(unittest.TestCase):
         self.assertEqual(activation_path("token only: abc_DEF-123"), "")
 
 
+class StaffInviteContractTests(unittest.TestCase):
+    MSG = "This invite hasn't been accepted yet. Use the link in your invite email."
+
+    def test_pending_invite_refusal_accepts_only_the_exact_answer(self):
+        from e2e.flows.admin_staff_invite import pending_invite_refusal as check
+
+        self.assertIsNone(check(401, {"code": "invite_pending", "message": self.MSG}))
+        self.assertIn("expected 401", check(200, {}))
+        self.assertIn("code", check(401, {"code": "use_google_sign_in", "message": self.MSG}))
+        self.assertIn("message", check(401, {"code": "invite_pending", "message": "Account is deactivated."}))
+        self.assertIn("code", check(401, "not json"))
+
+    def test_audit_rows_keeps_only_rows_for_the_entity(self):
+        from e2e.flows import admin_staff_invite as mod
+
+        items = [{"entityId": "u1", "action": "staff.invite"}, {"entityId": "u2", "action": "staff.invite"}]
+        with mock.patch.object(mod, "get", lambda path, token=None: {"items": items}):
+            self.assertEqual(mod.audit_rows("sa", "staff.invite", "u1"), [items[0]])
+            self.assertEqual(mod.audit_rows("sa", "staff.invite", "none"), [])
+
+    def _audit(self, invite_rows, activate_rows):
+        from e2e.flows import admin_staff_invite as mod
+
+        def fake_get(path, token=None):
+            return {"items": invite_rows if "staff.invite" in path else activate_rows}
+
+        return mock.patch.object(mod, "get", fake_get), mod
+
+    def test_invite_audit_passes_with_the_right_rows(self):
+        invite = {"entityId": "u1", "entityType": "ApplicationUser", "userId": "super-1",
+                  "newValues": '{"Email":"a@fixo.test","Role":"Staff"}'}
+        patch, mod = self._audit([invite], [{"entityId": "u1", "userId": "u1"}])
+        with patch:
+            mod.assert_invite_audit("sa", "u1", "a@fixo.test")
+
+    def test_invite_audit_fails_by_name_when_a_row_is_missing_or_has_the_wrong_actor(self):
+        from e2e.lib.api import StepFailed
+
+        invite = {"entityId": "u1", "entityType": "ApplicationUser", "userId": "super-1",
+                  "newValues": '{"Email":"a@fixo.test","Role":"Staff"}'}
+        activate = {"entityId": "u1", "userId": "u1"}
+        cases = {
+            "staff.invite": ([], [activate]),
+            "staff.activate": ([invite], []),
+            "actor should be the superadmin": ([{**invite, "userId": "u1"}], [activate]),
+            "carry the email": ([{**invite, "newValues": "{}"}], [activate]),
+            "invitee": ([invite], [{**activate, "userId": "super-1"}]),
+        }
+        for needle, (inv, act) in cases.items():
+            patch, mod = self._audit(inv, act)
+            with patch, self.assertRaises(StepFailed, msg=needle) as cm:
+                mod.assert_invite_audit("sa", "u1", "a@fixo.test")
+            self.assertIn(needle, str(cm.exception))
+
+    def test_post_asserts_check_the_audit_rows_and_still_clean_up(self):
+        from e2e.flows import admin_staff_invite as mod
+        from e2e.lib.api import StepFailed
+
+        deactivated, quotes = [], {"boardWindowHours": 72, "validityHours": 72}
+        data = {
+            "staff_email": "e2e.staff.1@fixo.test", "staff_password": "E2e!Staff000001",
+            "staff_user_id": "new-id", "invite_token": "tok", "activation_path": "/staff/activate",
+        }
+
+        def fake_get(path, token=None):
+            if path.startswith("/admin/audit-logs"):
+                return {"items": []}  # no audit rows at all
+            if path.startswith("/admin/settings/quotes"):
+                return quotes
+            return {"isActive": True}
+
+        def fake_http(method, url, body=None, token=None, timeout=15):
+            if url.endswith("/admin/staff/set-password"):
+                return 400, {}
+            if url.endswith("/admin/settings/quotes") or url.endswith("/admin/staff/invite") and token == "new-tok":
+                return 403, {}
+            if url.endswith("/admin/staff/invite"):
+                return (400, {}) if "not-an-email" in str(body) else (409, {})
+            return 200, {}
+
+        with mock.patch.multiple(
+            mod, superadmin_token=lambda: "sa", http=fake_http, get=fake_get,
+            try_login=lambda *a: "new-tok",
+            deactivate_user=lambda uid, st, reason="": deactivated.append(uid),
+        ), mock.patch.object(mod, "_cleanup", lambda st, uid, email, pw: deactivated.append(uid)):
+            with self.assertRaises(StepFailed) as cm:
+                mod._post_asserts(_Ctx(data))
+        self.assertIn("staff.invite audit row", str(cm.exception))
+        self.assertEqual(deactivated, ["new-id"])
+
+    def test_pre_roll_fails_and_cleans_up_when_the_email_links_to_another_page(self):
+        from e2e.flows import admin_staff_invite as mod
+        from e2e.lib.api import StepFailed
+
+        deactivated = []
+        body = "Open https://admin.fixo.test/set-password?token=abc_DEF-123 within 24 hours."
+        with mock.patch.multiple(
+            mod, superadmin_token=lambda: "sa", http=_pending_http,
+            _user_id=lambda st, email: "new-id",
+            get=lambda path, token=None: {"role": "Staff", "isActive": False},
+            try_login=lambda *a: None, mailhog_wait=lambda *a, **k: body,
+            deactivate_user=lambda uid, st, reason="": deactivated.append(uid),
+        ):
+            with self.assertRaises(StepFailed) as cm:
+                mod._pre_roll(_Ctx())
+        self.assertIn("/staff/activate", str(cm.exception))
+        self.assertEqual(deactivated, ["new-id"])
+
+    def test_pre_roll_fails_when_a_pending_invite_gets_the_deactivated_message(self):
+        from e2e.flows import admin_staff_invite as mod
+        from e2e.lib.api import StepFailed
+
+        deactivated = []
+
+        def http(method, url, body=None, token=None, timeout=15):
+            if "/auth/" in url:
+                return 401, {"message": "Account is deactivated."}
+            return 200, {}
+
+        with mock.patch.multiple(
+            mod, superadmin_token=lambda: "sa", http=http, _user_id=lambda st, email: "new-id",
+            get=lambda path, token=None: {"role": "Staff", "isActive": False}, try_login=lambda *a: None,
+            deactivate_user=lambda uid, st, reason="": deactivated.append(uid),
+        ):
+            with self.assertRaises(StepFailed) as cm:
+                mod._pre_roll(_Ctx())
+        self.assertIn("/auth/login", str(cm.exception))
+        self.assertEqual(deactivated, ["new-id"])
+
+    def test_pre_roll_returns_the_activation_path_the_scene_opens(self):
+        from e2e.flows import admin_staff_invite as mod
+
+        body = "Open https://admin.fixo.test/staff/activate?token=abc_DEF-123 within 24 hours."
+        with mock.patch.multiple(
+            mod, superadmin_token=lambda: "sa", http=_pending_http, _user_id=lambda st, email: "new-id",
+            get=lambda path, token=None: {"role": "Staff", "isActive": False}, try_login=lambda *a: None,
+            mailhog_wait=lambda *a, **k: body, deactivate_user=lambda *a, **k: None,
+        ):
+            data = mod._pre_roll(_Ctx())
+        self.assertEqual(data["activation_path"], "/staff/activate")
+        self.assertEqual(data["invite_token"], "abc_DEF-123")
+
+
 class StaffInviteCleanupTests(unittest.TestCase):
     def test_a_pre_roll_failure_after_the_invite_deactivates_the_throwaway(self):
         from e2e.flows import admin_staff_invite as mod
@@ -339,7 +490,7 @@ class StaffInviteCleanupTests(unittest.TestCase):
             raise RuntimeError("no MailHog message")
 
         with mock.patch.multiple(
-            mod, superadmin_token=lambda: "sa", http=lambda *a, **k: (200, {}),
+            mod, superadmin_token=lambda: "sa", http=_pending_http,
             _user_id=lambda st, email: "new-id", get=fake_get, try_login=lambda *a: None,
             mailhog_wait=no_mail, deactivate_user=lambda uid, st, reason="": deactivated.append(uid),
         ):

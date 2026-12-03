@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 
 import AdminLayout from './layout/AdminLayout';
 import { AdminLogin } from './features/auth/AdminLogin';
+import { StaffActivate } from './features/auth/pages/StaffActivate';
 import Forbidden from './pages/Forbidden';
 
 // ── Lazy-loaded feature pages ─────────────────────────────────────────────────
@@ -126,6 +127,7 @@ function App() {
       <Routes>
         {/* Public */}
         <Route path="/login" element={<AdminLogin />} />
+        <Route path="/staff/activate" element={<StaffActivate />} />
         <Route path="/403" element={<Forbidden />} />
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
