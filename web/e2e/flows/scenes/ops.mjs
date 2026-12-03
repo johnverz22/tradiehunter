@@ -8,6 +8,27 @@ export async function viewJobDetail(ctx, jobId) {
   });
 }
 
+/**
+ * Job progress stepper on the admin job page shows the expected active step.
+ * Absorbs the "active step per status" tests of job-progress.spec.ts (plan 12 U7.1).
+ * `expected` is the active step's exact text, e.g. "Done" for a Completed job.
+ */
+export async function assertJobStepper(ctx, jobId, expected) {
+  await ctx.scene('stepper', async () => {
+    await ctx.caption(`Admin: job progress stepper shows “${expected}”`);
+    await ctx.goto(`/jobs/${jobId}`);
+    const stepper = ctx.page.getByRole('list', { name: 'Job progress' });
+    await stepper.waitFor({ state: 'visible', timeout: 10_000 });
+    const active = stepper.locator('[aria-current="step"]');
+    await active.waitFor({ state: 'visible', timeout: 10_000 });
+    const text = ((await active.textContent()) ?? '').trim();
+    if (text !== expected) {
+      throw new Error(`job ${jobId}: active step is "${text}", expected "${expected}"`);
+    }
+    await ctx.beat(2);
+  });
+}
+
 export async function processJobPayout(ctx, jobId) {
   await ctx.scene('payout', async () => {
     await ctx.caption('Admin: processes the tradie payout');

@@ -7,7 +7,11 @@
  *
  * These tests require the dev DB to have jobs in various statuses.
  * Individual tests are skipped (soft-skip) when no matching job exists rather
- * than failing the entire suite — the same pattern used in disputes.spec.ts.
+ * than failing the entire suite.
+ *
+ * Lives in e2e/checks (plan 12 O6): the a11y and DOM checks are not flow-shaped.
+ * The "active step per status" case for Completed is also asserted in the
+ * booking_hourly flow (`assertJobStepper`).
  */
 
 import { test, expect, type Page } from '@playwright/test';

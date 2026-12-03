@@ -2,7 +2,7 @@
 // Verifies bank-transfer receipt, inspects the Offers card ("Why this tradie (rule v1)"),
 // and processes the tradie payout.
 import { adminLogin } from './scenes/auth.mjs';
-import { processJobPayout } from './scenes/ops.mjs';
+import { assertJobStepper, processJobPayout } from './scenes/ops.mjs';
 import { verifyPaymentReceipt } from './scenes/payments.mjs';
 
 export default async function run(ctx) {
@@ -31,6 +31,9 @@ export default async function run(ctx) {
       await ctx.beat(2);
     }
   });
+
+  // Completed job: the stepper's active step is Done (job-progress.spec.ts, U7.1).
+  await assertJobStepper(ctx, jobId, 'Done');
 
   await processJobPayout(ctx, jobId);
 }
