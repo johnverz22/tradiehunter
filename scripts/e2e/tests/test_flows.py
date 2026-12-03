@@ -368,6 +368,7 @@ class TourCompositionTests(unittest.TestCase):
                 "notifications",
                 "safety_blocks_reports",
                 "profile_settings",
+                "admin_users_flags",
             ],
         )
 
