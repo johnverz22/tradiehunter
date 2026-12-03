@@ -370,6 +370,7 @@ class TourCompositionTests(unittest.TestCase):
                 "profile_settings",
                 "admin_users_flags",
                 "admin_payouts_refunds",
+                "admin_staff_invite",
                 "admin_ops",
             ],
         )

@@ -12,6 +12,7 @@ ADMIN_FLOWS = {
     "admin_users_flags": PersonaNeeds(0, 0, 1),
     "admin_ops": PersonaNeeds(0, 0, 1),
     "admin_payouts_refunds": PersonaNeeds(1, 1, 1),
+    "admin_staff_invite": PersonaNeeds(0, 0, 1),
 }
 
 
@@ -301,6 +302,69 @@ class PayoutsCleanupTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 mod._pre_roll(_Ctx())
         self.assertEqual(restored, [("tr-id", "12-3456-7890123-00")])
+
+
+class StaffInviteHelperTests(unittest.TestCase):
+    def test_throwaway_identity_is_never_the_persona_and_meets_password_rules(self):
+        from e2e.flows.admin_staff_invite import staff_identity
+
+        who = staff_identity(1733200000123)
+        self.assertRegex(who["email"], r"^e2e\.staff\.\d+@fixo\.test$")
+        pw = who["password"]
+        self.assertGreaterEqual(len(pw), 8)
+        for rule in (r"[A-Z]", r"[a-z]", r"\d", r"[^A-Za-z0-9]"):
+            self.assertRegex(pw, rule)
+        self.assertNotEqual(staff_identity(1)["email"], staff_identity(2)["email"])
+
+    def test_activation_path_is_read_from_the_email_link(self):
+        from e2e.flows.admin_staff_invite import activation_path
+
+        body = "Open https://admin.fixo.test/staff/activate?token=abc_DEF-123 within 24 hours."
+        self.assertEqual(activation_path(body), "/staff/activate")
+        self.assertEqual(activation_path("token only: abc_DEF-123"), "")
+
+
+class StaffInviteCleanupTests(unittest.TestCase):
+    def test_a_pre_roll_failure_after_the_invite_deactivates_the_throwaway(self):
+        from e2e.flows import admin_staff_invite as mod
+
+        deactivated = []
+
+        def fake_get(path, token=None):
+            if path.startswith("/admin/users?"):
+                return {"items": [{"id": "new-id", "email": "x"}]}
+            return {"role": "Staff", "isActive": False}
+
+        def no_mail(*a, **k):
+            raise RuntimeError("no MailHog message")
+
+        with mock.patch.multiple(
+            mod, superadmin_token=lambda: "sa", http=lambda *a, **k: (200, {}),
+            _user_id=lambda st, email: "new-id", get=fake_get, try_login=lambda *a: None,
+            mailhog_wait=no_mail, deactivate_user=lambda uid, st, reason="": deactivated.append(uid),
+        ):
+            with self.assertRaises(RuntimeError):
+                mod._pre_roll(_Ctx())
+        self.assertEqual(deactivated, ["new-id"])
+
+    def test_the_throwaway_is_deactivated_even_when_an_assert_fails(self):
+        from e2e.flows import admin_staff_invite as mod
+
+        deactivated = []
+        data = {
+            "staff_email": "e2e.staff.1@fixo.test", "staff_password": "E2e!Staff000001",
+            "staff_user_id": "new-id", "invite_token": "tok", "activation_path": "/staff/activate",
+        }
+        logins = iter([None, None])  # cannot sign in after accept -> first assert fails; then cleanup check
+
+        with mock.patch.multiple(
+            mod, superadmin_token=lambda: "sa", try_login=lambda *a: next(logins),
+            get=lambda path, token=None: {"isActive": False},
+            deactivate_user=lambda uid, st, reason="": deactivated.append((uid, reason)),
+        ):
+            with self.assertRaises(Exception):
+                mod._post_asserts(_Ctx(data))
+        self.assertEqual(deactivated, [("new-id", mod.DEACTIVATE_REASON)])
 
 
 if __name__ == "__main__":
