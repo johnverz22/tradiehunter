@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# scripts/run-e2e.sh — run the Flutter integration_test suites against the
-# local stack (docs/todos/03_e2e_realignment_plan.md §5). The app is v2-only;
-# a config only chooses which persona(s) run.
+# scripts/run-e2e.sh — LEGACY runner, being retired by docs/todos/12_e2e_flow_unification_plan.md
+# (U7.5). Use `python3 scripts/e2e/run.py <flow>... | --all | --tour | --list` for flows.
+# What is left here: the `auth` device suite (until `signin_session`, U6.5), the API
+# journey (`J`, and FABRIC tiers 1-2, until `admin_ops`, U6.4, absorbs `quote-settings`).
+# Every other device suite and the FABRIC mobile/web tiers were absorbed by flows.
 #
+# Original description (docs/todos/03_e2e_realignment_plan.md §5):
 #   scripts/run-e2e.sh <config> [suite ...] [--seed] [--no-journey]
 #                                           [--fail-fast] [--retry N]
 #   scripts/run-e2e.sh --list-devices
@@ -12,8 +15,7 @@
 #   C1            homeowner persona (the §4.4 gate)
 #   C2            tradie persona
 #   J             integrated homeowner+tradie API journey only (no device)
-#   FABRIC        full persona fabric: personas -> API -> mobile -> web
-#                 (mobile runs if E2E_DEVICE is set; otherwise skipped with reason)
+#   FABRIC        personas -> API journey (mobile and web tiers retired: see run.py flows)
 #
 # Before any device suite the integrated journey (scripts/e2e-journey.py)
 # runs once: post -> match -> accept -> check-in/out -> approve -> pay ->
@@ -50,9 +52,9 @@ FLUTTER="${FLUTTER_BIN:-flutter}"
 API_URL="${FIXO_API_URL:-http://localhost:5000}"
 
 # Suites that read FIXO_PERSONA (two-persona files). Others are homeowner-only.
-PERSONA_SUITES="matching job_lifecycle cancellation"
-HOMEOWNER_DEFAULT="auth job_request payment dispute cancellation job_lifecycle matching"
-TRADIE_DEFAULT="cancellation job_lifecycle matching"
+PERSONA_SUITES=""
+HOMEOWNER_DEFAULT="auth"
+TRADIE_DEFAULT=""
 
 usage() { awk 'NR>1 && /^#/ {sub(/^# ?/,""); print; next} NR>1 {exit}' "$0"; exit "${1:-0}"; }
 
@@ -131,7 +133,7 @@ JUNIT_CASES=()
 
 if [ "$CONFIG" = "FABRIC" ]; then
   MANIFEST="$LOG_DIR/manifest.json"
-  echo "=== [1/4] personas (e2e-personas.py) ==="
+  echo "=== [1/2] personas (e2e-personas.py) ==="
   FIXO_API_URL="$API_URL" python3 "$ROOT/scripts/e2e-personas.py" \
     --retry "$RETRIES" --timeout "$SUITE_TIMEOUT" --out "$MANIFEST" 2>&1 | tee "$LOG_DIR/personas.log"
   prc=${PIPESTATUS[0]}
@@ -143,7 +145,7 @@ if [ "$CONFIG" = "FABRIC" ]; then
     exit $([ "$prc" -eq 2 ] && echo 2 || echo 1)
   fi
 
-  echo "=== [2/4] api (e2e-journey.py --scenario all) ==="
+  echo "=== [2/2] api (e2e-journey.py --scenario all) ==="
   FIXO_API_URL="$API_URL" python3 "$ROOT/scripts/e2e-journey.py" \
     --manifest "$MANIFEST" --scenario all --retry "$RETRIES" --timeout "$SUITE_TIMEOUT" \
     --junit "$LOG_DIR/journey.xml" 2>&1 | tee "$LOG_DIR/journey.log"
@@ -157,39 +159,6 @@ if [ "$CONFIG" = "FABRIC" ]; then
       printf '%s\n' "${RESULTS[@]}" | tee "$LOG_DIR/summary.txt"
       exit $([ "$arc" -eq 2 ] && echo 2 || echo 1)
     fi
-  fi
-
-  echo "=== [3/4] mobile (integration_test/persona_fabric_test.dart) ==="
-  if [ -n "${E2E_DEVICE:-}" ]; then
-    (cd "$MOBILE" && "$FLUTTER" test integration_test/persona_fabric_test.dart \
-      --device-id "$E2E_DEVICE" \
-      --dart-define FIXO_DISABLE_PUSH=true \
-      --dart-define "FIXO_API_URL=$API_URL" \
-      --dart-define "E2E_MANIFEST=$MANIFEST") 2>&1 | tee "$LOG_DIR/mobile.log"
-    mrc=${PIPESTATUS[0]}
-    if [ "$mrc" -eq 0 ]; then
-      RESULTS+=("PASS     mobile    (device=$E2E_DEVICE)")
-    else
-      RESULTS+=("FAIL     mobile    (log: $LOG_DIR/mobile.log)")
-      FAILED=1
-      if [ "$FAIL_FAST" = "1" ]; then
-        printf '%s\n' "${RESULTS[@]}" | tee "$LOG_DIR/summary.txt"
-        exit 1
-      fi
-    fi
-  else
-    RESULTS+=("SKIP     mobile    (E2E_DEVICE not set)")
-  fi
-
-  echo "=== [4/4] web (playwright e2e/persona-fabric.spec.ts) ==="
-  (cd "$ROOT/web" && E2E_MANIFEST="$MANIFEST" npx playwright test e2e/persona-fabric.spec.ts \
-    --project=chromium --no-deps --retries="$RETRIES" --reporter=line) 2>&1 | tee "$LOG_DIR/web.log"
-  wrc=${PIPESTATUS[0]}
-  if [ "$wrc" -eq 0 ]; then
-    RESULTS+=("PASS     web       (persona-fabric.spec.ts)")
-  else
-    RESULTS+=("FAIL     web       (log: $LOG_DIR/web.log)")
-    FAILED=1
   fi
 
   if [ "$CLEANUP" = "1" ]; then

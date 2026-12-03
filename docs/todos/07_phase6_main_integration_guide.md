@@ -1,5 +1,7 @@
 # Phase 6 → `main` integration guide
 
+> **History note:** the E2E layout described here is superseded by [`12_e2e_flow_unification_plan.md`](12_e2e_flow_unification_plan.md) (flows via `scripts/e2e/run.py`). Kept as written.
+
 **Status (2026-11-26): merged into `main` (`bed8942`).** `flutter analyze --fatal-infos` clean, 559/559 non-golden tests pass,
 design gate passes. Remaining work is tracked in plan item **6.12** (`01_design_system_migration_plan.md`). The steps below are kept
 as the record of how the merge was done and as the owner-QA checklist (§4).

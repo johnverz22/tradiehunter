@@ -5,7 +5,8 @@ description: Runs the scripted three-POV walkthrough of the Fixo marketplace for
 
 # E2E demo — three-POV screen-recording run
 
-`scripts/e2e-demo.py` plays one marketplace job through its whole life,
+`python3 scripts/e2e/run.py --tour` (the old `scripts/e2e-demo.py` is now a deprecated shim for it) plays the marketplace flows,
+one feature per flow (`run.py --list`; plan `docs/todos/12_e2e_flow_unification_plan.md`), each also runnable alone,
 hands-free and paced for screen recording: the **homeowner** and **tradie** on
 two iOS simulators, **admin** in a headed Chromium window, choreographed one
 scene at a time. It runs on the **persona fabric** (plan 08), not the seeded
@@ -13,7 +14,7 @@ scene at a time. It runs on the **persona fabric** (plan 08), not the seeded
 personas through `scripts/e2e-personas.py` (real signup/OTP, approved
 credential, payout bank details, one staff) and passes the manifest to every
 actor (`E2E_MANIFEST`). The homeowner's job is a direct request to the manifest
-tradie (same path as `e2e-journey.py`) and is recorded in the manifest's `jobs`
+tradie (through the real API routes) and is recorded in the manifest's `jobs`
 array as scenario `demo` (`demo-dispute` for the dispute job).
 
 ## Prereqs
@@ -32,14 +33,14 @@ array as scenario `demo` (`demo-dispute` for the dispute job).
 ## Run it
 
 ```sh
-python3 scripts/e2e-demo.py                 # provisions personas, 15s countdown → plays, deactivates them
-python3 scripts/e2e-demo.py --record        # also screen-records the main display (screencapture)
-python3 scripts/e2e-demo.py --wait-enter    # parks ready, Enter starts the show
-python3 scripts/e2e-demo.py --pace 5 --say  # slower pacing, spoken scene titles
-python3 scripts/e2e-demo.py --only-preflight   # checks the environment, provisions nothing
-python3 scripts/e2e-demo.py --manifest PATH    # reuse a fabric run (not deactivated on exit)
-python3 scripts/e2e-demo.py --keep-accounts    # keep the provisioned accounts active after the run
-python3 scripts/e2e-demo.py --cleanup --manifest PATH   # deactivate that run's accounts, then exit
+python3 scripts/e2e/run.py --tour           # provisions personas, 15s countdown → plays, deactivates them
+python3 scripts/e2e/run.py --tour --record        # also screen-records the main display (screencapture)
+python3 scripts/e2e/run.py --tour --wait-enter    # parks ready, Enter starts the show
+python3 scripts/e2e/run.py --tour --pace 5 --say  # slower pacing, spoken scene titles
+python3 scripts/e2e/run.py --tour --only-preflight   # checks the environment, provisions nothing
+python3 scripts/e2e/run.py --tour --manifest PATH    # reuse a fabric run (not deactivated on exit)
+python3 scripts/e2e/run.py --tour --keep-accounts    # keep the provisioned accounts active after the run
+python3 scripts/e2e/run.py --cleanup --manifest PATH   # deactivate that run's accounts, then exit
 ```
 
 On exit a run that provisioned its own personas calls
@@ -71,7 +72,7 @@ The admin only acts on job ids recorded in the manifest.
 
 ## Output
 
-- `$TMPDIR/fixo-e2e-demo/<timestamp>/` — `timeline.md`/`timeline.json`
+- `$TMPDIR/fixo-e2e/<timestamp>/` — `timeline.md`/`timeline.json`
   (timestamped scenes for video chaptering), per-actor logs, `recording.mov`
   with `--record`.
 - Exit code 0 = all actors finished; non-zero on any failure.
@@ -83,8 +84,9 @@ The admin only acts on job ids recorded in the manifest.
 - A scene times out → per-actor logs in the run dir show where; each actor's
   last lines are echoed on failure.
 - "manifest has no staff persona" → provision with `e2e-personas.py --staff 1`.
-- Files: `mobile/integration_test/demo_tour_test.dart` (mobile actors, read the
+- Run one feature: `python3 scripts/e2e/run.py booking_hourly` (ids from `--list`).
+- Files: `mobile/integration_test/flow_runner_test.dart` + `scenes/` (mobile actors, read the
   manifest via `helpers/manifest_helper.dart`),
   `mobile/integration_test/helpers/demo_helper.dart` (signal client),
-  `scripts/e2e-demo/admin_pov.mjs` (browser actor), `scripts/e2e-demo.py`
+  `web/e2e/flows/` (browser actor), `scripts/e2e/run.py` + `scripts/e2e/lib/`
   (orchestrator + signal server).

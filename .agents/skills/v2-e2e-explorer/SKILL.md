@@ -6,6 +6,8 @@ metadata:
   last_modified: Mon, 17 Nov 2026 21:39:00 GMT
 ---
 
+> **Note (plan 12):** scripted, repeatable E2E now lives in `python3 scripts/e2e/run.py` flows (`--list`). The `.maestro/` flows are being retired; use Maestro here for exploration and evidence only, and put new deterministic coverage in a flow.
+
 # v2 E2E Explorer Skill
 
 Use this skill when exploring the Fixo mobile app using Maestro / Maestro MCP, capturing visual QA screenshots against design mockups (`docs/design/mobile/mockups/index.html`), or authoring and debugging out-of-process E2E flows.

@@ -2,7 +2,7 @@
 
 > **Repo / branch:** `johnverz22/tradiehunter` @ `main`
 > **Purpose:** Turn the current single-journey E2E/QA coverage into a realistic, automated functional test across the API, mobile (Flutter) and web admin (React) tiers. All three tiers exercise the **same users and jobs**, provisioned once per run.
-> **Status:** P0–P6 complete (P2.9 and P3.6 parked by design; mobile device run in `FABRIC` gated on `E2E_DEVICE` simulator). · **Prepared:** 2026-11-26 · **Updated:** 2026-11-26
+> **Status:** The persona fabric and manifest remain the foundation; the runner and the mobile/web fabric tiers (`persona_fabric_test.dart`, `persona-fabric.spec.ts`) are superseded by [`12_e2e_flow_unification_plan.md`](12_e2e_flow_unification_plan.md). Earlier status: P0–P6 complete (P2.9 and P3.6 parked by design; mobile device run in `FABRIC` gated on `E2E_DEVICE` simulator). · **Prepared:** 2026-11-26 · **Updated:** 2026-11-26
 > **Naming rule:** code identifiers stay `Fixo`; user-facing text is TradieHunter. Do not rename.
 > **Convention:** `[ ]` todo, `[x]` done, `[~]` parked (add why). Size: S <= 1h, M <= half a day, L >= 1 day.
 > **Relationship to other plans:** extends `03_e2e_realignment_plan.md` (E6.6 integrated API journey gate is already merged). Update that file's status when this lands.

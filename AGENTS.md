@@ -30,7 +30,7 @@ Do not implement without explicit sign-off: in-app payments/BNZ integration, aut
 - Prefer small, reviewable increments over large multi-file generations.
 - Ask before adding a new third-party dependency not already named in `docs/ARCHITECTURE.md`.
 - Nested `AGENTS.md` files may be added inside `backend/`, `web/`, `mobile/` for framework-specific detail as those folders are scaffolded.
-- Verify behaviour with the repo's own harnesses before calling work done: `scripts/web/render-probe.py` asserts on a page's rendered markup, `scripts/e2e-credentials.py` (`--inspect` to look, no flags to run and clean up) drives the live API + DB. Details in `docs/ai/AI-TOOLING.md` → Verification Scripts.
+- Verify behaviour with the repo's own harnesses before calling work done: `scripts/web/render-probe.py` asserts on a page's rendered markup, `scripts/e2e-credentials.py` (`--inspect` to look, no flags to run and clean up) drives the live API + DB, and `python3 scripts/e2e/run.py <flow>` (`--list`) plays a feature end to end on the persona fabric. Details in `docs/ai/AI-TOOLING.md` → Verification Scripts.
 - Address-resolution regression checks (from repo root): `docker compose run --rm --no-deps -v "$PWD:/workspace" --entrypoint dotnet api run --project /workspace/scripts/address-resolution-tests/AddressResolutionTests.csproj`; mobile checks: `flutter test test/address_resolution_test.dart` from `mobile/`. These use fixtures, not the live LINZ service. Keep `LINZ_API_KEY` in local ignored environment configuration, never in Flutter or tracked settings; see `docs/ARCHITECTURE.md` for the provider seam and remaining live-verification gate.
 
 ## Documentation map (consolidated)

@@ -1,29 +1,38 @@
-# Nightly / manual device e2e (docs/todos/03_e2e_realignment_plan.md, phase E6).
-# NOT part of the PR gate: needs the docker stack plus an Android emulator.
-# Untested on CI as of authoring — expect to tune timeouts on the first run.
-name: E2E Mobile (Android)
+# Unified E2E flows on iOS simulators (docs/todos/12_e2e_flow_unification_plan.md, U7.7).
+# Replaces the old Android nightly. Manual only: no `schedule` until the owner has run it
+# green once (plan U7.7), and it is NOT part of the PR gate.
+# UNTESTED ON CI as of authoring. Known unknowns to tune on the first run:
+#   - GitHub macOS runners ship without Docker, so the stack comes up via Colima (slow, may
+#     need more memory or a different VM type).
+#   - Two iPhone simulators are created and booted below; run.py picks booted simulators.
+#   - LINZ_API_KEY must exist as a repo secret for the native address lookup. Without it the
+#     flows that post jobs fall back as documented in the run report.
+name: E2E Flows (iOS)
 
 on:
   workflow_dispatch:
     inputs:
-      config:
-        description: "Config from scripts/run-e2e.sh (C0, C1, C2, or J for the API journey only)"
-        default: "C1"
-      suites:
-        description: "Optional space-separated suite names (default: all for the config)"
+      flows:
+        description: "Space-separated flow ids (default: all non-parked flows, see `run.py --list`)"
         default: ""
-  schedule:
-    - cron: "0 15 * * *" # 15:00 UTC daily (runs on the default branch only)
 
 jobs:
-  android-e2e:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+  ios-flows:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    env:
+      TMPDIR: ${{ github.workspace }}/.e2e-tmp   # run.py writes reports to $TMPDIR/fixo-e2e/<run>
+      LINZ_API_KEY: ${{ secrets.LINZ_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Start backend stack
+      - name: Prepare temp dir
+        run: mkdir -p "$TMPDIR"
+
+      - name: Start backend stack (Colima + docker compose)
         run: |
+          brew install colima docker docker-compose
+          colima start --cpu 3 --memory 8
           docker compose up -d
           for i in $(seq 1 60); do
             curl -s -o /dev/null --max-time 3 http://localhost:5000 && exit 0
@@ -35,30 +44,43 @@ jobs:
         with:
           channel: stable
 
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
       - name: Flutter deps
         working-directory: mobile
         run: flutter pub get
 
-      - name: Run e2e on emulator
-        uses: reactivecircus/android-emulator-runner@v2
+      - uses: actions/setup-node@v4
         with:
-          api-level: 34
-          arch: x86_64
-          profile: pixel_6
-          script: >
-            E2E_DEVICE=emulator-5554 E2E_SEED=1
-            E2E_LOG_DIR=${{ github.workspace }}/test-logs
-            bash scripts/run-e2e.sh "${{ inputs.config || 'C1' }}" ${{ inputs.suites }}
+          node-version: '20'
 
-      - name: Upload logs
+      - name: Web deps and Chromium (admin scenes)
+        working-directory: web
+        run: |
+          npm ci
+          npx playwright install chromium
+
+      - name: Boot two iPhone simulators
+        run: |
+          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x.get('isAvailable') and 'iOS' in x['name']]; print(r[-1]['identifier'])")
+          TYPE=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; t=[x for x in json.load(sys.stdin)['devicetypes'] if 'iPhone' in x['name'] and 'Pro Max' in x['name']]; print(t[-1]['identifier'])")
+          for n in homeowner tradie; do
+            UDID=$(xcrun simctl create "e2e-$n" "$TYPE" "$RUNTIME")
+            xcrun simctl boot "$UDID"
+          done
+          xcrun simctl list devices booted
+
+      - name: Run flows
+        env:
+          FLOWS: ${{ inputs.flows }}
+        run: |
+          if [ -n "$FLOWS" ]; then
+            python3 scripts/e2e/run.py $FLOWS --fail-fast
+          else
+            python3 scripts/e2e/run.py --all --fail-fast
+          fi
+
+      - name: Upload run reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-logs
-          path: test-logs/
+          name: e2e-flow-reports
+          path: .e2e-tmp/fixo-e2e/
