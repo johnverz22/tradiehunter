@@ -241,7 +241,7 @@ Source: `13b_tradie_onboarding_tasks.md`. Each row is an assertion or scene that
 - [x] **U6.3** `safety_blocks_reports` (M) — Implemented (`scripts/e2e/flows/safety_blocks_reports.py`, `web/e2e/flows/safety_blocks_reports.mjs`, `mobile/integration_test/scenes/u6_safety_scenes.dart`, `flow_runner_test.dart`, `SafetyFlowTests`). **Live run pending owner.** Homeowner opens the job's tradie list, the tradie's public profile, reports (reason typed in the dialog) and blocks through the real menu and dialogs; the tradie then disappears from the list and the homeowner's open-board project disappears from the tradie's board (both directions). Staff find the tradie in Users, read the Abuse flag (counter 3, `ThresholdHit`) and resolve it. Pre-roll sends two earlier reports by API so the on-screen report is the third (the backend counts reports per reported user, not per reporter). Post-asserts: `GET /profile/blocks`, list and board exclusion, the direct-request refusal is `tradie_unreachable` and never mentions a block, flag note carries the typed reason and is resolved, then unblock and re-check so the fabric is clean for later flows (pre-roll also clears leftovers, because post-asserts do not run when a scene fails). **Gaps recorded, not worked around:** (1) the admin "Flagged accounts only" checkbox sends `flaggedOnly` but `GET /api/admin/users` has no such parameter, so it filters nothing; the scene finds the user by search instead and U6.4 `admin_users_flags` must decide on it; (2) the chat safety menu (report/block inside a conversation) is not driven here, it shares the repository calls and stays with `chat`; (3) the Abuse flag status badge renders the raw word `ThresholdHit` in a neutral tone.
 - [ ] **U6.4** `admin_ops`, `admin_users_flags`, `admin_payouts_refunds`, `admin_staff_invite` (L) `admin_payouts_refunds` adds the held-payout case (A11); `admin_users_flags` adds the eligibility card reason codes (A8) and the verification override (A4); `admin_ops` adds Settings, Service requirements and its audit entry `service.requirements` (D1).
 - [x] **U6.5** `signin_session` and `profile_settings` (M) — Implemented (`scripts/e2e/flows/{signin_session,profile_settings}.py`, `mobile/integration_test/scenes/u6_session_scenes.dart`, `scripts/e2e/tests/test_u65_flows.py`). **`flutter analyze` and live run pending owner.** Gaps recorded: role select follows only a new Google sign-in (R7) and an account holds one role; "relaunch" re-runs the splash boot over the stored token, not a process restart; homeowners have no in-app link to their own public profile.
-- [ ] **U6.6** Gap sweep: walk every route in `mobile/lib/router/app_router.dart` and every `web/src` admin page, list any screen no flow visits, and add a flow or scene for it. Record the result as an appendix (S)
+- [ ] **U6.6** Gap sweep: walk every route in `mobile/lib/router/app_router.dart` and every `web/src` admin page, list any screen no flow visits, and add a flow or scene for it. Record the result as an appendix (S) — **Sweep recorded in Appendix D (2026-12-03); mobile gaps closed in code, live run pending owner.** Stays open until the `U6.4` admin rows are re-checked.
 
 ### Phase U7: Fold, retire, clean up
 
@@ -449,3 +449,60 @@ Rule: nothing below is deleted until the absorbing flow asserts the same behavio
 | R10 | The no-match hold lasts `Matching:ExhaustedHoldHours` (default 24, minimum 1) and expiry is a Hangfire job. | The flow asserts `Requested` and the alerts, not the cancellation (the stamp is on no DTO). If the owner wants the expiry shown, they set a 1 hour hold on the local stack and the flow documents the wait; do not wait inside a flow. |
 | R11 | `Service.RequiresLicence` / `RequiresInsurance` are global settings. A flow that edits them changes every other flow on the same stack. | `eligibility_gates` restores the original values in a `finally`, and the tour runs it with no other flow in parallel. |
 | R8 | Hangfire jobs only fire if workers run in the local stack; reveal of blind reviews (7 days) is time-gated. | `booking_review` asserts hidden-until-both-submit, not the 7-day path. |
+
+## Appendix D: Route sweep (U6.6, 2026-12-03)
+
+Method: static read of `mobile/lib/router/app_router.dart`, `web/src/App.tsx`, the Dart scenes and `web/e2e/flows/`. Not a live run. The legacy `demo_tour` dispatcher entry is not counted as a flow.
+
+### D.1 Mobile routes
+
+| Route | Visited by |
+|---|---|
+| `/` | `signin_session` |
+| `/onboarding`, `/signup`, `/verify-email` | `signup_homeowner` (`/verify-email` also `signup_tradie`, `signin_session`) |
+| `/auth` | `signin_session` |
+| `/role-select` | **Gap, not closable:** only follows a new Google sign-in (R7) |
+| `/home` | `booking_hourly`, `notifications` |
+| `/categories`, `/find-tradie` | `homeowner_search` (`/find-tradie` also `eligibility_gates`) |
+| `/notifications` | `notifications` |
+| `/jobs/new` | `booking_hourly` |
+| `/jobs/:id/matching` | `booking_hourly`, `booking_hourly_no_match_hold` |
+| `/jobs/:id/request` | `booking_hourly_direct` (**scene added**) |
+| `/jobs/:id/tradies` | `safety_blocks_reports` |
+| `/jobs/:id/quotes` | `booking_project`, `booking_project_board` |
+| `/jobs/:id/detail` | booking flows |
+| `/jobs/:id/payment`, `/payment/status` | `booking_hourly`, `payment_receipt_resubmit` |
+| `/jobs/:id/dispute` | `booking_dispute` |
+| `/chat/:jobId`, `/messages` | `chat` |
+| `/jobs` | `tradie_daily` (tradie), `profile_settings` (homeowner, **scene added**) |
+| `/profile`, `/settings` | `profile_settings`, `signin_session` |
+| `/users/:id` | `profile_settings` |
+| `/tradie` | `tradie_daily` |
+| `/tradie/incoming` | `tradie_daily` (**scene added**) |
+| `/tradie/requests/:id` | `booking_hourly` |
+| `/tradie/available-jobs`, `/:jobId` | `tradie_daily`, `booking_project_board` |
+| `/tradie/jobs/:id` | booking flows |
+| `/tradie/setup`, `/tradie/onboarding` | `tradie_profile_setup`, `tradie_verification`, `profile_settings` |
+| `/tradie/earnings` | `tradie_daily` |
+| `/tradie/:id` | `homeowner_search`, `booking_review`, `profile_settings` |
+| `/debug/screen-gallery` | Excluded (debug builds only) |
+
+Found on the way: `change_schedule` opened `/tradie/schedule`, which is not a route (`/tradie/:id` took it as a profile id). The app has no tradie schedule screen; the scene now opens the booked job.
+
+### D.2 Admin pages
+
+| Page | Visited by |
+|---|---|
+| `/login`, `/dashboard` | every admin flow (sign-in lands on the dashboard) |
+| `/users`, `/users/:id` | `safety_blocks_reports`, `eligibility_gates` |
+| `/jobs` | `booking_hourly` (**scene added**) |
+| `/jobs/:id` | `booking_hourly`, `booking_hourly_no_match_hold` |
+| `/applications`, `/applications/:userId` | `tradie_verification` |
+| `/credentials` | `tradie_verification` (**scene added**) |
+| `/payments` | `booking_hourly`, `payment_receipt_resubmit`, `booking_dispute` |
+| `/disputes`, `/disputes/:jobId` | `booking_dispute` |
+| `/payouts` | `booking_hourly` |
+| `/settings` | `eligibility_gates` |
+| `/payments/overdue`, `/audit-logs` | Owned by `U6.4` `admin_ops`; re-check after it lands |
+| `/payouts/batches`, `/payouts/batches/:id`, `/refunds` | Owned by `U6.4` `admin_payouts_refunds`; re-check after it lands |
+| `/403` | Expected from the `U6.4` `admin_users_flags` RBAC smoke; re-check after it lands |

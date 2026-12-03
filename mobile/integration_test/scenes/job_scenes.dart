@@ -1,4 +1,5 @@
 import 'package:fixo/router/app_router.dart';
+import 'package:fixo/ui/homeowner/ho_matching_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -96,8 +97,10 @@ Future<void> directRequestTradie(
       tester,
       () async => await ApiHelper.getPendingOffer(jobId, tradie) != null,
     );
-    appRouter.go('/jobs/$jobId/matching');
   }
+  appRouter.go('/jobs/$jobId/request');
+  await pumpFor(tester, const Duration(seconds: 2));
+  expect(find.byType(ThMatchingScreen), findsOneWidget);
   await Demo.beat(tester, 2);
 }
 

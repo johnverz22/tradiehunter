@@ -15,6 +15,7 @@ Scenes (all on the tradie simulator):
   - Earnings screen via the hero "Net this week" amount.
   - Jobs tab: Today/Done/All filters, "Browse" -> available-jobs board ->
     open the board job detail -> open the booked job detail.
+  - A new direct request raises the full-screen incoming alert (plan 12 U6.6).
 Post-asserts:
   - Booked job still Booked with matchedTradieId == manifest tradie; completed
     job Completed.
@@ -149,6 +150,7 @@ def _pre_roll(ctx: FlowContext) -> dict[str, str]:
         "done_job": str(done_job),
         "board_job": str(board_job),
         "tradie_id": str(tradie_id),
+        "service_id": str(service_id),
     }
 
 
@@ -210,6 +212,7 @@ FLOW = register(
             "tradie_jobs_filters",
             "tradie_available_jobs_board",
             "tradie_open_booked_job",
+            "tradie_incoming_request_alert",
         ),
         pre_roll=_pre_roll,
         post_asserts=_post_asserts,

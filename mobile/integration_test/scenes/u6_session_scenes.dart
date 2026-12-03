@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:fixo/router/app_router.dart';
 import 'package:fixo/ui/design/th_widgets.dart';
+import 'package:fixo/ui/homeowner/ho_jobs_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,6 +132,13 @@ Future<void> profileSettingsHomeowner(
     await _tap(tester, find.widgetWithText(SwitchListTile, 'Dark mode'));
     await _expectTheme(tester, Brightness.dark);
   }
+
+  await Demo.step('homeowner', 'Homeowner: jobs list from Payments and receipts');
+  appRouter.go('/profile');
+  await pumpFor(tester, const Duration(seconds: 2));
+  await _tap(tester, find.text('Payments and receipts'));
+  await _expectSoon(tester, find.byType(ThJobsScreen));
+  await Demo.beat(tester);
 
   await Demo.step('homeowner', 'Homeowner: own public profile');
   await Demo.note(

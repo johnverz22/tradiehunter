@@ -14,6 +14,14 @@ export default async function run(ctx) {
 
   const userId = await ctx.waitData('tradie_user_id');
 
+  await ctx.scene('credential_queue', async () => {
+    await ctx.caption('Admin: the credential queue lists documents awaiting review');
+    await ctx.goto('/credentials');
+    await ctx.page.getByRole('heading', { name: 'Credential queue' }).waitFor({ state: 'visible', timeout: 10_000 });
+    await ctx.page.locator('table tbody tr').first().waitFor({ state: 'visible', timeout: 10_000 });
+    await ctx.beat();
+  });
+
   await ctx.scene('applications_queue', async () => {
     await ctx.caption('Admin: opens Applications queue, finds fresh tradie application');
     await ctx.goto('/applications');

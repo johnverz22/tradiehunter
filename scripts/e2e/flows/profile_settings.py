@@ -4,7 +4,8 @@ Actors: homeowner, tradie.
 Pre-roll records what the scenes change so post-asserts can put it back.
 Scenes:
   - Homeowner: edits the phone number, picks Dark in Settings, reads the Region
-    sheet, switches dark mode off on Profile, opens their own public profile.
+    sheet, switches dark mode off on Profile, opens the jobs list from
+    "Payments and receipts", opens their own public profile.
   - Tradie: edits the phone number, opens their public profile from the Rating
     row, opens the one-step screens from "Services and rates" and "Credentials",
     changes Monday's start time, saves a business name, then saves with the box
@@ -97,6 +98,7 @@ FLOW = register(
         scenes=(
             "homeowner_edit_details",
             "homeowner_theme_and_region",
+            "homeowner_jobs_list",
             "homeowner_public_profile",
             "tradie_edit_details",
             "tradie_public_profile",

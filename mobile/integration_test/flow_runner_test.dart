@@ -1043,7 +1043,7 @@ Future<void> _changeScheduleTradie(
 
   await Demo.step(
     'tradie',
-    'Tradie: confirms schedule and opens /tradie/schedule',
+    'Tradie: confirms schedule and opens the booked job',
   );
   await confirmScheduleFromChat(tester, manifest, jobId);
   await Demo.signal('schedule_confirmed');
@@ -1275,6 +1275,11 @@ Future<void> _tradieDailyTradie(
     tester,
     boardJobId: boardJob,
     bookedJobId: bookedJob,
+  );
+  await tradieIncomingRequestUi(
+    tester,
+    manifest,
+    serviceId: int.parse(await Demo.waitData(tester, 'service_id')),
   );
 
   appRouter.go('/tradie');

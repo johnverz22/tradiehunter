@@ -8,6 +8,7 @@ import '../helpers/auth_helper.dart';
 import '../helpers/demo_helper.dart';
 import '../helpers/manifest_helper.dart';
 import '../helpers/test_config.dart';
+import 'api_scenes.dart';
 
 // ── U6.1: tradie_daily ───────────────────────────────────────────────────────
 
@@ -156,5 +157,55 @@ Future<void> tradieJobsAndBoardUi(
     appRouter.go('/tradie/jobs/$bookedJobId');
   }
   await pumpFor(tester, kNetworkSettle);
+  await Demo.beat(tester);
+}
+
+/// The full-screen incoming-request alert (`/tradie/incoming`): a live direct
+/// request raises it over the dashboard. Closes it, then declines through the
+/// API so no offer is left waiting.
+Future<void> tradieIncomingRequestUi(
+  WidgetTester tester,
+  ManifestData manifest, {
+  required int serviceId,
+}) async {
+  await Demo.step('tradie', 'Tradie: a new request raises the full-screen alert');
+  appRouter.go('/tradie');
+  await Demo.beat(tester, 2);
+
+  final homeowner = await homeownerToken(manifest);
+  final jobId = await ApiHelper.createJob(
+    homeowner,
+    title: 'E2E daily incoming ${DateTime.now().millisecondsSinceEpoch}',
+    serviceId: serviceId,
+    hours: 2,
+  );
+  // Presence has a short grace period: stamp it right before the request.
+  await ApiHelper.setAvailability(
+    manifest.tradieEmail,
+    manifest.tradiePassword,
+    true,
+  );
+  final offer = await requestManifestTradie(manifest, jobId, homeowner);
+
+  final close = find.byKey(const Key('incoming_close'));
+  final raised = await Demo.until(
+    tester,
+    () async => close.evaluate().isNotEmpty,
+    timeout: const Duration(seconds: 45),
+  );
+  expect(raised, isTrue, reason: 'incoming request alert never appeared');
+  expect(find.text('1 request waiting'), findsOneWidget);
+  await Demo.beat(tester, 2);
+
+  await tester.tap(close);
+  await pumpFor(tester, const Duration(seconds: 2));
+  expect(close, findsNothing);
+
+  await ApiHelper.respondToOffer(
+    jobId,
+    offer['id'] as int,
+    'Declined',
+    await tradieToken(manifest),
+  );
   await Demo.beat(tester);
 }

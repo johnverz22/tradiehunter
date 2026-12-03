@@ -220,7 +220,7 @@ Future<void> confirmScheduleFromChat(
     );
   }
 
-  appRouter.go('/tradie/schedule');
+  appRouter.go('/tradie/jobs/$jobId');
   await Demo.beat(tester, 2);
 }
 

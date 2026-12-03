@@ -8,7 +8,7 @@ Scenes:
   - Homeowner opens /chat/:jobId, opens ThScheduleSheet, picks tomorrow + Afternoon,
     and taps "Propose Schedule".
   - Tradie opens /chat/:jobId, opens ThScheduleSheet, and taps "Confirm Schedule".
-  - Tradie opens /tradie/schedule to view weekly availability & schedule.
+  - Tradie opens the booked job to view the confirmed schedule.
 Post-asserts:
   - GET /jobs/{id}/schedule has scheduleStatus == "Confirmed" and
     scheduledTimeSlot == "Afternoon".

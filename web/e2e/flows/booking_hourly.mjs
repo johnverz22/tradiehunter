@@ -18,7 +18,10 @@ export default async function run(ctx) {
   await ctx.waitSignal('completed');
   await ctx.scene('offers_card', async () => {
     await ctx.caption('Admin: opens job Offers card ("Why this tradie (rule v1)")');
-    await ctx.goto(`/jobs/${jobId}`);
+    await ctx.goto('/jobs');
+    // Newest first, so this run's job is on the first page.
+    await ctx.click(ctx.page.locator(`a[href="/jobs/${jobId}"]`).filter({ visible: true }).first());
+    await ctx.page.waitForURL(`**/jobs/${jobId}`, { timeout: 10_000 });
     const summary = ctx.page.locator('summary', { hasText: /why this tradie/i }).first();
     const visible = await summary.waitFor({ state: 'visible', timeout: 8_000 })
       .then(() => true)
