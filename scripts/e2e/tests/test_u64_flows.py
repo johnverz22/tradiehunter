@@ -11,6 +11,7 @@ from e2e.lib.flow import PersonaNeeds
 ADMIN_FLOWS = {
     "admin_users_flags": PersonaNeeds(0, 0, 1),
     "admin_ops": PersonaNeeds(0, 0, 1),
+    "admin_payouts_refunds": PersonaNeeds(1, 1, 1),
 }
 
 
@@ -157,6 +158,149 @@ class OpsRestoreTests(unittest.TestCase):
             with self.assertRaises(Exception):
                 mod._post_asserts(_Ctx(data))
         self.assertEqual(restored, [{"boardWindowHours": 72, "validityHours": 96}])
+
+
+class PayoutsHelperTests(unittest.TestCase):
+    def test_other_bank_number_is_valid_and_different(self):
+        from e2e.flows.admin_payouts_refunds import other_bank_number
+
+        pattern = re.compile(r"^\d{2}-\d{4}-\d{7}-\d{2,3}$")
+        for current in (None, "12-3456-7890123-00", "02-0500-0000042-00"):
+            new = other_bank_number(current, stamp=42)
+            self.assertRegex(new, pattern)
+            self.assertNotEqual(new, current)
+
+    def test_money_accepts_only_2dp_strings(self):
+        from decimal import Decimal
+
+        from e2e.flows.admin_payouts_refunds import money
+
+        self.assertEqual(money("12.50"), Decimal("12.50"))
+        self.assertEqual(money("0.00"), Decimal("0"))
+        for bad in (12.5, "12.5", "12", None, "abc.de"):
+            self.assertIsNone(money(bad), bad)
+
+    def test_commission_mirrors_the_backend_rounding(self):
+        from decimal import Decimal
+
+        from e2e.flows.admin_payouts_refunds import expected_commission
+
+        self.assertEqual(expected_commission(Decimal("170"), Decimal("10")), Decimal("17.00"))
+        self.assertEqual(expected_commission(Decimal("0.05"), Decimal("50")), Decimal("0.03"))  # midpoint away from zero
+        self.assertEqual(expected_commission(Decimal("123.45"), Decimal("12.5")), Decimal("15.43"))
+
+    def test_form_body_has_text_parts_and_skips_none(self):
+        from e2e.lib.api import form_body
+
+        body = form_body({"FinalAmount": "0.00", "TransferReference": None, "Note": "x"}, "B").decode()
+        self.assertIn('name="FinalAmount"\r\n\r\n0.00\r\n', body)
+        self.assertNotIn("TransferReference", body)
+        self.assertTrue(body.endswith("--B--\r\n"))
+
+
+def _payout_data(**over):
+    d = {
+        "job_id": "7", "tradie_id": "tr-id", "payout_id": "p-1", "orig_bank_number": "12-3456-7890123-00",
+        "gross": "170", "commission": "17.00", "commission_percent": "10", "net": "153.00",
+        "final_amount": "170", "labour_amount": "170",
+        "earn_period": "2026-11-29T11:00:00Z", "earn_processed": "0.00", "earn_pending": "200.00",
+        "batch_id": "", "refund_rows": "0",
+    }
+    d.update(over)
+    return d
+
+
+class PayoutsAssertTests(unittest.TestCase):
+    def _earnings(self, after, data):
+        from e2e.flows import admin_payouts_refunds as mod
+
+        with mock.patch.object(mod, "get", lambda path, token=None: after):
+            mod._assert_earnings("tr", data)
+
+    def test_earnings_move_by_exactly_the_net(self):
+        self._earnings({"periodStartUtc": "2026-11-29T11:00:00Z", "processedNet": "153.00", "pendingNet": "47.00"}, _payout_data())
+        with self.assertRaises(Exception):
+            self._earnings({"periodStartUtc": "2026-11-29T11:00:00Z", "processedNet": "153.01", "pendingNet": "47.00"}, _payout_data())
+        with self.assertRaises(Exception):
+            self._earnings({"periodStartUtc": "2026-11-29T11:00:00Z", "processedNet": "153.00", "pendingNet": "47.5"}, _payout_data())
+
+    def test_a_week_rollover_only_needs_the_net_covered(self):
+        self._earnings({"periodStartUtc": "2026-12-06T11:00:00Z", "processedNet": "153.00", "pendingNet": "47.00"}, _payout_data())
+
+    def test_money_checks_gross_commission_and_net(self):
+        from e2e.flows import admin_payouts_refunds as mod
+
+        mod._assert_money(_payout_data())
+        for bad in ({"final_amount": "171"}, {"commission": "17.01"}, {"net": "153.01"}, {"final_amount": "None"}):
+            with self.assertRaises(Exception, msg=bad):
+                mod._assert_money(_payout_data(**bad))
+
+
+class PayoutsCleanupTests(unittest.TestCase):
+    def test_bank_check_is_restored_even_when_an_assert_fails(self):
+        from e2e.flows import admin_payouts_refunds as mod
+
+        restored = []
+        ctx = _Ctx(_payout_data())
+        with mock.patch.multiple(
+            mod,
+            _find_payout=lambda st, job: {"id": "p-1"},  # still pending -> first assert fails
+            _restore_bank=lambda tr, st, tid, num: restored.append((tid, num)),
+        ):
+            with self.assertRaises(Exception):
+                mod._post_asserts(ctx)
+        self.assertEqual(restored, [("tr-id", "12-3456-7890123-00")])
+
+    def test_restore_puts_the_number_back_then_re_verifies(self):
+        from e2e.flows import admin_payouts_refunds as mod
+
+        state = {"firstName": "T", "lastName": "R", "phoneNumber": "021", "bankAccountNumber": "02-0500-0000042-00", "bankAccountVerified": False}
+        calls = []
+
+        def fake_http(method, url, body=None, token=None, **kw):
+            calls.append((method, url.rsplit("/api", 1)[-1], token))
+            if method == "PUT":
+                state["bankAccountNumber"] = body["bankAccountNumber"]
+                state["bankAccountVerified"] = False
+                return 204, None
+            state["bankAccountVerified"] = body["verified"]
+            return 204, None
+
+        with mock.patch.multiple(mod, http=fake_http, get=lambda path, token=None: dict(state)):
+            mod._restore_bank("tr", "st", "tr-id", "12-3456-7890123-00")
+        self.assertEqual([c[0] for c in calls], ["PUT", "POST"])
+        self.assertTrue(calls[1][1].endswith("/admin/applications/tr-id/bank-verification"))
+        self.assertEqual(calls[1][2], "st")
+        self.assertEqual(state["bankAccountNumber"], "12-3456-7890123-00")
+        self.assertTrue(state["bankAccountVerified"])
+
+    def test_a_pre_roll_failure_after_the_bank_edit_restores_it(self):
+        from e2e.flows import admin_payouts_refunds as mod
+
+        restored = []
+        payout = {"id": "p-1", "status": "Pending", "hasBankDetails": True, "bankAccountVerified": True}
+
+        def fake_get(path, token=None):
+            if path == "/profile":
+                return {"id": "tr-id", "bankAccountNumber": "12-3456-7890123-00", "bankAccountVerified": True}
+            if path == "/tradie/earnings":
+                return {"processedNet": "0.00", "pendingNet": "0.00", "periodStartUtc": "x"}
+            return {}
+
+        def no_clear(desc, fn, timeout=None):
+            if "cleared" in desc:
+                raise RuntimeError("queue row still verified")  # the A7 clear never showed
+            return fn()
+
+        with mock.patch.multiple(
+            mod, post=lambda *a, **k: None, get=fake_get, poll=no_clear,
+            _book_with_tradie=lambda *a: 7, _complete_job=lambda *a: None,
+            _find_payout=lambda st, job: payout, _put_bank_number=lambda tr, n: None,
+            _restore_bank=lambda tr, st, tid, num: restored.append((tid, num)),
+        ):
+            with self.assertRaises(RuntimeError):
+                mod._pre_roll(_Ctx())
+        self.assertEqual(restored, [("tr-id", "12-3456-7890123-00")])
 
 
 if __name__ == "__main__":

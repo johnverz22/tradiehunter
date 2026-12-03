@@ -384,6 +384,39 @@ def http(method: str, url: str, body: object = None, token: str | None = None, t
         return 0, None
 
 
+def form_body(fields: dict[str, object], boundary: str) -> bytes:
+    """multipart/form-data body with plain text parts only (no files). None values are left out."""
+    out = []
+    for name, value in fields.items():
+        if value is None:
+            continue
+        out.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n')
+    out.append(f"--{boundary}--\r\n")
+    return "".join(out).encode()
+
+
+def http_form(method: str, url: str, fields: dict[str, object], token: str | None = None, timeout: float = 15):
+    """Like `http`, but sends `fields` as multipart/form-data (for [FromForm] routes such as refund processing).
+    Returns (status, parsed body); status 0 when unreachable. Never raises."""
+    boundary = "fixoform%d" % time.time_ns()
+    req = urllib.request.Request(url, data=form_body(fields, boundary), method=method)
+    req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read().decode()
+            status = resp.status
+    except urllib.error.HTTPError as err:
+        raw, status = err.read().decode(), err.code
+    except (urllib.error.URLError, OSError):
+        return 0, None
+    try:
+        return status, (json.loads(raw) if raw else None)
+    except json.JSONDecodeError:
+        return status, raw
+
+
 def try_login(email: str, password: str) -> str | None:
     status, body = http("POST", f"{API}/auth/login", {"email": email, "password": password})
     return body.get("token") if status == 200 and isinstance(body, dict) else None
