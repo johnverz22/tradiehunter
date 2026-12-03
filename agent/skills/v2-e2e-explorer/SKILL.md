@@ -6,7 +6,7 @@ metadata:
   last_modified: Mon, 17 Nov 2026 21:39:00 GMT
 ---
 
-> **Note (plan 12):** scripted, repeatable E2E now lives in `python3 scripts/e2e/run.py` flows (`--list`). The `.maestro/` flows are being retired; use Maestro here for exploration and evidence only, and put new deterministic coverage in a flow.
+> **Note (plan 12):** scripted, repeatable E2E now lives in `python3 scripts/e2e/run.py` flows (`--list`). The `.maestro/` flows are retired; use Maestro here for exploration and evidence only, and put new deterministic coverage in a flow.
 
 # v2 E2E Explorer Skill
 
@@ -29,7 +29,7 @@ Use this skill when exploring the Fixo mobile app using Maestro / Maestro MCP, c
 
 3. **Deterministic Committed Suite:**
    - Free exploratory testing is for evidence gathering and defect discovery.
-   - Committed Maestro flows (`.maestro/flows/**/*.yaml`) and Flutter `integration_test/` files must remain strictly deterministic with seeded fixtures and reproducible steps.
+   - Committed flows (`scripts/e2e/flows`) and Flutter `integration_test/` files must remain strictly deterministic with seeded fixtures and reproducible steps.
 
 4. **Inspect Before Acting:**
    - Always query screen semantics or inspector hierarchy (`inspect_screen` / `maestro studio`) before tapping or typing to verify element presence and accessibility state.

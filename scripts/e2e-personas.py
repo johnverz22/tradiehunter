@@ -344,7 +344,7 @@ def provision_staff(p: dict, admin_token: str):
 def pick_service(token: str, forced):
     """Return (service_id, trade_type) for the tradies' rate + profile.
 
-    Defaults to service 1 — the id scripts/e2e-journey.py posts jobs with.
+    Defaults to service 1 — the id the E2E flows post jobs with.
     trade_type must be the service's category ("Plumber", "Electrician", ...):
     MatchingService compares TradeType.ToLower() to job.Category.ToString(),
     the TradeCategory enum name — "Plumbing" never matches a Plumber job.
@@ -636,7 +636,7 @@ def provision(args) -> int:
 
     save()
     print("\nPERSONAS OK: %d accounts -> %s" % (len(personas), out))
-    print("MANIFEST=%s" % out)  # greppable by run-e2e.sh
+    print("MANIFEST=%s" % out)  # greppable by scripts
     return 0
 
 
@@ -673,7 +673,7 @@ def main() -> int:
     ap.add_argument("--tradies", type=int, default=3)
     ap.add_argument("--staff", type=int, default=1, choices=[0, 1, 2],
                     help="staff accounts via superadmin invite (0 = superadmin reviews the tradie credentials)")
-    ap.add_argument("--service-id", help="service every tradie bids on (default: 1, the id e2e-journey.py uses)")
+    ap.add_argument("--service-id", help="service every tradie bids on (default: 1, the id the flows use)")
     ap.add_argument("--out", help="manifest path (default: test-logs/e2e-personas-<runid>/manifest.json)")
     ap.add_argument("--cleanup", metavar="MANIFEST", help="deactivate every account in MANIFEST and exit")
     ap.add_argument("--retry", type=int, default=0, help="retry transient HTTP errors N times (default 0)")

@@ -60,8 +60,7 @@ CI: `.github/workflows/e2e-mobile.yml` is a manual (`workflow_dispatch`) macOS j
 
 ```sh
 cd mobile
-flutter test integration_test/auth_test.dart --device-id "iPhone 17 Pro"
-flutter test integration_test/ --device-id "iPhone 17 Pro"        # single-device flows
+python3 scripts/e2e/run.py --list                      # flows run through run.py, not flutter test directly
 ```
 
 | Define | Purpose |
@@ -70,23 +69,15 @@ flutter test integration_test/ --device-id "iPhone 17 Pro"        # single-devic
 | `FIXO_PERSONA=homeowner\|tradie` | Which role runs in two-device suites |
 | `FIXO_DISABLE_PUSH=true` | Skip the iOS notification prompt so it can't stall tests or screenshots |
 
-**Per-feature suites are gone.** `cancellation`, `dispute`, `job_lifecycle`, `job_request`, `live_chat`, `matching`, `payment`, `v2_flows`, `persona_fabric` and `demo_tour` were absorbed by flows (plan 12, U7.2) and deleted; see the flow list above. What is left in `mobile/integration_test/`: `auth_test.dart` (until `signin_session` absorbs it, U6.5), the four `screenshots_*_test.dart` capture suites, `flow_runner_test.dart` and `scenes/`.
+**Per-feature suites are gone.** `cancellation`, `dispute`, `job_lifecycle`, `job_request`, `live_chat`, `matching`, `payment`, `v2_flows`, `persona_fabric`, `demo_tour` and `auth` were absorbed by flows (plan 12, U7.2; `auth` by `signin_session`, `signup_*`) and deleted; see the flow list above. What is left in `mobile/integration_test/`: the four `screenshots_*_test.dart` capture suites, `flow_runner_test.dart` and `scenes/`.
 
-**Legacy runner (`scripts/run-e2e.sh`)**, being retired (U7.5). Left in it: the `auth` device suite (configs `C0`/`C1`; `C2` now runs nothing), the API journey (`J`), and `FABRIC` (personas, then `e2e-journey.py --scenario all`). The FABRIC mobile and web tiers were removed. The journey (`scripts/e2e-journey.py`, stdlib Python, no device) stays until `admin_ops` absorbs its `quote-settings` scenario (U6.4). It writes `journey.xml` (JUnit).
+**Retired (plan 12, U7.5):** `scripts/run-e2e.sh` and `scripts/e2e-journey.py` are gone; every journey scenario is absorbed by a flow (`quote-settings` by `admin_ops` and `booking_project`). Use `python3 scripts/e2e/run.py`. `scripts/e2e-demo.py` stays as a shim for `--tour` for one release.
 
-```sh
-export E2E_DEVICE="<id from: scripts/run-e2e.sh --list-devices>"
-scripts/run-e2e.sh C1 auth          # the auth device suite
-scripts/run-e2e.sh J                # integrated homeowner+tradie API journey only (no device)
-scripts/run-e2e.sh FABRIC           # personas -> API journey (10 scenarios)
-scripts/run-e2e.sh FABRIC --fail-fast --retry 1 --cleanup
-```
-
-**Persona fabric:** `scripts/e2e-personas.py` provisions fresh `qa+<runid>-<role>-<n>@fixo.test` accounts via real signup + MailHog OTP + staff-approved credentials and writes `manifest.json` (`personas[]`, `jobs[]`). `run.py` uses it through `scripts/e2e/lib/fabric.py`; `run-e2e.sh FABRIC` passes it to `e2e-journey.py --scenario all` (scenarios: `happy-path`, `competing-quotes`, `homeowner-quotes-visibility`, `quote-settings`, `open-board-quotes`, `hourly-decline-reoffer`, `withdraw-no-match-repost`, `cancellations`, `receipt-reject-resubmit`, `dispute-attachments-reviews`). Supports `--fail-fast`, `--retry N`, `--timeout S`, `--cleanup`.
+**Persona fabric:** `scripts/e2e-personas.py` provisions fresh `qa+<runid>-<role>-<n>@fixo.test` accounts via real signup + MailHog OTP + staff-approved credentials and writes `manifest.json` (`personas[]`, `jobs[]`). `run.py` uses it through `scripts/e2e/lib/fabric.py`; `scripts/e2e/run.py` supports `--fail-fast`, `--retry N`, `--timeout S`, `--cleanup`.
 
 Helpers: `test_config.dart` (URL, accounts, timeouts), `auth_helper.dart`, `api_helper.dart`, `fixture_helper.dart` (used by `api_helper`), `manifest_helper.dart`, `demo_helper.dart`, plus `exception_log.dart` and `shot_env.dart` for the capture suites.
 
-**Other device drivers:** `.maestro/flows/{homeowner,shared,tradie}` still hold Maestro flows; all but the login flows are absorbed by `run.py` flows, and the directory goes when `signin_session` lands (U6.5, U7.3). `scripts/run-device-sweep.sh` and `scripts/run-shots.sh` are screenshot sweeps, not pass/fail gates. The old `run-live-chat.sh` is replaced by the `chat` flow.
+**Other device drivers:** `.maestro/` was retired with `signin_session` (plan 12, U7.3). `scripts/run-device-sweep.sh` and `scripts/run-shots.sh` are screenshot sweeps, not pass/fail gates. The old `run-live-chat.sh` is replaced by the `chat` flow.
 
 **Gaps:** No automated mobile tests exist for P10 features (availability, blind reviews, bank details, photo limits), and none drive the **full-screen incoming alert, OS notifications, sound/haptics, or background/killed/locked delivery**: those are manual only (MT-08, MT-09). The offer-lifecycle UI (back-press withdraw prompt, tradie screen clearing on `superseded`/`closed`) has widget-level coverage only; the two-device behaviour is manual (MT-04–MT-06). `screenshots_test.dart` drivers also live in `integration_test/`; do not sweep the directory with `flutter test integration_test/`: `flow_runner_test.dart` needs the dart-defines `run.py` passes.
 
@@ -96,11 +87,11 @@ Helpers: `test_config.dart` (URL, accounts, timeouts), `auth_helper.dart`, `api_
 cd web
 npm run test:e2e              # headless, starts Vite
 npm run test:e2e:ui           # interactive
-npx playwright test e2e/credentials.spec.ts
+npx playwright test e2e/checks
 npm run test:e2e:report
 ```
 
-Specs: `auth`, `credentials`, `payments`, `refunds`, `payouts`, `users`, `admin-quotes-settings`, `admin-quotes-settings-staff`, and, in `checks/` (kept outside `run.py` and the tour, plan 12 O6), `checks/responsive` and `checks/job-progress`. `disputes` and `persona-fabric` were absorbed by flows (`booking_dispute`, the admin scenes) and deleted; the rest go as `admin_*` flows land (plan 12, U6.4). Login state is saved once by `e2e/fixtures/auth.setup.ts` (staff account) to `e2e/.auth/staff.json` (gitignored; delete if the token expires). On CI set `VITE_API_URL=http://localhost:5000`. The SLA column and URGENT badge are best asserted in `payments.spec.ts` by injecting `minutesSinceSubmission`. The admin user page's online/last-seen row and the warn/suspend/resolve-flags actions have API/backend coverage but no dedicated Playwright assertion yet; check them by hand (MT-13).
+Playwright specs are kept only as non-flow checks in `web/e2e/checks/` (`responsive`, `job-progress`; plan 12 O6), outside `run.py` and the tour. Every other admin spec was absorbed by flows and deleted (plan 12, U7.3): `auth`, `payments`, `payouts`, `refunds`, `users`, `credentials`, `admin-quotes-settings*`, `disputes`, `persona-fabric`. Login state is saved once by `e2e/fixtures/auth.setup.ts` (staff account) to `e2e/.auth/staff.json` (gitignored; delete if the token expires). On CI set `VITE_API_URL=http://localhost:5000`. The admin user page's online/last-seen row and the warn/suspend/resolve-flags actions have API/backend coverage but no dedicated Playwright assertion yet; check them by hand (MT-13).
 
 ## Verification scripts
 

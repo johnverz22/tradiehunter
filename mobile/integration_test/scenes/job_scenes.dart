@@ -44,7 +44,7 @@ Future<int> postJobDirect(
   await Demo.note(
     'homeowner',
     'job created via API + direct request to the manifest tradie (same path as '
-        'e2e-journey.py; the post-job form needs LINZ_API_KEY and quick match could '
+        'the retired e2e-journey.py; the post-job form needs LINZ_API_KEY and quick match could '
         'offer the job to a seeded tradie)',
   );
   final homeowner = await homeownerToken(manifest);

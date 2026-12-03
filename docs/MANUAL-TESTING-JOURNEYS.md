@@ -1,6 +1,6 @@
 # TradieHunter — Manual Testing by User Journey
 
-Run this **after** the automated layers are green (`scripts/run-e2e.sh FABRIC`, backend and mobile unit tests, web Playwright). Automation proves the API state machine, money and permissions; this guide proves what a person sees and feels: screens, copy, realtime, devices, and the staff web.
+Run this **after** the automated layers are green (`python3 scripts/e2e/run.py --all`, backend and mobile unit tests, web Playwright). Automation proves the API state machine, money and permissions; this guide proves what a person sees and feels: screens, copy, realtime, devices, and the staff web.
 
 Companions, not duplicates: [QA.md](QA.md) is the release checklist by actor; [TESTING.md](TESTING.md) §8–13 holds the deep scripted cases **MT-01…MT-14** (presence, offer lifecycle, races, full-screen alert, notifications, chat, photos, error copy). This file is organised **by journey** and adds the 13b features (setup checklist, applications review, eligibility gates, ranking, hold-open, payout bank check). Where a journey needs more depth it points to the MT case instead of repeating it.
 
