@@ -83,6 +83,7 @@ class FlowContext:
 
 PreRollFn = Callable[[FlowContext], Optional[dict]]
 PostAssertsFn = Callable[[FlowContext], None]
+CleanupFn = Callable[[FlowContext], None]
 
 
 @dataclass(frozen=True)
@@ -96,6 +97,9 @@ class Flow:
     scenes: tuple[str, ...] = ()
     pre_roll: PreRollFn | None = None
     post_asserts: PostAssertsFn | None = None
+    # Runs once at the end of every run, pass or fail (also after a failed scene or a timeout), to put back
+    # anything the flow changed globally. Must be idempotent; its own failure is logged, never raised.
+    cleanup: CleanupFn | None = None
     dependencies: tuple[str, ...] = ()
     done_signals: tuple[str, ...] | None = None
     job_scenarios: dict[str, str] = field(default_factory=dict)

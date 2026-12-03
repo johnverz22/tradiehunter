@@ -5,6 +5,8 @@ Field names come from backend/DTOs/JobDTOs.cs (JobDto) and AdminDTOs.cs
 """
 from __future__ import annotations
 
+import re
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from .api import StepFailed, get
@@ -98,3 +100,33 @@ def assert_audit_trail(job, st, flow, markers):
     texts = [m.get("content") for m in (a.get("chatTranscript") or [])]
     for marker in markers:
         need(marker in texts, "chat message %r missing from the admin transcript (%d messages)" % (marker, len(texts)))
+
+
+_FRACTION = re.compile(r"(\.\d{6})\d+")
+
+
+def parse_utc(value):
+    """ISO-8601 timestamp from the API (`Z` suffix, up to 7 fractional digits) -> aware UTC datetime, else None."""
+    if not isinstance(value, str) or not value:
+        return None
+    text = _FRACTION.sub(r"\1", value.strip())
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed.astimezone(timezone.utc)
+
+
+def quote_validity_hours(quote):
+    """Hours between a quote's `createdAtUtc` and `validUntilUtc` (QuoteDto); fails by name when either is missing."""
+    created, valid = parse_utc(quote.get("createdAtUtc")), parse_utc(quote.get("validUntilUtc"))
+    need(created is not None and valid is not None, f"quote timestamps missing or unreadable: {quote!r}")
+    return (valid - created).total_seconds() / 3600.0
+
+
+def other_than(current, preferred):
+    """A valid 1..720 window value that differs from `current` (so a save is a real change)."""
+    value = preferred if current != preferred else preferred + 1
+    return value if value <= 720 else value - 2

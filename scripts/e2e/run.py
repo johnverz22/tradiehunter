@@ -303,6 +303,11 @@ def run_single_flow(
             a.stop()
         server.shutdown()
         server.server_close()
+        if flow.cleanup:
+            try:
+                flow.cleanup(ctx)
+            except Exception as cleanup_err:  # noqa: BLE001 - never mask the run's own result
+                log("warn", f"[{flow.id}] cleanup failed: {cleanup_err}")
         write_report(show, flow_dir, ok, manifest_path, provisioned)
 
     return ok, err_msg

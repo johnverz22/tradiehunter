@@ -3,6 +3,14 @@
 Actors: homeowner + tradie (tradie simulator submits quotes as tradie 1 and tradie 2;
 tradie 3 keeps a pending quote-request offer without quoting so post_asserts verifies
 Superseded on pending offers alongside Declined on submitted quotes).
+
+Quote validity (plan 12 U6.7 T8.3, absorbs the journey `quote-settings` scenario, closes O-T3): the pre-roll has
+the superadmin set a distinctive `ValidityHours`, so every quote the tradies submit in the scenes is created under
+it. The post-asserts require each quote's `validUntilUtc` to be its creation time plus that many hours, change the
+setting again and require the existing quotes not to move, then require a quote created afterwards (the s362F
+cases) to follow the new value. The original windows go back in the pre-roll on its own failure, in the
+post-asserts `finally`, and in the flow's `cleanup` hook (which also runs after a failed scene or a timeout).
+Needs the superadmin (FIXO_ADMIN_EMAIL / FIXO_ADMIN_PASSWORD; demo seed admin@tradiehunter.nz / Admin1!TH).
 """
 from __future__ import annotations
 
@@ -10,11 +18,51 @@ from decimal import Decimal
 import time
 
 from e2e.flows import register
-from e2e.lib.api import expect_http_error, get, poll, post, status_of
-from e2e.lib.asserts import dec, need
+from e2e.lib.api import API, expect_http_error, get, http, poll, post, status_of, superadmin_token
+from e2e.lib.asserts import dec, need, other_than, quote_validity_hours
 from e2e.lib.flow import Flow, FlowContext, PersonaNeeds
 
 DEMO_ADDRESS = "1 Queen Street, Auckland Central, Auckland"
+
+# Distinctive validity windows (hours); other_than() keeps each different from the value it replaces.
+VALIDITY_DURING_SCENES = 97
+VALIDITY_AFTER_BOOKING = 25
+# createdAtUtc and validUntilUtc are stamped by separate DateTime.UtcNow calls, so allow a little slack.
+VALIDITY_TOLERANCE_HOURS = 5 / 60.0
+
+
+def _windows(token: str) -> dict:
+    body = get("/admin/settings/quotes", token) or {}
+    need(
+        isinstance(body.get("boardWindowHours"), int) and isinstance(body.get("validityHours"), int),
+        f"GET /admin/settings/quotes should return whole-hour windows: {body!r}",
+    )
+    return body
+
+
+def _set_windows(sa: str, board: int, validity: int) -> None:
+    status, body = http("PUT", f"{API}/admin/settings/quotes", {"boardWindowHours": board, "validityHours": validity}, token=sa)
+    need(status == 200, f"could not set the quote windows to {board}/{validity}: HTTP {status} {body!r}")
+
+
+def _restore_windows(staff: str, board: int, validity: int) -> None:
+    """Put the original windows back (a no-op when they already are) and read them back."""
+    current = _windows(staff)
+    if (current["boardWindowHours"], current["validityHours"]) != (board, validity):
+        _set_windows(superadmin_token(), board, validity)
+    back = _windows(staff)
+    need(
+        (back["boardWindowHours"], back["validityHours"]) == (board, validity),
+        f"quote windows were not restored: {back!r}, expected {board}/{validity}",
+    )
+
+
+def _quote_validity_is(quote: dict, hours: int, label: str) -> None:
+    got = quote_validity_hours(quote)
+    need(
+        abs(got - hours) <= VALIDITY_TOLERANCE_HOURS,
+        f"{label}: validity is {got:.3f} h, expected ~{hours} h under the setting in force when it was created: {quote!r}",
+    )
 
 
 def _create_project_job(
@@ -57,7 +105,7 @@ def _submit_quote(job_id: int, token: str, amount: Decimal) -> dict:
     ) or {}
 
 
-def _pre_roll(ctx: FlowContext) -> dict[str, str]:
+def _prepare_jobs(ctx: FlowContext) -> dict[str, str]:
     ho = ctx.token("homeowner")
     tr1 = ctx.token("tradie", 0)
     tr2 = ctx.token("tradie", 1)
@@ -103,7 +151,32 @@ def _pre_roll(ctx: FlowContext) -> dict[str, str]:
     }
 
 
-def _s362f_case(ho: str, tr1: str, id1: str, label: str, amount: Decimal, expect_gate: bool) -> None:
+def _assert_validity_unchanged(before: dict, after: dict) -> None:
+    need(after == before, f"a settings change moved existing quotes' validUntilUtc: before {before!r}, after {after!r}")
+
+
+def _pre_roll(ctx: FlowContext) -> dict[str, str]:
+    sa = superadmin_token()  # fails by name (FIXO_ADMIN_EMAIL / FIXO_ADMIN_PASSWORD) before anything changes
+    st = ctx.token("staff")
+    original = _windows(st)
+    board, validity = original["boardWindowHours"], original["validityHours"]
+    during = other_than(validity, VALIDITY_DURING_SCENES)
+    _set_windows(sa, board, during)
+    try:
+        need(_windows(st)["validityHours"] == during, f"validity did not change to {during}")
+        data = _prepare_jobs(ctx)
+    except BaseException:
+        _restore_windows(st, board, validity)
+        raise
+    return {**data, "orig_board": str(board), "orig_validity": str(validity), "validity_during": str(during)}
+
+
+def _cleanup(ctx: FlowContext) -> None:
+    if "orig_board" in ctx.data and "orig_validity" in ctx.data:
+        _restore_windows(ctx.token("staff"), int(ctx.data["orig_board"]), int(ctx.data["orig_validity"]))
+
+
+def _s362f_case(ho: str, tr1: str, id1: str, label: str, amount: Decimal, expect_gate: bool) -> dict:
     case_job = _create_project_job(ho, f"Contract{label}", budget=(1000, int(amount) + 1000))
     post(f"/jobs/{case_job}/request", ho, {"tradieId": id1})
     qid = int(_submit_quote(case_job, tr1, amount)["id"])
@@ -118,9 +191,23 @@ def _s362f_case(ho: str, tr1: str, id1: str, label: str, amount: Decimal, expect
         post(f"/jobs/{case_job}/quotes/{qid}/accept", ho, {"confirmWrittenContract": False})
     poll(f"{label} Booked", lambda: status_of(case_job, ho) == "Booked")
     need(dec((get(f"/jobs/{case_job}", ho) or {}).get("estimatedTotal")) == amount, f"{label}: estimatedTotal != {amount}")
+    created = [q for q in (get(f"/jobs/{case_job}/quotes", ho) or []) if q.get("id") == qid]
+    need(len(created) == 1, f"{label}: quote {qid} not listed for job {case_job}")
+    return created[0]
 
 
 def _post_asserts(ctx: FlowContext) -> None:
+    board, original = int(ctx.data["orig_board"]), int(ctx.data["orig_validity"])
+    try:
+        _post_asserts_body(ctx)
+    finally:
+        try:
+            _restore_windows(ctx.token("staff"), board, original)
+        except Exception as err:  # noqa: BLE001 - must not mask the real failure; _cleanup tries again
+            print(f"    warning: could not restore quote windows: {err}")
+
+
+def _post_asserts_body(ctx: FlowContext) -> None:
     job_id = int(ctx.data["job"])
     tr1_id = ctx.data["tradie1_id"]
     tr2_id = ctx.data["tradie2_id"]
@@ -143,6 +230,21 @@ def _post_asserts(ctx: FlowContext) -> None:
     need(by_tradie.get(tr2_id, {}).get("status") == "Accepted", f"winner quote not Accepted: {quotes!r}")
     need(by_tradie.get(tr1_id, {}).get("status") == "Declined", f"loser submitted quote not Declined: {quotes!r}")
 
+    # Validity: both submitted quotes were created under the pre-roll's setting.
+    during = int(ctx.data["validity_during"])
+    for q in quotes:
+        _quote_validity_is(q, during, f"quote {q.get('id')} (tradie {q.get('tradieId')})")
+    need(len(quotes) >= 2, f"expected the winner and the loser quote, got {quotes!r}")
+    before = {q.get("id"): q.get("validUntilUtc") for q in quotes}
+
+    # Changing the setting is not retroactive: the existing quotes keep the validUntilUtc they were given.
+    board = int(ctx.data["orig_board"])
+    later = other_than(during, VALIDITY_AFTER_BOOKING)
+    _set_windows(superadmin_token(), board, later)
+    need(_windows(st)["validityHours"] == later, f"validity did not change to {later}")
+    after = {q.get("id"): q.get("validUntilUtc") for q in (get(f"/jobs/{job_id}/quotes", ho) or [])}
+    _assert_validity_unchanged(before, after)
+
     # 13b: pending quote-request offer with no quote -> Superseded.
     admin_job = get(f"/admin/jobs/{job_id}", st) or {}
     offers = admin_job.get("offers") or []
@@ -159,7 +261,9 @@ def _post_asserts(ctx: FlowContext) -> None:
     poll("project job InProgress", lambda: status_of(job_id, ho) == "InProgress")
 
     # s362F boundary assertions (29,999.99 / 30,000.00 / 45,000.00).
-    _s362f_case(ho, tr1, tr1_id, "JustUnder", Decimal("29999.99"), expect_gate=False)
+    # A quote created after the change follows the new value (the first case doubles as the proof).
+    fresh = _s362f_case(ho, tr1, tr1_id, "JustUnder", Decimal("29999.99"), expect_gate=False)
+    _quote_validity_is(fresh, later, "quote created after the setting changed")
     _s362f_case(ho, tr1, tr1_id, "At", Decimal("30000.00"), expect_gate=True)
     _s362f_case(ho, tr1, tr1_id, "Over", Decimal("45000"), expect_gate=True)
 
@@ -173,6 +277,7 @@ FLOW = register(
         scenes=("tradie_submit_quotes", "homeowner_compare_and_accept"),
         pre_roll=_pre_roll,
         post_asserts=_post_asserts,
+        cleanup=_cleanup,
         job_scenarios={"job": "booking_project"},
     )
 )
