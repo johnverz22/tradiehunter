@@ -1,5 +1,4 @@
 import 'package:fixo/router/app_router.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/api_helper.dart';
@@ -7,6 +6,7 @@ import '../helpers/auth_helper.dart';
 import '../helpers/demo_helper.dart';
 import '../helpers/manifest_helper.dart';
 import 'api_scenes.dart';
+import 'auth_scenes.dart';
 
 // ── U4.7 / U6.7 T8.4: booking_no_show (slow, opt-in) ─────────────────────────
 //

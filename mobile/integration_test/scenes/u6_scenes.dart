@@ -96,6 +96,11 @@ Future<void> tradieJobsAndBoardUi(
     appRouter.go('/jobs');
   }
   await pumpFor(tester, kNetworkSettle);
+  if (find.text('My jobs').evaluate().isEmpty) {
+    // Screens outside ThShell (e.g. /tradie/earnings) render THDock with onSelected: null.
+    appRouter.go('/jobs');
+    await pumpFor(tester, kNetworkSettle);
+  }
   await Demo.beat(tester);
   expect(find.text('My jobs'), findsOneWidget);
 

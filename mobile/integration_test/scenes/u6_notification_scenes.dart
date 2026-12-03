@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/auth_helper.dart';
 import '../helpers/demo_helper.dart';
 import '../helpers/test_config.dart';
 

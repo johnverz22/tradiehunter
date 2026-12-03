@@ -107,6 +107,8 @@ def _pre_roll(ctx: FlowContext) -> dict[str, str]:
     ) or {}
     need(hold.get("id") is not None, f"POST /jobs (hold) returned no id: {hold!r}")
     hold_job = int(hold["id"])
+    # Trigger matching so MatchingService exhausts -> NoTradieAvailable + staff alert.
+    post(f"/jobs/{hold_job}/match", ho)
 
     # Tradie document upload -> persisted staff notification (plan 09 N4.4).
     cred_id = upload_credential(tr, "e2e-notifications-insurance.png", "Insurance")

@@ -102,14 +102,14 @@ def assert_audit_trail(job, st, flow, markers):
         need(marker in texts, "chat message %r missing from the admin transcript (%d messages)" % (marker, len(texts)))
 
 
-_FRACTION = re.compile(r"(\.\d{6})\d+")
+_FRACTION = re.compile(r"\.(\d+)")
 
 
 def parse_utc(value):
-    """ISO-8601 timestamp from the API (`Z` suffix, up to 7 fractional digits) -> aware UTC datetime, else None."""
+    """ISO-8601 timestamp from the API (`Z` suffix, any fractional digits) -> aware UTC datetime, else None."""
     if not isinstance(value, str) or not value:
         return None
-    text = _FRACTION.sub(r"\1", value.strip())
+    text = _FRACTION.sub(lambda m: "." + m.group(1)[:6].ljust(6, "0"), value.strip())
     if text.endswith(("Z", "z")):
         text = text[:-1] + "+00:00"
     try:

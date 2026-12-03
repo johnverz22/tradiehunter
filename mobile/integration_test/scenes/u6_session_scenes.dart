@@ -9,6 +9,7 @@ import 'package:fixo/ui/homeowner/ho_jobs_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/api_helper.dart';
 import '../helpers/auth_helper.dart';
@@ -34,6 +35,7 @@ Future<void> signinSessionHomeowner(
   await Demo.waitSignal(tester, 'go');
 
   await Demo.step('homeowner', 'Homeowner: splash with no session -> sign in');
+  await const FlutterSecureStorage().deleteAll();
   await _relaunch(tester, find.byKey(const Key('email_field')));
 
   await Demo.step('homeowner', 'Homeowner: unverified account -> code screen');
@@ -240,8 +242,12 @@ Future<void> profileSettingsTradie(
 /// Re-runs the splash boot over whatever session is stored, then waits for
 /// [landing].
 Future<void> _relaunch(WidgetTester tester, Finder landing) async {
+  // Model reopening an already-onboarded install (splash -> /auth or dashboard).
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool('is_first_launch', false);
   appRouter.go('/');
-  await pumpFor(tester, const Duration(milliseconds: 500));
+  // Wait past THDurations.splashIntro (2000ms) so we don't match the outgoing route.
+  await pumpFor(tester, const Duration(milliseconds: 2500));
   await _expectSoon(tester, landing);
   await Demo.beat(tester);
 }
@@ -320,7 +326,17 @@ Future<void> _editPhone(WidgetTester tester, String phone) async {
   expect(saved, isTrue, reason: 'profile edit form never closed');
   expect(find.text(phone), findsWidgets);
   await Demo.beat(tester);
-  await _tap(tester, find.byIcon(Icons.arrow_back_rounded));
+  // Top THNoticeBanner can cover the AppBar back button briefly after saving;
+  // retry tapping back until the details view closes.
+  final closed = await Demo.until(tester, () async {
+    final back = find.byIcon(Icons.arrow_back_rounded);
+    if (back.evaluate().isNotEmpty) {
+      await tester.tap(back.first);
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    return find.byKey(const Key('toggle_edit_mode_button')).evaluate().isEmpty;
+  }, timeout: const Duration(seconds: 15));
+  expect(closed, isTrue, reason: 'personal details view did not close');
 }
 
 Future<void> _expectTheme(WidgetTester tester, Brightness expected) async {

@@ -61,17 +61,37 @@ Future<void> safetyHomeownerUi(
   );
   await Demo.type(tester, reason, kSafetyReportReason);
   expect(await Demo.tapText(tester, 'Report'), isTrue);
-  await pumpFor(tester, kNetworkSettle);
-  expect(find.text(NoticeCopy.reportSent), findsOneWidget);
+  expect(
+    await Demo.until(
+      tester,
+      () async => find.text(NoticeCopy.reportSent).evaluate().isNotEmpty,
+      timeout: const Duration(seconds: 15),
+    ),
+    isTrue,
+    reason: 'reportSent notice did not appear',
+  );
   await Demo.beat(tester);
   await Demo.signal('reported');
+  // Wait for the top THNoticeBanner to auto-dismiss so it doesn't cover the AppBar menu.
+  await Demo.until(
+    tester,
+    () async => find.text(NoticeCopy.reportSent).evaluate().isEmpty,
+    timeout: const Duration(seconds: 10),
+  );
 
   await Demo.step('homeowner', 'Homeowner: blocks the tradie');
   await _openProfileMenu(tester, 'Block user');
   expect(find.text('Block user?'), findsOneWidget);
   expect(await Demo.tapText(tester, 'Block'), isTrue);
-  await pumpFor(tester, kNetworkSettle);
-  expect(find.text(NoticeCopy.userBlocked), findsOneWidget);
+  expect(
+    await Demo.until(
+      tester,
+      () async => find.text(NoticeCopy.userBlocked).evaluate().isNotEmpty,
+      timeout: const Duration(seconds: 15),
+    ),
+    isTrue,
+    reason: 'userBlocked notice did not appear',
+  );
   await Demo.beat(tester);
   await Demo.signal('blocked');
 
@@ -79,6 +99,9 @@ Future<void> safetyHomeownerUi(
     'homeowner',
     'Homeowner: the blocked tradie is gone from the list',
   );
+  // Leave the route first so HoChooseTradieScreen remounts and reloads from API.
+  appRouter.go('/home');
+  await Demo.beat(tester);
   appRouter.go('/jobs/$listJobId/tradies');
   await pumpFor(tester, kNetworkSettle);
   await Demo.beat(tester, 2);

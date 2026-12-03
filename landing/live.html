@@ -121,7 +121,7 @@ section[id]{scroll-margin-top:calc(var(--section-pad) * -1 + 28px)}
 @media (max-width:699px){
   .hs-play{width:64px;height:64px;margin:-32px 0 0 -32px}
   .hs-play svg{width:26px;height:26px}
-  .hs.hs-resize{overflow:hidden;transition:height .5s var(--ease-out)}
+  .hs.hs-resize{overflow:hidden;transition:height .7s var(--ease-out)}
   .hs.hs-resize .hs-slides{height:100%;grid-template-rows:100%}
   .hs.hs-resize .hs-slide{height:100%;min-height:0}
 }
@@ -933,7 +933,12 @@ document.querySelectorAll('.slot').forEach(slot => {
   const video = $('video', s2), playBtn = $('.hs-play', s2), soundBtn = $('.hs-sound', s2);
   if (!slides || !s1 || !s2 || !video) return;
 
-  const DWELL1 = 10000, FALLBACK2 = 26000, POSTER_DWELL = 10000;   // slide 2 normally ends on the video's `ended` event (20s)
+  const heroPhone = $('.tph', s1);
+  const SLIDE1_FALLBACK = heroPhone
+    ? [...heroPhone.querySelectorAll('.scene')].reduce((ms, s) => ms + (+s.dataset.dur || 5000), 0) + 2000
+    : 26000;
+
+  const FALLBACK2 = 26000, POSTER_DWELL = 10000;   // slide 2 normally ends on the video's `ended` event (20s)
   const SRC = {
     poster: 'assets/video/tradiehunter-promo-poster.jpg',
     webm: 'assets/video/tradiehunter-promo-720p.webm',
@@ -954,7 +959,7 @@ document.querySelectorAll('.slot').forEach(slot => {
   let idx = 0, hover = false, kbFocus = false, offscreen = false;
   let mode = 'video';            // 'video' | 'poster' (poster + big play button)
   let sourcesReady = false, shouldPlay = false, firstPlaying = false, entry = 0;
-  let armed = false, timer = 0, remaining = 0, t0 = 0, deferred = false, resizeRaf = 0;
+  let armed = false, timer = 0, remaining = 0, t0 = 0, deferred = false, deferredNext = false, cycleDone = false, resizeRaf = 0;
 
   video.muted = true; video.defaultMuted = true;
 
@@ -1001,6 +1006,7 @@ document.querySelectorAll('.slot').forEach(slot => {
     remaining = ms; armed = true; sync();
   };
   function sync() {
+    if (deferredNext && !held()) { deferredNext = false; go(1, false); return; }
     if (deferred && !held()) { deferred = false; go(0, false); return; }
     if (!armed) return;
     if (held()) {
@@ -1090,15 +1096,26 @@ document.querySelectorAll('.slot').forEach(slot => {
   });
 
   /* ---- slides ---- */
+  function enter1() {
+    cycleDone = false;
+    if (heroPhone) heroPhone.dispatchEvent(new CustomEvent('tph:restart'));
+    arm(SLIDE1_FALLBACK);
+  }
+  if (heroPhone) heroPhone.addEventListener('tph:cycle', () => {
+    if (idx !== 0 || cycleDone) return;
+    cycleDone = true;
+    disarm();
+    if (held()) deferredNext = true; else go(1, false);
+  });
   function go(i, user) {
     i = (i + 2) % 2;
     if (i === idx) return;
-    idx = i; deferred = false; disarm();
+    idx = i; deferred = false; deferredNext = false; disarm();
     root.dataset.idx = String(i);
     setMobileHeight(i);
     s1.inert = i !== 0; s2.inert = i !== 1;
     document.dispatchEvent(new CustomEvent('hs:slide', { detail: { index: i } }));
-    if (i === 1) enter2(user); else { leave2(); arm(DWELL1); }
+    if (i === 1) enter2(user); else { leave2(); enter1(); }
   }
 
   /* keyboard navigation (no visible slider controls) */
@@ -1138,13 +1155,14 @@ document.querySelectorAll('.slot').forEach(slot => {
     if (reduce.matches) {
       disarm();
       if (idx === 1 && mode === 'video') { shouldPlay = false; video.pause(); video.muted = true; setMode('poster'); }
-    } else arm(idx === 0 ? DWELL1 : (mode === 'video' ? FALLBACK2 : POSTER_DWELL));
+    } else if (idx === 0) enter1();
+    else arm(mode === 'video' ? FALLBACK2 : POSTER_DWELL);
   });
 
   /* ---- go live: reveal slide 2; start the clock after load ---- */
   s2.hidden = false;
   setMode(canAuto() ? 'video' : 'poster'); playBtn.hidden = true; soundBtn.hidden = true;
-  const start = () => { whenIdle(); setMobileHeight(); arm(DWELL1); };
+  const start = () => { whenIdle(); setMobileHeight(); enter1(); };
   if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
   addEventListener('resize', scheduleMobileHeight, { passive: true });
   narrow.addEventListener('change', () => setMobileHeight());

@@ -353,7 +353,7 @@ public class ProfileService : IProfileService
             {
                 await _notifications.SendToStaffAsync(new StaffAlert(
                     EventKey: NotificationEvents.CredentialStaffAlert,
-                    EntityKey: cred.Id.ToString(),
+                    EntityKey: $"credential:{cred.Id}",
                     Heading: "Credential awaiting review",
                     Body: $"A tradie uploaded a {credTypeLabel} credential ({cred.OriginalFileName}) for review.",
                     Rows:
