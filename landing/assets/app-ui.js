@@ -81,6 +81,7 @@
         timer = setTimeout(() => { restart(next); next.style.opacity = ''; count(next); queue(); }, 500);
         i = n; return;
       }
+      if (timed && n === 0 && i > 0) phone.dispatchEvent(new CustomEvent('tph:cycle'));
       scenes.forEach((s, k) => { s.classList.remove('base'); if (k !== n) s.classList.remove('on'); });
       restart(next); count(next);
       pages.forEach((b, k) => b.setAttribute('aria-current', k === n ? 'true' : 'false'));
@@ -94,6 +95,7 @@
     }
 
     pages.forEach((b, k) => b.addEventListener('click', () => { running = visible; show(k); }));
+    phone.addEventListener('tph:restart', () => { if (!visible) return; running = true; show(0); });
 
     const play = () => { if (running || !visible || document.hidden) return; running = true; show(i < 0 ? 0 : i); };
     const pause = () => { running = false; clearTimeout(timer); clearInterval(countTimer); scenes.forEach(s => { s.style.opacity = ''; }); };
