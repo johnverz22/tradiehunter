@@ -291,7 +291,7 @@ public class AdminController : ControllerBase
         var validation = await _inviteValidator.ValidateAsync(request);
         if (!validation.IsValid) return BadRequest(validation.Errors);
 
-        var result = await _admin.InviteStaffAsync(request);
+        var result = await _admin.InviteStaffAsync(request, CurrentUserId);
         if (result.Conflict) return Conflict(new { message = result.Error });
         if (!result.Succeeded) return BadRequest(new { message = result.Error });
         return Ok(new { message = "Invite sent." });

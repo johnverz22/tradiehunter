@@ -9,7 +9,7 @@
 | Role | Notes |
 |---|---|
 | Homeowner, Tradie | Self-registration. `RegisterRequestValidator` accepts only these two. |
-| Staff, Superadmin | Created only via invite (`POST /api/admin/staff/invite`, Superadmin only; 24 h token). There is no `Admin` role. |
+| Staff, Superadmin | Created only via invite (`POST /api/admin/staff/invite`, Superadmin only; 24 h token). Inviting (including a re-sent invite) is audited as `staff.invite` (actor: the superadmin) and accepting it as `staff.activate` (actor: the invitee). Until accepted the account is inactive with no password, and sign-in answers 401 `invite_pending`: "This invite hasn't been accepted yet. Use the link in your invite email." (a deactivated account still answers "Account is deactivated."). There is no `Admin` role. |
 
 - **Registration:** email + password → 6-digit OTP email → verified. Google login returns `RequiresRegistration` + a one-time `registrationToken` that `completeRegistration` must present (expired/reused → 400).
 - **Tokens:** short-lived JWT (HS256 pinned, `alg:none` rejected, 30 s clock skew, `MapInboundClaims=false`), refresh tokens stored hashed (SHA-256), 30-day expiry, rotation endpoint and `DELETE /api/auth/refresh` on logout. Secret comes from config and the API refuses to start without it.

@@ -48,7 +48,7 @@ public interface IAdminService
     Task<AdminSettingsDto> UpdateSettingsAsync(AdminSettingsDto dto, string? adminUserId = null);
 
     // Staff invites (P1-05)
-    Task<StaffInviteResult> InviteStaffAsync(StaffInviteRequest request);
+    Task<StaffInviteResult> InviteStaffAsync(StaffInviteRequest request, string? adminUserId = null);
 
     Task<SetStaffPasswordResult> SetStaffPasswordAsync(SetStaffPasswordRequest request);
 

@@ -108,6 +108,21 @@ public class AuthController : ControllerBase
         return Ok(new { RequiresVerification = true, Email = user.Email });
     }
 
+    /// <summary>Code returned with <see cref="InvitePendingMessage"/> so clients can tell a pending invite from a deactivation.</summary>
+    internal const string InvitePendingCode = "invite_pending";
+    internal const string InvitePendingMessage = "This invite hasn't been accepted yet. Use the link in your invite email.";
+
+    private static object InvitePendingBody => new { code = InvitePendingCode, message = InvitePendingMessage };
+
+    /// <summary>
+    /// A staff/superadmin account created by an invite that was never accepted: inactive and no password yet.
+    /// Limited to staff roles so a deactivated Google or password user keeps "Account is deactivated.".
+    /// </summary>
+    internal static bool IsPendingStaffInvite(ApplicationUser user) =>
+        !user.IsActive
+        && string.IsNullOrEmpty(user.PasswordHash)
+        && user.Role is UserRole.Staff or UserRole.Superadmin;
+
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
@@ -118,6 +133,8 @@ public class AuthController : ControllerBase
         var user = await _userManager.FindByEmailAsync(request.Email);
         if (user == null)
             return Unauthorized(new { message = "Invalid email or password." });
+        if (IsPendingStaffInvite(user))
+            return Unauthorized(InvitePendingBody);
         if (!user.IsActive)
             return Unauthorized(new { message = "Account is deactivated." });
 
@@ -434,6 +451,11 @@ public class AuthController : ControllerBase
         var user = await _userManager.FindByEmailAsync(request.Email);
         if (user == null)
             return Unauthorized(new { message = "Invalid email or password." });
+
+        // A staff invite that was never accepted has no password and is not verified yet:
+        // say so before the generic verify-email / deactivated answers (plan 12 D6).
+        if (IsPendingStaffInvite(user))
+            return Unauthorized(InvitePendingBody);
 
         if (!user.EmailVerified)
             return StatusCode(403, new { message = "Please verify your email before logging in.", RequiresVerification = true, Email = user.Email });

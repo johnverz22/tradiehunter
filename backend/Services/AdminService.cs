@@ -654,7 +654,7 @@ public class AdminService : IAdminService
 
     // ── Staff invites (P1-05) ─────────────────────────────────────────────────
 
-    public async Task<StaffInviteResult> InviteStaffAsync(StaffInviteRequest request)
+    public async Task<StaffInviteResult> InviteStaffAsync(StaffInviteRequest request, string? adminUserId = null)
     {
         if (request.Role is not (UserRole.Staff or UserRole.Superadmin))
             return new StaffInviteResult { Succeeded = false, Error = "Role must be Staff or Superadmin." };
@@ -668,6 +668,8 @@ public class AdminService : IAdminService
 
             // Pending invite that never completed — rotate the token and resend.
             await SendInviteTokenAsync(existing);
+            await _audit.LogAsync(adminUserId, "staff.invite", "ApplicationUser", existing.Id, null,
+                new { existing.Id, existing.Email, Role = existing.Role.ToString(), Resent = true });
             _logger.LogInformation("Staff invite re-sent to {Email}", request.Email);
             return new StaffInviteResult { Succeeded = true };
         }
@@ -693,6 +695,8 @@ public class AdminService : IAdminService
             };
 
         await SendInviteTokenAsync(user);
+        await _audit.LogAsync(adminUserId, "staff.invite", "ApplicationUser", user.Id, null,
+            new { user.Id, user.Email, Role = user.Role.ToString(), Resent = false });
         _logger.LogInformation("Staff invite sent to {Email} with role {Role}", request.Email, request.Role);
         return new StaffInviteResult { Succeeded = true };
     }
@@ -732,6 +736,9 @@ public class AdminService : IAdminService
         user.IsActive = true;
         await _userManager.UpdateAsync(user);
 
+        // The invitee is the actor: the emailed token authorises this call, there is no signed-in admin.
+        await _audit.LogAsync(user.Id, "staff.activate", "ApplicationUser", user.Id, null,
+            new { user.Id, user.Email, Role = user.Role.ToString() });
         _logger.LogInformation("Staff account activated for {Email}", request.Email);
         return new SetStaffPasswordResult { Succeeded = true, Token = _tokenService.CreateToken(user) };
     }

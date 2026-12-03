@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using Job = FixoApi.Models.Job;
@@ -26,11 +27,11 @@ public class AdminUserManagementTests
 
     private sealed class RecordingAudit : IAuditLogService
     {
-        public List<(string Action, object? After)> Entries { get; } = [];
+        public List<(string? UserId, string Action, string? EntityType, string? EntityId, object? After)> Entries { get; } = [];
         public Task LogAsync(string? userId, string action, string? entityType = null, string? entityId = null,
             object? oldValues = null, object? newValues = null, string? ipAddress = null, CancellationToken ct = default)
         {
-            Entries.Add((action, newValues));
+            Entries.Add((userId, action, entityType, entityId, newValues));
             return Task.CompletedTask;
         }
         public Task<FixoApi.DTOs.PagedResult<AuditLogDto>> QueryAsync(DateTime? fromUtc, DateTime? toUtc,
@@ -60,7 +61,12 @@ public class AdminUserManagementTests
         }
 
         public Task SendOtpAsync(string toEmail, string otpCode) => Task.CompletedTask;
-        public Task SendStaffInviteAsync(string toEmail, string inviteToken) => Task.CompletedTask;
+        public List<(string To, string Token)> Invites { get; } = [];
+        public Task SendStaffInviteAsync(string toEmail, string inviteToken)
+        {
+            Invites.Add((toEmail, inviteToken));
+            return Task.CompletedTask;
+        }
         public Task SendPaymentVerifiedAsync(string toEmail, string jobTitle, decimal amount, string currency = "NZD", string? tradieName = null, string? reference = null, int? jobId = null) => Task.CompletedTask;
         public Task SendPaymentRejectedAsync(string toEmail, string jobTitle, string reason, DateTime newDeadlineUtc, int? jobId = null) => Task.CompletedTask;
         public Task SendCriticalAsync(string toEmail, string subject, string body) => Task.CompletedTask;
@@ -325,5 +331,161 @@ public class AdminUserManagementTests
         var ok = (await sut.GetUserDetailAsync("tr"))!.TradieDetails!;
         Assert.True(ok.IsOfferable);
         Assert.Empty(ok.EligibilityIssues);
+    }
+
+    // ── Staff invite and activation audit (plan 12 T8.1, D5/D6) ──────────────
+
+    /// <summary>
+    /// Like <see cref="Build"/>, but with real Identity token providers and a real TokenService,
+    /// so an invite token can be issued, emailed (recorded) and redeemed.
+    /// </summary>
+    private static (AdminService Sut, RecordingEmail Email, RecordingAudit Audit) BuildWithTokens(FixoDbContext db)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDataProtection();
+        services.AddSingleton(db);
+        services.AddIdentityCore<ApplicationUser>()
+            .AddEntityFrameworkStores<FixoDbContext>()
+            .AddDefaultTokenProviders();
+        var userManager = services.BuildServiceProvider().GetRequiredService<UserManager<ApplicationUser>>();
+
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Jwt:Secret"] = "unit-test-secret-unit-test-secret-0123456789",
+            ["Jwt:ExpiryMinutes"] = "60",
+            ["Jwt:Issuer"] = "test",
+            ["Jwt:Audience"] = "test",
+        }).Build();
+        var email = new RecordingEmail();
+        var audit = new RecordingAudit();
+        var sut = new AdminService(
+            db, userManager, email, tokenService: new TokenService(config), blob: null!,
+            photoSigner: null!,
+            config: config,
+            locale: Microsoft.Extensions.Options.Options.Create(new LocaleOptions()),
+            notifications: null!, jobStatusService: null!, audit: audit,
+            logger: NullLogger<AdminService>.Instance);
+        return (sut, email, audit);
+    }
+
+    private static FixoApi.DTOs.StaffInviteRequest Invite(string email = "new.staff@test.nz", UserRole role = UserRole.Staff) => new()
+    {
+        Email = email, FirstName = "New", LastName = "Staff", Role = role,
+    };
+
+    [Fact]
+    public async Task Invite_writes_a_staff_invite_audit_row_with_the_superadmin_as_actor()
+    {
+        using var db = MakeDb();
+        var (sut, email, audit) = BuildWithTokens(db);
+
+        var result = await sut.InviteStaffAsync(Invite(), "super-1");
+
+        Assert.True(result.Succeeded);
+        var created = await db.Users.SingleAsync(u => u.Email == "new.staff@test.nz");
+        Assert.False(created.IsActive);
+        Assert.Single(email.Invites);
+        var entry = Assert.Single(audit.Entries, e => e.Action == "staff.invite");
+        Assert.Equal("super-1", entry.UserId);
+        Assert.Equal("ApplicationUser", entry.EntityType);
+        Assert.Equal(created.Id, entry.EntityId);
+        var after = System.Text.Json.JsonSerializer.Serialize(entry.After);
+        Assert.Contains("new.staff@test.nz", after);
+        Assert.Contains("Staff", after);
+    }
+
+    [Fact]
+    public async Task Resent_invite_writes_another_audit_row()
+    {
+        using var db = MakeDb();
+        var (sut, email, audit) = BuildWithTokens(db);
+
+        Assert.True((await sut.InviteStaffAsync(Invite(), "super-1")).Succeeded);
+        Assert.True((await sut.InviteStaffAsync(Invite(), "super-1")).Succeeded);
+
+        Assert.Equal(2, audit.Entries.Count(e => e.Action == "staff.invite"));
+        Assert.Equal(2, email.Invites.Count);
+        Assert.Contains("\"Resent\":true",
+            System.Text.Json.JsonSerializer.Serialize(audit.Entries.Last(e => e.Action == "staff.invite").After));
+    }
+
+    [Fact]
+    public async Task Refused_invites_write_no_audit_row()
+    {
+        using var db = MakeDb();
+        db.Users.Add(User("active", UserRole.Staff));
+        await db.SaveChangesAsync();
+        var (sut, _, audit) = BuildWithTokens(db);
+
+        var wrongRole = await sut.InviteStaffAsync(Invite("x@test.nz", UserRole.Homeowner), "super-1");
+        var conflict = await sut.InviteStaffAsync(Invite("active@test.nz"), "super-1");
+
+        Assert.False(wrongRole.Succeeded);
+        Assert.True(conflict.Conflict);
+        Assert.DoesNotContain(audit.Entries, e => e.Action == "staff.invite");
+    }
+
+    [Fact]
+    public async Task Activate_writes_a_staff_activate_audit_row_with_the_invitee_as_actor()
+    {
+        using var db = MakeDb();
+        var (sut, email, audit) = BuildWithTokens(db);
+        await sut.InviteStaffAsync(Invite(), "super-1");
+        var token = Assert.Single(email.Invites).Token;
+
+        var result = await sut.SetStaffPasswordAsync(new FixoApi.DTOs.SetStaffPasswordRequest
+        {
+            Email = "new.staff@test.nz", Token = token, NewPassword = "E2e!Staff123456",
+        });
+
+        Assert.True(result.Succeeded, result.Error);
+        var user = await db.Users.SingleAsync(u => u.Email == "new.staff@test.nz");
+        Assert.True(user.IsActive);
+        var entry = Assert.Single(audit.Entries, e => e.Action == "staff.activate");
+        Assert.Equal(user.Id, entry.UserId);
+        Assert.Equal(user.Id, entry.EntityId);
+    }
+
+    [Fact]
+    public async Task Failed_activation_writes_no_audit_row()
+    {
+        using var db = MakeDb();
+        var (sut, _, audit) = BuildWithTokens(db);
+        await sut.InviteStaffAsync(Invite(), "super-1");
+
+        var result = await sut.SetStaffPasswordAsync(new FixoApi.DTOs.SetStaffPasswordRequest
+        {
+            Email = "new.staff@test.nz", Token = "not-a-real-token", NewPassword = "E2e!Staff123456",
+        });
+
+        Assert.False(result.Succeeded);
+        Assert.DoesNotContain(audit.Entries, e => e.Action == "staff.activate");
+    }
+
+    [Fact]
+    public void Pending_invite_is_an_inactive_staff_account_with_no_password()
+    {
+        var pending = User("p", UserRole.Staff, active: false);
+        var pendingSuper = User("ps", UserRole.Superadmin, active: false);
+        var deactivatedStaff = User("d", UserRole.Staff, active: false);
+        deactivatedStaff.PasswordHash = "hash";
+        var deactivatedTradie = User("t", UserRole.Tradie, active: false); // no password (e.g. Google)
+        var activeStaff = User("a", UserRole.Staff);
+
+        Assert.True(FixoApi.Controllers.AuthController.IsPendingStaffInvite(pending));
+        Assert.True(FixoApi.Controllers.AuthController.IsPendingStaffInvite(pendingSuper));
+        Assert.False(FixoApi.Controllers.AuthController.IsPendingStaffInvite(deactivatedStaff));
+        Assert.False(FixoApi.Controllers.AuthController.IsPendingStaffInvite(deactivatedTradie));
+        Assert.False(FixoApi.Controllers.AuthController.IsPendingStaffInvite(activeStaff));
+    }
+
+    [Fact]
+    public void Pending_invite_message_is_distinct_from_the_deactivated_message()
+    {
+        Assert.Equal("invite_pending", FixoApi.Controllers.AuthController.InvitePendingCode);
+        Assert.Equal("This invite hasn't been accepted yet. Use the link in your invite email.",
+            FixoApi.Controllers.AuthController.InvitePendingMessage);
+        Assert.DoesNotContain("deactivated", FixoApi.Controllers.AuthController.InvitePendingMessage);
     }
 }
