@@ -10,6 +10,7 @@ from e2e.lib.flow import PersonaNeeds
 
 ADMIN_FLOWS = {
     "admin_users_flags": PersonaNeeds(0, 0, 1),
+    "admin_ops": PersonaNeeds(0, 0, 1),
 }
 
 
@@ -104,6 +105,58 @@ class UsersFlagsCleanupTests(unittest.TestCase):
             with self.assertRaises(Exception):
                 mod._post_asserts(_Ctx(data))
         self.assertEqual(deactivated, ["tr-id", "ho-id"])
+
+
+class OpsPreRollTests(unittest.TestCase):
+    def _pre_roll(self, board=72, validity=96):
+        from e2e.flows import admin_ops as mod
+
+        with mock.patch.multiple(
+            mod, superadmin_token=lambda: "sa", get=lambda path, token=None: {"boardWindowHours": board, "validityHours": validity},
+        ):
+            return mod._pre_roll(_Ctx())
+
+    def test_new_values_always_differ_from_the_originals_and_stay_in_range(self):
+        for board, validity in ((72, 96), (48, 96), (50, 97), (720, 720)):
+            data = self._pre_roll(board, validity)
+            self.assertNotEqual(int(data["new_board"]), board)
+            self.assertNotEqual(int(data["new_validity"]), validity)
+            self.assertNotEqual(int(data["staff_board"]), board)
+            for key in ("new_board", "new_validity", "staff_board"):
+                self.assertTrue(1 <= int(data[key]) <= 720, (key, data[key]))
+            self.assertEqual((int(data["orig_board"]), int(data["orig_validity"])), (board, validity))
+
+    def test_a_missing_superadmin_fails_before_any_scene(self):
+        from e2e.flows import admin_ops as mod
+
+        def no_superadmin():
+            raise RuntimeError("cannot log in as superadmin - set FIXO_ADMIN_EMAIL / FIXO_ADMIN_PASSWORD")
+
+        with mock.patch.multiple(mod, superadmin_token=no_superadmin, get=lambda *a, **k: {"boardWindowHours": 1, "validityHours": 1}):
+            with self.assertRaises(RuntimeError) as err:
+                mod._pre_roll(_Ctx())
+        self.assertIn("FIXO_ADMIN_EMAIL", str(err.exception))
+
+
+class OpsRestoreTests(unittest.TestCase):
+    def test_windows_are_restored_even_when_an_assert_fails(self):
+        from e2e.flows import admin_ops as mod
+
+        restored = []
+        state = {"boardWindowHours": 99, "validityHours": 99}
+
+        def fake_http(method, url, body=None, token=None, **kw):
+            if method == "PUT" and token == "sa" and body in ({"boardWindowHours": 72, "validityHours": 96},):
+                state.update(body)
+                restored.append(body)
+                return 200, {}
+            return 500, {}  # the first staff PUT is "403 expected" -> this makes the assert fail
+
+        data = {"orig_board": "72", "orig_validity": "96", "new_board": "48", "new_validity": "97", "staff_board": "50"}
+        with mock.patch.multiple(mod, superadmin_token=lambda: "sa", http=fake_http, get=lambda path, token=None: dict(state)):
+            with self.assertRaises(Exception):
+                mod._post_asserts(_Ctx(data))
+        self.assertEqual(restored, [{"boardWindowHours": 72, "validityHours": 96}])
 
 
 if __name__ == "__main__":
