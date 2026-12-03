@@ -209,6 +209,26 @@ public class AdminUserManagementTests
     }
 
     [Fact]
+    public async Task GetUsers_flaggedOnly_returns_only_users_with_an_open_flag()
+    {
+        using var db = MakeDb();
+        db.Users.AddRange(
+            User("open", UserRole.Tradie), User("resolved", UserRole.Tradie), User("clean", UserRole.Homeowner));
+        db.AccountFlags.AddRange(
+            new AccountFlag { UserId = "open", Type = AccountFlagType.Abuse, Counter = 3, ThresholdHit = true },
+            new AccountFlag { UserId = "resolved", Type = AccountFlagType.Abuse, Counter = 3, Resolved = true });
+        await db.SaveChangesAsync();
+        var (sut, _, _) = Build(db);
+
+        var flagged = await sut.GetUsersAsync(null, null, null, 1, 20, null, true, flaggedOnly: true);
+        var all = await sut.GetUsersAsync(null, null, null, 1, 20, null, true);
+
+        Assert.Equal(["open"], flagged.Items.Select(u => u.Id).ToList());
+        Assert.Equal(1, flagged.TotalCount);
+        Assert.Equal(3, all.Items.Count);
+    }
+
+    [Fact]
     public async Task ResolveFlags_resolves_only_open_flags_of_that_user()
     {
         using var db = MakeDb();

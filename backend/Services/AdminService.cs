@@ -128,7 +128,8 @@ public class AdminService : IAdminService
     // ── Users ──────────────────────────────────────────────────────────────────
 
     public async Task<PagedResult<AdminUserListItemDto>> GetUsersAsync(
-        string? search, string? role, bool? isActive, int page, int pageSize, string? sortBy, bool sortDesc)
+        string? search, string? role, bool? isActive, int page, int pageSize, string? sortBy, bool sortDesc,
+        bool flaggedOnly = false)
     {
         var query = _db.Users.AsQueryable();
 
@@ -146,6 +147,10 @@ public class AdminService : IAdminService
 
         if (isActive.HasValue)
             query = query.Where(u => u.IsActive == isActive.Value);
+
+        // "Flagged accounts only": at least one unresolved account flag.
+        if (flaggedOnly)
+            query = query.Where(u => _db.AccountFlags.Any(f => f.UserId == u.Id && !f.Resolved));
 
         // Sort
         query = sortBy?.ToLower() switch

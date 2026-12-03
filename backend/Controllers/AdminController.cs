@@ -94,12 +94,13 @@ public class AdminController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         [FromQuery] string? sortBy = null,
-        [FromQuery] bool sortDesc = true)
+        [FromQuery] bool sortDesc = true,
+        [FromQuery] bool flaggedOnly = false)
     {
         if (page < 1) page = 1;
         if (pageSize < 1 || pageSize > 100) pageSize = 20;
 
-        var result = await _admin.GetUsersAsync(search, role, isActive, page, pageSize, sortBy, sortDesc);
+        var result = await _admin.GetUsersAsync(search, role, isActive, page, pageSize, sortBy, sortDesc, flaggedOnly);
         return Ok(result);
     }
 

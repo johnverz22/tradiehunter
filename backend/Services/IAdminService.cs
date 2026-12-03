@@ -9,7 +9,8 @@ public interface IAdminService
 
     // Users
     Task<PagedResult<AdminUserListItemDto>> GetUsersAsync(
-        string? search, string? role, bool? isActive, int page, int pageSize, string? sortBy, bool sortDesc);
+        string? search, string? role, bool? isActive, int page, int pageSize, string? sortBy, bool sortDesc,
+        bool flaggedOnly = false);
 
     Task<AdminUserDetailDto?> GetUserDetailAsync(string userId);
 
