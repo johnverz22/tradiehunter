@@ -122,8 +122,12 @@ class Demo {
   /// Taps the [n]-th rating star (1-5). v2 stars are `IconButton`s with an
   /// 'N stars' tooltip (rounded icons); v1 stars are plain `Icons.star`.
   static Future<bool> tapStar(WidgetTester tester, int n) async {
+    final byRateTip = find.byTooltip('Rate $n star${n == 1 ? '' : 's'}');
+    if (byRateTip.evaluate().isNotEmpty) return _tap(tester, byRateTip);
     final byTip = find.byTooltip('$n stars');
     if (byTip.evaluate().isNotEmpty) return _tap(tester, byTip);
+    final rounded = find.byIcon(Icons.star_rounded);
+    if (rounded.evaluate().length >= n) return _tap(tester, rounded.at(n - 1));
     final stars = find.byIcon(Icons.star);
     if (stars.evaluate().length < n) return false;
     return _tap(tester, stars.at(n - 1));

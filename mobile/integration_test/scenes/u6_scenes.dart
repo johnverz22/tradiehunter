@@ -1,0 +1,135 @@
+import 'package:fixo/router/app_router.dart';
+import 'package:fixo/ui/design/th_widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/api_helper.dart';
+import '../helpers/auth_helper.dart';
+import '../helpers/demo_helper.dart';
+import '../helpers/manifest_helper.dart';
+import '../helpers/test_config.dart';
+
+// ── U6.1: tradie_daily ───────────────────────────────────────────────────────
+
+/// Toggles the dashboard availability switch, confirming the "Go offline?"
+/// sheet when the job list requires it. Falls back to the API when the switch
+/// is not on screen.
+Future<void> tradieSetAvailabilityUi(
+  WidgetTester tester,
+  ManifestData manifest, {
+  required bool online,
+}) async {
+  final switchFinder = find.byKey(const Key('availability_button'));
+  if (switchFinder.evaluate().isEmpty) {
+    await ApiHelper.setAvailability(
+      manifest.tradieEmail,
+      manifest.tradiePassword,
+      online,
+    );
+    appRouter.go('/tradie');
+    await Demo.beat(tester, 2);
+    return;
+  }
+
+  bool switchOn() {
+    if (switchFinder.evaluate().isEmpty) return false;
+    return tester.widget<THSwitch>(switchFinder).on;
+  }
+
+  if (switchOn() == online) return;
+  await tester.tap(switchFinder);
+  await Demo.beat(tester, 1);
+  if (!online && find.text('Go offline?').evaluate().isNotEmpty) {
+    await Demo.tapText(tester, 'Go offline');
+  }
+  await pumpFor(tester, const Duration(seconds: 2));
+  final flipped = await Demo.until(
+    tester,
+    () async => switchOn() == online,
+    timeout: const Duration(seconds: 20),
+  );
+  expect(
+    flipped,
+    isTrue,
+    reason: 'availability switch did not reach online=$online',
+  );
+}
+
+/// Opens /tradie/earnings via the hero "Net this week" amount (falls back to
+/// direct navigation when the hero amount is not on screen).
+Future<void> tradieOpenEarningsUi(WidgetTester tester) async {
+  appRouter.go('/tradie');
+  await Demo.beat(tester, 2);
+
+  final money = find.byWidgetPredicate(
+    (w) => w is THText && w.style == THTextStyle.moneyLg,
+  );
+  if (money.evaluate().isNotEmpty) {
+    await tester.ensureVisible(money.first);
+    await tester.tap(money.first);
+  } else {
+    appRouter.go('/tradie/earnings');
+  }
+  await pumpFor(tester, kNetworkSettle);
+  await Demo.beat(tester);
+  expect(find.text('Earnings'), findsWidgets);
+}
+
+/// Jobs tab: filter chips, "Browse" -> available-jobs board -> open the board
+/// job detail -> back to jobs -> open the booked job detail.
+Future<void> tradieJobsAndBoardUi(
+  WidgetTester tester, {
+  required int boardJobId,
+  required int bookedJobId,
+}) async {
+  await Demo.step(
+    'tradie',
+    'Tradie: jobs tab — filters, open-projects board & booked job',
+  );
+
+  if (!await Demo.tapKey(tester, 'dock_jobs')) {
+    appRouter.go('/jobs');
+  }
+  await pumpFor(tester, kNetworkSettle);
+  await Demo.beat(tester);
+  expect(find.text('My jobs'), findsOneWidget);
+
+  // Filter chips: Done shows the completed fixture job, All restores the list.
+  if (await Demo.tapText(tester, 'Done')) {
+    await Demo.beat(tester);
+    await Demo.tapText(tester, 'All');
+    await Demo.beat(tester);
+  }
+
+  // Open-projects board.
+  if (!await Demo.tapKey(tester, 'open_available_jobs_button')) {
+    appRouter.go('/tradie/available-jobs');
+  }
+  await pumpFor(tester, kNetworkSettle);
+  await Demo.beat(tester);
+  expect(find.byKey(const Key('tr_available_jobs_screen')), findsOneWidget);
+
+  final viewBtn = find.byKey(Key('view_board_job_$boardJobId'));
+  if (viewBtn.evaluate().isNotEmpty) {
+    await tester.ensureVisible(viewBtn.first);
+    await tester.tap(viewBtn.first);
+  } else {
+    appRouter.go('/tradie/available-jobs/$boardJobId');
+  }
+  await pumpFor(tester, kNetworkSettle);
+  await Demo.beat(tester);
+
+  // Booked job detail from the Jobs list.
+  appRouter.go('/jobs');
+  await pumpFor(tester, kNetworkSettle);
+  await Demo.beat(tester);
+  final card = find.textContaining('E2E daily booked');
+  if (card.evaluate().isNotEmpty) {
+    await tester.ensureVisible(card.first);
+    await tester.tap(card.first);
+  } else {
+    appRouter.go('/tradie/jobs/$bookedJobId');
+  }
+  await pumpFor(tester, kNetworkSettle);
+  await Demo.beat(tester);
+}

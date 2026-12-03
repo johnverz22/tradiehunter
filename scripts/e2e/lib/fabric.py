@@ -41,17 +41,28 @@ def require_local_stack() -> None:
         die(str(err))
 
 
-def load_manifest(path: Path) -> dict:
+def load_manifest(
+    path: Path,
+    required_roles: tuple[str, ...] = ("homeowner", "tradie", "staff"),
+    min_counts: dict[str, int] | None = None,
+) -> dict:
     try:
         m = json.loads(Path(path).read_text())
     except (OSError, ValueError) as err:
         die(f"cannot read manifest {path}: {err}")
     if m.get("schemaVersion") != 1:
         die(f"manifest {path} has schemaVersion {m.get('schemaVersion')!r}, expected 1")
-    missing = [r for r in ("homeowner", "tradie", "staff") if persona_of(m, r) is None]
+    missing = [r for r in required_roles if persona_of(m, r) is None]
     if missing:
-        die(f"manifest {path} has no {'/'.join(missing)} persona — the demo needs staff for the admin scenes "
-            "(provision with e2e-personas.py --staff 1)")
+        die(f"manifest {path} has no {'/'.join(missing)} persona — "
+            "(provision with e2e-personas.py)")
+    if min_counts:
+        for role, needed in min_counts.items():
+            if needed <= 0:
+                continue
+            have = len([p for p in m.get("personas", []) if p.get("role") == role])
+            if have < needed:
+                die(f"manifest {path} has {have} {role}(s), but flow needs {needed}")
     return m
 
 
@@ -59,15 +70,22 @@ def persona_of(manifest: dict, role: str) -> dict | None:
     return next((p for p in manifest.get("personas", []) if p.get("role") == role), None)
 
 
-def check_fabric(manifest: dict) -> list[str]:
-    """Read-only: every persona must log in and the tradie must be verified. Returns warnings."""
+def check_fabric(
+    manifest: dict,
+    required_roles: tuple[str, ...] = ("homeowner", "tradie", "staff"),
+) -> list[str]:
+    """Read-only: every required persona must log in and the tradie must be verified. Returns warnings."""
     warnings: list[str] = []
     tokens = {}
-    for role in ("staff", "homeowner", "tradie"):
+    for role in required_roles:
         p = persona_of(manifest, role)
+        if not p:
+            die(f"manifest has no {role} persona")
         tokens[role] = login(p["email"], p["password"])
         if not tokens[role]:
             die(f"cannot log in as manifest {role} {p['email']} (deactivated by --cleanup? re-provision)")
+    if "tradie" not in tokens:
+        return warnings
     prof = http("GET", f"{API}/profile", token=tokens["tradie"])[1] or {}
     if prof.get("isVerified") is not True:
         die("manifest tradie is not verified — fabric personas must hold an approved Identity document (13b D3)")

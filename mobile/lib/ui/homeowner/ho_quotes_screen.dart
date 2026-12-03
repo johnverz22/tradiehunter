@@ -90,29 +90,33 @@ class _HoQuotesScreenState extends ConsumerState<HoQuotesScreen> {
     }
   }
 
-  Future<void> _view(Quote quote) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (sheetContext) => ThScope(
-      themeMode: ref.read(themeModeProvider),
-      child: _QuoteDetailSheet(
-        quote: quote,
-        onAccept: () {
-          Navigator.of(sheetContext).pop();
-          _accept(quote);
-        },
+  Future<void> _view(Quote quote) {
+    final themeMode = ref.read(themeModeProvider);
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => ThScope(
+        themeMode: themeMode,
+        child: _QuoteDetailSheet(
+          quote: quote,
+          onAccept: () {
+            Navigator.of(sheetContext).pop();
+            _accept(quote);
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Future<bool> _confirmContract(String? message) async {
     var checked = false;
+    final themeMode = ref.read(themeModeProvider);
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setSheetState) => ThScope(
-          themeMode: ref.read(themeModeProvider),
+          themeMode: themeMode,
           child: Padding(
             padding: EdgeInsets.fromLTRB(
               Space.s4,

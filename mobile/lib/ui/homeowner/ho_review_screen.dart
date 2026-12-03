@@ -36,11 +36,12 @@ class _HoReviewScreenState extends ConsumerState<HoReviewScreen> {
   }
 
   Future<void> _showReviewSheet() async {
+    final themeMode = ref.read(themeModeProvider);
     final result = await showModalBottomSheet<({int rating, String comment})>(
       context: context,
       isScrollControlled: true,
       builder: (context) => ThScope(
-        themeMode: ref.read(themeModeProvider),
+        themeMode: themeMode,
         child: _ReviewSheet(
           tradieName: _tradieName,
           jobTitle: widget.job.title,

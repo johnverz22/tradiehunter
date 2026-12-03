@@ -260,12 +260,19 @@ public class AdminController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ResolveDispute(int jobId, [FromBody] ResolveDisputeRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Action))
-            return BadRequest(new { message = "Action is required (Resolved, Escalated, CancelJob)." });
+        if (string.IsNullOrWhiteSpace(request.Action) && string.IsNullOrWhiteSpace(request.Outcome))
+            return BadRequest(new { message = "Action (Resolved, Escalated, CancelJob) or Outcome (FullRefund, PartialRefund, NoRefund, None) is required." });
 
-        var success = await _admin.ResolveDisputeAsync(jobId, request, CurrentUserId);
-        if (!success) return NotFound(new { message = "Dispute not found or job is not flagged." });
-        return NoContent();
+        try
+        {
+            var success = await _admin.ResolveDisputeAsync(jobId, request, CurrentUserId);
+            if (!success) return NotFound(new { message = "Dispute not found or job is not flagged." });
+            return NoContent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     // ══════════════════════════════════════════════════════════════════════════

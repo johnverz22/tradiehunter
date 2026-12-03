@@ -983,41 +983,71 @@ public class AdminService : IAdminService
 
         var before = new { job.Id, Status = job.Status.ToString(), job.DisputeStatus };
 
-        switch (request.Action)
+        // Web admin contract (SPECS §8): resolve with an outcome — full /
+        // partial / none. Refund outcomes need the refund queue (plan 12 U4.7).
+        if (!string.IsNullOrWhiteSpace(request.Outcome))
         {
-            case "Resolved":
-                job.DisputeStatus = "Resolved";
-                break;
-            case "Escalated":
-                job.DisputeStatus = "Escalated";
-                break;
-            case "CancelJob":
-                job.DisputeStatus = "Resolved";
-                job.DisputeNote = request.Note;
-                job.UpdatedAtUtc = DateTime.UtcNow;
-                await _db.SaveChangesAsync();
-                await _jobStatusService.TransitionAsync(
-                    job.Id, JobStatus.Cancelled, adminUserId, UserRole.Staff,
-                    null, $"[Admin dispute resolution] {request.Note}");
-                break;
-            default:
-                _logger.LogWarning("Unknown dispute action {Action}", request.Action);
-                return false;
-        }
+            // "None" (web "No Action") closes the dispute with no refund outcome.
+            DisputeOutcome? outcome = null;
+            if (!request.Outcome.Trim().Equals("None", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!Enum.TryParse<DisputeOutcome>(request.Outcome, ignoreCase: true, out var parsed)
+                    || parsed == DisputeOutcome.Null)
+                    throw new InvalidOperationException($"Unknown dispute outcome '{request.Outcome}'.");
+                if (parsed is DisputeOutcome.FullRefund or DisputeOutcome.PartialRefund)
+                    throw new InvalidOperationException("Refund outcomes are not supported yet.");
+                outcome = parsed;
+            }
 
-        if (request.Action != "CancelJob")
-        {
+            job.DisputeStatus = "Resolved";
             job.DisputeNote = request.Note;
             job.UpdatedAtUtc = DateTime.UtcNow;
+            await StampDisputeResolutionAsync(jobId, DisputeStatus.Resolved, outcome, adminUserId, request.Note);
             await _db.SaveChangesAsync();
         }
+        else
+        {
+            switch (request.Action)
+            {
+                case "Resolved":
+                    job.DisputeStatus = "Resolved";
+                    break;
+                case "Escalated":
+                    job.DisputeStatus = "Escalated";
+                    break;
+                case "CancelJob":
+                    job.DisputeStatus = "Resolved";
+                    job.DisputeNote = request.Note;
+                    job.UpdatedAtUtc = DateTime.UtcNow;
+                    await _db.SaveChangesAsync();
+                    await StampDisputeResolutionAsync(jobId, DisputeStatus.Resolved, null, adminUserId, request.Note);
+                    await _db.SaveChangesAsync();
+                    await _jobStatusService.TransitionAsync(
+                        job.Id, JobStatus.Cancelled, adminUserId, UserRole.Staff,
+                        null, $"[Admin dispute resolution] {request.Note}");
+                    break;
+                default:
+                    _logger.LogWarning("Unknown dispute action {Action}", request.Action);
+                    return false;
+            }
 
+            if (request.Action != "CancelJob")
+            {
+                job.DisputeNote = request.Note;
+                job.UpdatedAtUtc = DateTime.UtcNow;
+                if (request.Action == "Resolved")
+                    await StampDisputeResolutionAsync(jobId, DisputeStatus.Resolved, null, adminUserId, request.Note);
+                await _db.SaveChangesAsync();
+            }
+        }
+
+        var resolution = request.Action ?? request.Outcome;
         await _audit.LogAsync(adminUserId, "dispute.resolve", "Job", jobId.ToString(),
-            before, new { job.Id, Status = job.Status.ToString(), job.DisputeStatus, request.Action, request.Note });
+            before, new { job.Id, Status = job.Status.ToString(), job.DisputeStatus, request.Action, request.Outcome, request.Note });
         _logger.LogInformation("Dispute for job {JobId} resolved with action {Action} by admin {AdminId}",
-            jobId, request.Action, adminUserId);
+            jobId, resolution, adminUserId);
 
-        var outcomeText = request.Action switch
+        var outcomeText = resolution switch
         {
             "CancelJob" => "The job has been cancelled.",
             "Escalated" => "The dispute has been escalated for further review.",
@@ -1026,7 +1056,7 @@ public class AdminService : IAdminService
         var notifyData = new Dictionary<string, string>
         {
             ["jobId"] = job.Id.ToString(),
-            ["action"] = request.Action,
+            ["action"] = resolution ?? string.Empty,
         };
         var body = string.IsNullOrWhiteSpace(request.Note)
             ? $"Dispute update for \"{job.Title}\": {outcomeText}"
@@ -1041,6 +1071,25 @@ public class AdminService : IAdminService
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Stamps the Disputes row opened via POST /api/disputes so the entity's
+    /// Status/Outcome/Decided* fields reflect the admin resolution. No-op when
+    /// the job was flagged without a Disputes row.
+    /// </summary>
+    private async Task StampDisputeResolutionAsync(
+        int jobId, DisputeStatus status, DisputeOutcome? outcome, string adminUserId, string? note)
+    {
+        var dispute = await _db.Disputes.FirstOrDefaultAsync(d => d.JobId == jobId);
+        if (dispute is null) return;
+
+        dispute.Status = status;
+        if (outcome.HasValue) dispute.Outcome = outcome.Value;
+        dispute.DecidedBy = adminUserId;
+        dispute.DecidedAtUtc = DateTime.UtcNow;
+        dispute.DecisionNote = note;
+        dispute.ResolvedAtUtc = DateTime.UtcNow;
     }
 
     // ── Credential verification (P1-07) ─────────────────────────────────────────

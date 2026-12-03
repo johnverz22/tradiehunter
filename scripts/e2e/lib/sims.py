@@ -31,6 +31,29 @@ def pick_simulators(homeowner_udid: str | None = None, tradie_udid: str | None =
     return homeowner, tradie
 
 
+def pick_simulators_for(
+    actors: tuple[str, ...] | list[str],
+    homeowner_udid: str | None = None,
+    tradie_udid: str | None = None,
+) -> dict[str, str]:
+    """Pick only as many booted simulators as the flow's mobile actors require."""
+    mobile = [a for a in actors if a in ("homeowner", "tradie")]
+    if not mobile:
+        return {}
+    if len(mobile) == 2:
+        ho, tr = pick_simulators(homeowner_udid, tradie_udid)
+        return {"homeowner": ho, "tradie": tr}
+    only = mobile[0]
+    explicit = homeowner_udid if only == "homeowner" else tradie_udid
+    if explicit:
+        return {only: explicit}
+    sims = booted_simulators()
+    if not sims:
+        die(f"need one booted iOS simulator for {only} (or pass --{only}-udid).")
+    big = [s for s in sims if "Max" in s[0] or "Plus" in s[0]]
+    return {only: (big[0] if big else sims[0])[1]}
+
+
 def arrange_windows(homeowner_udid: str, tradie_udid: str) -> None:
     """Best effort: Chromium left, simulators right. Silently skipped without Accessibility permission."""
     script = """

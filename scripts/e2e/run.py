@@ -1,0 +1,417 @@
+#!/usr/bin/env python3
+"""Unified E2E flow runner (plan 12 U2.2 / U2.3).
+
+Single entry point for all recordable E2E flows and the full tour:
+
+    python3 scripts/e2e/run.py --list
+    python3 scripts/e2e/run.py booking_hourly_direct
+    python3 scripts/e2e/run.py --tour --record
+    python3 scripts/e2e/run.py --all --fail-fast
+    python3 scripts/e2e/run.py --cleanup --manifest PATH
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # scripts/ -> `e2e` package
+
+from e2e.flows import list_flows, resolve_flows  # noqa: E402
+from e2e.lib import MOBILE, REPO, WEB  # noqa: E402
+from e2e.lib.api import API, http, set_poll_timeout  # noqa: E402
+from e2e.lib.fabric import (  # noqa: E402
+    PERSONAS, check_fabric, cleanup_fabric, load_manifest, make_job_recorder,
+    provision_fabric, require_local_stack,
+)
+from e2e.lib.flow import Flow, FlowContext, PersonaNeeds  # noqa: E402
+from e2e.lib.report import write_junit, write_report  # noqa: E402
+from e2e.lib.sims import arrange_windows, pick_simulators_for  # noqa: E402
+from e2e.lib.stage import (  # noqa: E402
+    Actor, Show, die, ensure_web, log, make_sim_capture_callback, paint, start_recording,
+    start_signal_server, stop_recording, wait_for,
+)
+
+FLUTTER = os.environ.get("FLUTTER_BIN") or shutil.which("flutter") or str(Path.home() / "Develop/flutter/bin/flutter")
+WEB_FLOW_RUNNER = WEB / "e2e" / "flows" / "run.mjs"
+
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("flows", nargs="*", help="flow id(s) to run")
+    ap.add_argument("--all", action="store_true", help="run all registered non-parked flows")
+    ap.add_argument("--tour", action="store_true", help="run all registered flows in tour order")
+    ap.add_argument("--list", action="store_true", help="list registered flows and exit")
+    ap.add_argument("--skip", default="", help="comma-separated flow ids to skip (with --all / --tour)")
+    ap.add_argument("--only", default="", help="comma-separated flow ids to keep (with --all / --tour)")
+    ap.add_argument("--pace", type=float, default=3, help="seconds each screen is held (default 3)")
+    ap.add_argument("--countdown", type=int, default=15, help="seconds between 'ready' and the first scene (default 15)")
+    ap.add_argument("--wait-enter", action="store_true", help="start when you press Enter instead of a countdown")
+    ap.add_argument("--record", action="store_true", help="screen-record the main display with `screencapture -v`")
+    ap.add_argument("--capture-sims", action="store_true",
+                    help="save a PNG per scene per simulator using xcrun simctl io screenshot")
+    ap.add_argument("--say", action="store_true", help="speak each scene title with macOS `say`")
+    ap.add_argument("--theme", choices=["light", "dark"], default="light", help="mobile theme (default light)")
+    ap.add_argument("--homeowner-udid", help="iOS simulator UDID for homeowner")
+    ap.add_argument("--tradie-udid", help="iOS simulator UDID for tradie")
+    ap.add_argument("--web-port", type=int, default=8090, help="admin web dev server port (default 8090)")
+    ap.add_argument("--port", type=int, default=5099, help="signal server port (default 5099)")
+    ap.add_argument("--window", default="1280x860+0+0", help="admin browser window WxH+X+Y")
+    ap.add_argument("--no-arrange", action="store_true", help="don't try to position simulator windows")
+    ap.add_argument("--build-timeout", type=int, default=900, help="seconds allowed for each simulator build")
+    ap.add_argument("--timeout", type=int, default=None, help="per-flow / poll timeout in seconds")
+    ap.add_argument("--retry", type=int, default=0, help="retry a failed flow up to N times (default 0)")
+    ap.add_argument("--fail-fast", action="store_true", help="stop on first flow failure")
+    ap.add_argument("--only-preflight", action="store_true", help="check the environment, change nothing")
+    ap.add_argument("--manifest", metavar="PATH",
+                    help="reuse an existing persona-fabric manifest instead of provisioning a new run "
+                         "(its accounts are not deactivated on exit)")
+    ap.add_argument("--keep-accounts", action="store_true",
+                    help="don't deactivate the accounts this run provisioned when it exits")
+    ap.add_argument("--cleanup", action="store_true",
+                    help="with --manifest PATH: deactivate that run's accounts (e2e-personas.py --cleanup) and exit")
+    return ap
+
+
+def print_flow_list() -> int:
+    flows = list_flows()
+    if not flows:
+        print("No flows registered yet.")
+        return 0
+    print(f"{'ID':<30} {'ACTORS':<24} {'PERSONAS':<12} {'TITLE'}")
+    print("-" * 96)
+    for f in flows:
+        actors = ",".join(f.actors)
+        p = f.personas
+        personas = f"H{p.homeowners}/T{p.tradies}/S{p.staff}"
+        parked = f" [PARKED: {f.parked}]" if f.parked else ""
+        print(f"{f.id:<30} {actors:<24} {personas:<12} {f.title}{parked}")
+    return 0
+
+
+def preflight(args, flows: list[Flow]) -> tuple[dict[str, str], PersonaNeeds]:
+    log("demo", "preflight")
+    require_local_stack()
+    status, _ = http("POST", f"{API}/auth/login", {})
+    if status == 0:
+        die(f"API not reachable at {API} — start the stack: `docker compose up -d`")
+
+    all_actors = tuple(dict.fromkeys(a for f in flows for a in f.actors))
+    needs = PersonaNeeds.merge(f.personas for f in flows)
+
+    if any(a in ("homeowner", "tradie") for a in all_actors):
+        if not Path(FLUTTER).exists() and not shutil.which(FLUTTER):
+            die(f"flutter not found ({FLUTTER}); set FLUTTER_BIN")
+
+    if "admin" in all_actors:
+        if not (WEB / "node_modules" / "@playwright").exists():
+            die("web/node_modules missing Playwright — run `npm ci` in web/")
+        if not any((Path.home() / "Library/Caches/ms-playwright").glob("chromium-*")):
+            die("Playwright Chromium missing — run `npx playwright install chromium` in web/")
+        if not WEB_FLOW_RUNNER.is_file():
+            die(f"web flow runner missing: {WEB_FLOW_RUNNER}")
+
+    if args.manifest:
+        manifest = load_manifest(
+            Path(args.manifest),
+            required_roles=needs.required_roles(),
+            min_counts=needs.as_counts(),
+        )
+        for w in check_fabric(manifest, required_roles=needs.required_roles()):
+            log("demo", f"note: {w}")
+        log("demo", f"manifest OK: run {manifest.get('runId')} ({args.manifest})")
+    else:
+        if http("GET", f"{PERSONAS.mailhog_base()}/api/v2/messages?limit=1")[0] != 200:
+            die(f"MailHog not reachable at {PERSONAS.mailhog_base()} — e2e-personas.py reads OTPs from it "
+                "(`docker compose up -d`), or pass --manifest PATH to reuse a fabric run")
+        try:
+            PERSONAS.admin_login()
+        except PERSONAS.Unreachable as err:
+            die(str(err))
+        log("demo", f"personas will be provisioned fresh (H={needs.homeowners}, T={needs.tradies}, S={needs.staff})")
+
+    sim_udids = pick_simulators_for(all_actors, args.homeowner_udid, args.tradie_udid)
+    if sim_udids:
+        log("demo", " | ".join(f"{role} sim {udid}" for role, udid in sim_udids.items()))
+    return sim_udids, needs
+
+
+def _dart_cmd(flow: Flow, persona: str, udid: str, manifest_path: Path, ctl: str, args) -> list[str]:
+    return [
+        FLUTTER, "test", "integration_test/flow_runner_test.dart", "--reporter", "expanded",
+        "--device-id", udid,
+        "--dart-define", f"FLOW={flow.id}",
+        "--dart-define", f"FIXO_PERSONA={persona}",
+        "--dart-define", f"E2E_MANIFEST={manifest_path}",
+        "--dart-define", f"DEMO_CTL={ctl}",
+        "--dart-define", f"DEMO_PACE={int(args.pace)}",
+        "--dart-define", f"DEMO_THEME={args.theme}",
+        "--dart-define", "FIXO_DISABLE_PUSH=true",
+    ]
+
+
+def run_single_flow(
+    flow: Flow,
+    args,
+    manifest_path: Path,
+    manifest: dict,
+    sim_udids: dict[str, str],
+    run_dir: Path,
+    provisioned: bool,
+    interactive_countdown: bool,
+) -> tuple[bool, str | None]:
+    """Execute one flow end-to-end: pre_roll -> actors -> go -> post_asserts -> report."""
+    flow_dir = run_dir / flow.id
+    flow_dir.mkdir(parents=True, exist_ok=True)
+    show = Show(args.say)
+    server = start_signal_server(show, args.port)
+    ctl = f"http://127.0.0.1:{args.port}"
+
+    if args.capture_sims and flow.mobile_actors:
+        show.step_callbacks.append(
+            make_sim_capture_callback(show, flow_dir, sim_udids.get("homeowner"), sim_udids.get("tradie"))
+        )
+
+    if flow.job_scenarios:
+        show.on_data = make_job_recorder(manifest_path, flow.job_scenarios)
+
+    ctx = FlowContext(
+        flow=flow,
+        manifest_path=manifest_path,
+        manifest=manifest,
+        run_dir=flow_dir,
+        show=show,
+        ctl=ctl,
+    )
+
+    actors: list[Actor] = []
+    recorder: subprocess.Popen | None = None
+    ok = False
+    err_msg: str | None = None
+    try:
+        if flow.pre_roll:
+            log("demo", f"[{flow.id}] running pre-roll")
+            seed_data = flow.pre_roll(ctx) or {}
+            for k, v in seed_data.items():
+                ctx.data[str(k)] = str(v)
+                http("POST", f"{ctl}/data/{k}", {"value": str(v)})
+
+        if flow.has_admin:
+            admin = Actor(
+                "admin",
+                ["node", str(WEB_FLOW_RUNNER)],
+                REPO,
+                {
+                    **os.environ,
+                    "FLOW": flow.id,
+                    "E2E_MANIFEST": str(manifest_path),
+                    "DEMO_CTL": ctl,
+                    "DEMO_PACE": str(args.pace),
+                    "DEMO_WINDOW": args.window,
+                    "DEMO_WEB_URL": f"http://localhost:{args.web_port}",
+                    "DEMO_API_URL": API,
+                },
+                flow_dir / "admin.log",
+            )
+            actors.append(admin)
+            wait_for(show, "admin_ready", actors, 120, "the admin browser")
+            log("admin", f"[{flow.id}] browser ready")
+
+        # Flutter builds share mobile/build, so bring simulators up one at a time.
+        for persona in flow.mobile_actors:
+            log(persona, f"[{flow.id}] building + launching app…")
+            a = Actor(
+                persona,
+                _dart_cmd(flow, persona, sim_udids[persona], manifest_path, ctl, args),
+                MOBILE,
+                {**os.environ},
+                flow_dir / f"{persona}.log",
+            )
+            actors.append(a)
+            wait_for(show, f"{persona}_ready", actors, args.build_timeout, f"the {persona} simulator")
+            log(persona, f"[{flow.id}] app ready")
+
+        if not args.no_arrange and len(flow.mobile_actors) == 2:
+            try:
+                arrange_windows(sim_udids["homeowner"], sim_udids["tradie"])
+            except Exception:  # noqa: BLE001
+                pass
+
+        if interactive_countdown:
+            if args.wait_enter:
+                input(paint("demo", f"\n[{flow.id}] Ready. Start your recording, then press Enter… "))
+            elif args.countdown > 0:
+                print(paint("demo", f"\n[{flow.id}] Ready. Starting in {args.countdown}s…"))
+                for i in range(args.countdown, 0, -1):
+                    print(f"\r  {i:>2}s ", end="", flush=True)
+                    time.sleep(1)
+                print()
+
+        if args.record:
+            recorder = start_recording(flow_dir / "recording.mov")
+
+        show.t0 = time.time()
+        http("POST", f"{ctl}/signal/go")
+        log("demo", f"[{flow.id}] ▶ go")
+
+        flow_timeout = args.timeout or flow.timeout_s or 1800
+        deadline = time.time() + flow_timeout
+        expected = flow.expected_done_signals
+        while True:
+            snap = show.snapshot()["signals"]
+            if all(sig in snap for sig in expected):
+                break
+            if time.time() >= deadline:
+                missing = [sig for sig in expected if sig not in snap]
+                raise RuntimeError(f"[{flow.id}] timed out after {flow_timeout}s waiting for {missing}")
+            for a in actors:
+                if not a.alive() and f"{a.name}_done" not in snap and a.proc.returncode not in (0, None):
+                    raise RuntimeError(
+                        f"[{flow.id}] {a.name} failed (exit {a.proc.returncode})\n  " + "\n  ".join(a.tail[-15:])
+                    )
+            time.sleep(1)
+
+        for a in actors:
+            try:
+                a.proc.wait(timeout=60)
+            except subprocess.TimeoutExpired:
+                pass
+        if not all(a.proc.returncode in (0, None) for a in actors):
+            bad = [f"{a.name}={a.proc.returncode}" for a in actors if a.proc.returncode not in (0, None)]
+            raise RuntimeError(f"[{flow.id}] actor(s) exited non-zero: {', '.join(bad)}")
+
+        if flow.post_asserts:
+            log("demo", f"[{flow.id}] running post-assertions")
+            ctx.data.update(show.snapshot()["data"])
+            flow.post_asserts(ctx)
+
+        ok = True
+    except KeyboardInterrupt:
+        err_msg = "interrupted"
+        raise
+    except Exception as err:  # noqa: BLE001
+        err_msg = str(err)
+        log("warn", f"[{flow.id}] {err_msg}")
+    finally:
+        stop_recording(recorder)
+        for a in actors:
+            a.stop()
+        server.shutdown()
+        server.server_close()
+        write_report(show, flow_dir, ok, manifest_path, provisioned)
+
+    return ok, err_msg
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+
+    if args.list:
+        return print_flow_list()
+
+    if args.cleanup:
+        if not args.manifest:
+            die("--cleanup needs --manifest PATH")
+        require_local_stack()
+        return 0 if cleanup_fabric(Path(args.manifest).resolve()) else 1
+
+    try:
+        selected = resolve_flows(
+            args.flows,
+            run_all=args.all,
+            tour=args.tour,
+            skip=args.skip.split(",") if args.skip else (),
+            only=args.only.split(",") if args.only else (),
+        )
+    except (KeyError, ValueError) as err:
+        die(str(err))
+
+    if not selected:
+        die("no flows matched selection (check --list, --only, --skip)")
+
+    if args.timeout:
+        set_poll_timeout(args.timeout)
+
+    sim_udids, needs = preflight(args, selected)
+    if args.only_preflight:
+        log("demo", f"preflight OK ({len(selected)} flow(s))")
+        return 0
+
+    run_dir = Path(tempfile.gettempdir()) / "fixo-e2e" / time.strftime("%Y%m%d-%H%M%S")
+    run_dir.mkdir(parents=True, exist_ok=True)
+    log("demo", f"logs: {run_dir}")
+
+    vite: subprocess.Popen | None = None
+    manifest_path: Path | None = None
+    provisioned = False
+    rows: list[tuple[str, float, str | None]] = []
+    t_start = time.time()
+
+    try:
+        if any(f.has_admin for f in selected):
+            vite = ensure_web(args.web_port)
+
+        if args.manifest:
+            manifest_path = Path(args.manifest).resolve()
+        else:
+            prefix = selected[0].id if len(selected) == 1 else "tour"
+            manifest_path = provision_fabric(
+                run_dir,
+                run_prefix=prefix[:16],
+                homeowners=needs.homeowners,
+                tradies=needs.tradies,
+                staff=needs.staff,
+            )
+            provisioned = True
+
+        manifest = load_manifest(
+            manifest_path,
+            required_roles=needs.required_roles(),
+            min_counts=needs.as_counts(),
+        )
+        log("demo", f"persona fabric run {manifest.get('runId')} -> {manifest_path}")
+
+        for idx, flow in enumerate(selected):
+            attempts = max(1, args.retry + 1)
+            flow_ok = False
+            flow_err: str | None = None
+            t0 = time.time()
+            for attempt in range(1, attempts + 1):
+                if attempt > 1:
+                    log("demo", f"[{flow.id}] retry {attempt - 1}/{args.retry}")
+                flow_ok, flow_err = run_single_flow(
+                    flow, args, manifest_path, manifest, sim_udids, run_dir,
+                    provisioned, interactive_countdown=(idx == 0 and attempt == 1),
+                )
+                if flow_ok:
+                    break
+            rows.append((flow.id, time.time() - t0, None if flow_ok else (flow_err or "failed")))
+            if not flow_ok and args.fail_fast:
+                log("warn", f"stopping early (--fail-fast) after {flow.id} failed")
+                break
+    except KeyboardInterrupt:
+        log("warn", "interrupted")
+    finally:
+        if vite:
+            vite.terminate()
+        if rows:
+            write_junit(run_dir / "junit.xml", rows, time.time() - t_start)
+        if provisioned and manifest_path and not args.keep_accounts:
+            cleanup_fabric(manifest_path)
+
+    passed = sum(1 for _, _, e in rows if e is None)
+    failed = len(rows) - passed
+    print()
+    log("demo", f"{'PASS' if failed == 0 and len(rows) == len(selected) else 'FAIL'} — "
+                f"{passed}/{len(selected)} flow(s) passed in {time.time() - t_start:.1f}s")
+    log("demo", f"reports + logs: {run_dir}")
+    return 0 if (failed == 0 and len(rows) == len(selected)) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

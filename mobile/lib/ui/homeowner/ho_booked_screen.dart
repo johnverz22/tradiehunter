@@ -36,6 +36,10 @@ class _HoBookedScreenState extends ConsumerState<HoBookedScreen> {
 
   Future<void> _cancel({CancellationQuote? initialQuote}) async {
     final repo = ref.read(jobsRepositoryProvider);
+    // Read before the sheet opens: the builder can outlive this State (the
+    // screen may be swapped while the sheet is up), and `ref` throws once
+    // the element is disposed.
+    final themeMode = ref.read(themeModeProvider);
     final result =
         await showModalBottomSheet<
           ({String reason, String? notes, double? acknowledgedFee})
@@ -43,7 +47,7 @@ class _HoBookedScreenState extends ConsumerState<HoBookedScreen> {
           context: context,
           isScrollControlled: true,
           builder: (context) => ThScope(
-            themeMode: ref.read(themeModeProvider),
+            themeMode: themeMode,
             child: HoCancelJobSheet(
               flowVersion: widget.job.flowVersion,
               initialQuote: initialQuote,

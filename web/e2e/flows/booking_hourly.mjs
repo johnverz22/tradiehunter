@@ -1,0 +1,33 @@
+// Admin scenes for booking_hourly (plan 12 U4.1).
+// Verifies bank-transfer receipt, inspects the Offers card ("Why this tradie (rule v1)"),
+// and processes the tradie payout.
+import { adminLogin } from './scenes/auth.mjs';
+import { processJobPayout } from './scenes/ops.mjs';
+import { verifyPaymentReceipt } from './scenes/payments.mjs';
+
+export default async function run(ctx) {
+  await adminLogin(ctx);
+
+  await ctx.waitSignal('receipt_uploaded');
+  const jobId = Number(await ctx.waitData('job'));
+  ctx.assertManifestJob(jobId, 'booking_hourly');
+
+  await verifyPaymentReceipt(ctx, jobId);
+  await ctx.signal('payment_verified');
+
+  await ctx.waitSignal('completed');
+  await ctx.scene('offers_card', async () => {
+    await ctx.caption('Admin: opens job Offers card ("Why this tradie (rule v1)")');
+    await ctx.goto(`/jobs/${jobId}`);
+    const summary = ctx.page.locator('summary', { hasText: /why this tradie/i }).first();
+    const visible = await summary.waitFor({ state: 'visible', timeout: 8_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (visible) {
+      await ctx.click(summary);
+      await ctx.beat(2);
+    }
+  });
+
+  await processJobPayout(ctx, jobId);
+}

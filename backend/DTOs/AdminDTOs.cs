@@ -331,8 +331,11 @@ public class AdminDisputeDetailDto : AdminDisputeListItemDto
 
 public class ResolveDisputeRequest
 {
-    /// <summary>One of: "Resolved", "Escalated", "CancelJob".</summary>
-    public string Action { get; set; } = string.Empty;
+    /// <summary>One of: "Resolved", "Escalated", "CancelJob". Legacy contract.</summary>
+    public string? Action { get; set; }
+
+    /// <summary>Web admin contract: "FullRefund", "PartialRefund", "NoRefund" or "None".</summary>
+    public string? Outcome { get; set; }
     public string? Note { get; set; }
 }
 

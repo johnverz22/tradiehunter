@@ -289,7 +289,25 @@ a.stat:hover { border-color: var(--line-strong); }
 
 /* ── Sign-in ────────────────────────────────────────────── */
 .auth { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: 100vh; background: var(--paper); }
-.auth-aside { border-radius: 0; display: flex; flex-direction: column; justify-content: space-between; padding: var(--sp-10); }
+.auth-aside {
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--sp-10);
+  /* Photo over the navy hero gradient. The top layer darkens the left
+     column (where the copy sits); the next is a full-panel token scrim so
+     on-hero text stays legible in both themes. */
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--hero-start) 70%, transparent), transparent 60%),
+    linear-gradient(165deg, color-mix(in srgb, var(--hero-start) 70%, transparent), color-mix(in srgb, var(--hero-end) 45%, transparent)),
+    url("/img/login-aside.webp") center / cover no-repeat,
+    linear-gradient(140deg, var(--hero-start), var(--hero-end));
+}
+/* Push the headline block to the lower-left, over the darkest part of the photo. */
+.auth-aside .stack { margin-top: auto; }
+/* Pure on-hero (max luminance) for the best WCAG contrast over the scrim. */
+.auth-aside .t-display { color: var(--on-hero); }
 .auth-main { display: flex; align-items: center; justify-content: center; padding: var(--sp-6); }
 .auth-card { width: min(420px, 100%); display: flex; flex-direction: column; gap: var(--sp-5); }
 @media (max-width: 1023px) { .auth { grid-template-columns: minmax(0, 1fr); } .auth-aside { display: none; } }

@@ -46,11 +46,12 @@ class _HoReviewCompletionScreenState
     bool approve,
   ) async {
     if (_busy) return;
+    final themeMode = ref.read(themeModeProvider);
     final note = await showModalBottomSheet<String?>(
       context: context,
       isScrollControlled: true,
       builder: (context) => ThScope(
-        themeMode: ref.read(themeModeProvider),
+        themeMode: themeMode,
         child: HoAdjustmentDecisionSheet(
           adjustment: adjustment,
           approve: approve,

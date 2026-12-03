@@ -20,7 +20,6 @@ import 'profile_repository.dart';
 ///   POST   /api/jobs/:id/match   (trigger matching run)
 ///   GET    /api/jobs/:id/matches (fetch match list)
 ///   POST   /api/jobs/:id/request {tradieId, message?}  (v1.7 direct request)
-///   POST   /api/jobs/:id/requests {tradieId}           (legacy direct request)
 ///   GET    /api/jobs/:id/tradies?sort=&verified=&insured=&availableNow=
 ///   POST   /api/jobs/:id/accept
 ///   POST   /api/jobs/:id/decline
@@ -400,7 +399,7 @@ class JobsRepository {
     }
   }
 
-  // ── POST /api/jobs/:id/requests ────────────────────────────────────────────
+  // ── POST /api/jobs/:id/request ─────────────────────────────────────────────
 
   /// Homeowner selects a specific tradie. Returns true only when the server
   /// accepted the request — the caller must not navigate on false.
@@ -408,7 +407,7 @@ class JobsRepository {
     final token = await _token();
     try {
       await _dio.post(
-        '/api/jobs/$jobId/requests',
+        '/api/jobs/$jobId/request',
         data: {'tradieId': tradieId},
         options: token != null ? _authOptions(token) : null,
       );

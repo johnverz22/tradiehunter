@@ -8,8 +8,10 @@ Only ever points at the local docker stack: call `require_local()` first.
 from __future__ import annotations
 
 import base64
+import email as email_mod
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -127,6 +129,120 @@ def upload_photo(job_id, token):
     return _upload_png("/jobs/%d/photos" % job_id, "files", "issue.png", token)
 
 
+def upload_credential(token: str, filename: str, cred_type: str) -> int:
+    """POST /tradie/credentials (multipart) as the tradie; returns the credential id."""
+    boundary = "fixocred%d" % int(time.time() * 1000)
+    payload = _PNG + ("|fixo-cred-%d" % time.time_ns()).encode()
+    parts = [
+        ('--%s\r\nContent-Disposition: form-data; name="type"\r\n\r\n%s\r\n' % (boundary, cred_type)).encode(),
+        (
+            '--%s\r\nContent-Disposition: form-data; name="file"; '
+            'filename="%s"\r\nContent-Type: image/png\r\n\r\n' % (boundary, filename)
+        ).encode(),
+        payload,
+        ("\r\n--%s--\r\n" % boundary).encode(),
+    ]
+    cred = _request(
+        "POST",
+        "/tradie/credentials",
+        token,
+        raw=b"".join(parts),
+        content_type="multipart/form-data; boundary=" + boundary,
+    )
+    cred_id = (cred or {}).get("id")
+    if cred_id is None:
+        listing = get("/tradie/credentials", token)
+        cred_id = (listing[-1] if isinstance(listing, list) and listing else {}).get("id")
+    if cred_id is None:
+        raise StepFailed("credential upload (%s) returned no id" % filename)
+    return int(cred_id)
+
+
+def _mailhog_base() -> str:
+    base = os.environ.get("MAILHOG_URL", "http://localhost:8025").rstrip("/")
+    host = (urllib.parse.urlparse(base).hostname or "").lower()
+    if host not in ("localhost", "127.0.0.1", "::1"):
+        raise Unreachable("refusing MAILHOG_URL %r: not localhost" % base)
+    return base
+
+
+def _message_text(raw: str) -> tuple[str, str]:
+    msg = email_mod.message_from_string(raw)
+    subject = str(msg.get("Subject") or "")
+    parts = []
+    for part in msg.walk() if msg.is_multipart() else [msg]:
+        ctype = part.get_content_type()
+        if ctype in ("text/plain", "text/html"):
+            payload = part.get_payload(decode=True)
+            if payload is not None:
+                parts.append(payload.decode(part.get_content_charset() or "utf-8", errors="replace"))
+    return subject, "\n".join(parts)
+
+
+def mailhog_otp(to_addr: str, subject_has: str = "verification code", timeout: float = 45.0) -> str:
+    """Poll MailHog for the newest 6-digit OTP email sent to `to_addr`."""
+    url = "%s/api/v2/search?kind=to&query=%s&limit=50" % (_mailhog_base(), urllib.parse.quote(to_addr))
+    end = time.time() + timeout
+    while True:
+        status, body = http("GET", url, timeout=10)
+        if status == 200 and isinstance(body, dict):
+            for item in (body.get("items") or []):
+                raw = (item.get("Raw") or {}).get("Data")
+                if not raw:
+                    continue
+                subject, text = _message_text(raw)
+                if subject_has.lower() in subject.lower():
+                    m = re.search(r"(?<![\w#])(\d{6})(?![\w])", text)
+                    if m:
+                        return m.group(1)
+        if time.time() >= end:
+            raise StepFailed(
+                "no MailHog OTP email to %s with subject %r after %ds" % (to_addr, subject_has, timeout)
+            )
+        time.sleep(1.5)
+
+
+def register_verified_user(
+    email: str,
+    password: str,
+    first_name: str,
+    last_name: str,
+    role: str,
+) -> tuple[str, str]:
+    """Register + MailHog OTP verify-email. Returns (jwt, user_id)."""
+    role_code = {"homeowner": 0, "tradie": 1}[role]
+    post(
+        "/auth/register",
+        body={
+            "email": email,
+            "password": password,
+            "firstName": first_name,
+            "lastName": last_name,
+            "role": role_code,
+        },
+    )
+    code = mailhog_otp(email)
+    auth = post("/auth/verify-email", body={"email": email, "code": code}) or {}
+    token = auth.get("token")
+    if not token:
+        raise StepFailed("verify-email for %s returned no token" % email)
+    prof = get("/profile", token) or {}
+    user_id = str(prof.get("id") or "")
+    if not user_id:
+        raise StepFailed("profile for %s returned no id" % email)
+    return token, user_id
+
+
+def deactivate_user(user_id: str, staff_token: str, reason: str = "e2e flow cleanup") -> None:
+    """Deactivate a throwaway E2E user via admin API (idempotent on 400/404)."""
+    http(
+        "POST",
+        f"{API}/admin/users/{urllib.parse.quote(str(user_id))}/deactivate",
+        {"reason": reason},
+        token=staff_token,
+    )
+
+
 def login(creds):
     """creds = (email, password). Raises Unreachable with a hint when the account is missing."""
     try:
@@ -156,6 +272,15 @@ def poll(desc, fn, timeout=None):
 
 def status_of(job_id, token):
     return (get("/jobs/%d" % job_id, token) or {}).get("status")
+
+
+def expect_http_error(desc, fn):
+    """Run `fn()` and require it to raise StepFailed (HTTP >= 400)."""
+    try:
+        res = fn()
+    except StepFailed:
+        return
+    raise StepFailed("expected HTTP >= 400 for %s, got 2xx (%r)" % (desc, res))
 
 
 def wait_status(job_id, token, expected):

@@ -157,9 +157,52 @@ class ApiHelper {
   static Future<void> sendMessage(int jobId, String token, String content) =>
       _post('/jobs/$jobId/messages', {'content': content}, token: token);
 
+  /// Polls the job's message history until a message containing [text]
+  /// exists (newest page only — fine for freshly sent demo markers).
+  static Future<bool> hasChatMessage(
+    int jobId,
+    String token,
+    String text,
+  ) async {
+    final body = await _get('/jobs/$jobId/messages', token: token);
+    final msgs = (body['messages'] as List?) ?? const [];
+    return msgs.any(
+      (m) => ((m as Map)['content'] as String? ?? '').contains(text),
+    );
+  }
+
   /// Full job payload for [jobId] as seen by [token]'s owner.
   static Future<Map<String, dynamic>> getJob(int jobId, String token) =>
       _get('/jobs/$jobId', token: token);
+
+  static Future<List<Map<String, dynamic>>> getMyJobs(String token) async {
+    final res = await _get('/jobs?pageSize=20', token: token);
+    final items = (res['items'] as List?) ?? (res['data'] as List?) ?? const [];
+    return items.cast<Map<String, dynamic>>();
+  }
+
+  static Future<Map<String, dynamic>> acceptQuote(
+    int jobId,
+    int quoteId,
+    String homeownerToken, {
+    bool confirmWrittenContract = false,
+  }) => _post('/jobs/$jobId/quotes/$quoteId/accept', {
+    'confirmWrittenContract': confirmWrittenContract,
+  }, token: homeownerToken);
+
+  static Future<Map<String, dynamic>> cancelJobWithReason(
+    int jobId,
+    String token, {
+    required String reasonCode,
+    String? notes,
+  }) => _post('/jobs/$jobId/cancel', {
+    'reasonCode': reasonCode,
+    'notes': ?notes,
+  }, token: token);
+
+  /// Reviews for [jobId] (GET /api/jobs/:id/reviews).
+  static Future<Map<String, dynamic>> getJobReviews(int jobId, String token) =>
+      _get('/jobs/$jobId/reviews', token: token);
 
   // ── Payments ───────────────────────────────────────────────────────────────
 
@@ -189,6 +232,30 @@ class ApiHelper {
       'receipt.png',
       'image/png',
       token: homeownerToken,
+    );
+  }
+
+  /// Uploads a credential document for the signed-in tradie (native file
+  /// picker cannot be driven by integration_test).
+  static Future<Map<String, dynamic>> uploadCredential(
+    String tradieToken, {
+    required String type,
+    String filename = 'document.png',
+  }) async {
+    final png = [
+      ...base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      ),
+      ...utf8.encode('|fixo-cred-${DateTime.now().microsecondsSinceEpoch}'),
+    ];
+    return _postMultipart(
+      '/tradie/credentials',
+      'file',
+      png,
+      filename,
+      'image/png',
+      token: tradieToken,
+      fields: {'type': type},
     );
   }
 
@@ -394,6 +461,7 @@ class ApiHelper {
     String filename,
     String contentType, {
     String? token,
+    Map<String, String> fields = const {},
   }) async {
     final boundary = 'fixotest${DateTime.now().millisecondsSinceEpoch}';
     final client = HttpClient();
@@ -405,7 +473,14 @@ class ApiHelper {
         'form-data',
         parameters: {'boundary': boundary},
       );
+      final fieldBytes = <int>[
+        for (final entry in fields.entries)
+          ...utf8.encode(
+            '--$boundary\r\nContent-Disposition: form-data; name="${entry.key}"\r\n\r\n${entry.value}\r\n',
+          ),
+      ];
       req.add([
+        ...fieldBytes,
         ...utf8.encode(
           '--$boundary\r\nContent-Disposition: form-data; name="$field"; filename="$filename"\r\nContent-Type: $contentType\r\n\r\n',
         ),
@@ -424,6 +499,98 @@ class ApiHelper {
     } finally {
       client.close();
     }
+  }
+
+  /// Polls MailHog for a 6-digit OTP email sent to [email].
+  static Future<String> fetchMailhogOtp(
+    String email, {
+    Duration timeout = const Duration(seconds: 45),
+  }) async {
+    final apiUri = Uri.parse(kApiBaseUrl);
+    final mailhogBase = 'http://${apiUri.host}:8025';
+    final deadline = DateTime.now().add(timeout);
+    final target = email.toLowerCase();
+    final codeRe = RegExp(r'\b(\d{6})\b');
+
+    while (DateTime.now().isBefore(deadline)) {
+      final client = HttpClient();
+      try {
+        final req = await client.getUrl(
+          Uri.parse('$mailhogBase/api/v2/messages?limit=25'),
+        );
+        final resp = await req.close().timeout(const Duration(seconds: 10));
+        final raw = await resp
+            .transform(utf8.decoder)
+            .join()
+            .timeout(const Duration(seconds: 10));
+        if (resp.statusCode == 200) {
+          final data = jsonDecode(raw) as Map<String, dynamic>;
+          final items = (data['items'] as List?) ?? const [];
+          for (final item in items.cast<Map<String, dynamic>>()) {
+            final to = (item['To'] as List?) ?? const [];
+            final matchesTo = to.any((addr) {
+              if (addr is! Map) return false;
+              final full = '${addr['Mailbox'] ?? ''}@${addr['Domain'] ?? ''}'
+                  .toLowerCase();
+              return full == target;
+            });
+            if (!matchesTo) continue;
+            final content = item['Content'] as Map<String, dynamic>? ?? const {};
+            final body = (content['Body'] as String?) ?? '';
+            final match = codeRe.firstMatch(body);
+            if (match != null) return match.group(1)!;
+          }
+        }
+      } catch (_) {
+        // Retry until timeout.
+      } finally {
+        client.close();
+      }
+      await Future<void>.delayed(const Duration(seconds: 2));
+    }
+    throw Exception('MailHog OTP for $email not received within ${timeout.inSeconds}s');
+  }
+
+  /// Homeowner responds to a proposed adjustment (POST /api/jobs/:id/adjustments/:adjId/respond).
+  static Future<Map<String, dynamic>> respondAdjustment(
+    int jobId,
+    int adjustmentId,
+    String homeownerToken, {
+    required bool approve,
+    String? note,
+  }) => _post(
+    '/jobs/$jobId/adjustments/$adjustmentId/respond',
+    {'approve': approve, 'note': ?note},
+    token: homeownerToken,
+  );
+
+  /// Tradie withdraws a pending adjustment (POST /api/jobs/:id/adjustments/:adjId/withdraw).
+  static Future<Map<String, dynamic>> withdrawAdjustment(
+    int jobId,
+    int adjustmentId,
+    String tradieToken,
+  ) => _post(
+    '/jobs/$jobId/adjustments/$adjustmentId/withdraw',
+    const {},
+    token: tradieToken,
+  );
+
+  /// Propose or confirm a job schedule (POST /api/jobs/:id/schedule).
+  /// The API wants `proposedDateUtc` as a full ISO-8601 instant — a bare
+  /// `YYYY-MM-DD` is normalised to midnight UTC here.
+  static Future<Map<String, dynamic>> proposeSchedule(
+    int jobId,
+    String token, {
+    required String proposedDateUtc,
+    required String timeSlot,
+  }) {
+    var date = proposedDateUtc;
+    if (!date.contains('T')) date = '${date}T00:00:00Z';
+    return _post(
+      '/jobs/$jobId/schedule',
+      {'proposedDateUtc': date, 'timeSlot': timeSlot},
+      token: token,
+    );
   }
 
   static void _throwIfError(int statusCode, String body, String op) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/marketplace.dart';
@@ -297,19 +298,26 @@ class ChatNotifier extends StateNotifier<ChatState> {
   }
 
   Future<void> _deliver(ChatMessage local) async {
-    try {
-      ChatMessage? confirmed;
-      if (_hubReady) {
-        confirmed = await _repo.sendMessageViaHub(jobId, local.text ?? '');
-      } else {
-        confirmed = await _repo.sendMessageViaRest(jobId, local.text ?? '');
+    ChatMessage? confirmed;
+    if (_hubReady) {
+      try {
+        confirmed = await _repo
+            .sendMessageViaHub(jobId, local.text ?? '')
+            .timeout(const Duration(seconds: 15));
+      } catch (_) {
+        confirmed = null;
       }
-      if (confirmed != null) {
-        _confirmLocalMessage(local.id, confirmed);
-      }
-    } catch (_) {
-      state = state.copyWith(failedIds: {...state.failedIds, local.id});
     }
+    if (confirmed == null) {
+      try {
+        confirmed = await _repo.sendMessageViaRest(jobId, local.text ?? '');
+      } catch (e) {
+        debugPrint('[Chat] send ${local.id} failed: $e');
+        state = state.copyWith(failedIds: {...state.failedIds, local.id});
+        return;
+      }
+    }
+    _confirmLocalMessage(local.id, confirmed);
   }
 
   void _confirmLocalMessage(String localId, ChatMessage saved) {

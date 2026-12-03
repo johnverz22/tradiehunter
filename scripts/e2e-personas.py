@@ -685,8 +685,8 @@ def main() -> int:
     if not args.run_id:
         print("--run-id must contain letters or digits", file=sys.stderr)
         return 2
-    if args.homeowners < 1 and not args.cleanup:
-        print("need at least 1 homeowner", file=sys.stderr)
+    if args.homeowners + args.tradies + args.staff < 1:
+        print("need at least one persona", file=sys.stderr)
         return 2
 
     try:
