@@ -96,6 +96,9 @@ def _post_asserts(ctx: FlowContext) -> None:
 FLOW = register(
     Flow(
         id="payment_receipt_resubmit",
+        native_gaps=(
+            "Receipt upload goes through the API (Native photo picker cannot be driven by integration_test).",
+        ),
         title="Payment — receipt rejected, homeowner resubmits, admin verifies",
         actors=("homeowner", "admin"),
         personas=PersonaNeeds(homeowners=1, tradies=1, staff=1),

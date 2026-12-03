@@ -155,6 +155,10 @@ def _post_asserts(ctx: FlowContext) -> None:
 FLOW = register(
     Flow(
         id="notifications",
+        native_gaps=(
+            "Insurance document is uploaded through the API (native file picker).",
+            "Simulators run with FIXO_DISABLE_PUSH; the inbox is fed with backend-shaped payloads instead of a real push.",
+        ),
         title="Notifications — inbox, push deep links (quote, no tradie, licence) and staff bell",
         actors=("homeowner", "tradie", "admin"),
         personas=PersonaNeeds(homeowners=1, tradies=1, staff=1),

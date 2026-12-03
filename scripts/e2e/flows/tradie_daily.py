@@ -202,6 +202,9 @@ def _post_asserts(ctx: FlowContext) -> None:
 FLOW = register(
     Flow(
         id="tradie_daily",
+        native_gaps=(
+            "Receipt upload for the pre-rolled completed job goes through the API (Native photo picker cannot be driven by integration_test).",
+        ),
         title="Tradie daily — availability toggle, earnings, job lists & open-projects board",
         actors=("tradie",),
         personas=PersonaNeeds(homeowners=1, tradies=1, staff=1),

@@ -79,6 +79,10 @@ def _post_asserts(ctx: FlowContext) -> None:
 FLOW = register(
     Flow(
         id="tradie_profile_setup",
+        native_gaps=(
+            "Identity document is uploaded through the API (native file picker).",
+        ),
+        uses_linz=True,
         title="Tradie profile setup — checklist, 1-step edits, GST hint & geocode gate",
         actors=("tradie",),
         personas=PersonaNeeds(homeowners=0, tradies=0, staff=1),

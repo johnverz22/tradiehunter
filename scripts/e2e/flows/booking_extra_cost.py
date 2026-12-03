@@ -68,6 +68,9 @@ def _post_asserts(ctx: FlowContext) -> None:
 FLOW = register(
     Flow(
         id="booking_extra_cost",
+        native_gaps=(
+            "Adjustment evidence is not attached: TrExtraCostPage has no evidence picker and no upload endpoint exists.",
+        ),
         title="Hourly booking — extra-cost adjustments (approve, decline, withdraw)",
         actors=("homeowner", "tradie"),
         personas=PersonaNeeds(homeowners=1, tradies=1, staff=1),

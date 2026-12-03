@@ -147,6 +147,9 @@ def _post_asserts(ctx: FlowContext) -> None:
 FLOW = register(
     Flow(
         id="booking_dispute",
+        native_gaps=(
+            "Dispute photo attachment is uploaded through the API (Native photo picker cannot be driven by integration_test).",
+        ),
         title="Dispute — open, evidence, admin resolve, and blind reviews",
         actors=("homeowner", "tradie", "admin"),
         personas=PersonaNeeds(homeowners=1, tradies=1, staff=1),

@@ -73,7 +73,7 @@ python3 scripts/e2e/run.py --list                      # flows run through run.p
 
 **Retired (plan 12, U7.5):** `scripts/run-e2e.sh` and `scripts/e2e-journey.py` are gone; every journey scenario is absorbed by a flow (`quote-settings` by `admin_ops` and `booking_project`). Use `python3 scripts/e2e/run.py`. `scripts/e2e-demo.py` stays as a shim for `--tour` for one release.
 
-**Persona fabric:** `scripts/e2e-personas.py` provisions fresh `qa+<runid>-<role>-<n>@fixo.test` accounts via real signup + MailHog OTP + staff-approved credentials and writes `manifest.json` (`personas[]`, `jobs[]`). `run.py` uses it through `scripts/e2e/lib/fabric.py`; `scripts/e2e/run.py` supports `--fail-fast`, `--retry N`, `--timeout S`, `--cleanup`.
+**Persona fabric:** `scripts/e2e-personas.py` provisions fresh `qa+<runid>-<role>-<n>@fixo.test` accounts via real signup + MailHog OTP + staff-approved credentials and writes `manifest.json` (`personas[]`, `jobs[]`). `run.py` uses it through `scripts/e2e/lib/fabric.py`; `scripts/e2e/run.py` supports `--fail-fast`, `--retry N`, `--timeout S`, `--cleanup`, `--repeat N` (the same flows N times on one fabric with no cleanup between, to prove they do not collide) and `--runtime-budget S` (default 480; flows over it are flagged, opt-in flows exempt). Each run writes `summary.md` / `summary.json` (runtime per flow, native gaps once per flow) next to the per-flow `timeline.md`.
 
 Helpers: `test_config.dart` (URL, accounts, timeouts), `auth_helper.dart`, `api_helper.dart`, `fixture_helper.dart` (used by `api_helper`), `manifest_helper.dart`, `demo_helper.dart`, plus `exception_log.dart` and `shot_env.dart` for the capture suites.
 

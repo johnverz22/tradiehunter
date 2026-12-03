@@ -215,6 +215,9 @@ def _post_asserts(ctx: FlowContext) -> None:
 FLOW = register(
     Flow(
         id="admin_users_flags",
+        native_gaps=(
+            "Identity document is uploaded through the API (native file picker).",
+        ),
         title="Admin — users list, flagged filter, flags, manual verification, deactivate / reactivate",
         actors=("admin",),
         personas=PersonaNeeds(homeowners=0, tradies=0, staff=1),

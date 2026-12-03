@@ -39,6 +39,7 @@ def _post_asserts(ctx: FlowContext) -> None:
 FLOW = register(
     Flow(
         id="homeowner_search",
+        uses_linz=True,
         title="Homeowner search — categories, find tradie, public profile & direct request",
         actors=("homeowner", "tradie"),
         personas=PersonaNeeds(homeowners=1, tradies=1, staff=1),

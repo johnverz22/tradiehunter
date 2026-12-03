@@ -135,6 +135,9 @@ def _post_asserts(ctx: FlowContext) -> None:
 FLOW = register(
     Flow(
         id="eligibility_gates",
+        native_gaps=(
+            "Insurance documents are uploaded through the API (native file picker).",
+        ),
         title="13b eligibility gates — service requirements, admin card & matching exclusion",
         actors=("homeowner", "tradie", "admin"),
         personas=PersonaNeeds(homeowners=1, tradies=2, staff=1),

@@ -30,7 +30,9 @@ from e2e.lib.fabric import (  # noqa: E402
     provision_fabric, require_local_stack,
 )
 from e2e.lib.flow import Flow, FlowContext, PersonaNeeds  # noqa: E402
-from e2e.lib.report import write_junit, write_report  # noqa: E402
+from e2e.lib.report import (  # noqa: E402
+    RUNTIME_BUDGET_S, linz_key_present, native_gap_lines, over_budget, write_junit, write_report, write_summary,
+)
 from e2e.lib.sims import arrange_windows, pick_simulators_for  # noqa: E402
 from e2e.lib.stage import (  # noqa: E402
     Actor, Show, die, ensure_web, log, make_sim_capture_callback, paint, start_recording,
@@ -66,6 +68,11 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--build-timeout", type=int, default=900, help="seconds allowed for each simulator build")
     ap.add_argument("--timeout", type=int, default=None, help="per-flow / poll timeout in seconds")
     ap.add_argument("--retry", type=int, default=0, help="retry a failed flow up to N times (default 0)")
+    ap.add_argument("--repeat", type=int, default=1, metavar="N",
+                    help="run the selected flows N times back to back on the same fabric, with no cleanup in between "
+                         "(plan 12 U8.1: proves a flow leaves nothing behind that breaks its own next run)")
+    ap.add_argument("--runtime-budget", type=int, default=RUNTIME_BUDGET_S, metavar="SECONDS",
+                    help="flag flows slower than this in the run summary (default 480; opt-in flows are exempt)")
     ap.add_argument("--fail-fast", action="store_true", help="stop on first flow failure")
     ap.add_argument("--only-preflight", action="store_true", help="check the environment, change nothing")
     ap.add_argument("--manifest", metavar="PATH",
@@ -166,7 +173,10 @@ def run_single_flow(
     interactive_countdown: bool,
 ) -> tuple[bool, str | None]:
     """Execute one flow end-to-end: pre_roll -> actors -> go -> post_asserts -> report."""
+    t_flow = time.time()
     flow_dir = run_dir / flow.id
+    if getattr(args, "_run_no", 1) > 1:
+        flow_dir = run_dir / f"{flow.id}-run{args._run_no}"
     flow_dir.mkdir(parents=True, exist_ok=True)
     show = Show(args.say)
     server = start_signal_server(show, args.port)
@@ -308,7 +318,9 @@ def run_single_flow(
                 flow.cleanup(ctx)
             except Exception as cleanup_err:  # noqa: BLE001 - never mask the run's own result
                 log("warn", f"[{flow.id}] cleanup failed: {cleanup_err}")
-        write_report(show, flow_dir, ok, manifest_path, provisioned)
+        write_report(show, flow_dir, ok, manifest_path, provisioned,
+                     native_gaps=native_gap_lines(flow, linz_key_present(REPO / ".env")),
+                     runtime_s=time.time() - t_flow)
 
     return ok, err_msg
 
@@ -339,6 +351,8 @@ def main(argv: list[str] | None = None) -> int:
     if not selected:
         die("no flows matched selection (check --list, --only, --skip)")
 
+    if args.repeat < 1:
+        die("--repeat must be >= 1")
     if args.timeout:
         set_poll_timeout(args.timeout)
 
@@ -355,6 +369,7 @@ def main(argv: list[str] | None = None) -> int:
     manifest_path: Path | None = None
     provisioned = False
     rows: list[tuple[str, float, str | None]] = []
+    results: list[dict] = []
     t_start = time.time()
 
     try:
@@ -381,23 +396,43 @@ def main(argv: list[str] | None = None) -> int:
         )
         log("demo", f"persona fabric run {manifest.get('runId')} -> {manifest_path}")
 
-        for idx, flow in enumerate(selected):
-            attempts = max(1, args.retry + 1)
-            flow_ok = False
-            flow_err: str | None = None
-            t0 = time.time()
-            for attempt in range(1, attempts + 1):
-                if attempt > 1:
-                    log("demo", f"[{flow.id}] retry {attempt - 1}/{args.retry}")
-                flow_ok, flow_err = run_single_flow(
-                    flow, args, manifest_path, manifest, sim_udids, run_dir,
-                    provisioned, interactive_countdown=(idx == 0 and attempt == 1),
-                )
-                if flow_ok:
+        linz = linz_key_present(REPO / ".env")
+        stop = False
+        for run_no in range(1, args.repeat + 1):
+            if args.repeat > 1:
+                log("demo", f"=== back-to-back run {run_no}/{args.repeat} (same fabric, no cleanup) ===")
+            args._run_no = run_no
+            for idx, flow in enumerate(selected):
+                attempts = max(1, args.retry + 1)
+                flow_ok = False
+                flow_err: str | None = None
+                t0 = time.time()
+                for attempt in range(1, attempts + 1):
+                    if attempt > 1:
+                        log("demo", f"[{flow.id}] retry {attempt - 1}/{args.retry}")
+                    flow_ok, flow_err = run_single_flow(
+                        flow, args, manifest_path, manifest, sim_udids, run_dir,
+                        provisioned, interactive_countdown=(run_no == 1 and idx == 0 and attempt == 1),
+                    )
+                    if flow_ok:
+                        break
+                dt = time.time() - t0
+                label = flow.id if args.repeat == 1 else f"{flow.id}#{run_no}"
+                rows.append((label, dt, None if flow_ok else (flow_err or "failed")))
+                slow = over_budget(flow, dt, args.runtime_budget)
+                if slow:
+                    log("warn", f"[{flow.id}] took {dt:.0f}s, over the {args.runtime_budget}s budget: split it (plan 12 U8.4)")
+                results.append({
+                    "flow": flow.id, "run": run_no, "ok": flow_ok, "seconds": round(dt, 1),
+                    "overBudget": slow, "optIn": bool(flow.opt_in),
+                    "nativeGaps": native_gap_lines(flow, linz),
+                    **({"error": flow_err} if flow_err else {}),
+                })
+                if not flow_ok and args.fail_fast:
+                    log("warn", f"stopping early (--fail-fast) after {flow.id} failed")
+                    stop = True
                     break
-            rows.append((flow.id, time.time() - t0, None if flow_ok else (flow_err or "failed")))
-            if not flow_ok and args.fail_fast:
-                log("warn", f"stopping early (--fail-fast) after {flow.id} failed")
+            if stop:
                 break
     except KeyboardInterrupt:
         log("warn", "interrupted")
@@ -406,16 +441,18 @@ def main(argv: list[str] | None = None) -> int:
             vite.terminate()
         if rows:
             write_junit(run_dir / "junit.xml", rows, time.time() - t_start)
+            write_summary(run_dir, results, args.runtime_budget)
         if provisioned and manifest_path and not args.keep_accounts:
             cleanup_fabric(manifest_path)
 
+    expected_rows = len(selected) * args.repeat
     passed = sum(1 for _, _, e in rows if e is None)
     failed = len(rows) - passed
     print()
-    log("demo", f"{'PASS' if failed == 0 and len(rows) == len(selected) else 'FAIL'} — "
-                f"{passed}/{len(selected)} flow(s) passed in {time.time() - t_start:.1f}s")
+    log("demo", f"{'PASS' if failed == 0 and len(rows) == expected_rows else 'FAIL'} — "
+                f"{passed}/{expected_rows} flow run(s) passed in {time.time() - t_start:.1f}s")
     log("demo", f"reports + logs: {run_dir}")
-    return 0 if (failed == 0 and len(rows) == len(selected)) else 1
+    return 0 if (failed == 0 and len(rows) == expected_rows) else 1
 
 
 if __name__ == "__main__":

@@ -265,10 +265,10 @@ Each task is pushed on its own. Live runs and tests are the owner's.
 
 ### Phase U8: Hardening
 
-- [ ] **U8.1** Each flow run twice back to back on one stack without cleanup between: no collisions (M)
+- [ ] **U8.1** Each flow run twice back to back on one stack without cleanup between: no collisions (M) — **Tooling done 2026-12-03, owner run pending:** `python3 scripts/e2e/run.py --all --repeat 2 --fail-fast` (or one flow, `run.py booking_hourly --repeat 2`) runs the selection N times on one fabric, cleaning up only once at the end; run 2 logs go to `<flow>-run2/`, summary rows are `flow#2`. Not run live. Tick when every flow passes both runs.
 - [ ] **U8.2** Each flow recorded once by the owner; fix anything unreadable at `--pace 3` (M)
-- [ ] **U8.3** Run report lists the native gaps per flow (photo picker, any LINZ fallback) (S)
-- [ ] **U8.4** Time budget: record each flow's runtime; flows over about 8 minutes get split (S). **Recorded exception (D1): `booking_no_show` takes about 17 minutes by design** (it waits for the app's 15-minute no-show window), so it is opt-in and is not split or shortened.
+- [x] **U8.3** Run report lists the native gaps per flow (photo picker, any LINZ fallback) (S) — Done 2026-12-03 (not run live). `Flow.native_gaps` / `Flow.uses_linz` on the 11 flows that hit a picker, evidence or push gap or type a LINZ address; each `timeline.md` / `timeline.json` gets a "Native gaps" section, the LINZ fallback line appears only when `LINZ_API_KEY` is in neither the environment nor `.env`, and the run writes `summary.md` / `summary.json` with the gaps listed once per flow.
+- [ ] **U8.4** Time budget: record each flow's runtime; flows over about 8 minutes get split (S). **Tooling done 2026-12-03, owner run pending:** every flow report carries its runtime, `summary.md` has a runtime column and marks flows over the budget (`--runtime-budget`, default 480 s; opt-in flows exempt) and the runner warns as it happens. Splitting any flagged flow waits for a real run's numbers. **Recorded exception (D1): `booking_no_show` takes about 17 minutes by design** (it waits for the app's 15-minute no-show window), so it is opt-in and is not split or shortened.
 
 ### Phase U9: Android (later, not in this plan's scope)
 

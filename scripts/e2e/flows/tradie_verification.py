@@ -141,6 +141,9 @@ def _post_asserts(ctx: FlowContext) -> None:
 FLOW = register(
     Flow(
         id="tradie_verification",
+        native_gaps=(
+            "Identity, licence and insurance documents are uploaded through the API (native file picker).",
+        ),
         title="Tradie verification — Applications queue, claim/take-over, licence/insurance & reject codes",
         actors=("tradie", "admin"),
         personas=PersonaNeeds(homeowners=0, tradies=0, staff=2),

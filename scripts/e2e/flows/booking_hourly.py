@@ -111,6 +111,10 @@ def _post_asserts(ctx: FlowContext) -> None:
 FLOW = register(
     Flow(
         id="booking_hourly",
+        native_gaps=(
+            "Receipt upload goes through the API (Native photo picker cannot be driven by integration_test).",
+        ),
+        uses_linz=True,
         title="Hourly booking — quick match, radar, completion, payout & review",
         actors=("homeowner", "tradie", "admin"),
         personas=PersonaNeeds(homeowners=1, tradies=1, staff=1),
