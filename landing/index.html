@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TradieHunter | Find a trusted tradie in minutes</title>
-<meta name="description" content="TradieHunter connects New Zealand homeowners with licence-checked local tradies. See the rate and rating up front, chat in the app, and pay only after the work is approved.">
+<title>TradieHunter | Coming soon to Auckland</title>
+<meta name="description" content="TradieHunter is coming soon to Auckland: licence-checked local tradies, hourly rates you can see before you book, in-app chat, and pay only after the work is approved.">
 <meta name="theme-color" content="#1E3A8A" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A101E" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://tradiehunter.com/">
@@ -14,8 +14,8 @@
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="TradieHunter">
-<meta property="og:title" content="TradieHunter | Find a trusted tradie in minutes">
-<meta property="og:description" content="Licence-checked local tradies, transparent hourly rates, pay after the work is approved. Coming to Auckland.">
+<meta property="og:title" content="TradieHunter | Coming soon to Auckland">
+<meta property="og:description" content="Trusted tradies, sorted fast. Licence-checked local tradies, transparent hourly rates, and pay after the work is approved. Launching first in Auckland.">
 <meta property="og:url" content="https://tradiehunter.com/">
 <meta property="og:image" content="https://tradiehunter.com/assets/img/og-image.jpg">
 <meta property="og:image:width" content="1200">
@@ -76,11 +76,17 @@ section[id]{scroll-margin-top:calc(var(--section-pad) * -1 + 28px)}
 /* hero video background */
 .hero-bg{position:absolute;inset:0;overflow:hidden;z-index:0}
 .hero .hero-bg,.hero .hero-bg.skeleton{background:#1E3A8A url(assets/video/hero-poster.jpg) 70% 20%/cover no-repeat;animation:none}
-.hero-bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 20%;opacity:0;transition:opacity .6s ease}
+.hero-bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 20%;opacity:0;transition:opacity .6s ease;pointer-events:none;-webkit-appearance:none}
 .hero-bg.loaded video{opacity:1}
+/* Safari/iOS draw a native "start playback" button over videos whose autoplay was blocked. The custom toggle owns playback instead. */
+.hero-bg video::-webkit-media-controls,
+.hero-bg video::-webkit-media-controls-panel,
+.hero-bg video::-webkit-media-controls-start-playback-button,
+.hero-bg video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none}
 .hero-bg-tint{position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,16,30,.35) 0%,rgba(10,16,30,0) 30%),linear-gradient(90deg,rgba(30,58,138,.82) 0%,rgba(30,58,138,.5) 42%,rgba(30,58,138,.12) 75%,rgba(10,16,30,.05) 100%)}
 .hero-bg.still{background-image:url(assets/video/hero-poster.jpg);background-size:cover;background-position:70% 20%}
-.hero-bg-toggle{position:absolute;left:16px;bottom:16px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0B1020cc;color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:background .2s,border-color .2s}
+.hero-bg-toggle{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0));z-index:5;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0B1020cc;color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:background .2s,border-color .2s,opacity .2s,visibility .2s}
+.hero-bg-toggle.is-visible{opacity:1;visibility:visible}
 .hero-bg-toggle:hover{background:#0B1020e6;border-color:#ffffff66}
 .hero-bg-toggle svg{width:18px;height:18px}
 .hero-bg-toggle .ico-play{display:none}
@@ -259,7 +265,7 @@ details p{padding:0 0 18px;color:var(--text-soft)}
 }
 </style>
 </head>
-<body>
+<body data-page="coming-soon">
 <a class="skip-link" href="#top">Skip to content</a>
 
 <header class="top">
@@ -277,7 +283,7 @@ details p{padding:0 0 18px;color:var(--text-soft)}
         <li><a href="#faq">FAQ</a></li>
       </ul>
     </nav>
-    <a class="btn sm" href="#download">Get the app</a>
+    <a class="btn sm" href="mailto:support@tradiehunter.com?subject=Notify%20me%20when%20TradieHunter%20launches">Notify me</a>
   </div>
 </header>
 
@@ -286,7 +292,7 @@ details p{padding:0 0 18px;color:var(--text-soft)}
 <!-- HERO -->
 <div class="hero">
   <div class="hero-bg skeleton" aria-hidden="true">
-    <video autoplay muted loop playsinline preload="auto" poster="assets/video/hero-poster.jpg" disablepictureinpicture tabindex="-1" width="1280" height="720">
+    <video muted loop playsinline preload="auto" poster="assets/video/hero-poster.jpg" disablepictureinpicture tabindex="-1" width="1280" height="720">
       <source src="assets/video/hero-bg.webm" type="video/webm">
       <source src="assets/video/hero-bg.mp4" type="video/mp4">
     </video>
@@ -298,17 +304,12 @@ details p{padding:0 0 18px;color:var(--text-soft)}
   </button>
   <div class="wrap grid">
     <div class="hero-copy">
-      <p class="eyebrow">New Zealand's tradie marketplace</p>
+      <p class="eyebrow">Coming soon · New Zealand's tradie marketplace</p>
       <h1>A trusted tradie, <em>booked in minutes.</em></h1>
-      <p class="lead">Describe the job once. See each tradie's rate and rating up front, chat in the app, and pay only after the work is approved.</p>
+      <p class="lead">Describe the job once. See each tradie's rate and rating up front, chat in the app, and pay only after the work is approved. Launching first in Auckland.</p>
       <div class="stores" id="hero-stores">
-        <a class="store" data-store="ios" href="#download" aria-label="Download on the App Store">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7c1.300 0 2.100-1.100 2.800-2.200.9-1.300 1.300-2.500 1.300-2.600-.1 0-2.500-1-2.500-3.900zM14.200 5.800c.6-.8 1.100-1.900.9-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.900 1 .1 2.100-.5 2.800-1.300z"/></svg>
-          <span><small>Download on the</small><b>App Store</b></span>
-        </a>
-        <a class="store" data-store="android" href="#download" aria-label="Get it on Google Play">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.5l9.300-9.200L4.900 2.300c-.4-.3-.9 0-.9.500zm11.700 8.100 2.700-2.700-11.200-6.400 8.500 9.100zm0 2.200-8.500 9.100 11.200-6.400-2.700-2.700zm4.100-2.300-2.300-1.300-2.900 2.900 2.900 2.900 2.300-1.300c.8-.5.8-2.700 0-3.200z"/></svg>
-          <span><small>Get it on</small><b>Google Play</b></span>
+        <a class="store" href="mailto:support@tradiehunter.com?subject=Notify%20me%20when%20TradieHunter%20launches" aria-label="Email us to be notified when TradieHunter launches">
+          <span><small>Coming soon</small><b>Notify me</b></span>
         </a>
       </div>
       <p class="pill"><i></i> Launching first in Auckland</p>
@@ -454,7 +455,7 @@ details p{padding:0 0 18px;color:var(--text-soft)}
         <li><span class="tick">✓</span><span><b>Pay after the work.</b> You pay once you’ve approved the job. Extras like materials need your approval in the app first.</span></li>
         <li><span class="tick">✓</span><span><b>Everything in one place.</b> Chat, photos, schedule and reminders for each job.</span></li>
       </ul>
-      <p style="margin-top:28px"><a class="btn" href="#download">Get the app</a></p>
+      <p style="margin-top:28px"><a class="btn" href="mailto:support@tradiehunter.com?subject=Notify%20me%20when%20TradieHunter%20launches">Notify me</a></p>
     </div>
     <div class="split-art">
       <div class="stage"><div class="tph" role="img" aria-label="Animated preview of the TradieHunter app: chatting with a tradie, approving an extra cost, then seeing the amount to pay."><div class="dev" aria-hidden="true"><div class="isl"></div><div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div><div class="scene base" data-dur="7600">
@@ -494,7 +495,7 @@ details p{padding:0 0 18px;color:var(--text-soft)}
         <li><span class="tick">✓</span><span><b>Reliable payment.</b> Homeowners pay the platform, staff verify it, and your payout follows.</span></li>
         <li><span class="tick">✓</span><span><b>Fair reviews.</b> Reviews are two-way and blind, so neither side can retaliate.</span></li>
       </ul>
-      <p style="margin-top:28px"><a class="btn ghost" href="#download">Join as a tradie</a></p>
+      <p style="margin-top:28px"><a class="btn ghost" href="mailto:support@tradiehunter.com?subject=Register%20interest%20as%20a%20tradie">Register interest</a></p>
     </div>
     <div class="split-art">
       <div class="stage warm"><div class="tph" role="img" aria-label="Animated preview of the TradieHunter tradie app: a new job offer with a countdown, then the accepted job ready for check-in."><div class="dev" aria-hidden="true"><div class="isl"></div><div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div><div class="scene base" data-dur="7000">
@@ -549,7 +550,7 @@ details p{padding:0 0 18px;color:var(--text-soft)}
       <p class="eyebrow">Local, and accountable</p>
       <h2>Real tradies. Real homes. Real ratings.</h2>
       <p class="lead" style="margin-top:14px">Every review comes from a completed job, and every tradie’s rate, rating and badges are visible before you book.</p>
-      <p style="margin-top:28px"><a class="btn" href="#download">Get the app</a></p>
+      <p style="margin-top:28px"><a class="btn" href="mailto:support@tradiehunter.com?subject=Notify%20me%20when%20TradieHunter%20launches">Notify me</a></p>
     </div>
   </div>
 </section>
@@ -558,20 +559,15 @@ details p{padding:0 0 18px;color:var(--text-soft)}
 <section id="download">
   <div class="wrap">
     <div class="cta on-light">
-      <p class="eyebrow" style="color:var(--hero-gold)">Get the app</p>
-      <h2>Your next job, sorted from your phone</h2>
-      <p>One app for homeowners and tradies. Choose your role when you sign up.</p>
+      <p class="eyebrow" style="color:var(--hero-gold)">Launching soon</p>
+      <h2>Be first in line when we launch</h2>
+      <p>When TradieHunter goes live in Auckland, you’ll be able to post a job in minutes, compare licence-checked tradies, chat in the app, and pay only after you approve the work. Leave your email and we’ll tell you the day the iOS and Android apps are live.</p>
       <div class="stores" id="cta-stores">
-        <a class="store" data-store="ios" href="#download" aria-label="Download on the App Store" style="background:#0B1020;color:#fff">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7c1.300 0 2.100-1.100 2.800-2.200.9-1.300 1.300-2.500 1.300-2.600-.1 0-2.500-1-2.500-3.900zM14.200 5.800c.6-.8 1.100-1.900.9-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.900 1 .1 2.100-.5 2.800-1.300z"/></svg>
-          <span><small>Download on the</small><b>App Store</b></span>
-        </a>
-        <a class="store" data-store="android" href="#download" aria-label="Get it on Google Play" style="background:#0B1020;color:#fff">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.5l9.300-9.200L4.900 2.300c-.4-.3-.9 0-.9.500zm11.700 8.100 2.700-2.700-11.200-6.400 8.500 9.100zm0 2.200-8.500 9.100 11.200-6.400-2.700-2.700zm4.100-2.300-2.300-1.300-2.900 2.900 2.900 2.900 2.300-1.300c.8-.5.8-2.700 0-3.200z"/></svg>
-          <span><small>Get it on</small><b>Google Play</b></span>
+        <a class="store" href="mailto:support@tradiehunter.com?subject=Notify%20me%20when%20TradieHunter%20launches" aria-label="Email us to be notified when TradieHunter launches">
+          <span><small>Coming soon</small><b>Notify me at launch</b></span>
         </a>
       </div>
-      <p class="note">Store links go live at launch. Questions? <a href="mailto:support@tradiehunter.com">support@tradiehunter.com</a></p>
+      <p class="note">No app to download yet. Questions? <a href="mailto:support@tradiehunter.com">support@tradiehunter.com</a></p>
     </div>
   </div>
 </section>
@@ -601,34 +597,13 @@ details p{padding:0 0 18px;color:var(--text-soft)}
       <p style="margin-top:10px">© <span id="yr">2026</span> TradieHunter. Made in New Zealand.</p>
     </div>
     <div class="links">
-      <a href="terms/index.html">Terms</a>
-      <a href="privacy/index.html">Privacy</a>
+      <a href="mailto:support@tradiehunter.com?subject=Notify%20me%20when%20TradieHunter%20launches">Notify me</a>
       <a href="mailto:support@tradiehunter.com">Contact</a>
     </div>
   </div>
 </footer>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
 <script>
-/* ---- Store links: replace '#' with real URLs when the apps are published ---- */
-const STORE_LINKS = {
-  ios: '#',      // e.g. https://apps.apple.com/nz/app/tradiehunter/idXXXXXXXXX
-  android: '#'   // e.g. https://play.google.com/store/apps/details?id=com.tradiehunter.app
-};
-
-const toast = document.getElementById('toast');
-let toastTimer;
-function showToast(msg){
-  toast.textContent = msg; toast.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
-}
-document.querySelectorAll('[data-store]').forEach(a => {
-  const url = STORE_LINKS[a.dataset.store];
-  if (url && url !== '#') { a.href = url; a.target = '_blank'; a.rel = 'noopener'; return; }
-  a.addEventListener('click', e => { e.preventDefault(); showToast('The app is coming soon. Store links go live at launch.'); });
-});
-
 /* ---- Image slots: hide the placeholder once the real image loads ---- */
 document.querySelectorAll('.slot').forEach(slot => {
   const img = slot.querySelector('img');
@@ -794,19 +769,37 @@ document.querySelectorAll('.slot').forEach(slot => {
   }));
 
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }).observe(bg);
+    new IntersectionObserver(([e]) => {
+      inView = e.isIntersecting;
+      if (toggle) toggle.classList.toggle('is-visible', e.intersectionRatio >= 0.25);
+      sync();
+    }, { threshold: [0, 0.25] }).observe(bg);
+  } else if (toggle) {
+    toggle.classList.add('is-visible');
   }
   document.addEventListener('visibilitychange', sync);
   [reduce, small].forEach(m => m.addEventListener('change', () => { if (stillWanted()) showPoster(); }));
 
+  // Keep the control in step with real playback, including autoplay blocks.
+  const updateToggle = () => {
+    if (!toggle) return;
+    const paused = video.paused;
+    toggle.setAttribute('aria-pressed', String(paused));
+    toggle.setAttribute('aria-label', paused ? 'Play background video' : 'Pause background video');
+  };
+  ['play', 'pause', 'playing'].forEach(ev => video.addEventListener(ev, updateToggle));
   if (toggle) {
     toggle.addEventListener('click', () => {
-      userPaused = !userPaused;
-      toggle.setAttribute('aria-pressed', String(userPaused));
-      toggle.setAttribute('aria-label', userPaused ? 'Play background video' : 'Pause background video');
-      sync();
+      if (video.paused) {
+        userPaused = false;
+        video.play().catch(updateToggle);
+      } else {
+        userPaused = true;
+        video.pause();
+      }
     });
   }
+  updateToggle();
   sync();
 })();
 

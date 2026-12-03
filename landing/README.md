@@ -24,7 +24,7 @@ landing/
 
 ## Coming-soon page (swap in and out)
 
-`coming-soon.html` is a one-screen holding page that reuses the shared header, footer, tokens and phone mockup. It is not served until you swap it in:
+`coming-soon.html` mirrors the full page's marketing sections and interactive mockups, but is framed as a launch page: app-store badges are replaced with a `mailto:` "Notify me" CTA, and the footer omits the Terms/Privacy links. It is not served until you swap it in:
 
 ```bash
 cd landing
@@ -32,7 +32,7 @@ cd landing
 ./swap.sh live   # put the full page back
 ```
 
-Safe to run twice. Commit and deploy after swapping. While swapped, edit the coming-soon copy in `coming-soon.html`, and keep `live.html` as the source of truth for the full page (edit it, not `index.html`). Store buttons use `STORE_LINKS` at the bottom of `coming-soon.html`; "Notify me" is a `mailto:` to support@tradiehunter.com (no waitlist backend). The page is indexable by default: add `<meta name="robots" content="noindex">` if you don't want it in search while it's up.
+Safe to run twice. Commit and deploy after swapping. While swapped, edit the coming-soon copy in `coming-soon.html`, and keep `live.html` as the source of truth for the full page (edit it, not `index.html`). Every "Notify me" CTA is a `mailto:` to support@tradiehunter.com (no waitlist backend). The page is indexable by default: add `<meta name="robots" content="noindex">` if you don't want it in search while it's up.
 
 ## Deploying on Vercel
 
