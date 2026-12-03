@@ -1,6 +1,6 @@
 ---
 name: v2-e2e-explorer
-description: Autonomous exploration, visual QA evidence generation, and Maestro E2E flow authoring for the v2 (Trust Navy + Gold) Flutter mobile app.
+description: Autonomous exploration, visual QA evidence generation, and ad hoc Maestro device exploration for the v2 (Trust Navy + Gold) Flutter mobile app.
 metadata:
   model: inherit
   last_modified: Mon, 17 Nov 2026 21:39:00 GMT
@@ -10,7 +10,7 @@ metadata:
 
 # v2 E2E Explorer Skill
 
-Use this skill when exploring the Fixo mobile app using Maestro / Maestro MCP, capturing visual QA screenshots against design mockups (`docs/design/mobile/mockups/index.html`), or authoring and debugging out-of-process E2E flows.
+Use this skill when exploring the Fixo mobile app using Maestro / Maestro MCP, capturing visual QA screenshots against design mockups (`docs/design/mobile/mockups/index.html`), or debugging with an out-of-process driver. Repeatable E2E belongs in `scripts/e2e/run.py` flows.
 
 ## 1. Hard Rules (Non-Negotiable)
 
@@ -54,7 +54,7 @@ Flutter `Key` values live inside the Dart VM and are invisible to out-of-process
   ) // automatically provides Semantics(identifier: 'login_button')
   ```
 - **Validation:** Contract integrity is checked automatically by `mobile/test/ui/test_id_contract_test.dart`.
-- In Maestro flows, target elements using `id: "identifier_name"`:
+- When driving with Maestro, target elements using `id: "identifier_name"`:
   ```yaml
   - tapOn:
       id: "login_button"
