@@ -54,6 +54,13 @@ export async function createAdminContext() {
     throw new Error('admin flow: manifest has no staff persona (provision with --staff 1)');
   }
 
+  // Superadmin for scenes that staff may not do (quote-settings write, staff invite). Same env names and
+  // defaults as scripts/e2e-personas.py. Use only when a flow needs it; staff stays the default login.
+  const superadmin = {
+    email: process.env.FIXO_ADMIN_EMAIL ?? 'admin@tradiehunter.nz',
+    password: process.env.FIXO_ADMIN_PASSWORD ?? 'Admin1!TH',
+  };
+
   const win = (process.env.DEMO_WINDOW ?? '1280x860+0+0').match(/(\d+)x(\d+)\+(\d+)\+(\d+)/);
   const [W, H, X, Y] = win ? win.slice(1).map(Number) : [1280, 860, 0, 0];
 
@@ -115,6 +122,32 @@ export async function createAdminContext() {
       signal: AbortSignal.timeout(10_000),
     });
     return res.ok ? res.json() : null;
+  }
+
+  /** Any API call as `token`. Never throws on HTTP errors: returns { status, body } so a flow can assert a 403/400. */
+  async function apiRequest(method, p, token, body) {
+    const res = await fetch(`${API}${p}`, {
+      method,
+      headers: {
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(10_000),
+    });
+    const text = await res.text();
+    let parsed = null;
+    try { parsed = text ? JSON.parse(text) : null; } catch { parsed = text; }
+    return { status: res.status, body: parsed };
+  }
+
+  /** Drop the admin session (AdminCookie) and land on /login, so the next scene can sign in as someone else. */
+  async function signOut() {
+    await context.clearCookies();
+    await page.goto(`${WEB}/login`);
+    await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch { /* none */ } }).catch(() => {});
+    await page.goto(`${WEB}/login`);
+    await page.waitForLoadState('networkidle').catch(() => {});
   }
 
   function assertManifestJob(id, what) {
@@ -187,7 +220,9 @@ export async function createAdminContext() {
     WEB,
     API,
     staff,
+    superadmin,
     page,
+    context,
     browser,
     readManifest,
     assertManifestJob,
@@ -199,6 +234,8 @@ export async function createAdminContext() {
     waitData,
     apiToken,
     apiGet,
+    apiRequest,
+    signOut,
     caption,
     glide,
     click,

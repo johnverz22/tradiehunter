@@ -296,6 +296,66 @@ def wait_status(job_id, token, expected):
         )
 
 
+# ── Superadmin and MailHog helpers for the admin flows (plan 12 U6.4, T1.2 / T1.4) ──
+
+
+def superadmin_creds() -> tuple[str, str]:
+    """Superadmin credentials, same env names and defaults as scripts/e2e-personas.py."""
+    return (
+        os.environ.get("FIXO_ADMIN_EMAIL", "admin@tradiehunter.nz"),
+        os.environ.get("FIXO_ADMIN_PASSWORD", "Admin1!TH"),
+    )
+
+
+def superadmin_token() -> str:
+    """Log in as the superadmin or fail naming the env vars to set (never changes anything)."""
+    email, password = superadmin_creds()
+    token = try_login(email, password)
+    if not token:
+        raise Unreachable(
+            "cannot log in as superadmin %s - set FIXO_ADMIN_EMAIL / FIXO_ADMIN_PASSWORD "
+            "(admin flows that change settings or invite staff need the superadmin)" % email
+        )
+    return token
+
+
+def mailhog_messages(to_addr: str, limit: int = 50) -> list[tuple[str, str]]:
+    """Newest-first (subject, text) of every MailHog message to `to_addr`. [] when none or unreachable."""
+    url = "%s/api/v2/search?kind=to&query=%s&limit=%d" % (_mailhog_base(), urllib.parse.quote(to_addr), limit)
+    status, body = http("GET", url, timeout=10)
+    out: list[tuple[str, str]] = []
+    if status == 200 and isinstance(body, dict):
+        for item in body.get("items") or []:
+            raw = (item.get("Raw") or {}).get("Data")
+            if raw:
+                out.append(_message_text(raw))
+    return out
+
+
+def mailhog_wait(to_addr: str, subject_has: str, timeout: float = 45.0) -> str:
+    """Poll MailHog for the newest message to `to_addr` whose subject contains `subject_has`; returns its text."""
+    end = time.time() + timeout
+    while True:
+        for subject, text in mailhog_messages(to_addr):
+            if subject_has.lower() in subject.lower():
+                return text
+        if time.time() >= end:
+            raise StepFailed("no MailHog message to %s with subject containing %r after %ds" % (to_addr, subject_has, timeout))
+        time.sleep(1.5)
+
+
+def invite_token_from(body: str) -> str:
+    """Staff-invite token from the email text: `token=` in the activation link, else the longest
+    base64url word (the invite token is WebEncoders base64url). Same rule as e2e-personas.py."""
+    m = re.search(r"token=([^\s\"'&<>]+)", body)
+    if m:
+        return urllib.parse.unquote(m.group(1))
+    candidates = [w for w in body.split() if re.fullmatch(r"[A-Za-z0-9_-]{20,}", w)]
+    if candidates:
+        return max(candidates, key=len)
+    raise StepFailed("could not find an invite token in the staff-invite email")
+
+
 # ── Non-raising client (used by the stage/fabric preflight and the signal server) ──
 
 
