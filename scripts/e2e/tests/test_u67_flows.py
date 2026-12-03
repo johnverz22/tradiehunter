@@ -194,3 +194,196 @@ class BookingProjectValidityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OptInRegistryTests(unittest.TestCase):
+    def setUp(self):
+        self._orig_registry = dict(flow_registry.REGISTRY)
+        self._orig_discovered = flow_registry._DISCOVERED
+        flow_registry.REGISTRY.clear()
+        flow_registry._DISCOVERED = True
+        from e2e.lib.flow import Flow
+
+        self.Flow = Flow
+        flow_registry.register(Flow(id="booking_cancel", title="Cancel", actors=("homeowner",)))
+        flow_registry.register(Flow(id="booking_no_show", title="No show", actors=("homeowner",), opt_in="slow"))
+        flow_registry.register(Flow(id="booking_dispute", title="Dispute", actors=("homeowner",)))
+        flow_registry.register(Flow(id="admin_ops", title="Ops", actors=("admin",), parked="why"))
+
+    def tearDown(self):
+        flow_registry.REGISTRY.clear()
+        flow_registry.REGISTRY.update(self._orig_registry)
+        flow_registry._DISCOVERED = self._orig_discovered
+
+    def _ids(self, **kw):
+        return [f.id for f in flow_registry.resolve_flows(**kw)]
+
+    def test_tour_and_all_leave_out_opt_in_and_parked_flows(self):
+        self.assertEqual(self._ids(tour=True), ["booking_cancel", "booking_dispute"])
+        self.assertEqual(self._ids(run_all=True), ["booking_cancel", "booking_dispute"])
+
+    def test_only_brings_an_opt_in_flow_into_the_tour_in_its_tour_position(self):
+        self.assertEqual(self._ids(tour=True, only=["booking_no_show"]), ["booking_no_show"])
+        self.assertEqual(
+            self._ids(tour=True, only=["booking_cancel", "booking_no_show", "booking_dispute"]),
+            ["booking_cancel", "booking_no_show", "booking_dispute"],
+        )
+        self.assertEqual(self._ids(run_all=True, only=["booking_no_show"]), ["booking_no_show"])
+
+    def test_only_does_not_unpark_a_parked_flow(self):
+        self.assertEqual(self._ids(tour=True, only=["admin_ops"]), [])
+
+    def test_a_named_opt_in_flow_runs(self):
+        self.assertEqual(self._ids(flow_ids=["booking_no_show"]), ["booking_no_show"])
+
+
+class _Api:
+    """Fake API for booking_no_show: records calls, serves canned reads."""
+
+    def __init__(self, start, **over):
+        self.start = start
+        self.posts = []
+        self.statuses = {"homeowner-token": "Booked", "tradie-token": "Booked"}
+        self.flags = [{"type": "RepeatNoShow", "resolved": False, "note": "Reported by homeowner for job 7"}]
+        self.refunds = []
+        self.history = [{"fromStatus": "Booked", "toStatus": "Cancelled"}]
+        self.second_report_refused = True
+        self.__dict__.update(over)
+
+    def get(self, path, token=None):
+        if path == "/profile":
+            return {"id": "tr-id"}
+        if path == "/jobs/7":
+            return {"scheduledStartUtc": self.start.strftime("%Y-%m-%dT%H:%M:%S.0000000Z"), "flowVersion": 2}
+        if path == "/admin/jobs/7":
+            return {"statusHistory": self.history}
+        if path == "/admin/users/tr-id":
+            return {"flags": self.flags}
+        if path.startswith("/admin/refunds/pending"):
+            return {"items": self.refunds}
+        return {}
+
+    def post(self, path, token, body=None):
+        self.posts.append((path, body))
+        if path == "/jobs":
+            return {"id": 7}
+        if path == "/jobs/7/request":
+            return {"id": "offer-1"}
+        if path == "/jobs/7/no-show" and not self.second_report_refused:
+            return {"status": "Cancelled"}
+        if path == "/jobs/7/no-show":
+            raise StepFailed("HTTP 409")
+        return {}
+
+
+class BookingNoShowTests(unittest.TestCase):
+    def _patch(self, api, **extra):
+        from e2e.flows import booking_no_show as mod
+
+        patches = {
+            "get": api.get,
+            "post": api.post,
+            "status_of": lambda job, token: api.statuses[token],
+            "poll": lambda desc, fn, timeout=None: None,
+            **extra,
+        }
+        return mock.patch.multiple(mod, **patches)
+
+    def _start(self, seconds=100):
+        from datetime import datetime, timedelta, timezone
+
+        return datetime.now(timezone.utc) + timedelta(seconds=seconds)
+
+    def test_descriptor_is_opt_in_not_parked_and_has_room_for_the_wait(self):
+        flow = _flow("booking_no_show")
+        self.assertIsNone(flow.parked)
+        self.assertTrue(flow.opt_in)
+        self.assertEqual(flow.actors, ("homeowner", "tradie"))
+        self.assertGreaterEqual(flow.timeout_s, 25 * 60)
+
+    def test_the_window_opens_fifteen_minutes_plus_a_margin_after_the_start(self):
+        from datetime import datetime, timedelta, timezone
+        from e2e.flows.booking_no_show import no_show_open_at
+
+        start = datetime(2026, 12, 3, 10, 0, tzinfo=timezone.utc)
+        opens = no_show_open_at(start)
+        self.assertGreater(opens - start, timedelta(minutes=15))
+        self.assertLess(opens - start, timedelta(minutes=17))
+
+    def test_pre_roll_books_a_job_that_starts_shortly_in_the_future(self):
+        from e2e.flows import booking_no_show as mod
+
+        api = _Api(self._start(100))
+        with self._patch(api):
+            data = mod._pre_roll(_Ctx())
+        create = dict(api.posts)["/jobs"]
+        self.assertEqual(create["timingPreference"], "SpecificDate")
+        self.assertTrue(create["scheduledStartUtc"].endswith("Z"), "the API requires a UTC offset")
+        self.assertIn(("/jobs/7/offers/offer-1/respond", {"response": "Accepted"}), api.posts)
+        self.assertEqual(data["job"], "7")
+        self.assertEqual(data["tradie_id"], "tr-id")
+        self.assertLess(data["scheduled_start_utc"], data["no_show_open_at_utc"])
+
+    def test_pre_roll_fails_when_booking_finished_after_the_start(self):
+        from e2e.flows import booking_no_show as mod
+
+        api = _Api(self._start(-5))
+        with self._patch(api):
+            with self.assertRaises(StepFailed) as err:
+                mod._pre_roll(_Ctx())
+        self.assertIn("after the scheduled start", str(err.exception))
+
+    def test_pre_roll_never_edits_the_start_into_the_past(self):
+        from e2e.flows import booking_no_show as mod
+
+        api = _Api(self._start(100))
+        with self._patch(api):
+            mod._pre_roll(_Ctx())
+        self.assertFalse([p for p in api.posts if p[0].startswith("/jobs/7") and "scheduledStartUtc" in (p[1] or {})])
+
+    def _asserts(self, api):
+        from e2e.flows import booking_no_show as mod
+
+        data = {"job": "7", "tradie_id": "tr-id"}
+        api.statuses = {"homeowner-token": "Cancelled", "tradie-token": "Cancelled"}
+        with self._patch(api, expect_http_error=_expect_error):
+            mod._post_asserts(_Ctx(data))
+
+    def test_post_asserts_pass_on_the_expected_outcome(self):
+        self._asserts(_Api(self._start()))
+
+    def test_post_asserts_fail_when_the_tradie_still_sees_a_booked_job(self):
+        api = _Api(self._start())
+        from e2e.flows import booking_no_show as mod
+
+        api.statuses = {"homeowner-token": "Cancelled", "tradie-token": "Booked"}
+        with self._patch(api, expect_http_error=_expect_error):
+            with self.assertRaises(StepFailed) as err:
+                mod._post_asserts(_Ctx({"job": "7", "tradie_id": "tr-id"}))
+        self.assertIn("tradie sees the job", str(err.exception))
+
+    def test_post_asserts_fail_without_the_flag_or_with_one_for_another_job(self):
+        for flags in ([], [{"type": "RepeatNoShow", "resolved": False, "note": "Reported by homeowner for job 99"}]):
+            with self.assertRaises(StepFailed):
+                self._asserts(_Api(self._start(), flags=flags))
+
+    def test_post_asserts_fail_if_a_second_report_is_accepted(self):
+        with self.assertRaises(StepFailed):
+            self._asserts(_Api(self._start(), second_report_refused=False))
+
+    def test_post_asserts_fail_if_a_refund_was_queued_for_the_job(self):
+        with self.assertRaises(StepFailed) as err:
+            self._asserts(_Api(self._start(), refunds=[{"jobId": 7}]))
+        self.assertIn("refund", str(err.exception))
+
+    def test_post_asserts_fail_without_the_booked_to_cancelled_transition(self):
+        with self.assertRaises(StepFailed):
+            self._asserts(_Api(self._start(), history=[{"fromStatus": "Booked", "toStatus": "Requested"}]))
+
+
+def _expect_error(desc, fn):
+    try:
+        res = fn()
+    except StepFailed:
+        return
+    raise StepFailed("expected HTTP >= 400 for %s, got 2xx (%r)" % (desc, res))

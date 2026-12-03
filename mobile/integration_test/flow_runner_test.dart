@@ -33,6 +33,7 @@ import 'scenes/u6_notification_scenes.dart';
 import 'scenes/u6_safety_scenes.dart';
 import 'scenes/u6_scenes.dart';
 import 'scenes/u6_session_scenes.dart';
+import 'scenes/u8_no_show_scenes.dart';
 
 const _flowId = String.fromEnvironment('FLOW', defaultValue: '');
 const _persona = String.fromEnvironment(
@@ -77,6 +78,7 @@ final Map<String, Map<String, FlowSceneFn>> _flows = {
     'homeowner': _bookingProjectBoardHomeowner,
     'tradie': _bookingProjectBoardTradie,
   },
+  'booking_no_show': {'homeowner': noShowHomeowner, 'tradie': noShowTradie},
   'booking_cancel': {
     'homeowner': _bookingCancelHomeowner,
     'tradie': _bookingCancelTradie,

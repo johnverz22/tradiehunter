@@ -383,13 +383,13 @@ class TourCompositionTests(unittest.TestCase):
         actors = tuple(dict.fromkeys(a for f in flows for a in f.actors))
         self.assertEqual(actors, ("homeowner", "tradie", "admin"))
 
-    def test_u4_7_parked_flows_registered_with_reasons(self):
-        from e2e.flows import get_flow
+    def test_u4_7_no_show_is_opt_in_and_dispute_refund_is_retired(self):
+        from e2e.flows import discover_flows, get_flow
 
         no_show = get_flow("booking_no_show")
-        refund = get_flow("booking_dispute_refund")
-        self.assertIn("R4", no_show.parked or "")
-        self.assertIn("R5", refund.parked or "")
+        self.assertIsNone(no_show.parked)
+        self.assertIn("R4", no_show.opt_in or "")
+        self.assertNotIn("booking_dispute_refund", discover_flows())
 
 
 class NotificationsFlowTests(unittest.TestCase):

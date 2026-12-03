@@ -105,6 +105,8 @@ class Flow:
     job_scenarios: dict[str, str] = field(default_factory=dict)
     timeout_s: int | None = None
     parked: str | None = None
+    # Reason this flow is too slow or special for --tour / --all. Still runs when named, or listed in --only.
+    opt_in: str | None = None
 
     def __post_init__(self) -> None:
         if not self.id or not self.id.replace("_", "").isalnum():

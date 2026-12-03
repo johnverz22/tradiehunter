@@ -30,7 +30,6 @@ TOUR_ORDER: tuple[str, ...] = (
     "booking_cancel",
     "booking_no_show",
     "booking_dispute",
-    "booking_dispute_refund",
     "booking_review",
     "tradie_daily",
     "notifications",
@@ -96,10 +95,14 @@ def resolve_flows(
     skip_set = {s.strip() for s in skip if s.strip()}
     only_set = {s.strip() for s in only if s.strip()}
 
+    def wanted(f: Flow) -> bool:
+        # Parked flows never run in bulk. Opt-in (slow) flows run in bulk only when --only names them.
+        return not f.parked and (not f.opt_in or f.id in only_set)
+
     if tour:
-        selected = [REGISTRY[fid] for fid in TOUR_ORDER if fid in REGISTRY and not REGISTRY[fid].parked]
+        selected = [REGISTRY[fid] for fid in TOUR_ORDER if fid in REGISTRY and wanted(REGISTRY[fid])]
     elif run_all:
-        selected = [f for f in list_flows() if not f.parked]
+        selected = [f for f in list_flows() if wanted(f)]
     elif flow_ids:
         selected = [get_flow(fid) for fid in flow_ids]
     else:

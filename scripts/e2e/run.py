@@ -44,7 +44,7 @@ WEB_FLOW_RUNNER = WEB / "e2e" / "flows" / "run.mjs"
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("flows", nargs="*", help="flow id(s) to run")
-    ap.add_argument("--all", action="store_true", help="run all registered non-parked flows")
+    ap.add_argument("--all", action="store_true", help="run all registered flows except parked and opt-in ones (an opt-in flow joins when --only names it)")
     ap.add_argument("--tour", action="store_true", help="run all registered flows in tour order")
     ap.add_argument("--list", action="store_true", help="list registered flows and exit")
     ap.add_argument("--skip", default="", help="comma-separated flow ids to skip (with --all / --tour)")
@@ -89,8 +89,8 @@ def print_flow_list() -> int:
         actors = ",".join(f.actors)
         p = f.personas
         personas = f"H{p.homeowners}/T{p.tradies}/S{p.staff}"
-        parked = f" [PARKED: {f.parked}]" if f.parked else ""
-        print(f"{f.id:<30} {actors:<24} {personas:<12} {f.title}{parked}")
+        note = f" [PARKED: {f.parked}]" if f.parked else (f" [OPT-IN: {f.opt_in}]" if f.opt_in else "")
+        print(f"{f.id:<30} {actors:<24} {personas:<12} {f.title}{note}")
     return 0
 
 
