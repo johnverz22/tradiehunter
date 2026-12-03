@@ -93,6 +93,11 @@ export default async function run(ctx) {
       await ctx.beat(1);
 
       await ctx.caption('The form stops values outside 1 to 720 hours');
+      let invalidPuts = 0;
+      const countPut = (req) => {
+        if (req.method() === 'PUT' && req.url().includes('/admin/settings/quotes')) invalidPuts += 1;
+      };
+      page.on('request', countPut);
       await setField(board(), 0);
       await ctx.click(save());
       await quotes().getByText('Minimum 1 hour').waitFor({ state: 'visible', timeout: 10_000 });
@@ -100,6 +105,8 @@ export default async function run(ctx) {
       await setField(board(), 721);
       await ctx.click(save());
       await quotes().getByText('Maximum 720 hours (30 days)').waitFor({ state: 'visible', timeout: 10_000 });
+      page.off('request', countPut);
+      if (invalidPuts !== 0) throw new Error(`the form sent ${invalidPuts} save request(s) for out-of-range values`);
       await ctx.beat(2);
 
       await ctx.caption('Superadmin: puts the original windows back');
@@ -127,6 +134,12 @@ export default async function run(ctx) {
       caption: 'Admin: overdue payments — homeowners who have not paid an approved job',
       label: 'visit overdue payments',
     });
+    await ctx.caption('The payment queue links to the overdue view');
+    await ctx.goto('/payments');
+    await ctx.click(page.getByRole('link', { name: /overdue payments/i }).first());
+    await page.waitForURL('**/payments/overdue', { timeout: 10_000 });
+    await page.getByRole('heading', { name: /overdue payments/i }).first().waitFor({ state: 'visible', timeout: 10_000 });
+    await ctx.beat(2);
   });
 
   await ctx.scene('audit_log', async () => {
