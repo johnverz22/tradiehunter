@@ -345,6 +345,7 @@ class TourCompositionTests(unittest.TestCase):
             [
                 "signup_homeowner",
                 "signup_tradie",
+                "signin_session",
                 "tradie_profile_setup",
                 "tradie_verification",
                 "eligibility_gates",
@@ -366,6 +367,7 @@ class TourCompositionTests(unittest.TestCase):
                 "tradie_daily",
                 "notifications",
                 "safety_blocks_reports",
+                "profile_settings",
             ],
         )
 

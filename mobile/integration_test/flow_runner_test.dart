@@ -32,6 +32,7 @@ import 'scenes/u5_scenes.dart';
 import 'scenes/u6_notification_scenes.dart';
 import 'scenes/u6_safety_scenes.dart';
 import 'scenes/u6_scenes.dart';
+import 'scenes/u6_session_scenes.dart';
 
 const _flowId = String.fromEnvironment('FLOW', defaultValue: '');
 const _persona = String.fromEnvironment(
@@ -104,6 +105,14 @@ final Map<String, Map<String, FlowSceneFn>> _flows = {
   'chat': {'homeowner': _chatHomeowner, 'tradie': _chatTradie},
   'signup_homeowner': {'homeowner': _signupHomeownerHomeowner},
   'signup_tradie': {'tradie': _signupTradieTradie},
+  'signin_session': {
+    'homeowner': signinSessionHomeowner,
+    'tradie': signinSessionTradie,
+  },
+  'profile_settings': {
+    'homeowner': profileSettingsHomeowner,
+    'tradie': profileSettingsTradie,
+  },
   'eligibility_gates': {
     'homeowner': _eligibilityGatesHomeowner,
     'tradie': _eligibilityGatesTradie,
