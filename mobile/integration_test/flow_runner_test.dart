@@ -29,6 +29,7 @@ import 'scenes/job_scenes.dart';
 import 'scenes/payment_scenes.dart';
 import 'scenes/tradie_setup_scenes.dart';
 import 'scenes/u5_scenes.dart';
+import 'scenes/u6_notification_scenes.dart';
 import 'scenes/u6_scenes.dart';
 
 const _flowId = String.fromEnvironment('FLOW', defaultValue: '');
@@ -107,6 +108,10 @@ final Map<String, Map<String, FlowSceneFn>> _flows = {
     'tradie': _eligibilityGatesTradie,
   },
   'tradie_daily': {'tradie': _tradieDailyTradie},
+  'notifications': {
+    'homeowner': _notificationsHomeowner,
+    'tradie': _notificationsTradie,
+  },
 };
 
 void main() {
@@ -1258,6 +1263,44 @@ Future<void> _tradieDailyTradie(
     bookedJobId: bookedJob,
   );
 
+  appRouter.go('/tradie');
+  await Demo.beat(tester, 2);
+}
+
+Future<void> _notificationsHomeowner(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  final quoteJob = int.parse(await Demo.waitData(tester, 'quote_job'));
+  final holdJob = int.parse(await Demo.waitData(tester, 'hold_job'));
+  await gotoLogin(tester);
+  await Demo.signal('homeowner_ready');
+  await Demo.waitSignal(tester, 'go');
+
+  await Demo.step('homeowner', 'Homeowner: signs in');
+  await signInAs(tester, manifest.homeownerEmail, manifest.homeownerPassword);
+  await pumpFor(tester, const Duration(seconds: 3));
+  await notificationsHomeownerUi(
+    tester,
+    quoteJobId: quoteJob,
+    holdJobId: holdJob,
+  );
+  appRouter.go('/home');
+  await Demo.beat(tester, 2);
+}
+
+Future<void> _notificationsTradie(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  await gotoLogin(tester);
+  await Demo.signal('tradie_ready');
+  await Demo.waitSignal(tester, 'go');
+
+  await Demo.step('tradie', 'Tradie: signs in');
+  await signInAs(tester, manifest.tradieEmail, manifest.tradiePassword);
+  await pumpFor(tester, const Duration(seconds: 3));
+  await notificationsTradieUi(tester);
   appRouter.go('/tradie');
   await Demo.beat(tester, 2);
 }

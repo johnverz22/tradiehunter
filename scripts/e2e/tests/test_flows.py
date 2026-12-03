@@ -364,6 +364,7 @@ class TourCompositionTests(unittest.TestCase):
                 "booking_dispute",
                 "booking_review",
                 "tradie_daily",
+                "notifications",
             ],
         )
 
@@ -383,3 +384,82 @@ class TourCompositionTests(unittest.TestCase):
         self.assertIn("R4", no_show.parked or "")
         self.assertIn("R5", refund.parked or "")
 
+
+class NotificationsFlowTests(unittest.TestCase):
+    def _ctx(self, mod):
+        from e2e.lib.flow import FlowContext
+        from e2e.lib.stage import Show
+
+        return FlowContext(
+            flow=mod.FLOW,
+            manifest_path=Path("/tmp/m.json"),
+            manifest={
+                "serviceId": 1,
+                "personas": [
+                    {"role": "homeowner", "email": "ho@fixo.test", "password": "x"},
+                    {"role": "tradie", "email": "tr@fixo.test", "password": "x"},
+                    {"role": "staff", "email": "st@fixo.test", "password": "x"},
+                ],
+            },
+            run_dir=Path("/tmp"),
+            show=Show(False),
+            ctl="http://127.0.0.1:5099",
+            _tokens={("homeowner", 0): "ho", ("tradie", 0): "tr", ("staff", 0): "st"},
+        )
+
+    def test_descriptor_contract(self):
+        from e2e.flows import notifications as mod
+
+        self.assertEqual(mod.FLOW.actors, ("homeowner", "tradie", "admin"))
+        self.assertEqual(mod.FLOW.personas, PersonaNeeds(1, 1, 1))
+        self.assertIn("notifications", flow_registry.TOUR_ORDER)
+
+    def test_pre_roll_builds_real_state_and_post_asserts_check_bell_and_mail(self):
+        from e2e.flows import notifications as mod
+
+        ctx = self._ctx(mod)
+        rows = [{"id": 1, "entityType": "credential", "readUtc": None}]
+
+        def fake_get(path, token=None):
+            if path.startswith("/profile"):
+                return {"id": "tradie-1"}
+            if path.startswith("/admin/notifications"):
+                return {"items": rows, "unreadCount": 1}
+            return {}
+
+        posts = []
+
+        def fake_post(path, token=None, body=None):
+            posts.append(path)
+            if path == "/jobs":
+                return {"id": 100 + len(posts)}
+            if path.endswith("/quotes"):
+                return {"id": 7}
+            return {}
+
+        with mock.patch.object(mod, "get", side_effect=fake_get), \
+             mock.patch.object(mod, "post", side_effect=fake_post), \
+             mock.patch.object(mod, "upload_credential", return_value=55) as m_up:
+            data = mod._pre_roll(ctx)
+
+        m_up.assert_called_once()
+        self.assertEqual(data["cred_id"], "55")
+        self.assertTrue(data["quote_job"].isdigit() and data["hold_job"].isdigit())
+        self.assertNotEqual(data["quote_job"], data["hold_job"])
+        self.assertIn("/jobs/%s/request" % data["quote_job"], posts)
+
+        ctx.data.update(data)
+        rows[0]["readUtc"] = "2026-12-03T00:00:00Z"
+        with mock.patch.object(mod, "_has_homeowner_no_tradie_email", return_value=True), \
+             mock.patch.object(mod, "_mailhog_staff_alert_count", return_value=1), \
+             mock.patch.object(mod, "get", side_effect=fake_get), \
+             mock.patch.object(mod, "delete"), \
+             mock.patch.object(mod, "status_of", return_value="Cancelled"):
+            mod._post_asserts(ctx)
+
+        rows[0]["readUtc"] = None
+        with mock.patch.object(mod, "_has_homeowner_no_tradie_email", return_value=True), \
+             mock.patch.object(mod, "_mailhog_staff_alert_count", return_value=1), \
+             mock.patch.object(mod, "get", side_effect=fake_get):
+            with self.assertRaises(Exception):
+                mod._post_asserts(ctx)
