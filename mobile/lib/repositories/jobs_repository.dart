@@ -967,7 +967,7 @@ class JobsRepository {
     try {
       await _dio.post(
         '/api/jobs/$jobId/no-show',
-        data: action != null ? {'action': action} : {},
+        data: {'cancelJob': action == 'cancel'},
         options: _authOptions(token),
       );
       return true;

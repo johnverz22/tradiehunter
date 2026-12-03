@@ -60,7 +60,12 @@ Future<void> safetyHomeownerUi(
     matching: find.byType(TextField),
   );
   await Demo.type(tester, reason, kSafetyReportReason);
-  expect(await Demo.tapText(tester, 'Report'), isTrue);
+  // Tap without Demo.tapText's post-tap beat: the success notice lives only
+  // ~3s, so the poll must start before it auto-dismisses.
+  final reportBtn = find.text('Report');
+  expect(reportBtn, findsOneWidget);
+  await tester.tap(reportBtn.first);
+  await tester.pump(const Duration(milliseconds: 200));
   expect(
     await Demo.until(
       tester,
@@ -82,7 +87,10 @@ Future<void> safetyHomeownerUi(
   await Demo.step('homeowner', 'Homeowner: blocks the tradie');
   await _openProfileMenu(tester, 'Block user');
   expect(find.text('Block user?'), findsOneWidget);
-  expect(await Demo.tapText(tester, 'Block'), isTrue);
+  final blockBtn = find.text('Block');
+  expect(blockBtn, findsOneWidget);
+  await tester.tap(blockBtn.first);
+  await tester.pump(const Duration(milliseconds: 200));
   expect(
     await Demo.until(
       tester,
