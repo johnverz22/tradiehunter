@@ -1,5 +1,7 @@
 # Notification Coverage: close the audit gaps across push, email, SignalR and web admin
 
+> **History note:** the E2E layout described here is superseded by [`12_e2e_flow_unification_plan.md`](12_e2e_flow_unification_plan.md) (flows via `scripts/e2e/run.py`). Kept as written.
+
 > **Repo / branch:** `johnverz22/tradiehunter` @ `main`
 > **Purpose:** Close the gaps found in the notification coverage audit (2026-11-27). Today staff are never told when something needs them, several user-facing events fire no push or email, and a handful of code paths bypass `IJobStatusService` so their changes are never broadcast.
 > **Status:** N0 done; N1 foundation built (N1.5 push-loop migration pending) · **Prepared:** 2026-11-27 · **Updated:** 2026-11-27

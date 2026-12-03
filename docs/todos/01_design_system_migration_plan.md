@@ -1,5 +1,7 @@
 # TradieHunter — Mobile Design System v2 Migration Plan
 
+> **History note:** the E2E layout described here is superseded by [`12_e2e_flow_unification_plan.md`](12_e2e_flow_unification_plan.md) (flows via `scripts/e2e/run.py`). Kept as written.
+
 > **Scope:** Mobile rebrand only. Web (React admin) is excluded from all phases.
 > **This document is docs-only.** No application code, components, styles, or source files are modified in Phase 1.
 > **Source:** `th-design-v2/` (Trust Navy + Gold, v2.0.0)
