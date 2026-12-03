@@ -387,3 +387,40 @@ def _expect_error(desc, fn):
     except StepFailed:
         return
     raise StepFailed("expected HTTP >= 400 for %s, got 2xx (%r)" % (desc, res))
+
+
+class RunnerCleanupTests(unittest.TestCase):
+    """run.py calls Flow.cleanup at the end of a run even when the run failed (no post-asserts ran)."""
+
+    def _run(self, cleanup):
+        import types
+        from pathlib import Path
+
+        from e2e import run as runner
+        from e2e.lib.flow import Flow
+
+        def failing_pre_roll(ctx):
+            raise RuntimeError("pre-roll blew up")
+
+        flow = Flow(id="cleanup_probe", title="probe", actors=("admin",), pre_roll=failing_pre_roll, cleanup=cleanup)
+        args = types.SimpleNamespace(say=False, capture_sims=False, port=0, timeout=None)
+        fake_server = mock.Mock()
+        with mock.patch.multiple(runner, start_signal_server=lambda show, port: fake_server, write_report=lambda *a, **k: None):
+            return runner.run_single_flow(
+                flow, args, Path("/tmp/m.json"), {}, {}, Path("/tmp/e2e-cleanup-probe"), False, False
+            )
+
+    def test_cleanup_runs_after_a_failed_run_and_the_failure_is_still_reported(self):
+        calls = []
+        ok, err = self._run(lambda ctx: calls.append("cleanup"))
+        self.assertFalse(ok)
+        self.assertIn("pre-roll blew up", err)
+        self.assertEqual(calls, ["cleanup"])
+
+    def test_a_failing_cleanup_never_masks_the_runs_own_error(self):
+        def boom(ctx):
+            raise RuntimeError("restore failed")
+
+        ok, err = self._run(boom)
+        self.assertFalse(ok)
+        self.assertIn("pre-roll blew up", err)
