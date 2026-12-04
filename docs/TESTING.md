@@ -14,13 +14,38 @@ Two halves: **automated layers** (everything down to "Regression gate") and a **
 | Playwright | `ls web/node_modules/@playwright/test` |
 | `integration_test` | `grep integration_test mobile/pubspec.yaml` |
 
-Seed accounts after a fresh DB (idempotent), then credential data for the admin queue — or run `./dev.sh qa` (add `--fresh` to wipe Docker volumes first, `--build` to rebuild images, `--personas` to also provision `qa+<runid>-*` accounts):
+**1. Credentials bundle (fresh clone):** unzip `qa-credentials.zip` into `<repo-root>/qa-credentials/` (so `qa-credentials/.env`, `qa-credentials/backend/firebase-service-account.json`, `qa-credentials/backend/appsettings.Development.json`, `qa-credentials/mobile/.env.json`, `qa-credentials/mobile/android/app/google-services.json`, `qa-credentials/mobile/ios/Runner/GoogleService-Info.plist`, `qa-credentials/web/.env`, etc. are present; gitignored). `dev.sh qa` / `dev.ps1 qa` copies them to their respective paths automatically.
+
+**2. Stack and accounts:**
 
 ```sh
-./dev.sh qa --fresh                              # wipe volumes, start Docker, wait for API/MailHog, seed all
-# or step by step against an already-running stack:
+# macOS / Linux:
+./dev.sh qa --fresh                              # copy qa-credentials/, wipe volumes, start Docker, wait for API/MailHog, seed all
+```
+
+```powershell
+# Windows (PowerShell):
+.\dev.ps1 qa -Fresh                              # copy qa-credentials\, wipe volumes, start Docker, wait for API/MailHog, seed all
+```
+
+Omit `--fresh`/`-Fresh` to keep existing DB data; add `--build`/`-Build` to rebuild images, `--personas`/`-Personas` to also provision `qa+<runid>-*` accounts. Or run the steps individually against an already-running stack:
+
+```sh
 bash scripts/seed-test-accounts.sh
 python3 scripts/e2e-credentials.py --keep
+```
+
+**3. Launch mobile & web clients:**
+
+```sh
+# macOS / Linux (dev.sh) or Windows PowerShell (dev.ps1 for Android/Web):
+./dev.sh android          # .\dev.ps1 android   — single Android emulator
+./dev.sh android2         # .\dev.ps1 android2  — two Android emulators in parallel (HO + TR)
+./dev.sh android-attach   # .\dev.ps1 android-attach — attach 2nd terminal to 2nd Android emulator
+./dev.sh ios              # macOS only — single iOS simulator
+./dev.sh ios2             # macOS only — two iOS simulators in parallel (HO + TR; ios2-rebuild to rebuild native/env)
+./dev.sh web              # .\dev.ps1 web       — Flutter app in Chrome
+# Admin web dashboard: http://localhost:3000 (started automatically by Docker)
 ```
 
 ## Unit and widget tests
@@ -211,21 +236,31 @@ For a human with phones, a browser and the stack. [QA.md](QA.md) is the release 
 
 **Pick the build.** Record the commit SHA (`git rev-parse --short HEAD`), `JobFlow:Version`, API URL, and device + OS in the run notes. v2 is the default path; v1 jobs only for the legacy checks in QA.md §6.
 
-**Stack and accounts**
+**Stack, credentials, and accounts**
 
-One command for a fresh QA deployment (wipes volumes if `--fresh`, starts Docker, waits for API + `AdminSeedService` + MailHog, and runs `seed-test-accounts.sh` + `e2e-credentials.py --keep`):
+1. **Unzip credentials:** extract `qa-credentials.zip` into `<repo-root>/qa-credentials/` (contains `.env`, `backend/firebase-service-account.json`, `backend/appsettings.Development.json`, `mobile/.env.json`, `mobile/android/app/google-services.json`, `mobile/ios/Runner/GoogleService-Info.plist`, `web/.env`, etc.).
+2. **Start Docker + seed:**
 
 ```sh
-./dev.sh qa --fresh                              # omit --fresh to keep existing DB data; add --build or --personas as needed
+# macOS / Linux:
+./dev.sh qa --fresh                              # copies qa-credentials/, wipes volumes, starts Docker, waits for API/MailHog, seeds all
+# Windows (PowerShell):
+.\dev.ps1 qa -Fresh                              # omit -Fresh to keep existing DB data; add -Build or -Personas as needed
 ```
 
-Or run the steps individually:
+Or run the steps individually against an already-running stack:
 
 ```sh
 docker compose up -d && docker compose ps        # api, db, redis, azurite healthy
 bash scripts/seed-test-accounts.sh               # idempotent
 python3 scripts/e2e-credentials.py --keep        # credential data for the admin queue
 ```
+
+3. **Start the apps:**
+   - **Android (1 or 2 emulators):** `./dev.sh android` / `./dev.sh android2` (Windows: `.\dev.ps1 android` / `.\dev.ps1 android2`, or `.\dev.ps1 android-attach` in a 2nd window). Start emulators first via Android Studio or `flutter emulators --launch <id>`.
+   - **iOS (macOS only, 1 or 2 simulators):** `./dev.sh ios` / `./dev.sh ios2` (use `./dev.sh ios2-rebuild` after `.env.json` or native changes; press `R` for hot restart).
+   - **Flutter Web (Chrome):** `./dev.sh web` (Windows: `.\dev.ps1 web`).
+   - **Admin Web:** `http://localhost:3000` (running in Docker).
 
 MailHog (OTP emails) and Hangfire (`/hangfire`, Superadmin) are the two dashboards you will use constantly. For a clean run, prefer **fresh persona accounts**: `python3 scripts/e2e-personas.py` writes a `manifest.json` of `qa+<runid>-<role>-<n>@fixo.test` accounts (real signup, MailHog OTP, staff-approved credentials), so no leftover offers, flags or blocks from earlier runs. Seeded accounts and passwords are in "Seed data and accounts" above.
 

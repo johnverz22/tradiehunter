@@ -51,6 +51,10 @@ docs/runs/*/screenshots/
 # design2flutter generated output
 tools/design2flutter/output/
 
-# Golden failure diffs (test/ui run artifacts)
+# golden failure diffs (test/ui run artifacts)
 mobile/test/ui/failures/
 test-logs/
+
+# QA credential bundle (unzipped locally from qa-credentials.zip)
+qa-credentials/
+qa-credentials.zip

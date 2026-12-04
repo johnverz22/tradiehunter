@@ -95,6 +95,33 @@ wait_for_admin_seed() {
   return 1
 }
 
+# Copy sensitive config/credential files from ./qa-credentials/ into their repo paths.
+install_qa_credentials() {
+  local src_dir="$REPO_ROOT/qa-credentials"
+  if [[ -d "$src_dir/qa-credentials" && ! -f "$src_dir/.env" ]]; then
+    src_dir="$src_dir/qa-credentials"
+  fi
+
+  if [[ -d "$src_dir" ]]; then
+    info "Copying QA credentials from $src_dir..."
+    local count=0
+    while IFS= read -r -d '' file; do
+      local rel="${file#"$src_dir"/}"
+      [[ "$(basename "$rel")" == ".DS_Store" ]] && continue
+      mkdir -p "$REPO_ROOT/$(dirname "$rel")"
+      cp "$file" "$REPO_ROOT/$rel"
+      count=$((count + 1))
+    done < <(find "$src_dir" -type f -print0)
+    info "Copied $count credential file(s) into repo paths."
+  elif [[ -f "$REPO_ROOT/.env" && -f "$REPO_ROOT/backend/firebase-service-account.json" ]]; then
+    info "No qa-credentials/ folder found; using existing local credential files."
+  else
+    error "Missing qa-credentials/ folder and local credential files (.env, backend/firebase-service-account.json)."
+    error "Unzip qa-credentials.zip into $REPO_ROOT/qa-credentials and re-run."
+    exit 1
+  fi
+}
+
 # Start Docker (optionally wiping volumes or rebuilding), wait for API + MailHog,
 # and seed QA accounts and credential queue fixtures.
 cmd_qa() {
@@ -115,6 +142,8 @@ cmd_qa() {
     esac
     shift
   done
+
+  install_qa_credentials
 
   if [[ "$fresh" == true ]]; then
     warn "Wiping Docker volumes for a fresh QA deployment..."

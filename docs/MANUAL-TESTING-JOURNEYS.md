@@ -13,15 +13,15 @@ Source of the rules below: [SPECS.md](SPECS.md), [MVP.md](MVP.md), [PRD.md](PRD.
 ## 0. Setup
 
 1. Record the build: commit SHA (`git rev-parse --short HEAD`), `JobFlow:Version` (2 in `backend/appsettings.json`), API URL, devices + OS, and every setting you change (restore each one).
-2. Stack and base accounts — use `./dev.sh qa --fresh` for a clean deployment (wipes Docker volumes, starts the stack, waits for API + `AdminSeedService` + MailHog, and seeds base accounts + pending credentials; omit `--fresh` to keep existing data, add `--build` to rebuild images, `--personas` to also run `e2e-personas.py`), or run each step manually:
+2. Credentials, stack, and base accounts — unzip `qa-credentials.zip` into `<repo-root>/qa-credentials/` (so `.env`, `backend/*.json`, `mobile/.env*.json`, `mobile/android/app/google-services.json`, `mobile/ios/Runner/GoogleService-Info.plist`, `web/.env` are inside), then run `./dev.sh qa --fresh` (macOS/Linux) or `.\dev.ps1 qa -Fresh` (Windows PowerShell). It copies the credentials into their repo paths, wipes Docker volumes, starts the stack, waits for API + `AdminSeedService` + MailHog, and seeds base accounts + pending credentials (omit `--fresh`/`-Fresh` to keep existing data, add `--build`/`-Build` to rebuild images, `--personas`/`-Personas` to also run `e2e-personas.py`):
 
 ```sh
+# macOS / Linux:
 ./dev.sh qa --fresh                                # or: make qa-fresh
-# manual equivalent:
-docker compose up -d && docker compose ps          # api, db, redis, azurite healthy
-bash scripts/seed-test-accounts.sh                 # homeowner-a, tradie-verified, unverified, staff @fixo.test
-python3 scripts/e2e-credentials.py --keep          # pending credentials for the admin queue
-python3 scripts/e2e-personas.py                    # optional: fresh qa+<runid>-… accounts, all tradies readiness=live
+./dev.sh android2                                  # or: android | ios | ios2 | web
+# Windows (PowerShell):
+.\dev.ps1 qa -Fresh
+.\dev.ps1 android2                                 # or: android | android-attach | web
 ```
 
 3. Tools open all run: **MailHog** (OTP and email checks), **Hangfire** `/hangfire` (Superadmin; trigger jobs), a **psql** shell (`docker compose exec -T db psql -U fixo -d fixo`).
