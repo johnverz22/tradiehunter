@@ -14,9 +14,11 @@ Two halves: **automated layers** (everything down to "Regression gate") and a **
 | Playwright | `ls web/node_modules/@playwright/test` |
 | `integration_test` | `grep integration_test mobile/pubspec.yaml` |
 
-Seed accounts after a fresh DB (idempotent), then credential data for the admin queue:
+Seed accounts after a fresh DB (idempotent), then credential data for the admin queue — or run `./dev.sh qa` (add `--fresh` to wipe Docker volumes first, `--build` to rebuild images, `--personas` to also provision `qa+<runid>-*` accounts):
 
 ```sh
+./dev.sh qa --fresh                              # wipe volumes, start Docker, wait for API/MailHog, seed all
+# or step by step against an already-running stack:
 bash scripts/seed-test-accounts.sh
 python3 scripts/e2e-credentials.py --keep
 ```
@@ -210,6 +212,14 @@ For a human with phones, a browser and the stack. [QA.md](QA.md) is the release 
 **Pick the build.** Record the commit SHA (`git rev-parse --short HEAD`), `JobFlow:Version`, API URL, and device + OS in the run notes. v2 is the default path; v1 jobs only for the legacy checks in QA.md §6.
 
 **Stack and accounts**
+
+One command for a fresh QA deployment (wipes volumes if `--fresh`, starts Docker, waits for API + `AdminSeedService` + MailHog, and runs `seed-test-accounts.sh` + `e2e-credentials.py --keep`):
+
+```sh
+./dev.sh qa --fresh                              # omit --fresh to keep existing DB data; add --build or --personas as needed
+```
+
+Or run the steps individually:
 
 ```sh
 docker compose up -d && docker compose ps        # api, db, redis, azurite healthy

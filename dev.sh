@@ -10,6 +10,10 @@
 #   ./dev.sh ios2-rebuild     # rebuild + reinstall + relaunch on both iOS sims, then attach
 #   ./dev.sh android-attach   # attach flutter to the 2nd emulator using the last build (no Docker, no rebuild)
 #   ./dev.sh docker           # Docker services only (no Flutter)
+#   ./dev.sh qa               # start Docker, wait for API/MailHog, seed QA accounts + credentials
+#   ./dev.sh qa --fresh       # wipe Docker volumes (fresh DB/Redis/Azurite), start, wait, and seed
+#   ./dev.sh qa --build       # rebuild Docker images, start, wait, and seed
+#   ./dev.sh qa --personas    # also provision fresh qa+<runid>-* accounts via e2e-personas.py
 #   ./dev.sh stop             # stop all Docker services
 #   ./dev.sh android --build  # force-rebuild Docker images then start Flutter
 #
@@ -49,6 +53,110 @@ cmd_docker() {
   fi
 
   info "Services up. API → http://localhost:5000  Admin → http://localhost:3000"
+}
+
+wait_for_url() {
+  local label="$1" url="$2" max_attempts="${3:-60}"
+  local i=1
+  info "Waiting for $label ($url)..."
+  while [[ $i -le $max_attempts ]]; do
+    local code
+    code=$(curl -s -o /dev/null -w "%{http_code}" "$url" || true)
+    if [[ "$code" == "200" ]]; then
+      info "$label is ready."
+      return 0
+    fi
+    sleep 2
+    i=$((i + 1))
+  done
+  error "$label did not become ready at $url after $((max_attempts * 2))s."
+  error "Check logs with: docker compose logs -f api"
+  return 1
+}
+
+wait_for_admin_seed() {
+  local api_url="${FIXO_API_URL:-http://localhost:5000}/api"
+  local i=1
+  info "Waiting for AdminSeedService (superadmin login)..."
+  while [[ $i -le 30 ]]; do
+    local code
+    code=$(curl -s -o /dev/null -w "%{http_code}" \
+      -X POST "$api_url/auth/login" \
+      -H "Content-Type: application/json" \
+      -d '{"email":"admin@tradiehunter.nz","password":"Admin1!TH"}' || true)
+    if [[ "$code" == "200" ]]; then
+      info "Admin seed ready."
+      return 0
+    fi
+    sleep 1
+    i=$((i + 1))
+  done
+  error "Superadmin login did not succeed after 30s."
+  return 1
+}
+
+# Start Docker (optionally wiping volumes or rebuilding), wait for API + MailHog,
+# and seed QA accounts and credential queue fixtures.
+cmd_qa() {
+  local fresh=false build_flag="" personas=false
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --fresh|--reset) fresh=true ;;
+      --build)         build_flag="--build" ;;
+      --personas)      personas=true ;;
+      -h|--help)
+        echo "Usage: $0 qa [--fresh|--reset] [--build] [--personas]"
+        exit 0
+        ;;
+      *)
+        error "Unknown qa flag: $1 (use --fresh, --build, --personas)"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+
+  if [[ "$fresh" == true ]]; then
+    warn "Wiping Docker volumes for a fresh QA deployment..."
+    docker compose -f "$REPO_ROOT/docker-compose.yml" down -v
+  fi
+
+  cmd_docker "$build_flag"
+
+  local api_base="${FIXO_API_URL:-http://localhost:5000}"
+  local mailhog_base="${MAILHOG_URL:-http://localhost:8025}"
+  wait_for_url "API" "$api_base/api/config/locale" 60
+  wait_for_admin_seed
+  wait_for_url "MailHog" "$mailhog_base/api/v2/messages" 15
+
+  info "Seeding QA test accounts..."
+  bash "$REPO_ROOT/scripts/seed-test-accounts.sh"
+
+  info "Seeding admin credential queue fixtures..."
+  python3 "$REPO_ROOT/scripts/e2e-credentials.py" --keep
+
+  if [[ "$personas" == true ]]; then
+    info "Provisioning fresh E2E persona fabric..."
+    python3 "$REPO_ROOT/scripts/e2e-personas.py"
+  fi
+
+  echo ""
+  info "QA stack ready."
+  echo "  API / Swagger : $api_base/swagger"
+  echo "  Hangfire      : $api_base/hangfire (Superadmin)"
+  echo "  Web Admin     : http://localhost:3000"
+  echo "  MailHog       : $mailhog_base"
+  echo ""
+  echo "  Accounts:"
+  echo "    admin@tradiehunter.nz     / Admin1!TH  (Superadmin)"
+  echo "    staff@fixo.test           / Test1234!  (Staff / Web Admin)"
+  echo "    homeowner-a@fixo.test     / Test1234!  (Homeowner, verified)"
+  echo "    unverified@fixo.test      / Test1234!  (Homeowner, OTP gate)"
+  echo "    tradie-verified@fixo.test / Test1234!  (Tradie, verified, Plumbing \$85.50/h)"
+  echo "    homeowner@tradiehunter.nz / Demo1!TH   (DemoSeed homeowner)"
+  echo "    tradie@tradiehunter.nz    / Demo1!TH   (DemoSeed tradie)"
+  echo ""
+  echo "  Next: ./dev.sh ios2 | ./dev.sh android2 | ./dev.sh ios | ./dev.sh android"
 }
 
 # Ensure .env.json exists and warn about placeholders (shared by all runners).
@@ -348,6 +456,10 @@ case "$COMMAND" in
   docker)
     cmd_docker "$BUILD_FLAG"
     ;;
+  qa)
+    shift
+    cmd_qa "$@"
+    ;;
   android|ios|web)
     cmd_docker "$BUILD_FLAG"
     cmd_flutter "$COMMAND"
@@ -367,7 +479,7 @@ case "$COMMAND" in
     cmd_flutter_attach
     ;;
   *)
-    echo "Usage: $0 [android|android2|android-attach|ios|ios2|ios2-rebuild|web|docker|stop] [--build]"
+    echo "Usage: $0 [android|android2|android-attach|ios|ios2|ios2-rebuild|web|docker|qa|stop] [--build]"
     exit 1
     ;;
 esac

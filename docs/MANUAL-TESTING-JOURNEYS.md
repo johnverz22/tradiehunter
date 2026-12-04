@@ -13,11 +13,14 @@ Source of the rules below: [SPECS.md](SPECS.md), [MVP.md](MVP.md), [PRD.md](PRD.
 ## 0. Setup
 
 1. Record the build: commit SHA (`git rev-parse --short HEAD`), `JobFlow:Version` (2 in `backend/appsettings.json`), API URL, devices + OS, and every setting you change (restore each one).
-2. Stack and base accounts:
+2. Stack and base accounts — use `./dev.sh qa --fresh` for a clean deployment (wipes Docker volumes, starts the stack, waits for API + `AdminSeedService` + MailHog, and seeds base accounts + pending credentials; omit `--fresh` to keep existing data, add `--build` to rebuild images, `--personas` to also run `e2e-personas.py`), or run each step manually:
 
 ```sh
+./dev.sh qa --fresh                                # or: make qa-fresh
+# manual equivalent:
 docker compose up -d && docker compose ps          # api, db, redis, azurite healthy
 bash scripts/seed-test-accounts.sh                 # homeowner-a, tradie-verified, unverified, staff @fixo.test
+python3 scripts/e2e-credentials.py --keep          # pending credentials for the admin queue
 python3 scripts/e2e-personas.py                    # optional: fresh qa+<runid>-… accounts, all tradies readiness=live
 ```
 

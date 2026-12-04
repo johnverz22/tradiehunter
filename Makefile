@@ -6,12 +6,14 @@
 #   make ios2         → docker up + Flutter on two iOS simulators
 #   make web          → docker up + Flutter on Chrome
 #   make docker       → docker services only
+#   make qa           → start Docker, wait for API/MailHog, seed QA accounts + credentials
+#   make qa-fresh     → wipe volumes (fresh DB), start Docker, wait, and seed QA
 #   make build        → force-rebuild Docker images + Flutter on Android
 #   make stop         → docker compose down
 #   make logs         → tail all container logs
 #   make migrate      → run EF Core migrations inside api container
 
-.PHONY: all android ios ios2 web docker build stop logs migrate
+.PHONY: all android ios ios2 web docker qa qa-fresh build stop logs migrate
 
 all: android
 
@@ -29,6 +31,12 @@ web:
 
 docker:
 	@./dev.sh docker
+
+qa:
+	@./dev.sh qa
+
+qa-fresh:
+	@./dev.sh qa --fresh
 
 build:
 	@./dev.sh android --build

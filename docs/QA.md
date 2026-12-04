@@ -24,7 +24,7 @@ Manual release pass, organised by actor. Automated harnesses ([TESTING.md](TESTI
 | ENV-06 | Two devices logged in as different roles | Both connect to the same API; SignalR connected |
 | ENV-07 | v2 only: `JobFlow:Version=2`, migration `P12JobFlowV17` applied on a DB copy | No orphaned payments/refunds/payouts; `scripts/p12-smoke.sh` passes |
 
-Accounts (create fresh per run): HOMEOWNER-A (verified), HOMEOWNER-B (unverified, OTP gate), TRADIE-VERIFIED (credential, schedule, rates, bank details), TRADIE-UNVERIFIED, TRADIE-2 (second verified, sequential offers), TRADIE-PAUSED (`isAvailable=false`), STAFF, SUPERADMIN. Devices: **HO** (homeowner app), **TR** (tradie app), **ADMIN** (web).
+Accounts (create fresh per run — `./dev.sh qa --fresh` wipes Docker volumes, starts the stack, waits for API/MailHog, and seeds `homeowner-a@fixo.test`, `tradie-verified@fixo.test`, `unverified@fixo.test`, `staff@fixo.test`, plus pending credentials; add `--personas` for fresh `qa+<runid>-*` accounts): HOMEOWNER-A (verified), HOMEOWNER-B (unverified, OTP gate), TRADIE-VERIFIED (credential, schedule, rates, bank details), TRADIE-UNVERIFIED, TRADIE-2 (second verified, sequential offers), TRADIE-PAUSED (`isAvailable=false`), STAFF, SUPERADMIN. Devices: **HO** (homeowner app), **TR** (tradie app), **ADMIN** (web).
 
 ## 2. Shared and auth
 

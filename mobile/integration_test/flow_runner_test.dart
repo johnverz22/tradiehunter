@@ -489,6 +489,7 @@ Future<void> _bookingHourlyReofferHomeowner(
 
   await signInAs(tester, manifest.homeownerEmail, manifest.homeownerPassword);
   await Demo.waitSignal(tester, 'offer_declined');
+  await Demo.waitSignal(tester, 'tradie2_ready');
 
   await Demo.step(
     'homeowner',
@@ -520,10 +521,11 @@ Future<void> _bookingHourlyReofferTradie(
   await Demo.step('tradie', 'Tradie 2: signs in to receive re-offer');
   await gotoLogin(tester);
   await signInAs(tester, tr2Email, tr2Password);
-  await Demo.waitSignal(tester, 'reoffer_sent');
-
   final tr2Token = await ApiHelper.getToken(tr2Email, tr2Password);
   await ApiHelper.setAvailability(tr2Email, tr2Password, true);
+  await Demo.signal('tradie2_ready');
+  await Demo.waitSignal(tester, 'reoffer_sent');
+
   await Demo.until(tester, () async {
     return await ApiHelper.getPendingOffer(jobId, tr2Token) != null;
   });
