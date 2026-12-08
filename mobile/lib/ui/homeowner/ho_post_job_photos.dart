@@ -245,11 +245,31 @@ class _PhotoThumbnail extends StatelessWidget {
           Positioned(
             top: 0,
             right: 0,
-            child: THIconButton(
-              icon: Icons.close,
-              kind: THButtonKind.primary,
-              semanticLabel: label,
-              onPressed: onRemove,
+            child: Semantics(
+              button: true,
+              label: label,
+              child: InkWell(
+                onTap: onRemove,
+                customBorder: const CircleBorder(),
+                // Small visible badge, padded so the tap area stays usable.
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.s1),
+                  child: Container(
+                    width: Sizes.iconLg,
+                    height: Sizes.iconLg,
+                    decoration: BoxDecoration(
+                      color: c.brand,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: c.surface),
+                    ),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: Sizes.iconSm,
+                      color: c.onBrand,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ],

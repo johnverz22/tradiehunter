@@ -160,20 +160,24 @@ class _HoExtraCostScreenState extends ConsumerState<HoExtraCostScreen> {
                   children: [
                     THText('Job details', style: THTextStyle.title),
                     const SizedBox(height: Space.s2),
-                    THKeyValue('Service', job.category),
-                    if (job.address?.isNotEmpty == true)
-                      THKeyValue('Address', job.address!),
-                    THKeyValue('Estimated hours', _duration(job)),
-                    if (job.hourlyRate != null)
-                      THKeyValue(
-                        'Hourly rate · incl. GST',
-                        '${formatMoney(job.hourlyRate!)}/hr',
-                      ),
-                    if (job.estimatedTotal != null)
-                      THKeyValue(
-                        'Estimate · not a fixed total',
-                        formatMoney(job.estimatedTotal!),
-                      ),
+                    THKeyValueGroup(
+                      children: [
+                        THKeyValue('Service', job.category),
+                        if (job.address?.isNotEmpty == true)
+                          THKeyValue('Address', job.address!),
+                        THKeyValue('Estimated hours', _duration(job)),
+                        if (job.hourlyRate != null)
+                          THKeyValue(
+                            'Hourly rate · incl. GST',
+                            '${formatMoney(job.hourlyRate!)}/hr',
+                          ),
+                        if (job.estimatedTotal != null)
+                          THKeyValue(
+                            'Estimate · not a fixed total',
+                            formatMoney(job.estimatedTotal!),
+                          ),
+                      ],
+                    ),
                     if (job.description?.isNotEmpty == true) ...[
                       const SizedBox(height: Space.s2),
                       THText(job.description!, style: THTextStyle.body),

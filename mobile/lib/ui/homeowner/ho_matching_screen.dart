@@ -13,6 +13,7 @@ import '../feedback/th_notice.dart';
 import 'ho_quotes_screen.dart';
 import 'ho_radar_screen.dart';
 import 'ho_request_sent_screen.dart';
+import '../shared/th_dialog.dart';
 
 /// Which waiting experience this screen runs.
 enum ThMatchingMode {
@@ -443,24 +444,14 @@ class _ThMatchingScreenState extends ConsumerState<ThMatchingScreen> {
     final who = (tradieName != null && tradieName.isNotEmpty)
         ? tradieName
         : 'this tradie';
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Withdraw this request?'),
-        content: Text(
+    final confirmed = await showThConfirmDialog(
+      context,
+      title: 'Withdraw this request?',
+      message:
           'Withdrawing closes your request to $who — the job stays open so you can pick someone else.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Keep waiting'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Withdraw request'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Withdraw request',
+      cancelLabel: 'Keep waiting',
+      destructive: true,
     );
     if (confirmed != true || !mounted) return;
     _pollTimer?.cancel();

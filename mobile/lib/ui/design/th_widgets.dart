@@ -705,9 +705,14 @@ class THTextField extends StatelessWidget {
     this.minLines = 1,
     this.maxLines = 1,
     this.errorMaxLines = 4,
+    this.errorText,
   });
   final String? label;
   final String? hint;
+
+  /// Externally supplied error (e.g. from a view-model). Use [validator] for
+  /// Form-driven validation; this is for state that lives outside a Form.
+  final String? errorText;
   final TextEditingController? controller;
   final FocusNode? focusNode;
   final bool obscure;
@@ -817,6 +822,7 @@ class THTextField extends StatelessWidget {
                             style: inputStyle,
                             decoration: InputDecoration(
                               hintText: hint,
+                              errorText: errorText,
                               hintStyle: THType.input.copyWith(
                                 color: c.textSoft,
                               ),
@@ -1225,58 +1231,100 @@ class THKeyValue extends StatelessWidget {
   final THTone tone;
   final THBadgeKind? badge;
   final bool copy;
+
+  /// Draws a hairline above the row. Prefer [THKeyValueGroup], which places
+  /// the lines for you; keep this for rows that sit inside a hand-built list.
   final bool divider;
+
+  /// Largest share of the row the label may take before it wraps. The value
+  /// gets everything left, so long values (emails, addresses) stay readable.
+  static const double _labelMaxShare = 0.42;
 
   @override
   Widget build(BuildContext context) {
     final c = context.th;
+    final labelStyle = (strong ? THType.title : THType.body).copyWith(
+      fontSize: strong ? 16 : 14.5,
+      color: strong ? c.text : c.textSoft,
+    );
+    final valueStyle = (strong ? THType.title : THType.body).copyWith(
+      fontSize: strong ? 16 : 14.5,
+      fontWeight: bold || strong ? FW.bold : null,
+      color: _tone(c, tone),
+    );
     return Container(
       padding: const EdgeInsets.symmetric(vertical: Space.s2),
       decoration: BoxDecoration(
         border: divider ? Border(top: BorderSide(color: c.line)) : null,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        spacing: Space.s3,
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: (strong ? THType.title : THType.body).copyWith(
-                fontSize: strong ? 16 : 14.5,
-                color: strong ? c.text : c.textSoft,
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          spacing: Space.s3,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: box.maxWidth.isFinite
+                    ? box.maxWidth * _labelMaxShare
+                    : double.infinity,
               ),
+              child: Text(label, style: labelStyle),
             ),
-          ),
-          if (badge != null)
-            THBadge(value, kind: badge!)
-          else
-            Flexible(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: Space.s1_5,
-                children: [
-                  Flexible(
-                    child: Text(
-                      value,
-                      style: (strong ? THType.title : THType.body).copyWith(
-                        fontSize: strong ? 16 : 14.5,
-                        fontWeight: bold || strong ? FW.bold : null,
-                        color: _tone(c, tone),
+            if (badge != null)
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: THBadge(value, kind: badge!),
+                ),
+              )
+            else
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  spacing: Space.s1_5,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        value,
+                        textAlign: TextAlign.end,
+                        style: valueStyle,
                       ),
                     ),
-                  ),
-                  if (copy)
-                    Icon(
-                      Icons.content_copy_rounded,
-                      size: 15,
-                      color: c.textBrand,
-                    ),
-                ],
+                    if (copy)
+                      Icon(
+                        Icons.content_copy_rounded,
+                        size: 15,
+                        color: c.textBrand,
+                      ),
+                  ],
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// A run of [THKeyValue] rows with one hairline between each pair, so every
+/// card reads the same. Put conditional rows straight in [children]; lines are
+/// only drawn between rows that are actually shown. Rows inside must not set
+/// `divider` themselves.
+class THKeyValueGroup extends StatelessWidget {
+  const THKeyValueGroup({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.th;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) Container(height: Radii.hairline, color: c.line),
+          children[i],
+        ],
+      ],
     );
   }
 }

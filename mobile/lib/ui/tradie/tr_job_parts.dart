@@ -12,6 +12,7 @@ import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import '../feedback/th_notice.dart';
 import 'tr_job_state.dart';
+import '../shared/th_dialog.dart';
 
 /// Top app bar with back navigation and the overflow menu.
 class TrJobAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -554,13 +555,10 @@ class _TrCancelJobSheetState extends State<TrCancelJobSheet> {
                   ),
                 ),
                 const SizedBox(height: Space.s3),
-                TextField(
+                THTextField(
+                  label: 'Additional notes (optional)',
                   controller: _notesController,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Additional notes (optional)',
-                    border: OutlineInputBorder(),
-                  ),
                 ),
                 const SizedBox(height: Space.s4),
                 Row(
@@ -601,30 +599,15 @@ class _TrCancelJobSheetState extends State<TrCancelJobSheet> {
 }
 
 /// Confirmation dialog for reporting a homeowner no-show.
-Future<bool?> showTrReportNoShowDialog(BuildContext context) {
-  return showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Report Homeowner No-Show'),
-      content: const Text(
-        'Are you sure the homeowner is not present? This will cancel the job and apply a penalty to the homeowner.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(
-            'Report No-Show',
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        ),
-      ],
-    ),
-  );
-}
+Future<bool?> showTrReportNoShowDialog(BuildContext context) =>
+    showThConfirmDialog(
+      context,
+      title: 'Report Homeowner No-Show',
+      message:
+          'Are you sure the homeowner is not present? This will cancel the job and apply a penalty to the homeowner.',
+      confirmLabel: 'Report No-Show',
+      destructive: true,
+    );
 
 /// Dialog presenting the server-returned check-out summary.
 void showTrCheckOutSummaryDialog(
@@ -633,29 +616,43 @@ void showTrCheckOutSummaryDialog(
 ) {
   showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Check-out submitted'),
+    builder: (ctx) => THDialog(
+      title: 'Check-out submitted',
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.s3,
           children: [
-            if (summary.finalHours != null)
-              Text('Hours worked: ${trFormatHours(summary.finalHours!)}'),
-            if (summary.labourAmount != null)
-              Text('Labour: ${formatMoney(summary.labourAmount!)}'),
-            if (summary.adjustmentsTotal != null &&
-                summary.adjustmentsTotal! > Decimal.zero)
-              Text(
-                'Approved extras: ${formatMoney(summary.adjustmentsTotal!)}',
-              ),
-            if (summary.finalAmount != null)
-              Text('Final total: ${formatMoney(summary.finalAmount!)}'),
-            if (summary.estimatedTotal != null && summary.finalAmount != null)
-              Text(
-                'Original estimate: ${formatMoney(summary.estimatedTotal!)}',
-              ),
-            const SizedBox(height: Space.s2),
+            THKeyValueGroup(
+              children: [
+                if (summary.finalHours != null)
+                  THKeyValue(
+                    'Hours worked',
+                    trFormatHours(summary.finalHours!),
+                  ),
+                if (summary.labourAmount != null)
+                  THKeyValue('Labour', formatMoney(summary.labourAmount!)),
+                if (summary.adjustmentsTotal != null &&
+                    summary.adjustmentsTotal! > Decimal.zero)
+                  THKeyValue(
+                    'Approved extras',
+                    formatMoney(summary.adjustmentsTotal!),
+                  ),
+                if (summary.finalAmount != null)
+                  THKeyValue(
+                    'Final total',
+                    formatMoney(summary.finalAmount!),
+                    bold: true,
+                  ),
+                if (summary.estimatedTotal != null &&
+                    summary.finalAmount != null)
+                  THKeyValue(
+                    'Original estimate',
+                    formatMoney(summary.estimatedTotal!),
+                  ),
+              ],
+            ),
             Text(
               summary.exceedsTolerance
                   ? (summary.toleranceNote?.isNotEmpty == true
@@ -668,9 +665,10 @@ void showTrCheckOutSummaryDialog(
         ),
       ),
       actions: [
-        TextButton(
+        THButton(
+          label: 'OK',
+          size: THButtonSize.sm,
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('OK'),
         ),
       ],
     ),

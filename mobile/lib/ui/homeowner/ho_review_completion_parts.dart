@@ -102,28 +102,32 @@ class HoCompletionBreakdown extends StatelessWidget {
             style: THTextStyle.body,
           )
         else ...[
-          if (!hasLines)
-            THKeyValue('Final amount', formatMoney(job.finalAmount!)),
-          if (job.finalHours != null && job.labourAmount != null)
-            THKeyValue(
-              'Labour · ${job.finalHours} h × ${formatMoneyOrDash(job.hourlyRate)}',
-              formatMoney(job.labourAmount!),
-            )
-          else if (job.labourAmount != null)
-            THKeyValue('Labour', formatMoney(job.labourAmount!)),
-          for (final adjustment in approved)
-            THKeyValue(
-              adjustment.description.isEmpty
-                  ? 'Approved extra cost'
-                  : adjustment.description,
-              formatMoney(adjustment.amount),
-            ),
-          if (hasLines)
-            THKeyValue(
-              'Total to approve',
-              formatMoney(job.finalAmount!),
-              strong: true,
-            ),
+          THKeyValueGroup(
+            children: [
+              if (!hasLines)
+                THKeyValue('Final amount', formatMoney(job.finalAmount!)),
+              if (job.finalHours != null && job.labourAmount != null)
+                THKeyValue(
+                  'Labour · ${job.finalHours} h × ${formatMoneyOrDash(job.hourlyRate)}',
+                  formatMoney(job.labourAmount!),
+                )
+              else if (job.labourAmount != null)
+                THKeyValue('Labour', formatMoney(job.labourAmount!)),
+              for (final adjustment in approved)
+                THKeyValue(
+                  adjustment.description.isEmpty
+                      ? 'Approved extra cost'
+                      : adjustment.description,
+                  formatMoney(adjustment.amount),
+                ),
+              if (hasLines)
+                THKeyValue(
+                  'Total to approve',
+                  formatMoney(job.finalAmount!),
+                  strong: true,
+                ),
+            ],
+          ),
         ],
       ],
     );

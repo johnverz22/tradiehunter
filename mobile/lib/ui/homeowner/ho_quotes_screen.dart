@@ -501,25 +501,33 @@ class _QuoteDetailSheet extends StatelessWidget {
               style: THTextStyle.meta,
               tone: THTone.soft,
             ),
-            if (quote.cap != null)
-              THKeyValue(
-                'Price cap',
-                '${formatMoneyOrDash(quote.cap)} · further costs need your approval',
-              ),
-            if (quote.inclusions?.isNotEmpty == true)
-              THKeyValue('Includes', quote.inclusions!),
-            if (quote.exclusions?.isNotEmpty == true)
-              THKeyValue('Does not include', quote.exclusions!),
-            THKeyValue(
-              'Materials',
-              quote.materialsIncluded ? 'Included' : 'By you',
+            const SizedBox(height: Space.s2),
+            THKeyValueGroup(
+              children: [
+                if (quote.cap != null)
+                  THKeyValue(
+                    'Price cap',
+                    '${formatMoneyOrDash(quote.cap)} · further costs need your approval',
+                  ),
+                if (quote.inclusions?.isNotEmpty == true)
+                  THKeyValue('Includes', quote.inclusions!),
+                if (quote.exclusions?.isNotEmpty == true)
+                  THKeyValue('Does not include', quote.exclusions!),
+                THKeyValue(
+                  'Materials',
+                  quote.materialsIncluded ? 'Included' : 'By you',
+                ),
+                if (quote.proposedStartUtc != null)
+                  THKeyValue(
+                    'Proposed start',
+                    _dateLabel(quote.proposedStartUtc!),
+                  ),
+                if (days != null)
+                  THKeyValue('Estimated duration', _durationLabel(days)),
+                if (quote.validUntilUtc != null)
+                  THKeyValue('Valid until', _dateLabel(quote.validUntilUtc!)),
+              ],
             ),
-            if (quote.proposedStartUtc != null)
-              THKeyValue('Proposed start', _dateLabel(quote.proposedStartUtc!)),
-            if (days != null)
-              THKeyValue('Estimated duration', _durationLabel(days)),
-            if (quote.validUntilUtc != null)
-              THKeyValue('Valid until', _dateLabel(quote.validUntilUtc!)),
             const SizedBox(height: Space.s3),
             if (quote.isOpen)
               THButton(

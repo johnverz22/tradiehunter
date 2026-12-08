@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+
+import '../design/th_tokens.dart';
+import '../design/th_widgets.dart';
+
+/// Branded dialog: surface, radius and type come from the theme's
+/// `dialogTheme`; actions are full-width [THButton]s stacked with the main
+/// action first, so long labels never truncate.
+class THDialog extends StatelessWidget {
+  const THDialog({
+    super.key,
+    required this.title,
+    this.message,
+    this.content,
+    required this.actions,
+  }) : assert(message != null || content != null);
+
+  final String title;
+  final String? message;
+  final Widget? content;
+
+  /// Usually [THButton]s, main action first.
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(title),
+    content: content ?? Text(message!),
+    actions: [
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.s2,
+        children: actions,
+      ),
+    ],
+  );
+}
+
+/// Confirm / cancel dialog. Resolves to true only on confirm; dismissing
+/// resolves to false. [destructive] styles the confirm button as danger.
+Future<bool> showThConfirmDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmLabel,
+  String cancelLabel = 'Cancel',
+  bool destructive = false,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => THDialog(
+      title: title,
+      message: message,
+      actions: [
+        THButton(
+          label: confirmLabel,
+          size: THButtonSize.sm,
+          kind: destructive ? THButtonKind.danger : THButtonKind.primary,
+          onPressed: () => Navigator.pop(ctx, true),
+        ),
+        THButton(
+          label: cancelLabel,
+          size: THButtonSize.sm,
+          kind: THButtonKind.ghost,
+          onPressed: () => Navigator.pop(ctx, false),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
+}
+
+/// "Report abuse" dialog shared by chat and public profiles. Resolves to the
+/// trimmed reason (possibly empty) on Report, or null when cancelled.
+Future<String?> showThReportDialog(BuildContext context) async {
+  final controller = TextEditingController();
+  try {
+    return await showDialog<String>(
+      context: context,
+      builder: (ctx) => THDialog(
+        title: 'Report abuse',
+        content: THTextField(
+          label: 'What happened? (optional)',
+          controller: controller,
+          minLines: 3,
+          maxLines: 3,
+        ),
+        actions: [
+          THButton(
+            label: 'Report',
+            size: THButtonSize.sm,
+            kind: THButtonKind.danger,
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+          ),
+          THButton(
+            label: 'Cancel',
+            size: THButtonSize.sm,
+            kind: THButtonKind.ghost,
+            onPressed: () => Navigator.pop(ctx),
+          ),
+        ],
+      ),
+    );
+  } finally {
+    controller.dispose();
+  }
+}

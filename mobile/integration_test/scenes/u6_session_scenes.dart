@@ -215,10 +215,11 @@ Future<void> profileSettingsTradie(
   await _saveStep(tester, 'Continue', find.byKey(const Key('day_1_start')));
 
   await Demo.step('tradie', 'Tradie: saves a business name');
-  final businessField = find.byWidgetPredicate(
-    (w) =>
-        w is TextField &&
-        w.decoration?.labelText == 'Business name (optional)',
+  final businessField = find.descendant(
+    of: find.byWidgetPredicate(
+      (w) => w is THTextField && w.label == 'Business name (optional)',
+    ),
+    matching: find.byType(TextField),
   );
   await _openStep(tester, 3, businessField);
   await tester.ensureVisible(businessField);

@@ -29,7 +29,7 @@
 | `field` | `THField` | `l` label, `v`, `ic`, `tr`, `h`, `ph` |
 | `pills` | `THPills` | `items` with `on` and `ic` |
 | `seg` | `THSegmented` | `items`, `on` |
-| `kv` | `THKeyValue` | `b`, `strong`, `tone`, `badge`, `copy` (dividers are automatic between siblings) |
+| `kv` | `THKeyValue` / `THKeyValueGroup` | `b`, `strong`, `tone`, `badge`, `copy`. Label takes its natural width (max 42%), value fills and right-aligns. Wrap rows in `THKeyValueGroup` so a hairline sits between siblings; never hand-set `divider` in new code. Dialogs use `THDialog` / `showThConfirmDialog` (`lib/ui/shared/th_dialog.dart`); all text inputs use `THTextField` (no raw `TextField`). |
 | `prog`, `dots` | `THProgress`, `THDots` | `steps`, `done`, `cur` |
 | `timeline` | `THTimeline` | `items` with `s` done/cur/todo |
 | `dash` | `THDashBox` | upload zone: `ic`, `v`, `sub` |

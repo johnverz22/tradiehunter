@@ -14,6 +14,7 @@ import '../design/th_widgets.dart';
 import '../feedback/th_notice.dart';
 import 'ho_booked_parts.dart';
 import 'ho_job_detail_providers.dart';
+import '../shared/th_dialog.dart';
 
 class HoBookedScreen extends ConsumerStatefulWidget {
   const HoBookedScreen({
@@ -95,19 +96,20 @@ class _HoBookedScreenState extends ConsumerState<HoBookedScreen> {
   Future<void> _reportNoShow() async {
     final action = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Report no-show'),
-        content: const Text(
-          'The tradie hasn’t arrived. What would you like to do?',
-        ),
+      builder: (dialogContext) => THDialog(
+        title: 'Report no-show',
+        message: 'The tradie hasn’t arrived. What would you like to do?',
         actions: [
-          TextButton(
+          THButton(
+            label: 'Reassign',
+            size: THButtonSize.sm,
             onPressed: () => Navigator.pop(dialogContext, 'reassign'),
-            child: const Text('Reassign'),
           ),
-          TextButton(
+          THButton(
+            label: 'Cancel & refund',
+            size: THButtonSize.sm,
+            kind: THButtonKind.secondary,
             onPressed: () => Navigator.pop(dialogContext, 'cancel'),
-            child: const Text('Cancel & refund'),
           ),
         ],
       ),

@@ -39,6 +39,7 @@ import '../feedback/th_notice.dart';
 import '../feedback/th_state_view.dart';
 import 'th_shell.dart' show kThMaxContentWidth;
 import '../../viewmodels/theme_mode_viewmodel.dart';
+import 'th_dialog.dart';
 
 /// Role-appropriate quick replies — populate the composer for editing,
 /// never auto-send.
@@ -197,54 +198,19 @@ class _ThChatScreenState extends ConsumerState<ThChatScreen>
     final repo = ref.read(profileRepositoryProvider);
     try {
       if (action == 'block') {
-        final confirm = await showDialog<bool>(
-          context: context,
-          builder: (c) => AlertDialog(
-            title: const Text('Block user?'),
-            content: const Text(
-              'You will no longer be matched with this user.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(c, false),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(c, true),
-                child: const Text('Block'),
-              ),
-            ],
-          ),
+        final confirm = await showThConfirmDialog(
+          context,
+          title: 'Block user?',
+          message: 'You will no longer be matched with this user.',
+          confirmLabel: 'Block',
+          destructive: true,
         );
         if (confirm != true) return;
         await repo.blockUser(otherId);
         if (!context.mounted) return;
         THNotice.info(context, NoticeCopy.userBlocked);
       } else {
-        final reasonCtrl = TextEditingController();
-        final reason = await showDialog<String>(
-          context: context,
-          builder: (c) => AlertDialog(
-            title: const Text('Report abuse'),
-            content: TextField(
-              controller: reasonCtrl,
-              decoration: const InputDecoration(
-                hintText: 'What happened? (optional)',
-              ),
-              maxLines: 3,
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(c),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(c, reasonCtrl.text.trim()),
-                child: const Text('Report'),
-              ),
-            ],
-          ),
-        );
+        final reason = await showThReportDialog(context);
         if (reason == null) return;
         await repo.reportUser(otherId, reason: reason);
         if (!context.mounted) return;
