@@ -31,8 +31,6 @@ public class ApplicationClaimDto
 
 public class ApplicationCredentialDto : AdminCredentialDto
 {
-    /// <summary>Short-lived read link for the uploaded file.</summary>
-    public string DownloadUrl { get; set; } = string.Empty;
 }
 
 public class RejectReasonCodeDto

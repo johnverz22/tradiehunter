@@ -276,6 +276,7 @@ public class ProfileService : IProfileService
         if (tradie is null) return null;
 
         var creds = await _context.TradieCredentials
+            .Include(c => c.Service)
             .Where(c => c.TradieProfileId == tradie.Id)
             .OrderByDescending(c => c.Id)
             .ToListAsync();
@@ -294,6 +295,8 @@ public class ProfileService : IProfileService
                 LicenceBoard = c.LicenceBoard,
                 LicenceNumber = c.LicenceNumber,
                 LicenceExpiresUtc = c.LicenceExpiresUtc,
+                ServiceId = c.ServiceId,
+                ServiceName = c.Service?.Name,
                 DownloadUrl = (await _blob.GetReadSasUriAsync(
                     c.FileKey, _credentialsContainer, TimeSpan.FromMinutes(15))).ToString(),
             });
@@ -302,7 +305,7 @@ public class ProfileService : IProfileService
     }
 
     public async Task<CredentialUploadResult> UploadCredentialAsync(
-        string userId, Stream content, string fileName, string contentType, string type)
+        string userId, Stream content, string fileName, string contentType, string type, int? serviceId = null)
     {
         var tradie = await GetTradieAsync(userId);
         if (tradie is null) return new CredentialUploadResult { Error = "NotTradie" };
@@ -312,6 +315,18 @@ public class ProfileService : IProfileService
 
         if (!AllowedCredentialTypes.Contains(contentType.ToLowerInvariant()))
             return new CredentialUploadResult { Error = "InvalidFile" };
+
+        // Only licences, insurance and certifications say anything about a trade; check before storing the file.
+        string? linkedServiceName = null;
+        if (serviceId is not null)
+        {
+            if (!CredentialServiceRules.CanLinkToService(credType))
+                return new CredentialUploadResult { Error = "ServiceNotAllowed" };
+            linkedServiceName = await _context.Services
+                .Where(s => s.Id == serviceId.Value).Select(s => s.Name).FirstOrDefaultAsync();
+            if (linkedServiceName is null)
+                return new CredentialUploadResult { Error = "InvalidService" };
+        }
 
         var ext = Path.GetExtension(fileName).ToLowerInvariant();
         var key = $"credentials/{tradie.Id}/{Guid.NewGuid()}{ext}";
@@ -324,6 +339,7 @@ public class ProfileService : IProfileService
             FileKey = key,
             OriginalFileName = fileName,
             Status = CredentialStatus.Pending,
+            ServiceId = serviceId,
         };
         _context.TradieCredentials.Add(cred);
         await _context.SaveChangesAsync();
@@ -349,6 +365,14 @@ public class ProfileService : IProfileService
                 _logger?.LogWarning(ex, "CredentialSubmitted notification for {UserId} failed.", userId);
             }
 
+            var staffRows = new List<EmailSummaryRow>
+            {
+                new("Credential", $"#{cred.Id} ({credTypeLabel})"),
+                new("File", cred.OriginalFileName),
+            };
+            if (linkedServiceName is not null)
+                staffRows.Add(new("Service", linkedServiceName));
+
             try
             {
                 await _notifications.SendToStaffAsync(new StaffAlert(
@@ -356,11 +380,7 @@ public class ProfileService : IProfileService
                     EntityKey: $"credential:{cred.Id}",
                     Heading: "Credential awaiting review",
                     Body: $"A tradie uploaded a {credTypeLabel} credential ({cred.OriginalFileName}) for review.",
-                    Rows:
-                    [
-                        new EmailSummaryRow("Credential", $"#{cred.Id} ({credTypeLabel})"),
-                        new EmailSummaryRow("File", cred.OriginalFileName),
-                    ],
+                    Rows: staffRows,
                     AdminPath: "/credentials"));
             }
             catch (Exception ex)
@@ -377,6 +397,8 @@ public class ProfileService : IProfileService
                 Type = cred.Type.ToString(),
                 OriginalFileName = cred.OriginalFileName,
                 Status = cred.Status.ToString(),
+                ServiceId = cred.ServiceId,
+                ServiceName = linkedServiceName,
                 DownloadUrl = (await _blob.GetReadSasUriAsync(
                     key, _credentialsContainer, TimeSpan.FromMinutes(15))).ToString(),
             },

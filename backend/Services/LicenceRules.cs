@@ -11,6 +11,18 @@ namespace FixoApi.Services;
 /// </summary>
 public static class LicenceRules
 {
+    /// <summary>
+    /// Credentials linked to a service count only for that service. A licence with no service link
+    /// (uploaded before the link existed) still counts by board while this is true. Set from
+    /// <c>Matching:LegacyLicenceFallback</c> at startup (default true); switch it off once staff have
+    /// linked the existing licences. EF queries read this value into a local first.
+    /// </summary>
+    public static bool LegacyFallbackEnabled { get; set; } = true;
+
+    /// <summary>In-memory twin of the inline <c>ServiceId == x || (ServiceId == null &amp;&amp; legacy)</c> test.</summary>
+    public static bool CoversService(TradieCredential c, int serviceId, bool legacyFallback) =>
+        c.ServiceId == serviceId || (c.ServiceId == null && legacyFallback);
+
     public static string? NormaliseBoard(string? board) =>
         string.IsNullOrWhiteSpace(board) ? null : board.Trim().ToUpperInvariant();
 
@@ -18,7 +30,8 @@ public static class LicenceRules
     public static DateTime ExpiryInstant(DateTime expiresOn) =>
         DateTime.SpecifyKind(expiresOn.Date.AddDays(1), DateTimeKind.Utc);
 
-    public static bool Satisfies(TradieCredential c, string? serviceBoard, DateTime nowUtc) =>
+    public static bool Satisfies(TradieCredential c, string? serviceBoard, DateTime nowUtc, int? serviceId = null) =>
+        (serviceId == null || CoversService(c, serviceId.Value, LegacyFallbackEnabled)) &&
         c.Status == Enums.CredentialStatus.Approved &&
         c.Type == Enums.CredentialType.License &&
         (serviceBoard == null || c.LicenceBoard == serviceBoard) &&

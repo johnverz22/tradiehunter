@@ -5,7 +5,11 @@ import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
 import { KNOWN_BOARDS } from '../../credentials/lib/licenceForm';
 import { useAdminServices, useUpdateServiceRequirements } from '../hooks/useServiceRequirements';
-import type { AdminService } from '../../../services/adminApi';
+import {
+  REQUIRABLE_CREDENTIAL_TYPES,
+  type AdminService,
+  type CredentialType,
+} from '../../../services/adminApi';
 
 function describeError(error: unknown): string {
   if (axios.isAxiosError(error)) {
@@ -17,20 +21,38 @@ function describeError(error: unknown): string {
   return 'Please try again.';
 }
 
+type ServiceDraft = Pick<
+  AdminService,
+  'requiresLicence' | 'licenceBoard' | 'requiresInsurance' | 'requiredCredentialTypes'
+>;
+
+const TYPE_HELP: Record<string, string> = {
+  Certification: 'Trade certificate or qualification, approved for this service',
+  Other: 'Any other approved document (not tied to a service)',
+};
+
 interface RowProps {
   service: AdminService;
   saving: boolean;
-  onSave: (service: AdminService, next: Pick<AdminService, 'requiresLicence' | 'licenceBoard' | 'requiresInsurance'>) => void;
+  onSave: (service: AdminService, next: ServiceDraft) => void;
 }
 
 const ServiceRow: React.FC<RowProps> = ({ service, saving, onSave }) => {
   const [requiresLicence, setRequiresLicence] = useState(service.requiresLicence);
   const [board, setBoard] = useState(service.licenceBoard ?? '');
   const [requiresInsurance, setRequiresInsurance] = useState(service.requiresInsurance);
+  const [requiredTypes, setRequiredTypes] = useState<CredentialType[]>(service.requiredCredentialTypes ?? []);
+
+  const toggleType = (type: CredentialType, on: boolean) =>
+    setRequiredTypes((prev) => (on ? [...prev, type] : prev.filter((t) => t !== type)));
+  const sameTypes =
+    requiredTypes.length === (service.requiredCredentialTypes ?? []).length &&
+    requiredTypes.every((t) => (service.requiredCredentialTypes ?? []).includes(t));
 
   const dirty =
     requiresLicence !== service.requiresLicence ||
     requiresInsurance !== service.requiresInsurance ||
+    !sameTypes ||
     (requiresLicence && board.trim().toUpperCase() !== (service.licenceBoard ?? ''));
   const boardMissing = requiresLicence && board.trim() === '';
 
@@ -60,6 +82,23 @@ const ServiceRow: React.FC<RowProps> = ({ service, saving, onSave }) => {
           Needs insurance (hidden from tradies without a current certificate)
         </label>
       </div>
+      <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend className="label">Also needs an approved</legend>
+        <div className="grid c2">
+          {REQUIRABLE_CREDENTIAL_TYPES.map((type) => (
+            <label key={type} className="choice">
+              <input
+                type="checkbox"
+                className="check"
+                checked={requiredTypes.includes(type)}
+                onChange={(e) => toggleType(type, e.target.checked)}
+              />
+              {type === 'Certification' ? 'Certification' : 'Other document'}
+              <span className="block t-meta muted">{TYPE_HELP[type]}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       {requiresLicence && (
         <Field
           label="Licence board"
@@ -96,6 +135,7 @@ const ServiceRow: React.FC<RowProps> = ({ service, saving, onSave }) => {
               requiresLicence,
               licenceBoard: requiresLicence ? board.trim().toUpperCase() : null,
               requiresInsurance,
+              requiredCredentialTypes: requiredTypes,
             })
           }
         >
@@ -115,7 +155,7 @@ export const ServiceRequirementsCard: React.FC = () => {
 
   const save = async (
     service: AdminService,
-    next: Pick<AdminService, 'requiresLicence' | 'licenceBoard' | 'requiresInsurance'>,
+    next: ServiceDraft,
   ) => {
     setSavedName(null);
     setError(null);
@@ -126,6 +166,7 @@ export const ServiceRequirementsCard: React.FC = () => {
           requiresLicence: next.requiresLicence,
           licenceBoard: next.licenceBoard ?? undefined,
           requiresInsurance: next.requiresInsurance,
+          requiredCredentialTypes: next.requiredCredentialTypes,
         },
       });
       setSavedName(service.name);
@@ -155,7 +196,7 @@ export const ServiceRequirementsCard: React.FC = () => {
         {data?.map((service) => (
           <ServiceRow
             // Remount when the saved values change so the row's draft resets to them.
-            key={`${service.id}-${service.requiresLicence}-${service.licenceBoard ?? ''}-${service.requiresInsurance}`}
+            key={`${service.id}-${service.requiresLicence}-${service.licenceBoard ?? ''}-${service.requiresInsurance}-${(service.requiredCredentialTypes ?? []).join('+')}`}
             service={service}
             saving={update.isPending && update.variables?.id === service.id}
             onSave={save}

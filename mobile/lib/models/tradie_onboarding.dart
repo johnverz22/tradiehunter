@@ -195,6 +195,10 @@ enum CredentialKind {
 
   const CredentialKind(this.wireName, this.label);
 
+  /// Mirrors the backend: only these types can name the service they cover.
+  bool get canLinkToService =>
+      this == license || this == insurance || this == certification;
+
   static CredentialKind fromWire(String? value) {
     final v = value?.toLowerCase();
     return CredentialKind.values.firstWhere(

@@ -122,19 +122,21 @@ public class AvailableJobsService
 
         // Boards of the tradie's approved, unexpired licences. A licenced service is quottable
         // when a licence from its board is held; a service with no board accepts any board.
-        var heldBoards = new List<string?>();
+        var heldLicences = new List<(int? ServiceId, string? Board)>();
         if (licencedServices.Count > 0)
         {
-            heldBoards = await _context.TradieCredentials
+            var held = await _context.TradieCredentials
                 .AsNoTracking()
                 .Where(c =>
                     c.TradieProfile.UserId == tradieId &&
                     c.Status == CredentialStatus.Approved &&
                     c.Type == CredentialType.License &&
                     (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > now))
-                .Select(c => c.LicenceBoard)
+                .Select(c => new { c.ServiceId, c.LicenceBoard })
                 .ToListAsync(ct);
+            heldLicences = held.Select(h => (h.ServiceId, h.LicenceBoard)).ToList();
         }
+        var legacyLicence = LicenceRules.LegacyFallbackEnabled;
 
         var quottableServiceIds = tradieServiceIds
             .Where(id => !licencedServiceIds.Contains(id))
@@ -142,9 +144,22 @@ public class AvailableJobsService
         foreach (var svc in licencedServices)
         {
             var board = LicenceRules.NormaliseBoard(svc.LicenceBoard);
-            if (heldBoards.Count > 0 && (board == null || heldBoards.Contains(board)))
+            // 13b: a licence counts for the service it is linked to; unlinked (legacy) ones count by board.
+            if (heldLicences.Any(h =>
+                    (h.ServiceId == svc.Id || (h.ServiceId == null && legacyLicence)) &&
+                    (board == null || h.Board == board)))
                 quottableServiceIds.Add(svc.Id);
         }
+
+        // Extra credential types staff require for a service (Certification / Other).
+        var requiredTypeServices = await _context.Services
+            .AsNoTracking()
+            .Where(s => tradieServiceIds.Contains(s.Id) && s.RequiredCredentialTypes != null && s.RequiredCredentialTypes != "")
+            .Select(s => new { s.Id, s.RequiredCredentialTypes })
+            .ToListAsync(ct);
+        foreach (var rs in requiredTypeServices)
+            if (!await TradieEligibility.HoldsRequiredCredentialsAsync(_context, tradieId, rs.Id, rs.RequiredCredentialTypes))
+                quottableServiceIds.Remove(rs.Id);
 
         // 13b A10: services that require insurance are only quottable with a current certificate.
         var insuranceServiceIds = await _context.Services
@@ -157,8 +172,9 @@ public class AvailableJobsService
             var insured = await _context.TradieProfiles
                 .AsNoTracking()
                 .AnyAsync(p => p.UserId == tradieId && p.HasInsurance, ct);
-            if (!insured)
-                quottableServiceIds.ExceptWith(insuranceServiceIds);
+            var links = await InsuranceRules.LoadCurrentLinksAsync(_context, tradieId, ct);
+            quottableServiceIds.ExceptWith(
+                insuranceServiceIds.Where(id => !InsuranceRules.Covers(insured, links, id)));
         }
 
         if (quottableServiceIds.Count == 0)

@@ -251,11 +251,13 @@ class ProfileRepository {
     required String filePath,
     required String fileName,
     required CredentialKind kind,
+    int? serviceId,
   }) async {
     try {
       final form = FormData.fromMap({
         'file': await MultipartFile.fromFile(filePath, filename: fileName),
         'type': kind.wireName,
+        'serviceId': ?serviceId,
       });
       final res = await _dio.post(
         '/api/tradie/credentials',

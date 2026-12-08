@@ -15,6 +15,6 @@ public interface IProfileService
     /// <returns>Null when the user has no tradie profile; false when a service id is unknown.</returns>
     Task<bool?> UpdateRatesAsync(string userId, UpdateRatesRequest request);
     Task<List<TradieCredentialDto>?> GetCredentialsAsync(string userId);
-    Task<CredentialUploadResult> UploadCredentialAsync(string userId, Stream content, string fileName, string contentType, string type);
+    Task<CredentialUploadResult> UploadCredentialAsync(string userId, Stream content, string fileName, string contentType, string type, int? serviceId = null);
     Task<List<ServiceCatalogDto>> GetServicesAsync();
 }

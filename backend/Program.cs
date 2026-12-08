@@ -349,6 +349,9 @@ builder.Services.AddSingleton<IPushSender>(sp => sp.GetRequiredService<PushNotif
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 
 // ── Middleware pipeline ──────────────────────────────────────────────────────
+// Credentials not yet linked to a service keep counting by licence board while this is on.
+LicenceRules.LegacyFallbackEnabled = builder.Configuration.GetValue("Matching:LegacyLicenceFallback", true);
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())

@@ -10,13 +10,13 @@ import { DataTable, type ColumnDef, type RowAction } from '../../../components/D
 import { Pagination } from '../../../components/Pagination';
 import { formatDate } from '../../../utils/format';
 import { usePaymentQueue, usePaymentReview } from '../hooks/usePayments';
-import { PaymentReviewModal, type PaymentActionKind } from '../components/PaymentReviewModal';
+import { PaymentReviewModal, type PaymentActionKind, type PaymentModalKind } from '../components/PaymentReviewModal';
 import type { PendingPayment } from '../../../services/adminApi';
 
 const PAGE_SIZE = 20;
 
 interface PendingAction {
-  kind: PaymentActionKind;
+  kind: PaymentModalKind;
   payment: PendingPayment;
 }
 
@@ -145,7 +145,7 @@ export const PaymentQueue: React.FC = () => {
   } = usePaymentQueue({ page, pageSize: PAGE_SIZE });
   const { verify, reject } = usePaymentReview();
 
-  const openAction = (kind: PaymentActionKind, payment: PendingPayment) => {
+  const openAction = (kind: PaymentModalKind, payment: PendingPayment) => {
     setSuccessMessage(null);
     setActionError(null);
     setRejectReason('');
@@ -158,7 +158,7 @@ export const PaymentQueue: React.FC = () => {
   };
 
   const handleConfirm = async () => {
-    if (!pendingAction) return;
+    if (!pendingAction || pendingAction.kind === 'view') return;
     const { kind, payment } = pendingAction;
     setActionError(null);
 
@@ -283,11 +283,16 @@ export const PaymentQueue: React.FC = () => {
 
   const rowActions = (payment: PendingPayment): RowAction[] => [
     {
+      label: 'View details',
+      onClick: () => openAction('view', payment),
+      variant: 'ghost',
+      primary: true,
+    },
+    {
       label: 'Verify',
       onClick: () => openAction('verify', payment),
       variant: 'primary',
       disabled: busy,
-      primary: true,
     },
     {
       label: 'Reject',
@@ -413,6 +418,7 @@ export const PaymentQueue: React.FC = () => {
         <PaymentReviewModal
           payment={pendingAction.payment}
           kind={pendingAction.kind}
+          onChoose={(kind) => openAction(kind, pendingAction.payment)}
           reason={rejectReason}
           onReasonChange={setRejectReason}
           confirmLabel={pendingAction.kind === 'verify' ? 'Verify payment' : 'Reject payment'}

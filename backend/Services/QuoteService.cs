@@ -131,11 +131,14 @@ public class QuoteService
             {
                 var licBoard = LicenceRules.NormaliseBoard(service.LicenceBoard);
                 var licNow = DateTime.UtcNow;
+                var licServiceId = job.ServiceId;
+                var licLegacy = LicenceRules.LegacyFallbackEnabled;
                 var hasLicence = await _context.TradieCredentials
                     .AnyAsync(c =>
                         c.TradieProfile.UserId == tradieId &&
                         c.Status == CredentialStatus.Approved &&
                         c.Type == CredentialType.License &&
+                        (c.ServiceId == licServiceId || (c.ServiceId == null && licLegacy)) &&
                         (licBoard == null || c.LicenceBoard == licBoard) &&
                         (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow));
                 if (!hasLicence)
@@ -146,11 +149,14 @@ public class QuoteService
             // 13b A10: insurance gate, same rule as TradieEligibility.
             if (service != null && service.RequiresInsurance)
             {
-                var insured = await _context.TradieProfiles
-                    .AnyAsync(p => p.UserId == tradieId && p.HasInsurance);
-                if (!insured)
+                if (!await InsuranceRules.CoversAsync(_context, tradieId, service.Id))
                     throw new InvalidOperationException(QuoteRefusal(IneligibilityReason.NoInsurance));
             }
+
+            // Extra credential types staff require for this service.
+            if (service != null && !await TradieEligibility.HoldsRequiredCredentialsAsync(
+                    _context, tradieId, service.Id, service.RequiredCredentialTypes))
+                throw new InvalidOperationException(QuoteRefusal(IneligibilityReason.MissingCredential));
         }
         else
         {
@@ -249,6 +255,8 @@ public class QuoteService
             "This job requires a licence credential. Upload your licence and wait for approval.",
         IneligibilityReason.NoInsurance =>
             "This job requires current insurance. Upload your certificate of currency and wait for approval.",
+        IneligibilityReason.MissingCredential =>
+            "This job requires a credential we don't have approved for you yet. Upload it and wait for approval.",
         IneligibilityReason.OutOfArea => "This job is outside your service area.",
         _ => "You cannot quote on this job.",
     };

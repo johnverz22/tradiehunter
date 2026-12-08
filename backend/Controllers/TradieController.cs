@@ -160,7 +160,8 @@ public class TradieController : ControllerBase
 
     [HttpPost("credentials")]
     [RequestSizeLimit(MaxCredentialBytes + 4096)]
-    public async Task<IActionResult> UploadCredential([FromForm] IFormFile file, [FromForm] string type)
+    public async Task<IActionResult> UploadCredential(
+        [FromForm] IFormFile file, [FromForm] string type, [FromForm] int? serviceId = null)
     {
         var userId = CurrentUserId;
         if (userId is null) return Unauthorized();
@@ -173,13 +174,15 @@ public class TradieController : ControllerBase
             return BadRequest(new { message = "Credential type is required (License, Insurance, Certification, Other)." });
 
         var result = await _profiles.UploadCredentialAsync(
-            userId, file.OpenReadStream(), file.FileName, file.ContentType, type);
+            userId, file.OpenReadStream(), file.FileName, file.ContentType, type, serviceId);
 
         if (!result.Succeeded)
             return result.Error switch
             {
                 "NotTradie" => Forbid(),
                 "InvalidType" => BadRequest(new { message = "Unknown credential type." }),
+                "InvalidService" => BadRequest(new { message = "That service does not exist." }),
+                "ServiceNotAllowed" => BadRequest(new { message = "Only a licence, insurance or certification can be linked to a service." }),
                 _ => BadRequest(new { message = "File type is not allowed. Use JPEG, PNG, or PDF." }),
             };
 

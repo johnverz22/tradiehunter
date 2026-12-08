@@ -56,6 +56,9 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
         {
             entity.Property(c => c.Type).HasConversion<string>();
             entity.Property(c => c.Status).HasConversion<string>();
+            // A service is never deleted while credentials point at it; the link just clears.
+            entity.HasOne(c => c.Service).WithMany().HasForeignKey(c => c.ServiceId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasIndex(c => c.ServiceId);
         });
 
         builder.Entity<Service>()

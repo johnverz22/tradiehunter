@@ -101,6 +101,8 @@ export interface AdminAccountStatusNote {
 
 export interface AdminCredential {
   id: number;
+  /** Short-lived (15 min) read link for the uploaded file. */
+  downloadUrl?: string;
   type: string;
   status: 'Pending' | 'Approved' | 'Rejected' | string;
   originalFileName: string;
@@ -112,6 +114,11 @@ export interface AdminCredential {
   licenceClass?: string | null;
   licenceNumber?: string | null;
   licenceExpiresUtc?: string | null;
+  /** Service the credential was uploaded for. Null for Identity/Other and for older uploads. */
+  serviceId?: number | null;
+  serviceName?: string | null;
+  /** Set when the credential does not line up with the services the tradie offers. */
+  eligibilityWarning?: string | null;
 }
 
 export interface AdminTradieRate {
@@ -532,6 +539,11 @@ export interface PendingCredential {
   licenceClass?: string | null;
   licenceNumber?: string | null;
   licenceExpiresUtc?: string | null;
+  /** Service the tradie picked at upload (null on Identity/Other and on older uploads). */
+  serviceId?: number | null;
+  serviceName?: string | null;
+  /** Set when the credential does not line up with the services the tradie offers. */
+  eligibilityWarning?: string | null;
   /** Private-bucket SAS URL; expires 15 minutes after the queue was fetched. */
   downloadUrl: string;
 }
@@ -566,6 +578,8 @@ export interface ReviewCredentialRequest {
   licenceClass?: string;
   licenceNumber?: string;
   licenceExpiresOn?: string;
+  /** Link (or re-link) the credential to a service while reviewing. Ignored for Identity/Other. */
+  serviceId?: number;
 }
 
 // ── Service requirements (13b D1/D2) ──────────────────────────────────────────
@@ -577,6 +591,8 @@ export interface AdminService {
   requiresLicence: boolean;
   licenceBoard?: string | null;
   requiresInsurance: boolean;
+  /** Extra credential types required for the service (Certification, Other). */
+  requiredCredentialTypes: CredentialType[];
 }
 
 export interface ServiceRequirementsRequest {
@@ -584,7 +600,15 @@ export interface ServiceRequirementsRequest {
   /** Required when `requiresLicence` is true. The server stores it upper case. */
   licenceBoard?: string;
   requiresInsurance: boolean;
+  /** Omit to leave the stored set unchanged; an empty list clears it. */
+  requiredCredentialTypes?: CredentialType[];
 }
+
+/** Credential types a service can require besides the licence and insurance flags. */
+export const REQUIRABLE_CREDENTIAL_TYPES: CredentialType[] = ['Certification', 'Other'];
+
+/** Only these types say anything about a trade, so only these carry a service link. */
+export const SERVICE_LINKABLE_TYPES: CredentialType[] = ['License', 'Insurance', 'Certification'];
 
 export const fetchAdminServices = (): Promise<AdminService[]> =>
   api.get('/admin/services').then((r) => r.data);

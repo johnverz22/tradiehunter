@@ -22,6 +22,7 @@ public static class EligibilityReasons
     public const string Blocked = "blocked";
     public const string OutOfArea = "out_of_area";
     public const string NoInsurance = "no_insurance";
+    public const string MissingCredential = "missing_credential";
 
     // Profile-level only: there is no job location or homeowner to test against here.
     public const string NoLocation = "no_location";
@@ -36,6 +37,7 @@ public static class EligibilityReasons
         IneligibilityReason.Blocked => Blocked,
         IneligibilityReason.OutOfArea => OutOfArea,
         IneligibilityReason.NoInsurance => NoInsurance,
+        IneligibilityReason.MissingCredential => MissingCredential,
         _ => reason.ToString(),
     };
 
@@ -46,7 +48,7 @@ public static class EligibilityReasons
     public static IReadOnlyList<EligibilityReason> ForProfile(
         bool isActive, bool isVerified, bool isAvailable, bool online, bool hasLocation,
         IReadOnlyList<RateFact> rates, IReadOnlyList<TradieCredential> heldLicences,
-        bool hasInsurance = true)
+        bool hasInsurance = true, IReadOnlyCollection<int?>? insuranceLinks = null)
     {
         var reasons = new List<EligibilityReason>();
         if (!isActive)
@@ -65,14 +67,16 @@ public static class EligibilityReasons
         foreach (var r in rates.Where(r => r.RequiresLicence))
         {
             var board = LicenceRules.NormaliseBoard(r.LicenceBoard);
-            if (heldLicences.Any(c => board == null || c.LicenceBoard == board)) continue;
+            if (heldLicences.Any(c => LicenceRules.CoversService(c, r.ServiceId, LicenceRules.LegacyFallbackEnabled) &&
+                                      (board == null || c.LicenceBoard == board))) continue;
             var needs = board == null ? "a valid licence" : $"a valid {board} licence";
             reasons.Add(new(NotLicensed, $"{r.ServiceName} is hidden until {needs} is approved.",
                 r.ServiceId, r.ServiceName));
         }
 
         // 13b A10: services that require insurance stay hidden until a current certificate is approved.
-        foreach (var r in rates.Where(r => r.RequiresInsurance && !hasInsurance))
+        foreach (var r in rates.Where(r =>
+                     r.RequiresInsurance && !InsuranceRules.Covers(hasInsurance, insuranceLinks ?? [], r.ServiceId)))
             reasons.Add(new(NoInsurance, $"{r.ServiceName} is hidden until a current insurance certificate is approved.",
                 r.ServiceId, r.ServiceName));
         return reasons;

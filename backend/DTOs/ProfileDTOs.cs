@@ -140,6 +140,10 @@ public class TradieCredentialDto
     public string? LicenceNumber { get; set; }
     public DateTime? LicenceExpiresUtc { get; set; }
 
+    /// <summary>The service this credential covers, when the tradie picked one at upload.</summary>
+    public int? ServiceId { get; set; }
+    public string? ServiceName { get; set; }
+
     /// <summary>Short-lived read URL so the owner can preview the upload.</summary>
     public string? DownloadUrl { get; set; }
 }
@@ -147,7 +151,7 @@ public class TradieCredentialDto
 public class CredentialUploadResult
 {
     public TradieCredentialDto? Credential { get; set; }
-    /// <summary>One of: NotTradie, InvalidType, InvalidFile.</summary>
+    /// <summary>One of: NotTradie, InvalidType, InvalidFile, InvalidService, ServiceNotAllowed.</summary>
     public string? Error { get; set; }
     public bool Succeeded => Credential is not null;
 }
