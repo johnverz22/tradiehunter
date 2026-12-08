@@ -10,7 +10,13 @@ import { DataTable, type ColumnDef, type RowAction } from '../../../components/D
 import { Pagination } from '../../../components/Pagination';
 import { ConfirmModal } from '../../../components/ConfirmModal';
 import { useCredentialQueue, useReviewCredential } from '../hooks/useCredentials';
-import type { PendingCredential, ReviewedCredential } from '../../../services/adminApi';
+import { useAdminServices } from '../../settings/hooks/useServiceRequirements';
+import {
+  SERVICE_LINKABLE_TYPES,
+  type PendingCredential,
+  type ReviewCredentialRequest,
+  type ReviewedCredential,
+} from '../../../services/adminApi';
 import { formatAge, formatDate } from '../../../utils/format';
 import {
   EMPTY_LICENCE_FORM,
@@ -107,6 +113,9 @@ export const CredentialQueue: React.FC = () => {
   const [licence, setLicence] = useState<LicenceFormValues>(EMPTY_LICENCE_FORM);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  /** Service chosen in the approve dialog; '' means leave the link as it is. */
+  const [linkServiceId, setLinkServiceId] = useState('');
+  const { data: services } = useAdminServices();
 
   const {
     data,
@@ -122,6 +131,7 @@ export const CredentialQueue: React.FC = () => {
     setActionError(null);
     setRejectReason('');
     setLicence(EMPTY_LICENCE_FORM);
+    setLinkServiceId(credential.serviceId ? String(credential.serviceId) : '');
     setPendingAction({ kind, credential });
   };
 
@@ -136,16 +146,24 @@ export const CredentialQueue: React.FC = () => {
     setActionError(null);
 
     try {
+      // Only send a link when staff picked a different service than the one on file.
+      const link: Pick<ReviewCredentialRequest, 'serviceId'> =
+        kind === 'approve' &&
+        SERVICE_LINKABLE_TYPES.includes(credential.type) &&
+        linkServiceId !== '' &&
+        Number(linkServiceId) !== credential.serviceId
+          ? { serviceId: Number(linkServiceId) }
+          : {};
       const reviewed = await reviewMutation.mutateAsync({
         id: credential.id,
         request:
           kind === 'reject'
             ? { status: 'Rejected', rejectReason: rejectReason.trim() }
             : credential.type === 'License'
-              ? { status: 'Approved', ...licenceRequestFields(licence) }
+              ? { status: 'Approved', ...licenceRequestFields(licence), ...link }
               : credential.type === 'Insurance'
-                ? { status: 'Approved', ...insuranceRequestFields(licence) }
-                : { status: 'Approved' },
+                ? { status: 'Approved', ...insuranceRequestFields(licence), ...link }
+                : { status: 'Approved', ...link },
       });
       setSuccessMessage(reviewSummary(reviewed));
       // Reviewing the only row left on a page would leave it empty — step back.
@@ -206,6 +224,30 @@ export const CredentialQueue: React.FC = () => {
       priority: 'secondary',
       cell: (credential) => (
         <Badge tone="info">{credential.type}</Badge>
+      ),
+    },
+    {
+      key: 'service',
+      header: 'Service',
+      priority: 'secondary',
+      cell: (credential) => (
+        <div>
+          {SERVICE_LINKABLE_TYPES.includes(credential.type) ? (
+            credential.serviceName ? (
+              <span>{credential.serviceName}</span>
+            ) : (
+              <span className="muted">Not linked</span>
+            )
+          ) : (
+            <span className="muted">—</span>
+          )}
+          {credential.eligibilityWarning && (
+            <span className="block" style={{ marginBlockStart: 'var(--sp-1)' }}>
+              <Badge tone="warn">Check services</Badge>
+              <span className="block t-meta muted">{credential.eligibilityWarning}</span>
+            </span>
+          )}
+        </div>
       ),
     },
     {
@@ -324,6 +366,35 @@ export const CredentialQueue: React.FC = () => {
           onConfirm={handleConfirm}
           onCancel={closeAction}
         >
+          {pendingAction.credential.eligibilityWarning && (
+            <Banner variant="warn" title="Check before approving">
+              {pendingAction.credential.eligibilityWarning}
+            </Banner>
+          )}
+          {pendingAction.kind === 'approve' &&
+            SERVICE_LINKABLE_TYPES.includes(pendingAction.credential.type) && (
+              <Field
+                label="Service this covers"
+                optional
+                help="Links the document to one service, so a licence only unlocks the trade it was issued for. Leave unlinked for older uploads you cannot place."
+              >
+                {(a11y) => (
+                  <select
+                    {...a11y}
+                    className="select"
+                    value={linkServiceId}
+                    onChange={(e) => setLinkServiceId(e.target.value)}
+                  >
+                    <option value="">Not linked</option>
+                    {services?.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            )}
           {needsLicenceDetails && (
             <div className="stack">
               <div className="grid c2">
