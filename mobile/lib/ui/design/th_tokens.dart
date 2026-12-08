@@ -500,13 +500,6 @@ abstract class THTheme {
         ),
         titleTextStyle: THType.title.copyWith(color: c.text),
         contentTextStyle: THType.body.copyWith(color: c.textSoft),
-        titlePadding: const EdgeInsets.fromLTRB(
-          Space.s5,
-          Space.s5,
-          Space.s5,
-          Space.s2,
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: Space.s5),
         actionsPadding: const EdgeInsets.all(Space.s5),
       ),
       extensions: <ThemeExtension<dynamic>>[c],

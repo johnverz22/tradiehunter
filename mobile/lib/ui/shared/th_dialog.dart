@@ -23,17 +23,59 @@ class THDialog extends StatelessWidget {
   final List<Widget> actions;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(title),
-    content: content ?? Text(message!),
-    actions: [
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Space.s2,
-        children: actions,
+  Widget build(BuildContext context) {
+    final c = context.th;
+    // Plain Dialog, not AlertDialog: AlertDialog wraps its child in
+    // IntrinsicWidth, which cannot measure content containing LayoutBuilder
+    // (e.g. THKeyValue rows).
+    return Dialog(
+      backgroundColor: c.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.card),
+        side: BorderSide(color: c.line),
       ),
-    ],
-  );
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: Space.s6,
+        vertical: Space.s6,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.s5,
+              Space.s5,
+              Space.s5,
+              Space.s2,
+            ),
+            child: Text(title, style: THType.title.copyWith(color: c.text)),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s5),
+              child:
+                  content ??
+                  Text(
+                    message!,
+                    style: THType.body.copyWith(color: c.textSoft),
+                  ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(Space.s5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.s2,
+              children: actions,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Confirm / cancel dialog. Resolves to true only on confirm; dismissing
