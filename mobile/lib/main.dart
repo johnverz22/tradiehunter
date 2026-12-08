@@ -61,13 +61,16 @@ void main() async {
   // GoogleService-Info.plist, so we pass no clientId there (a runtime clientId
   // would override the plist). The web client is only the ID-token audience.
   const webClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
-  final usePlistClientId = !kIsWeb &&
+  final usePlistClientId =
+      !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.iOS ||
           defaultTargetPlatform == TargetPlatform.macOS);
   try {
     await GoogleSignIn.instance
         .initialize(
-          clientId: usePlistClientId || webClientId.isEmpty ? null : webClientId,
+          clientId: usePlistClientId || webClientId.isEmpty
+              ? null
+              : webClientId,
           serverClientId: webClientId.isEmpty ? null : webClientId,
         )
         .timeout(const Duration(seconds: 5));
@@ -125,18 +128,37 @@ class _ThAppState extends ConsumerState<ThApp> {
   void initState() {
     super.initState();
     _wireFcmListeners();
+    unawaited(_registerCurrentToken());
 
     // Route from the launch notification once the first frame is rendered.
-    if (widget.initialMessage != null) {
+    final launchMessage = widget.initialMessage;
+    if (launchMessage != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _routeFromMessage(widget.initialMessage!);
+        _recordNotification(launchMessage);
+        _applyDataSideEffects(launchMessage);
+        _routeFromMessage(launchMessage);
       });
     }
   }
 
+  // Kick FCM registration on every launch: onRegistered only fires when
+  // register() runs (post-login) or the FID rotates, and logout wipes backend
+  // tokens — so an already logged-in session would otherwise never
+  // re-register and pushes would silently stop. onRegistered delivers the
+  // Firebase Installation ID the backend sends to (Message.Fid direct-send).
+  Future<void> _registerCurrentToken() async {
+    try {
+      await FirebaseMessaging.instance.register().timeout(
+        const Duration(seconds: 10),
+      );
+    } catch (e) {
+      debugPrint('FCM registration on launch failed: $e');
+    }
+  }
+
   void _wireFcmListeners() {
-    // Token refresh — FCM rotates the token after reinstalls, data clears, etc.
-    // Always sync the new token to the backend.
+    // FID registration/rotation — register() (launch + post-login) and FCM
+    // itself emit the installation id here. Always sync it to the backend.
     FirebaseMessaging.instance.onRegistered.listen((newToken) async {
       debugPrint('FCM token refreshed');
       final repo = ref.read(authRepositoryProvider);
@@ -152,30 +174,47 @@ class _ThAppState extends ConsumerState<ThApp> {
     // User tapped a notification while the app was backgrounded (not terminated).
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       debugPrint('FCM tapped (backgrounded): ${message.data}');
+      if (!mounted) return;
+      _recordNotification(message);
+      _applyDataSideEffects(message);
       _routeFromMessage(message);
     });
   }
 
-  // Show an in-app banner for foreground messages and offer a navigation action.
-  void _handleForegroundMessage(RemoteMessage message) {
-    final notification = message.notification;
-    if (!mounted) return;
-
-    // Record the live message in the H20 notifications inbox (H20 mockup).
+  // Record a live FCM message in the H20 notifications inbox (H20 mockup).
+  void _recordNotification(RemoteMessage message) {
     ref
         .read(notificationCenterProvider.notifier)
         .add(
           ThNotification.fromRemote(
-            title: notification?.title,
-            body: notification?.body,
+            title: message.notification?.title,
+            body: message.notification?.body,
             data: message.data,
           ),
         );
+  }
+
+  // Show an in-app banner for foreground messages and offer a navigation action.
+  void _handleForegroundMessage(RemoteMessage message) {
+    if (!mounted) return;
+
+    _recordNotification(message);
+    // Incoming job request (QA §3): the full-screen alert owns it, so no toast.
+    if (_applyDataSideEffects(message)) return;
+
+    unawaited(_showForeground(message));
+  }
+
+  // Data-payload side effects shared by foreground, tap and cold-start paths:
+  // refresh whatever the event affects. Returns true when the message is owned
+  // by a dedicated surface (the incoming-offer alert) and needs no further UI.
+  bool _applyDataSideEffects(RemoteMessage message) {
+    final data = message.data;
 
     // Plan 10 Q2.7: a new quote refreshes the jobs list badge and quotes screen.
-    if (message.data['type'] == 'quote_submitted') {
+    if (data['type'] == 'quote_submitted') {
       ref.read(jobsViewModelProvider.notifier).loadHomeownerJobs();
-      final jobId = message.data['jobId']?.toString();
+      final jobId = data['jobId']?.toString();
       if (jobId != null && jobId.isNotEmpty) {
         ref.invalidate(quotesProvider(jobId));
       }
@@ -184,19 +223,18 @@ class _ThAppState extends ConsumerState<ThApp> {
     // Credential decision (approved / rejected): re-fetch the tradie profile so
     // that isVerified and the verification banner update immediately without
     // requiring a manual pull-to-refresh.
-    if (message.data['type'] == 'credential_decision' ||
-        message.data['type'] == 'licence_expired') {
+    if (data['type'] == 'credential_decision' ||
+        data['type'] == 'licence_expired') {
       ref.read(profileViewModelProvider.notifier).loadProfile();
     }
 
     // Incoming job request (QA §3): the full-screen alert owns it, so no
     // toast. Refetch so the queue has the offer even if the hub event lags.
-    if (message.data['channel'] == LocalNotifications.incomingRequestsChannel) {
+    if (data['channel'] == LocalNotifications.incomingRequestsChannel) {
       unawaited(ref.read(incomingOfferCoordinatorProvider.notifier).refresh());
-      return;
+      return true;
     }
-
-    unawaited(_showForeground(message));
+    return false;
   }
 
   bool _warnedNotificationsOff = false;
