@@ -391,6 +391,9 @@ public class AdminService : IAdminService
             .OrderBy(s => s.Weekday).ThenBy(s => s.StartTime)
             .ToListAsync();
 
+        var serviceFacts = await CredentialServiceRules.LoadFactsAsync(_db);
+        var offeredServiceIds = rates.Select(r => r.ServiceId).ToHashSet();
+
         var nowUtc = DateTime.UtcNow;
         var heldLicences = credentials.Where(c =>
             c.Type == CredentialType.License && c.Status == CredentialStatus.Approved &&
@@ -414,7 +417,8 @@ public class AdminService : IAdminService
             .Where(r =>
             {
                 var board = LicenceRules.NormaliseBoard(r.Service.LicenceBoard);
-                return !heldLicences.Any(c => board == null || c.LicenceBoard == board);
+                return !heldLicences.Any(c => LicenceRules.CoversService(c, r.ServiceId, LicenceRules.LegacyFallbackEnabled) &&
+                                              (board == null || c.LicenceBoard == board));
             })
             .Select(r => r.Service.Name).ToList();
         if (licenceServices.Count > 0)
@@ -461,6 +465,10 @@ public class AdminService : IAdminService
                 LicenceClass = c.LicenceClass,
                 LicenceNumber = c.LicenceNumber,
                 LicenceExpiresUtc = c.LicenceExpiresUtc,
+                ServiceId = c.ServiceId,
+                ServiceName = serviceFacts.FirstOrDefault(f => f.Id == c.ServiceId)?.Name,
+                EligibilityWarning = CredentialServiceRules.EligibilityWarning(
+                    c.Type, c.ServiceId, c.LicenceBoard, offeredServiceIds, serviceFacts),
             }).ToList(),
             Rates = rates.Select(r => new AdminTradieRateDto
             {
@@ -1196,11 +1204,23 @@ public class AdminService : IAdminService
                 return new ReviewCredentialResult { Error = "That insurance certificate has already expired." };
         }
 
+        // Staff can tie an older upload to the trade it covers while reviewing. Identity and Other never carry one.
+        var linkServiceId = cred.ServiceId;
+        if (request.ServiceId is int requestedServiceId)
+        {
+            if (!CredentialServiceRules.CanLinkToService(cred.Type))
+                return new ReviewCredentialResult { Error = $"A {cred.Type} credential cannot be linked to a service." };
+            if (!await _db.Services.AnyAsync(s => s.Id == requestedServiceId))
+                return new ReviewCredentialResult { Error = "That service does not exist." };
+            linkServiceId = requestedServiceId;
+        }
+
         var before = new
         {
             cred.Id, Status = cred.Status.ToString(), cred.RejectReason,
-            cred.LicenceBoard, cred.LicenceNumber, cred.LicenceExpiresUtc,
+            cred.LicenceBoard, cred.LicenceNumber, cred.LicenceExpiresUtc, cred.ServiceId,
         };
+        cred.ServiceId = linkServiceId;
         cred.Status = status;
         cred.LicenceBoard = licBoard;
         cred.LicenceClass = licBoard == null ? null : request.LicenceClass?.Trim();
@@ -1248,7 +1268,7 @@ public class AdminService : IAdminService
             before, new
             {
                 cred.Id, Status = cred.Status.ToString(), cred.RejectReason, cred.RejectReasonCode, cred.ReviewedById,
-                cred.LicenceBoard, cred.LicenceNumber, cred.LicenceExpiresUtc,
+                cred.LicenceBoard, cred.LicenceNumber, cred.LicenceExpiresUtc, cred.ServiceId,
             });
 
         var dto = await MapToPendingCredentialDtoAsync(cred);
@@ -1316,6 +1336,9 @@ public class AdminService : IAdminService
                 LicenceClass = dto.LicenceClass,
                 LicenceNumber = dto.LicenceNumber,
                 LicenceExpiresUtc = dto.LicenceExpiresUtc,
+                ServiceId = dto.ServiceId,
+                ServiceName = dto.ServiceName,
+                EligibilityWarning = dto.EligibilityWarning,
                 DownloadUrl = dto.DownloadUrl,
                 Status = cred.Status.ToString(),
                 RejectReason = cred.RejectReason,
@@ -1326,8 +1349,10 @@ public class AdminService : IAdminService
         };
     }
 
-    private async Task<PendingCredentialDto> MapToPendingCredentialDtoAsync(TradieCredential c) =>
-        new()
+    private async Task<PendingCredentialDto> MapToPendingCredentialDtoAsync(TradieCredential c)
+    {
+        var (serviceName, warning) = await ServiceLinkInfoAsync(c);
+        return new PendingCredentialDto
         {
             Id = c.Id,
             Type = c.Type.ToString(),
@@ -1342,25 +1367,49 @@ public class AdminService : IAdminService
             LicenceClass = c.LicenceClass,
             LicenceNumber = c.LicenceNumber,
             LicenceExpiresUtc = c.LicenceExpiresUtc,
+            ServiceId = c.ServiceId,
+            ServiceName = serviceName,
+            EligibilityWarning = warning,
             DownloadUrl = (await _blob.GetReadSasUriAsync(
                 c.FileKey, _credentialsContainer, TimeSpan.FromMinutes(15))).ToString(),
         };
+    }
+
+    /// <summary>
+    /// The linked service's name and the warning staff see when the credential does not line up with
+    /// the services the tradie offers (the EWRB-licence-but-plumbing case).
+    /// </summary>
+    private async Task<(string? ServiceName, string? Warning)> ServiceLinkInfoAsync(TradieCredential c)
+    {
+        var facts = await CredentialServiceRules.LoadFactsAsync(_db);
+        var offered = (await _db.TradieRates.AsNoTracking()
+            .Where(r => r.TradieProfileId == c.TradieProfileId)
+            .Select(r => r.ServiceId).ToListAsync()).ToHashSet();
+        return (facts.FirstOrDefault(f => f.Id == c.ServiceId)?.Name,
+            CredentialServiceRules.EligibilityWarning(c.Type, c.ServiceId, c.LicenceBoard, offered, facts));
+    }
 
     // ── Service requirements (13b D1/D2) ───────────────────────────────────────
 
-    public async Task<List<AdminServiceDto>> GetServicesAsync() =>
-        await _db.Services
+    public async Task<List<AdminServiceDto>> GetServicesAsync()
+    {
+        var rows = await _db.Services
             .OrderBy(s => s.Category).ThenBy(s => s.Name)
-            .Select(s => new AdminServiceDto
-            {
-                Id = s.Id,
-                Name = s.Name,
-                Category = s.Category.ToString(),
-                RequiresLicence = s.RequiresLicence,
-                LicenceBoard = s.LicenceBoard,
-                RequiresInsurance = s.RequiresInsurance,
-            })
             .ToListAsync();
+        return rows.Select(ToAdminServiceDto).ToList();
+    }
+
+    private static AdminServiceDto ToAdminServiceDto(Service s) => new()
+    {
+        Id = s.Id,
+        Name = s.Name,
+        Category = s.Category.ToString(),
+        RequiresLicence = s.RequiresLicence,
+        LicenceBoard = s.LicenceBoard,
+        RequiresInsurance = s.RequiresInsurance,
+        RequiredCredentialTypes = CredentialServiceRules.ParseRequired(s.RequiredCredentialTypes)
+            .Select(t => t.ToString()).ToList(),
+    };
 
     public async Task<AdminServiceDto?> UpdateServiceRequirementsAsync(
         int serviceId, UpdateServiceRequirementsRequest request, string adminUserId)
@@ -1374,24 +1423,26 @@ public class AdminService : IAdminService
         if (board is { Length: > 20 })
             throw new ArgumentException("Licence board must be 20 characters or fewer.");
 
-        var before = new { service.RequiresLicence, service.LicenceBoard, service.RequiresInsurance };
+        // Null leaves the stored set alone so older clients that only send the two flags keep working.
+        string? requiredTypes = service.RequiredCredentialTypes;
+        if (request.RequiredCredentialTypes is not null)
+        {
+            var (types, error) = CredentialServiceRules.ParseRequest(request.RequiredCredentialTypes);
+            if (error != null) throw new ArgumentException(error);
+            requiredTypes = CredentialServiceRules.Serialise(types!);
+        }
+
+        var before = new { service.RequiresLicence, service.LicenceBoard, service.RequiresInsurance, service.RequiredCredentialTypes };
         service.RequiresLicence = request.RequiresLicence;
         service.LicenceBoard = request.RequiresLicence ? board : null;
         service.RequiresInsurance = request.RequiresInsurance;
+        service.RequiredCredentialTypes = requiredTypes;
         await _db.SaveChangesAsync();
 
         await _audit.LogAsync(adminUserId, "service.requirements", "Service", serviceId.ToString(), before,
-            new { service.RequiresLicence, service.LicenceBoard, service.RequiresInsurance });
+            new { service.RequiresLicence, service.LicenceBoard, service.RequiresInsurance, service.RequiredCredentialTypes });
 
-        return new AdminServiceDto
-        {
-            Id = service.Id,
-            Name = service.Name,
-            Category = service.Category.ToString(),
-            RequiresLicence = service.RequiresLicence,
-            LicenceBoard = service.LicenceBoard,
-            RequiresInsurance = service.RequiresInsurance,
-        };
+        return ToAdminServiceDto(service);
     }
 
     // ── Settings ───────────────────────────────────────────────────────────────

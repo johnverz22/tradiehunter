@@ -156,6 +156,13 @@ public class AdminCredentialDto
     public string? LicenceClass { get; set; }
     public string? LicenceNumber { get; set; }
     public DateTime? LicenceExpiresUtc { get; set; }
+
+    /// <summary>The service this credential was uploaded for. Null for Identity/Other and for older uploads.</summary>
+    public int? ServiceId { get; set; }
+    public string? ServiceName { get; set; }
+
+    /// <summary>Set when the credential does not line up with what the tradie offers. Null when fine.</summary>
+    public string? EligibilityWarning { get; set; }
 }
 
 public class AdminTradieRateDto
@@ -418,6 +425,13 @@ public class PendingCredentialDto
     public string? LicenceNumber { get; set; }
     public DateTime? LicenceExpiresUtc { get; set; }
 
+    /// <summary>The service this credential was uploaded for, if the tradie picked one.</summary>
+    public int? ServiceId { get; set; }
+    public string? ServiceName { get; set; }
+
+    /// <summary>Set when the credential does not line up with what the tradie offers. Null when fine.</summary>
+    public string? EligibilityWarning { get; set; }
+
     /// <summary>Short-lived (15 min) SAS URL to view the private document.</summary>
     public string DownloadUrl { get; set; } = string.Empty;
 }
@@ -444,6 +458,12 @@ public class ReviewCredentialRequest
     public string? LicenceClass { get; set; }
     public string? LicenceNumber { get; set; }
     public DateTime? LicenceExpiresOn { get; set; }
+
+    /// <summary>
+    /// Optional: link (or re-link) the credential to a service while reviewing, so older uploads can
+    /// be tied to the trade they cover. Ignored for Identity and Other. Omit to leave it as it is.
+    /// </summary>
+    public int? ServiceId { get; set; }
 }
 
 /// <summary>13b D1/D2 — one service as staff configure it.</summary>
@@ -455,6 +475,9 @@ public class AdminServiceDto
     public bool RequiresLicence { get; set; }
     public string? LicenceBoard { get; set; }
     public bool RequiresInsurance { get; set; }
+
+    /// <summary>Extra credential types required for this service (Certification, Other).</summary>
+    public List<string> RequiredCredentialTypes { get; set; } = new();
 }
 
 public class UpdateServiceRequirementsRequest
@@ -464,6 +487,12 @@ public class UpdateServiceRequirementsRequest
     /// <summary>Required when RequiresLicence is true. Stored upper case.</summary>
     public string? LicenceBoard { get; set; }
     public bool RequiresInsurance { get; set; }
+
+    /// <summary>
+    /// Extra credential types to require (Certification, Other). Null leaves the stored set unchanged;
+    /// an empty list clears it.
+    /// </summary>
+    public List<string>? RequiredCredentialTypes { get; set; }
 }
 
 public class ReviewedCredentialDto : PendingCredentialDto

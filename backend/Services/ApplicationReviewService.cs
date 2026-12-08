@@ -113,6 +113,8 @@ public class ApplicationReviewService : IApplicationReviewService
         var oldestPending = creds.Where(c => c.Status == CredentialStatus.Pending)
             .Select(c => (DateTime?)c.SubmittedAtUtc).Min();
         var wait = ApplicationReview.Waiting(oldestPending, now);
+        var serviceFacts = await CredentialServiceRules.LoadFactsAsync(_db);
+        var offeredServiceIds = rates.Select(r => r.ServiceId).ToHashSet();
         var held = creds.Where(c => c.Type == CredentialType.License && c.Status == CredentialStatus.Approved &&
                                     (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > now)).ToList();
 
@@ -139,6 +141,10 @@ public class ApplicationReviewService : IApplicationReviewService
                 SubmittedAtUtc = c.SubmittedAtUtc, LicenceBoard = c.LicenceBoard,
                 LicenceClass = c.LicenceClass, LicenceNumber = c.LicenceNumber,
                 LicenceExpiresUtc = c.LicenceExpiresUtc, DownloadUrl = url,
+                ServiceId = c.ServiceId,
+                ServiceName = serviceFacts.FirstOrDefault(f => f.Id == c.ServiceId)?.Name,
+                EligibilityWarning = CredentialServiceRules.EligibilityWarning(
+                    c.Type, c.ServiceId, c.LicenceBoard, offeredServiceIds, serviceFacts),
             });
         }
 

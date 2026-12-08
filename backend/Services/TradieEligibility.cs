@@ -15,6 +15,8 @@ public enum IneligibilityReason
     Blocked,
     OutOfArea,
     NoInsurance,
+    /// <summary>A credential type staff require for this service (for example a certification) is not approved.</summary>
+    MissingCredential,
 }
 
 /// <summary>
@@ -84,17 +86,19 @@ public static class TradieEligibility
     {
         var gates = await db.Services
             .Where(s => s.Id == serviceId)
-            .Select(s => new { s.RequiresLicence, s.LicenceBoard, s.RequiresInsurance })
+            .Select(s => new { s.RequiresLicence, s.LicenceBoard, s.RequiresInsurance, s.RequiredCredentialTypes })
             .FirstOrDefaultAsync();
         var licenceService = gates is { RequiresLicence: true } ? gates : null;
         if (licenceService != null)
         {
             var licBoard = LicenceRules.NormaliseBoard(licenceService.LicenceBoard);
             var licNow = DateTime.UtcNow;
+            var licLegacy = LicenceRules.LegacyFallbackEnabled;
             var licensed = await db.TradieCredentials.AnyAsync(c =>
                 c.TradieProfile.UserId == tradieId &&
                 c.Status == CredentialStatus.Approved &&
                 c.Type == CredentialType.License &&
+                (c.ServiceId == serviceId || (c.ServiceId == null && licLegacy)) &&
                 (licBoard == null || c.LicenceBoard == licBoard) &&
                 (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow));
             if (!licensed)
@@ -110,9 +114,38 @@ public static class TradieEligibility
                 return IneligibilityReason.NoInsurance;
         }
 
+        if (!await HoldsRequiredCredentialsAsync(db, tradieId, serviceId, gates?.RequiredCredentialTypes))
+            return IneligibilityReason.MissingCredential;
+
         var blocked = await db.UserBlocks.AnyAsync(b =>
             (b.BlockerId == homeownerId && b.BlockedId == tradieId) ||
             (b.BlockerId == tradieId && b.BlockedId == homeownerId));
         return blocked ? IneligibilityReason.Blocked : null;
+    }
+
+    /// <summary>
+    /// Extra credential types staff require for a service (Certification / Other). A credential linked to
+    /// a different service does not count; unlinked ones count while the legacy fallback is on (Other is
+    /// never linked, so it always counts).
+    /// </summary>
+    public static async Task<bool> HoldsRequiredCredentialsAsync(
+        FixoDbContext db, string tradieId, int serviceId, string? requiredCredentialTypes)
+    {
+        var requiredTypes = CredentialServiceRules.ParseRequired(requiredCredentialTypes);
+        if (requiredTypes.Count == 0) return true;
+
+        var reqNow = DateTime.UtcNow;
+        var reqLegacy = LicenceRules.LegacyFallbackEnabled;
+        foreach (var requiredType in requiredTypes)
+        {
+            var holds = await db.TradieCredentials.AnyAsync(c =>
+                c.TradieProfile.UserId == tradieId &&
+                c.Status == CredentialStatus.Approved &&
+                c.Type == requiredType &&
+                (c.ServiceId == serviceId || (c.ServiceId == null && (reqLegacy || requiredType == CredentialType.Other))) &&
+                (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > reqNow));
+            if (!holds) return false;
+        }
+        return true;
     }
 }

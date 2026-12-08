@@ -1282,6 +1282,9 @@ namespace FixoApi.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("RequiredCredentialTypes")
+                        .HasColumnType("text");
+
                     b.Property<bool>("RequiresInsurance")
                         .HasColumnType("boolean");
 
@@ -1479,6 +1482,9 @@ namespace FixoApi.Migrations
                     b.Property<string>("ReviewedById")
                         .HasColumnType("text");
 
+                    b.Property<int?>("ServiceId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
@@ -1496,6 +1502,8 @@ namespace FixoApi.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ReviewedById");
+
+                    b.HasIndex("ServiceId");
 
                     b.HasIndex("TradieProfileId");
 
@@ -2149,6 +2157,11 @@ namespace FixoApi.Migrations
                         .WithMany()
                         .HasForeignKey("ReviewedById");
 
+                    b.HasOne("FixoApi.Models.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("FixoApi.Models.TradieProfile", "TradieProfile")
                         .WithMany()
                         .HasForeignKey("TradieProfileId")
@@ -2156,6 +2169,8 @@ namespace FixoApi.Migrations
                         .IsRequired();
 
                     b.Navigation("ReviewedBy");
+
+                    b.Navigation("Service");
 
                     b.Navigation("TradieProfile");
                 });

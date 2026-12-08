@@ -264,6 +264,9 @@ public class OfferService
         IneligibilityReason.NoInsurance => new BusinessRuleException(
             "tradie_not_insured",
             "This job needs current insurance. Check your documents."),
+        IneligibilityReason.MissingCredential => new BusinessRuleException(
+            "tradie_missing_credential",
+            "This job needs a credential we don't have approved for you yet. Check your documents."),
         IneligibilityReason.AccountNotActive => new BusinessRuleException(
             "tradie_not_verified",
             "Your account must be active and verified to accept jobs."),

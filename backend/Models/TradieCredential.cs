@@ -37,6 +37,16 @@ public class TradieCredential
     /// <summary>When the tradie uploaded it. Existing rows get the migration time.</summary>
     public DateTime SubmittedAtUtc { get; set; } = DateTime.UtcNow;
 
+    /// <summary>
+    /// The service this credential is for. Only License, Insurance and Certification can be linked;
+    /// Identity and Other stay null. Null on licences uploaded before the link existed: those still
+    /// count by board (see <see cref="FixoApi.Services.LicenceRules.LegacyFallbackEnabled"/>).
+    /// </summary>
+    public int? ServiceId { get; set; }
+
+    [ForeignKey("ServiceId")]
+    public Service? Service { get; set; }
+
     /// <summary>Licences only (13b A1): issuing board, upper case, e.g. EWRB or PGDB.</summary>
     public string? LicenceBoard { get; set; }
     public string? LicenceClass { get; set; }

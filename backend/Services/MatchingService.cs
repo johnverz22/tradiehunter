@@ -113,11 +113,14 @@ public class MatchingService : IMatchingService
         {
             var licBoard = LicenceRules.NormaliseBoard(service.LicenceBoard);
             var licNow = DateTime.UtcNow;
+            var licServiceId = job.ServiceId;
+            var licLegacy = LicenceRules.LegacyFallbackEnabled;
             inBoxQuery = inBoxQuery.Where(t => 
                 _context.TradieCredentials.Any(c => 
                     c.TradieProfileId == t.Id && 
                     c.Status == CredentialStatus.Approved && 
                     c.Type == CredentialType.License &&
+                    (c.ServiceId == licServiceId || (c.ServiceId == null && licLegacy)) &&
                     (licBoard == null || c.LicenceBoard == licBoard) &&
                     (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow)
                 ));
@@ -192,6 +195,7 @@ public class MatchingService : IMatchingService
             .AnyAsync(s => s.Id == serviceId && s.RequiresInsurance);
         var licBoard = LicenceRules.NormaliseBoard(licenceService?.LicenceBoard);
         var licNow = DateTime.UtcNow;
+        var licLegacy = LicenceRules.LegacyFallbackEnabled;
 
         // Bounding-box prefilter in SQL (EF spatial LINQ); the exact radius and
         // ordering are applied in memory — see Geo for why ST_Distance can't
@@ -211,6 +215,7 @@ public class MatchingService : IMatchingService
                     c.TradieProfileId == rate.TradieProfileId &&
                     c.Status == CredentialStatus.Approved &&
                     c.Type == CredentialType.License &&
+                    (c.ServiceId == serviceId || (c.ServiceId == null && licLegacy)) &&
                     (licBoard == null || c.LicenceBoard == licBoard) &&
                     (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow))))
             .ToListAsync();
@@ -272,11 +277,14 @@ public class MatchingService : IMatchingService
         {
             var licBoard = LicenceRules.NormaliseBoard(service.LicenceBoard);
             var licNow = DateTime.UtcNow;
+            var licServiceId = job.ServiceId;
+            var licLegacy = LicenceRules.LegacyFallbackEnabled;
             inBoxQuery = inBoxQuery.Where(rate =>
                 _context.TradieCredentials.Any(c =>
                     c.TradieProfileId == rate.TradieProfileId &&
                     c.Status == CredentialStatus.Approved &&
                     c.Type == CredentialType.License &&
+                    (c.ServiceId == licServiceId || (c.ServiceId == null && licLegacy)) &&
                     (licBoard == null || c.LicenceBoard == licBoard) &&
                     (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow)));
         }
@@ -417,11 +425,14 @@ public class MatchingService : IMatchingService
         {
             var licBoard = LicenceRules.NormaliseBoard(service.LicenceBoard);
             var licNow = DateTime.UtcNow;
+            var licServiceId = job.ServiceId;
+            var licLegacy = LicenceRules.LegacyFallbackEnabled;
             inBoxQuery = inBoxQuery.Where(t => 
                 _context.TradieCredentials.Any(c => 
                     c.TradieProfileId == t.Id && 
                     c.Status == CredentialStatus.Approved && 
                     c.Type == CredentialType.License &&
+                    (c.ServiceId == licServiceId || (c.ServiceId == null && licLegacy)) &&
                     (licBoard == null || c.LicenceBoard == licBoard) &&
                     (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > licNow)
                 ));
