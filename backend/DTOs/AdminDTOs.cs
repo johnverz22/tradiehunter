@@ -163,6 +163,9 @@ public class AdminCredentialDto
 
     /// <summary>Set when the credential does not line up with what the tradie offers. Null when fine.</summary>
     public string? EligibilityWarning { get; set; }
+
+    /// <summary>Short-lived (15 min) read link for the uploaded file.</summary>
+    public string DownloadUrl { get; set; } = string.Empty;
 }
 
 public class AdminTradieRateDto

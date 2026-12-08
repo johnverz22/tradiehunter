@@ -424,6 +424,7 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
     required String filePath,
     required String fileName,
     required CredentialKind kind,
+    int? serviceId,
   }) async {
     state = state.copyWith(
       uploadingFileName: fileName,
@@ -435,6 +436,7 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
         filePath: filePath,
         fileName: fileName,
         kind: kind,
+        serviceId: serviceId,
       );
       state = state.copyWith(
         credentials: [credential, ...state.credentials],
@@ -645,7 +647,8 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
     if (state.registrationNumber.trim().length > 30) {
       state = state.copyWith(
         fieldErrors: const {
-          'registrationNumber': 'Licence number must be 30 characters or fewer.',
+          'registrationNumber':
+              'Licence number must be 30 characters or fewer.',
         },
       );
       return false;

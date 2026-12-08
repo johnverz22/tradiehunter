@@ -80,6 +80,21 @@ class _TrOnboardingScreenState extends ConsumerState<TrOnboardingScreen> {
       themeMode: ref.read(themeModeProvider),
     );
     if (kind == null || !mounted) return;
+    int? serviceId;
+    final onboarding = ref.read(tradieOnboardingProvider);
+    final offered = {
+      for (final service in onboarding.catalog)
+        if (onboarding.rates.containsKey(service.id)) service.id: service.name,
+    };
+    if (kind.canLinkToService && offered.isNotEmpty) {
+      final choice = await showTrDocumentServiceSheet(
+        context,
+        themeMode: ref.read(themeModeProvider),
+        services: offered,
+      );
+      if (choice == null || !mounted) return;
+      serviceId = choice.serviceId;
+    }
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
@@ -92,6 +107,7 @@ class _TrOnboardingScreenState extends ConsumerState<TrOnboardingScreen> {
       filePath: path,
       fileName: file.name,
       kind: kind,
+      serviceId: serviceId,
     );
   }
 
@@ -125,7 +141,8 @@ class _TrOnboardingScreenState extends ConsumerState<TrOnboardingScreen> {
         appBar: THAppBar(
           title: 'Set up your profile',
           subtitle: trOnboardingStepSubtitles[stepIndex],
-          leading: stepIndex > 0 && widget.initialStep == null && !state.isSaving
+          leading:
+              stepIndex > 0 && widget.initialStep == null && !state.isSaving
               ? IconButton(
                   icon: const Icon(Icons.arrow_back_rounded),
                   onPressed: () => notifier.goToStep(stepIndex - 1),

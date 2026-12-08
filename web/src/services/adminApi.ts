@@ -101,6 +101,8 @@ export interface AdminAccountStatusNote {
 
 export interface AdminCredential {
   id: number;
+  /** Short-lived (15 min) read link for the uploaded file. */
+  downloadUrl?: string;
   type: string;
   status: 'Pending' | 'Approved' | 'Rejected' | string;
   originalFileName: string;

@@ -394,6 +394,11 @@ public class AdminService : IAdminService
         var serviceFacts = await CredentialServiceRules.LoadFactsAsync(_db);
         var offeredServiceIds = rates.Select(r => r.ServiceId).ToHashSet();
 
+        var downloadUrls = new Dictionary<int, string>();
+        foreach (var c in credentials)
+            downloadUrls[c.Id] = (await _blob.GetReadSasUriAsync(
+                c.FileKey, _credentialsContainer, TimeSpan.FromMinutes(15)))?.ToString() ?? string.Empty;
+
         var nowUtc = DateTime.UtcNow;
         var heldLicences = credentials.Where(c =>
             c.Type == CredentialType.License && c.Status == CredentialStatus.Approved &&
@@ -469,6 +474,7 @@ public class AdminService : IAdminService
                 ServiceName = serviceFacts.FirstOrDefault(f => f.Id == c.ServiceId)?.Name,
                 EligibilityWarning = CredentialServiceRules.EligibilityWarning(
                     c.Type, c.ServiceId, c.LicenceBoard, offeredServiceIds, serviceFacts),
+                DownloadUrl = downloadUrls[c.Id],
             }).ToList(),
             Rates = rates.Select(r => new AdminTradieRateDto
             {

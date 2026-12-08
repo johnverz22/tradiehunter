@@ -3,12 +3,13 @@
  * credential status, the review summary and suggestion eligibility.
  * Presentation only — data comes from `useUserDetail`.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Banner } from '../../../components/Banner';
 import { Button } from '../../../components/Button';
 import { DataTable, type ColumnDef } from '../../../components/DataTable';
 import { DescriptionList, InfoRow } from '../../../components/DescriptionList';
+import { Modal } from '../../../components/Modal';
 import { StatusBadge } from '../../../components/StatusBadge';
 import type {
   AdminCredential,
@@ -106,7 +107,17 @@ export const ProfileDetailsCard: React.FC<{
 
 const credentialColumns: ColumnDef<AdminCredential>[] = [
   { key: 'type', header: 'Type', priority: 'primary', cell: (c) => c.type },
-  { key: 'status', header: 'Status', priority: 'secondary', cell: (c) => <StatusBadge status={c.status} /> },
+  {
+    key: 'status',
+    header: 'Status',
+    priority: 'secondary',
+    cell: (c) => (
+      <div>
+        <StatusBadge status={c.status} />
+        {c.status === 'Rejected' && c.rejectReason && <span className="block t-meta muted">{c.rejectReason}</span>}
+      </div>
+    ),
+  },
   { key: 'file', header: 'File', priority: 'detail', cell: (c) => <span className="mono">{c.originalFileName}</span> },
   {
     key: 'reviewed',
@@ -114,27 +125,68 @@ const credentialColumns: ColumnDef<AdminCredential>[] = [
     priority: 'detail',
     cell: (c) => (c.reviewedAtUtc ? new Date(c.reviewedAtUtc).toLocaleDateString() : '—'),
   },
-  { key: 'reason', header: 'Reject reason', priority: 'detail', cell: (c) => c.rejectReason ?? '—' },
 ];
 
-export const CredentialsCard: React.FC<{ credentials: AdminCredential[] }> = ({ credentials }) => (
-  <section className="card flush">
-    <div className="card-head">
-      <h2>Credentials</h2>
-      <Link to="/credentials" className="btn btn-ghost btn-sm">
-        Review queue
-      </Link>
+const isPdfName = (name: string) => name.toLowerCase().endsWith('.pdf');
+
+const CredentialDocumentModal: React.FC<{ credential: AdminCredential; onClose: () => void }> = ({
+  credential,
+  onClose,
+}) => (
+  <Modal
+    open
+    size="lg"
+    onClose={onClose}
+    title={`${credential.type} document`}
+    footer={
+      <Button kind="secondary" onClick={onClose}>
+        Close
+      </Button>
+    }
+  >
+    <div className="stack">
+      <p className="mono">{credential.originalFileName}</p>
+      {credential.serviceName && <p>Covers: {credential.serviceName}</p>}
+      {credential.eligibilityWarning && <Banner variant="warn">{credential.eligibilityWarning}</Banner>}
+      {!credential.downloadUrl ? (
+        <Banner variant="error">The file could not be loaded.</Banner>
+      ) : (
+        <>
+          {!isPdfName(credential.originalFileName) && (
+            <img src={credential.downloadUrl} alt={`${credential.type} document`} className="receipt-img" />
+          )}
+          <a href={credential.downloadUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-block">
+            Open in new tab
+          </a>
+        </>
+      )}
     </div>
-    <div className="card-body">
-      <DataTable
-        columns={credentialColumns}
-        rows={credentials}
-        getRowKey={(c) => c.id}
-        empty="No credentials uploaded."
-      />
-    </div>
-  </section>
+  </Modal>
 );
+
+export const CredentialsCard: React.FC<{ credentials: AdminCredential[] }> = ({ credentials }) => {
+  const [viewing, setViewing] = useState<AdminCredential | null>(null);
+  return (
+    <section className="card flush">
+      <div className="card-head">
+        <h2>Credentials</h2>
+        <Link to="/credentials" className="btn btn-ghost btn-sm">
+          Review queue
+        </Link>
+      </div>
+      <div className="card-body">
+        <DataTable
+          columns={credentialColumns}
+          rows={credentials}
+          getRowKey={(c) => c.id}
+          rowActions={(c) => [{ label: 'View document', onClick: () => setViewing(c), primary: true }]}
+          empty="No credentials uploaded."
+        />
+      </div>
+      {viewing && <CredentialDocumentModal credential={viewing} onClose={() => setViewing(null)} />}
+    </section>
+  );
+};
 
 // ── Services and rates ────────────────────────────────────────────────────────
 

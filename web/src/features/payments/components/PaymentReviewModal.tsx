@@ -1,16 +1,21 @@
 import React from 'react';
 import { AlertTriangle, FileText } from 'lucide-react';
 import { Badge } from '../../../components/Badge';
+import { Button } from '../../../components/Button';
+import { Modal } from '../../../components/Modal';
 import { Banner } from '../../../components/Banner';
 import { ConfirmModal } from '../../../components/ConfirmModal';
 import { Field } from '../../../components/Field';
 import type { PendingPayment } from '../../../services/adminApi';
 
 export type PaymentActionKind = 'verify' | 'reject';
+export type PaymentModalKind = PaymentActionKind | 'view';
 
 interface PaymentReviewModalProps {
   payment: PendingPayment;
-  kind: PaymentActionKind;
+  kind: PaymentModalKind;
+  /** Moves from the read-only view to verify or reject. */
+  onChoose: (kind: PaymentActionKind) => void;
   /** Rejection reason owned by the page so it survives re-renders of the modal. */
   reason: string;
   onReasonChange: (reason: string) => void;
@@ -41,6 +46,7 @@ const isPdf = (url: string) => url.split('?')[0].toLowerCase().endsWith('.pdf');
 export const PaymentReviewModal: React.FC<PaymentReviewModalProps> = ({
   payment,
   kind,
+  onChoose,
   reason,
   onReasonChange,
   confirmLabel,
@@ -57,22 +63,7 @@ export const PaymentReviewModal: React.FC<PaymentReviewModalProps> = ({
     payment.estimatedTotal > 0 &&
     finalAmount > payment.estimatedTotal;
 
-  return (
-    <ConfirmModal
-      open
-      size="lg"
-      destructive={isReject}
-      title={isReject ? 'Reject this payment?' : 'Verify this payment?'}
-      message={
-        isReject
-          ? `Send "${payment.jobTitle}" back to the homeowner. They can upload a corrected receipt before the deadline.`
-          : `Confirm you found the ${money(payment.amount, payment.currency)} transfer for "${payment.jobTitle}". Verifying completes the job and queues the tradie's payout.`
-      }
-      confirmLabel={confirmLabel}
-      confirmDisabled={confirmDisabled || isSubmitting}
-      onConfirm={onConfirm}
-      onCancel={onCancel}
-    >
+  const details = (
       <div className="stack">
         {/* What was claimed */}
         <dl className="dl">
@@ -193,6 +184,51 @@ export const PaymentReviewModal: React.FC<PaymentReviewModalProps> = ({
           </Field>
         )}
       </div>
+  );
+
+  if (kind === 'view') {
+    return (
+      <Modal
+        open
+        size="lg"
+        onClose={onCancel}
+        title={`Payment for "${payment.jobTitle}"`}
+        footer={
+          <>
+            <Button kind="secondary" onClick={onCancel}>
+              Close
+            </Button>
+            <Button kind="danger" onClick={() => onChoose('reject')}>
+              Reject
+            </Button>
+            <Button kind="accent" onClick={() => onChoose('verify')}>
+              Verify
+            </Button>
+          </>
+        }
+      >
+        {details}
+      </Modal>
+    );
+  }
+
+  return (
+    <ConfirmModal
+      open
+      size="lg"
+      destructive={isReject}
+      title={isReject ? 'Reject this payment?' : 'Verify this payment?'}
+      message={
+        isReject
+          ? `Send "${payment.jobTitle}" back to the homeowner. They can upload a corrected receipt before the deadline.`
+          : `Confirm you found the ${money(payment.amount, payment.currency)} transfer for "${payment.jobTitle}". Verifying completes the job and queues the tradie's payout.`
+      }
+      confirmLabel={confirmLabel}
+      confirmDisabled={confirmDisabled || isSubmitting}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    >
+      {details}
     </ConfirmModal>
   );
 };

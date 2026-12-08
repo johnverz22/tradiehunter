@@ -225,6 +225,21 @@ public class MatchingService : IMatchingService
             .OrderBy(rate => Geo.HaversineMetres(rate.TradieProfile.Location!, location))
             .ToList();
 
+        // Extra required credential types: same rule as quoting, so nobody is suggested then refused.
+        var requiredTypes = await _context.Services
+            .Where(s => s.Id == serviceId)
+            .Select(s => s.RequiredCredentialTypes)
+            .FirstOrDefaultAsync();
+        if (CredentialServiceRules.ParseRequired(requiredTypes).Count > 0)
+        {
+            var qualified = new List<TradieRate>(withinRadius.Count);
+            foreach (var rate in withinRadius)
+                if (await TradieEligibility.HoldsRequiredCredentialsAsync(
+                        _context, rate.TradieProfile.UserId, serviceId, requiredTypes))
+                    qualified.Add(rate);
+            withinRadius = qualified;
+        }
+
         if (_presence != null && withinRadius.Count > 0)
         {
             var onlineIds = await _presence.FilterOnlineAsync(withinRadius.Select(r => r.TradieProfile.UserId));

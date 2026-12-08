@@ -25,6 +25,17 @@ public class AdminUserManagementTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
+    private sealed class NullBlob : IBlobStorageService
+    {
+        public Task<string> UploadAsync(Stream content, string key, string contentType, string? container = null)
+            => Task.FromResult(key);
+        public Task DeleteAsync(string key, string? container = null) => Task.CompletedTask;
+        public Task<Uri> GetReadSasUriAsync(string key, string? container, TimeSpan validFor)
+            => Task.FromResult(new Uri($"https://example.test/{key}"));
+        public Task<Uri> GenerateSignedUrl(string fileKey, TimeSpan expiration, string? container = null)
+            => Task.FromResult(new Uri($"https://example.test/{fileKey}"));
+    }
+
     private sealed class RecordingAudit : IAuditLogService
     {
         public List<(string? UserId, string Action, string? EntityType, string? EntityId, object? After)> Entries { get; } = [];
@@ -87,7 +98,7 @@ public class AdminUserManagementTests
         var email = new RecordingEmail();
         var audit = new RecordingAudit();
         var sut = new AdminService(
-            db, userManager, email, tokenService: null!, blob: null!,
+            db, userManager, email, tokenService: null!, blob: new NullBlob(),
             photoSigner: null!,
             config: new ConfigurationBuilder().Build(),
             locale: Microsoft.Extensions.Options.Options.Create(new LocaleOptions()),
@@ -360,7 +371,7 @@ public class AdminUserManagementTests
         var email = new RecordingEmail();
         var audit = new RecordingAudit();
         var sut = new AdminService(
-            db, userManager, email, tokenService: new TokenService(config), blob: null!,
+            db, userManager, email, tokenService: new TokenService(config), blob: new NullBlob(),
             photoSigner: null!,
             config: config,
             locale: Microsoft.Extensions.Options.Options.Create(new LocaleOptions()),
