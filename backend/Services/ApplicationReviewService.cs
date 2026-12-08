@@ -174,7 +174,7 @@ public class ApplicationReviewService : IApplicationReviewService
             EligibilityReasons = EligibilityReasons.ForProfile(
                     p.User.IsActive, p.IsVerified, p.IsAvailable, online: true, p.Location != null,
                     rates.Select(r => new RateFact(r.ServiceId, r.Service.Name, r.Service.RequiresLicence, r.Service.LicenceBoard, r.Service.RequiresInsurance)).ToList(),
-                    held, p.HasInsurance)
+                    held, p.HasInsurance, InsuranceRules.CurrentLinks(creds, now))
                 .Select(r => new EligibilityReasonDto
                 {
                     Code = r.Code, Message = r.Message, ServiceId = r.ServiceId, ServiceName = r.ServiceName,

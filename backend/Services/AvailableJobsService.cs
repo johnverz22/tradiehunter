@@ -172,8 +172,9 @@ public class AvailableJobsService
             var insured = await _context.TradieProfiles
                 .AsNoTracking()
                 .AnyAsync(p => p.UserId == tradieId && p.HasInsurance, ct);
-            if (!insured)
-                quottableServiceIds.ExceptWith(insuranceServiceIds);
+            var links = await InsuranceRules.LoadCurrentLinksAsync(_context, tradieId, ct);
+            quottableServiceIds.ExceptWith(
+                insuranceServiceIds.Where(id => !InsuranceRules.Covers(insured, links, id)));
         }
 
         if (quottableServiceIds.Count == 0)

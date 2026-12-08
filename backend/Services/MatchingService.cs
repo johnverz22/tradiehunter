@@ -240,6 +240,15 @@ public class MatchingService : IMatchingService
             withinRadius = qualified;
         }
 
+        if (requiresInsurance)
+        {
+            var covered = new List<TradieRate>(withinRadius.Count);
+            foreach (var rate in withinRadius)
+                if (await InsuranceRules.CoversAsync(_context, rate.TradieProfile.UserId, serviceId))
+                    covered.Add(rate);
+            withinRadius = covered;
+        }
+
         if (_presence != null && withinRadius.Count > 0)
         {
             var onlineIds = await _presence.FilterOnlineAsync(withinRadius.Select(r => r.TradieProfile.UserId));

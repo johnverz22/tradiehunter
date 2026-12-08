@@ -149,9 +149,7 @@ public class QuoteService
             // 13b A10: insurance gate, same rule as TradieEligibility.
             if (service != null && service.RequiresInsurance)
             {
-                var insured = await _context.TradieProfiles
-                    .AnyAsync(p => p.UserId == tradieId && p.HasInsurance);
-                if (!insured)
+                if (!await InsuranceRules.CoversAsync(_context, tradieId, service.Id))
                     throw new InvalidOperationException(QuoteRefusal(IneligibilityReason.NoInsurance));
             }
 

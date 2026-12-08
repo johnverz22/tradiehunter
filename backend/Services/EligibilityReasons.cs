@@ -48,7 +48,7 @@ public static class EligibilityReasons
     public static IReadOnlyList<EligibilityReason> ForProfile(
         bool isActive, bool isVerified, bool isAvailable, bool online, bool hasLocation,
         IReadOnlyList<RateFact> rates, IReadOnlyList<TradieCredential> heldLicences,
-        bool hasInsurance = true)
+        bool hasInsurance = true, IReadOnlyCollection<int?>? insuranceLinks = null)
     {
         var reasons = new List<EligibilityReason>();
         if (!isActive)
@@ -75,7 +75,8 @@ public static class EligibilityReasons
         }
 
         // 13b A10: services that require insurance stay hidden until a current certificate is approved.
-        foreach (var r in rates.Where(r => r.RequiresInsurance && !hasInsurance))
+        foreach (var r in rates.Where(r =>
+                     r.RequiresInsurance && !InsuranceRules.Covers(hasInsurance, insuranceLinks ?? [], r.ServiceId)))
             reasons.Add(new(NoInsurance, $"{r.ServiceName} is hidden until a current insurance certificate is approved.",
                 r.ServiceId, r.ServiceName));
         return reasons;

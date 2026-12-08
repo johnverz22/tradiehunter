@@ -63,7 +63,7 @@ Reason codes: `homeowner_changed_mind`, `tradie_unavailable`, `tradie_no_show`, 
 - `License`, `Insurance` and `Certification` uploads take an optional `serviceId` (`POST /api/tradie/credentials`); `Identity` and `Other` are rejected with one. The mobile upload asks for it from the tradie's priced services and allows "not for one specific service". Staff can set or change the link when reviewing.
 - A linked licence or certification counts only for its service. An unlinked one counts for any service (a licence still has to match the board) while `Matching:LegacyLicenceFallback` is true, the default. The fallback stays until existing credentials are linked and the flag is switched off; it has no fixed end date. `Other` always counts.
 - A missing required type refuses with `missing_credential` (offer accept: `tradie_missing_credential`).
-- Insurance is still the tradie-wide `HasInsurance` flag: the link on an insurance document is recorded and shown but does not limit which services it unlocks.
+- For a `RequiresInsurance` service the tradie needs `HasInsurance`, and their current certificates must include one with no service (general cover) or one linked to that service. This does not depend on the fallback flag. The insured badge and list filter stay tradie-wide.
 - Admin credential views show the linked service and warn when the credential cannot satisfy any service the tradie prices, or its board does not match.
 
 ## 4. Job state machine

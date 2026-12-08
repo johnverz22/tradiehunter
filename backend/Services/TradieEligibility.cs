@@ -109,8 +109,7 @@ public static class TradieEligibility
         // HasInsurance is kept in step with the certificates (review and the expiry job).
         if (gates is { RequiresInsurance: true })
         {
-            var insured = await db.TradieProfiles.AnyAsync(p => p.UserId == tradieId && p.HasInsurance);
-            if (!insured)
+            if (!await InsuranceRules.CoversAsync(db, tradieId, serviceId))
                 return IneligibilityReason.NoInsurance;
         }
 
