@@ -639,15 +639,13 @@ class _OnboardingTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return THTextField(
+      label: label,
+      hint: hintText,
+      errorText: errorText,
       controller: controller,
       keyboardType: keyboardType,
       onChanged: onChanged,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hintText,
-        errorText: errorText,
-      ),
     );
   }
 }

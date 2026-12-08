@@ -174,44 +174,6 @@ class _TrJobsScreenState extends ConsumerState<TrJobsScreen> {
             key: const Key('tr_jobs_master_panel'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: Space.s3),
-                child: THCard(
-                  padding: Space.s3,
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              THText(
-                                'Available projects',
-                                style: THTextStyle.title,
-                              ),
-                              THText(
-                                'Browse open projects nearby and send a quote',
-                                style: THTextStyle.meta,
-                                tone: THTone.soft,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: Space.s2),
-                        THButton(
-                          key: const Key('open_available_jobs_button'),
-                          label: 'Browse',
-                          kind: THButtonKind.accent,
-                          size: THButtonSize.sm,
-                          fullWidth: false,
-                          onPressed: () =>
-                              context.push('/tradie/available-jobs'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
               SingleChildScrollView(
                 key: const Key('tradie_filter_row'),
                 scrollDirection: Axis.horizontal,
@@ -269,17 +231,28 @@ class _TrJobsScreenState extends ConsumerState<TrJobsScreen> {
     List<TrDayGroup> groups, {
     required bool isWide,
   }) {
+    // The Browse card lives in the body, under the filter chips, in every
+    // state (it scrolls with the list, and sits above the empty/error views).
+    Widget withBrowse(Widget view) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _browseCard(context),
+        Expanded(child: view),
+      ],
+    );
     if (state.isLoading && state.jobs.isEmpty) {
-      return ThStateView.loading();
+      return withBrowse(ThStateView.loading());
     }
     if (state.error != null && state.jobs.isEmpty) {
-      return ThStateView.error(
-        message: state.error!,
-        onRetry: () => notifier.loadTradieJobs(),
+      return withBrowse(
+        ThStateView.error(
+          message: state.error!,
+          onRetry: () => notifier.loadTradieJobs(),
+        ),
       );
     }
     if (groups.isEmpty) {
-      return ThStateView.empty(
+      return withBrowse(ThStateView.empty(
         icon: Icons.work_outline_rounded,
         title: _emptyTitle(_filter),
         body: _emptyMessage(_filter),
@@ -287,12 +260,13 @@ class _TrJobsScreenState extends ConsumerState<TrJobsScreen> {
         onAction: _filter != TrJobFilter.all
             ? () => setState(() => _filter = TrJobFilter.all)
             : null,
-      );
+      ));
     }
     return RefreshIndicator(
       onRefresh: () => notifier.loadTradieJobs(),
       child: ListView(
         children: [
+          _browseCard(context),
           for (final group in groups) ...[
             Padding(
               padding: const EdgeInsets.only(top: Space.s2, bottom: Space.s2),
@@ -314,6 +288,41 @@ class _TrJobsScreenState extends ConsumerState<TrJobsScreen> {
       ),
     );
   }
+
+  Widget _browseCard(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.s3),
+    child: THCard(
+      padding: Space.s3,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  THText('Available projects', style: THTextStyle.title),
+                  THText(
+                    'Browse open projects nearby and send a quote',
+                    style: THTextStyle.meta,
+                    tone: THTone.soft,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: Space.s2),
+            THButton(
+              key: const Key('open_available_jobs_button'),
+              label: 'Browse',
+              kind: THButtonKind.accent,
+              size: THButtonSize.sm,
+              fullWidth: false,
+              onPressed: () => context.push('/tradie/available-jobs'),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
 
   static String _filterLabel(TrJobFilter f) => switch (f) {
     TrJobFilter.today => 'Today',

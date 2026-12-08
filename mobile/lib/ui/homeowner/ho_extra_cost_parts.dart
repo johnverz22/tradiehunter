@@ -183,11 +183,11 @@ class _HoAdjustmentDecisionSheetState extends State<HoAdjustmentDecisionSheet> {
                   'Estimate before this request',
                   formatMoney(widget.estimate!),
                 ),
-              TextField(
+              THTextField(
+                label: 'Note (optional)',
                 controller: _noteController,
                 maxLines: 2,
                 maxLength: 300,
-                decoration: const InputDecoration(labelText: 'Note (optional)'),
               ),
               THButton(
                 key: const Key('adjustment_decision_confirm'),

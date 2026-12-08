@@ -241,7 +241,11 @@ class _ThRoleChoice extends StatelessWidget {
                 Positioned.fill(
                   child: ColoredBox(color: c.accent.withValues(alpha: 0.14)),
                 ),
-              Padding(
+              ConstrainedBox(
+                // Tall, easy-to-hit choice cards (about 128 px).
+                constraints: const BoxConstraints(minHeight: Sizes.avatarLg * 2),
+                child: Center(
+                  child: Padding(
                 padding: const EdgeInsets.all(Space.s4),
                 child: Row(
                   spacing: Space.s3,
@@ -308,6 +312,8 @@ class _ThRoleChoice extends StatelessWidget {
                             ),
                     ),
                   ],
+                ),
+              ),
                 ),
               ),
             ],

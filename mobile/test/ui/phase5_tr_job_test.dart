@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:fixo/models/marketplace.dart';
 import 'package:fixo/network/external_launcher.dart';
 import 'package:fixo/repositories/jobs_repository.dart';
+import 'package:fixo/ui/design/th_tokens.dart';
 import 'package:fixo/ui/tradie/tr_job_booked_screen.dart';
 import 'package:fixo/ui/tradie/tr_job_inprogress_screen.dart';
 import 'package:fixo/ui/tradie/tr_job_review_states.dart';
@@ -292,6 +293,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          theme: THTheme.light,
           home: TrJobInProgressScreen(
             job: _testJob(status: 'InProgress'),
             contact: _testContact,
@@ -330,6 +332,7 @@ void main() {
             ),
           ],
           child: MaterialApp(
+            theme: THTheme.light,
             home: TrJobCompletedScreen(
               job: _testJob(status: 'Completed'),
               contact: _testContact,

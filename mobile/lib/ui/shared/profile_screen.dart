@@ -233,8 +233,16 @@ class _ThProfileScreenState extends ConsumerState<ThProfileScreen> {
               profile['role'] ==
               1; // UserRole: Homeowner=0, Tradie=1, Staff=2, Superadmin=3
           final isAvailable = profile['isAvailable'] as bool? ?? true;
-          Widget valueRow(String label, String value, {bool divider = false}) =>
-              THKeyValue(label, value, divider: divider);
+          // Missing data reads as unavailable, never as a blank row.
+          Widget valueRow(String label, String value, {bool divider = false}) {
+            final missing = value.trim().isEmpty;
+            return THKeyValue(
+              label,
+              missing ? 'Not provided' : value,
+              tone: missing ? THTone.soft : THTone.base,
+              divider: divider,
+            );
+          }
 
           if (!_showDetails) {
             final themeMode = ref.watch(themeModeProvider);
@@ -348,6 +356,7 @@ class _ThProfileScreenState extends ConsumerState<ThProfileScreen> {
                           child: row(
                             icon: Icons.payments_rounded,
                             title: 'Earnings',
+                            subtitle: 'Weekly earnings and payouts',
                             onTap: () => context.push('/tradie/earnings'),
                           ),
                         ),
@@ -390,16 +399,15 @@ class _ThProfileScreenState extends ConsumerState<ThProfileScreen> {
                           ),
                         ),
                       ],
-                      row(
-                        icon: Icons.credit_card_rounded,
-                        title: 'Payments and receipts',
-                        subtitle: isTradie
-                            ? 'Earnings and payouts'
-                            : 'Payment status and receipts by job',
-                        onTap: () => isTradie
-                            ? context.push('/tradie/earnings')
-                            : context.go('/jobs'),
-                      ),
+                      // Tradies reach payouts through "Earnings" above, so this
+                      // row is homeowner-only (it used to open the same page).
+                      if (!isTradie)
+                        row(
+                          icon: Icons.credit_card_rounded,
+                          title: 'Payments and receipts',
+                          subtitle: 'Payment status and receipts by job',
+                          onTap: () => context.go('/jobs'),
+                        ),
                       row(
                         icon: Icons.notifications_rounded,
                         title: 'Notifications',

@@ -1,4 +1,5 @@
 import 'package:fixo/router/app_router.dart';
+import 'package:fixo/ui/design/th_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -85,7 +86,7 @@ Future<void> completeTradieSetupChecklist(
   await tester.tap(checkboxes.first);
   await pumpFor(tester, const Duration(milliseconds: 500));
 
-  var rateField = find.widgetWithText(TextField, 'Hourly rate (\$)');
+  var rateField = _fieldByLabel('Hourly rate (\$)');
   if (rateField.evaluate().isEmpty) {
     rateField = find.byType(TextField).last;
   }
@@ -240,11 +241,15 @@ Future<void> _enterLabelledField(
   String label,
   String value,
 ) async {
-  final finder = find.byWidgetPredicate(
-    (w) => w is TextField && w.decoration?.labelText == label,
-  );
+  final finder = _fieldByLabel(label);
   if (finder.evaluate().isEmpty) return;
   await tester.ensureVisible(finder.first);
   await Demo.type(tester, finder.first, value);
   await pumpFor(tester, const Duration(milliseconds: 300));
 }
+
+/// The editable [TextField] inside the [THTextField] carrying [label].
+Finder _fieldByLabel(String label) => find.descendant(
+  of: find.byWidgetPredicate((w) => w is THTextField && w.label == label),
+  matching: find.byType(TextField),
+);

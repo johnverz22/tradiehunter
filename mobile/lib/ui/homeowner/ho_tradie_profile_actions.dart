@@ -15,6 +15,7 @@ import '../design/th_widgets.dart';
 import '../feedback/th_notice.dart';
 import 'ho_choose_tradie_screen.dart';
 import 'ho_tradie_profile_mapper.dart';
+import '../shared/th_dialog.dart';
 
 class ThTradieProfileActions extends StatelessWidget {
   const ThTradieProfileActions({
@@ -380,30 +381,7 @@ Future<void> thReportUser(
   WidgetRef ref,
   String profileId,
 ) async {
-  final reasonController = TextEditingController();
-  final reason = await showDialog<String>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Report abuse'),
-      content: TextField(
-        controller: reasonController,
-        decoration: const InputDecoration(
-          hintText: 'What happened? (optional)',
-        ),
-        maxLines: 3,
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, reasonController.text.trim()),
-          child: const Text('Report'),
-        ),
-      ],
-    ),
-  );
+  final reason = await showThReportDialog(context);
   if (reason == null) return;
   try {
     await ref
@@ -425,22 +403,12 @@ Future<void> thBlockUser(
   WidgetRef ref,
   String profileId,
 ) async {
-  final confirm = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Block user?'),
-      content: const Text('You will no longer be matched with this user.'),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Block'),
-        ),
-      ],
-    ),
+  final confirm = await showThConfirmDialog(
+    context,
+    title: 'Block user?',
+    message: 'You will no longer be matched with this user.',
+    confirmLabel: 'Block',
+    destructive: true,
   );
   if (confirm != true) return;
   try {

@@ -490,6 +490,18 @@ abstract class THTheme {
       scaffoldBackgroundColor: c.paper,
       fontFamily: THFonts.body,
       dividerColor: c.line,
+      dialogTheme: DialogThemeData(
+        backgroundColor: c.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.card),
+          side: BorderSide(color: c.line),
+        ),
+        titleTextStyle: THType.title.copyWith(color: c.text),
+        contentTextStyle: THType.body.copyWith(color: c.textSoft),
+        actionsPadding: const EdgeInsets.all(Space.s5),
+      ),
       extensions: <ThemeExtension<dynamic>>[c],
     );
   }

@@ -119,27 +119,22 @@ class _TrExtraCostPageState extends ConsumerState<TrExtraCostPage> {
                 )
                 .toList(),
           ),
-          TextField(
+          THTextField(
             key: const Key('extra_cost_amount_field'),
+            label: 'Amount · incl. GST',
+            hint: '0.00',
+            icon: Icons.attach_money_rounded,
             controller: _amountController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'AMOUNT · INCL. GST',
-              prefixText: '\$',
-              border: OutlineInputBorder(),
-            ),
             onChanged: (_) => setState(() {}),
           ),
-          TextField(
+          THTextField(
             key: const Key('extra_cost_description_field'),
+            label: 'What is it for?',
+            hint: 'e.g. Replacement tap cartridge',
             controller: _descriptionController,
             maxLines: 3,
             maxLength: 500,
-            decoration: const InputDecoration(
-              labelText: 'WHAT IS IT FOR?',
-              hintText: 'e.g. Replacement tap cartridge',
-              border: OutlineInputBorder(),
-            ),
             onChanged: (_) => setState(() {}),
           ),
           THCard(
