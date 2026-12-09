@@ -22,7 +22,8 @@ jobs:
       run: dotnet build --no-restore
       working-directory: ./backend
     - name: Test
-      run: dotnet test --no-build --verbosity normal
+      # FixoApi.csproj excludes FixoApi.Tests, so a bare `dotnet test` here finds no tests.
+      run: dotnet test FixoApi.Tests/FixoApi.Tests.csproj --verbosity normal
       working-directory: ./backend
 
   mobile-build-test:

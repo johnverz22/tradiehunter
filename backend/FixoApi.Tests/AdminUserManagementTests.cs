@@ -109,7 +109,8 @@ public class AdminUserManagementTests
 
     private static ApplicationUser User(string id, UserRole role, bool active = true) => new()
     {
-        Id = id, UserName = id, Email = $"{id}@test.nz", FirstName = id, LastName = "Test",
+        Id = id, UserName = id, Email = $"{id}@test.nz", NormalizedEmail = $"{id}@test.nz".ToUpperInvariant(),
+        FirstName = id, LastName = "Test",
         Role = role, IsActive = active,
     };
 
@@ -315,7 +316,7 @@ public class AdminUserManagementTests
     {
         using var db = MakeDb();
         db.Users.Add(User("tr", UserRole.Tradie));
-        db.Services.Add(new Service { Id = 2, Name = "Electrical", Category = TradeCategory.Electrician, RequiresLicence = true });
+        db.Services.Add(new Service { Id = 2, Name = "Electrical", CategoryId = 2, RequiresLicence = true });
         db.TradieProfiles.Add(new TradieProfile
         {
             Id = 1, UserId = "tr", TradeType = "Electrician", IsVerified = true, IsAvailable = true,

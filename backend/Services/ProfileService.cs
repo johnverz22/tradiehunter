@@ -127,7 +127,9 @@ public class ProfileService : IProfileService
                 _context.TradieProfiles.Add(tradie);
             }
 
-            if (TradeCategories.TryNormalize(dto.TradeType, out var tradeType)) tradie.TradeType = tradeType;
+            var customCodes = await _context.ServiceCategories
+                .Where(c => c.ParentId == null && c.Code != null).Select(c => c.Code!).ToListAsync();
+            if (TradeCodes.TryNormalize(dto.TradeType, out var tradeType, customCodes)) tradie.TradeType = tradeType;
             if (dto.BusinessName    != null) tradie.BusinessName    = dto.BusinessName;
             if (dto.Bio             != null) tradie.Bio             = dto.Bio;
             if (dto.RegistrationNumber != null) tradie.RegistrationNumber = dto.RegistrationNumber;
@@ -405,19 +407,30 @@ public class ProfileService : IProfileService
         };
     }
 
+    /// <summary>
+    /// The bookable services in category-tree order. Each row carries its ancestry, so clients can
+    /// rebuild the tree; <c>Category</c> stays the top-level code that older builds read.
+    /// </summary>
     public async Task<List<ServiceCatalogDto>> GetServicesAsync()
     {
-        await EnsureServiceCatalogAsync();
-        return await _context.Services
-            .OrderBy(s => s.Name)
+        var tree = await CategoryTree.LoadAsync(_context);
+        var order = tree.InTreeOrder().Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index);
+        var services = await _context.Services.AsNoTracking().ToListAsync();
+
+        return services
+            .Where(s => tree.IsActive(s.CategoryId))
+            .OrderBy(s => order.GetValueOrDefault(s.CategoryId, int.MaxValue)).ThenBy(s => s.Name)
             .Select(s => new ServiceCatalogDto
             {
                 Id = s.Id,
                 Name = s.Name,
-                Category = s.Category.ToString(),
+                Category = tree.RootCode(s.CategoryId),
+                CategoryId = s.CategoryId,
+                CategoryPath = tree.PathNames(s.CategoryId),
+                CategoryPathIds = tree.PathTo(s.CategoryId).Select(c => c.Id).ToList(),
                 RequiresLicence = s.RequiresLicence,
             })
-            .ToListAsync();
+            .ToList();
     }
 
     private enum GeocodeOutcome { Resolved, NotFound, Unavailable }
@@ -447,14 +460,5 @@ public class ProfileService : IProfileService
             _logger?.LogWarning(ex, "Geocoding failed for tradie {UserId}.", userId);
             return GeocodeOutcome.Unavailable;
         }
-    }
-
-    /// <summary>
-    /// Service catalog is owned by the SeedNZServices EF migration.
-    /// Kept for interface compatibility.
-    /// </summary>
-    private Task EnsureServiceCatalogAsync()
-    {
-        return Task.CompletedTask;
     }
 }

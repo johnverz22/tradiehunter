@@ -102,7 +102,9 @@ class _TrLeadCardState extends State<TrLeadCard> {
   @override
   Widget build(BuildContext context) {
     final subtitleParts = <String>[];
-    if (widget.job.category.isNotEmpty) subtitleParts.add(widget.job.category);
+    if (widget.job.category.isNotEmpty) {
+      subtitleParts.add(widget.job.categoryLabel);
+    }
     if (widget.job.suburb.isNotEmpty) subtitleParts.add(widget.job.suburb);
     subtitleParts.add('Flexible');
     final subtitle = subtitleParts.join(' · ');

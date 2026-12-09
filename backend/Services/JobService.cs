@@ -69,6 +69,9 @@ public class JobService : IJobService
     {
         var service = await _context.Services.FindAsync(request.ServiceId)
             ?? throw new ArgumentException("The selected service does not exist.");
+        var tree = await CategoryTree.LoadAsync(_context);
+        if (!tree.IsActive(service.CategoryId))
+            throw new ArgumentException("The selected service is no longer available.");
 
         // P12-12: a homeowner with an unresolved OverduePayment flag cannot post
         // or request new jobs until staff clear it after payment verification.
@@ -114,7 +117,7 @@ public class JobService : IJobService
         {
             HomeownerId     = homeownerId,
             Title           = request.Title,
-            Category        = service.Category,
+            Category        = tree.RootCode(service.CategoryId),
             Description     = request.Description,
             Urgency         = urgency,
             Status          = JobStatus.Requested,
@@ -156,7 +159,7 @@ public class JobService : IJobService
 
         // §4: sign photo URLs — newly created jobs have no photos yet, so this is a no-op.
         var signedOnCreate = await SignPhotoUrlsAsync(new[] { created });
-        return MapToDto(created, signedUrls: signedOnCreate);
+        return MapToDto(created, tree, signedUrls: signedOnCreate);
     }
 
     public async Task<JobListResponse> GetJobsForUserAsync(
@@ -180,9 +183,10 @@ public class JobService : IJobService
         // §4: pre-sign photo URLs for the whole page in one async pass.
         var signedUrls = await SignPhotoUrlsAsync(items);
 
+        var tree = await CategoryTree.LoadAsync(_context);
         return new JobListResponse
         {
-            Items      = items.Select(j => MapToDto(j, isTradie,
+            Items      = items.Select(j => MapToDto(j, tree, isTradie,
                 quoteCounts.TryGetValue(j.Id, out var qc) ? qc : (QuoteCountSummary?)null,
                 signedUrls)).ToList(),
             TotalCount = total,
@@ -209,7 +213,7 @@ public class JobService : IJobService
         }
         // §4: sign photo URLs for this single job.
         var signedUrls = await SignPhotoUrlsAsync(new[] { job });
-        return MapToDto(job, isTradie, quoteCounts, signedUrls);
+        return MapToDto(job, await CategoryTree.LoadAsync(_context), isTradie, quoteCounts, signedUrls);
     }
 
     public async Task<bool> UpdateJobAsync(int id, string homeownerId, UpdateJobRequest request)
@@ -391,7 +395,7 @@ public class JobService : IJobService
             {
                 JobId      = job.Id,
                 Title      = job.Title,
-                Category   = job.Category.ToString(),
+                Category   = job.Category,
                 Urgency    = job.Urgency.ToString(),
                 Address    = job.Address,
                 DistanceKm = match.Distance,
@@ -425,7 +429,7 @@ public class JobService : IJobService
                 data: new Dictionary<string, string>
                 {
                     { "jobId",    job.Id.ToString()    },
-                    { "category", job.Category.ToString() },
+                    { "category", job.Category },
                     { "urgency",  job.Urgency.ToString()  },
                 });
 
@@ -490,7 +494,7 @@ public class JobService : IJobService
         return result;
     }
 
-    private JobDto MapToDto(Job job, bool isTradie = false, QuoteCountSummary? quoteCounts = null,
+    private JobDto MapToDto(Job job, CategoryTree tree, bool isTradie = false, QuoteCountSummary? quoteCounts = null,
         Dictionary<int, string>? signedUrls = null)
     {
         var flow = _jobFlowOptions.Value;
@@ -542,7 +546,9 @@ public class JobService : IJobService
             Id               = job.Id,
             HomeownerId      = job.HomeownerId,
             Title            = job.Title,
-            Category         = job.Category.ToString(),
+            Category         = job.Category,
+            CategoryId       = tree.CategoryIdOfService(job.ServiceId),
+            CategoryPath     = tree.PathNames(tree.CategoryIdOfService(job.ServiceId)),
             Description      = job.Description,
             Urgency          = job.Urgency.ToString(),
             Status           = job.Status.ToString(),

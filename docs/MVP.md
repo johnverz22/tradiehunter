@@ -16,6 +16,7 @@
 - Email + OTP registration, Google login, role select; staff/admin invites (Superadmin only)
 - Tradie onboarding wizard: profile, base address + radius, trades with hourly rates, weekly schedule, licence/insurance credentials, bank details
 - Job posting: service, address (LINZ search, no manual coordinates), description, up to 5 photos, timing, urgency
+- Service catalogue: staff-managed category tree (≤5 levels) and services; apps browse it as a drill-down picker, matching stays per-service rate
 - Matching: rule-based ranking (distance, rating, schedule fit), sequential offers with timeouts, broadened second stage, licence-gated for regulated services
 - Job state machine with full status history, SignalR + FCM on every transition
 - Chat (job-scoped, unlocked at `Booked`), push notifications with email fallback for critical events
@@ -29,7 +30,7 @@
 - Manual payment: bank-transfer instructions, receipt upload with duplicate-hash detection, staff verification queue with SLA colours
 - Tradie payouts: weekly batches, commission, admin "mark processed"
 - Cancellations, no-shows, refund queue (legacy flow only), disputes with evidence, account flags, audit log
-- Admin web: dashboard, users, credentials, payments, refunds, payouts, disputes, flags, settings, notification bell (`StaffNotification`)
+- Admin web: dashboard, users, credentials, payments, refunds, payouts, disputes, flags, services (category tree + service CRUD), settings (General / Quotes / Cancellation tabs), notification bell (`StaffNotification`)
 
 **v1.7 additions (job-flow revision, code-complete, flag-gated)**
 - Optional timing (Flexible / ASAP / date / range); no rate or hours needed to post
@@ -81,7 +82,7 @@ Escalation triggers recorded earlier: fixed-quote pricing was to be fast-tracked
 | Rates (A) | Tradie-set hourly rate, one per service; no range; no callout fee; scope-negotiation guidance copy in chat |
 | Materials (B) | See §7 — now handled by price adjustments |
 | Money (C/D) | Per-job commission, weekly payouts, no promos |
-| Catalogue (E) | 6 trades, tradies may serve several, Auckland pilot (guidance, not geo-fence) |
+| Catalogue (E) | Staff-managed service catalogue: category tree (≤5 levels) seeded with the 6 trades, services with licence/insurance requirements; tradies may serve several, Auckland pilot (guidance, not geo-fence) |
 | Posting (F) | No edits after an offer is sent; max 5 photos × 10 MB; no minimum duration |
 | Capacity (G) | Multiple active jobs, pause mode (`IsAvailable`) |
 | Reviews (H) | Two-way, blind (7-day window), low-rating flag |

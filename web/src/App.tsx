@@ -58,6 +58,9 @@ const OverduePayments = React.lazy(() =>
 const Settings = React.lazy(() =>
   import('./features/settings/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
+const Services = React.lazy(() =>
+  import('./features/settings/pages/ServicesPage').then((m) => ({ default: m.ServicesPage })),
+);
 const RefundQueue = React.lazy(() =>
   import('./features/refunds/pages/RefundQueue').then((m) => ({ default: m.RefundQueue })),
 );
@@ -157,6 +160,7 @@ function App() {
           <Route path="refunds" element={<RefundQueue />} />
           <Route path="audit-logs" element={<AuditLogs />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="settings/services" element={<Services />} />
         </Route>
 
         {/* Catch-all */}

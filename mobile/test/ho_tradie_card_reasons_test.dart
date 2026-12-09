@@ -12,7 +12,7 @@ TradieListEntry _entry({List<Map<String, String>>? reasons}) =>
       'name': 'Aroha Plumbing',
       'initials': 'AP',
       'distanceKm': 2.4,
-      if (reasons != null) 'reasons': reasons,
+      'reasons': ?reasons,
     });
 
 Future<void> _pump(WidgetTester tester, TradieListEntry entry) =>

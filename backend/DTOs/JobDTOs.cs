@@ -108,6 +108,9 @@ public class JobDto
     public string HomeownerId { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
+    /// <summary>The service's category today; null if the service no longer resolves.</summary>
+    public int? CategoryId { get; set; }
+    public List<string> CategoryPath { get; set; } = new();
     public string Description { get; set; } = string.Empty;
     public string Urgency { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
@@ -235,6 +238,9 @@ public class AvailableJobDto
     public int Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
+    /// <summary>The service's category today; null if the service no longer resolves.</summary>
+    public int? CategoryId { get; set; }
+    public List<string> CategoryPath { get; set; } = new();
     public string Description { get; set; } = string.Empty;
     public string Urgency { get; set; } = string.Empty;
     public int ServiceId { get; set; }

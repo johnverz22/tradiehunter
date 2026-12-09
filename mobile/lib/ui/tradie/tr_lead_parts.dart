@@ -65,7 +65,7 @@ class TrLeadJobCard extends StatelessWidget {
       Wrap(
         spacing: Space.s1_5,
         runSpacing: Space.s1_5,
-        children: [THBadge(job.category, kind: THBadgeKind.brand)],
+        children: [THBadge(job.categoryShortLabel, kind: THBadgeKind.brand)],
       ),
       const SizedBox(height: Space.s2_5),
       THText(job.title, style: THTextStyle.h2),

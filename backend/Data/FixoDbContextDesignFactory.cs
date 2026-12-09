@@ -15,7 +15,11 @@ public class FixoDbContextDesignFactory : IDesignTimeDbContextFactory<FixoDbCont
     public FixoDbContext CreateDbContext(string[] args)
     {
         var optionsBuilder = new DbContextOptionsBuilder<FixoDbContext>();
-        optionsBuilder.UseNpgsql("Host=localhost;Database=fixo;Username=design;Password=design", o => o.UseNetTopologySuite());
+        // Inside docker compose the service env provides the real connection string;
+        // fall back to localhost for host-side `dotnet ef` commands.
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
+            ?? "Host=localhost;Database=fixo;Username=design;Password=design";
+        optionsBuilder.UseNpgsql(connectionString, o => o.UseNetTopologySuite());
         return new FixoDbContext(optionsBuilder.Options);
     }
 }

@@ -8,7 +8,7 @@ Pre-roll:
   - Ensures tradie[0] is available & eligible, and rejects tradie[1]'s Insurance
     credential so tradie[1] is ineligible while the service requires insurance.
 Scenes:
-  - Admin opens /settings -> Service requirements, enables "Needs insurance" on
+  - Admin opens /settings/services, edits the service, enables "Needs insurance" on
     the target service, and saves; then opens /users/:tradie2Id to inspect the
     Suggestion eligibility card reason.
   - Homeowner searches / posts for the target service: tradie[0] is eligible and

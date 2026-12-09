@@ -413,12 +413,12 @@ Use Chrome plus one other browser; Staff and Superadmin in separate profiles.
 
 *Data:* TR-C (wrong board), TR-D (uninsured), TR-E. **Restore every requirement you change.**
 
-1. **Settings → Service requirements:** one row per service with a licence switch, board field and insurance switch.
+1. **Services** (`/settings/services`): open **Edit** on a service for its licence switch, board field and insurance switch.
 2. Give TR-C only a `PGDB` licence: Electrical Wiring (needs `EWRB`) must not match TR-C in quick match, the tradie list or the open board; the admin user page eligibility card shows `not_licensed`. Approve an `EWRB` licence: TR-C appears.
 3. Turn **insurance** on for Decking: TR-D (uninsured) drops out and the card shows `no_insurance`; a quote from TR-D is refused; TR-E stays. Turn it off again.
 4. Turn on a licence for Carpentry with board `LBP`: TR-E drops from carpentry matching; turn it off and watch it return.
 5. Check the other reason codes on the user page: pause TR-A (`unavailable`), deactivate TR-B (`account_not_active`), remove TR-A's Plumbing rate (`no_rate_for_service`), block (`blocked`), and TR-FAR (`out_of_area`). A tradie with the app closed shows `offline`.
-6. Each change appears in the audit log as `service.requirements`.
+6. Each change appears in the audit log as `service.update`.
 
 - [ ] wrong board excluded · [ ] right board included · [ ] insurance gate · [ ] licence toggle follows matching · [ ] reason codes · [ ] audited · [ ] requirements restored
 

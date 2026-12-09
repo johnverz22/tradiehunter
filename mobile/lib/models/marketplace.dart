@@ -1,3 +1,5 @@
+import 'category_tree.dart';
+
 import 'package:decimal/decimal.dart';
 import 'package:rational/rational.dart';
 
@@ -32,6 +34,17 @@ class Job {
   final String id;
   final String title;
   final String category;
+
+  /// Today's category of the job's service; empty from older servers.
+  final int? categoryId;
+  final List<String> categoryPath;
+
+  /// Full path (`Plumber › Gas`), for text that can wrap.
+  String get categoryLabel => categoryPathLabel(categoryPath, category);
+
+  /// Nearest category only, for one-line badges.
+  String get categoryShortLabel => categoryPath.lastOrNull ?? category;
+
   final String suburb;
   final String status; // Draft|Requested|Matching|Matched|Confirmed|InProgress|Complete|Cancelled
   final int stage; // 0..5 for JobStepper (Requested=0, Payment=1, Booked=2, InProgress=3, Confirmation=4, Completed=5)
@@ -115,6 +128,8 @@ class Job {
     required this.id,
     required this.title,
     required this.category,
+    this.categoryId,
+    this.categoryPath = const [],
     required this.suburb,
     required this.status,
     required this.stage,
@@ -217,6 +232,8 @@ class Job {
       id: json['id']?.toString() ?? '',
       title: json['title'] as String? ?? '',
       category: json['category'] as String? ?? '',
+      categoryId: (json['categoryId'] as num?)?.toInt(),
+      categoryPath: _strings(json['categoryPath']),
       suburb: (rawSuburb != null && rawSuburb.isNotEmpty)
           ? rawSuburb
           : (address?.split(',').first.trim() ?? ''),
@@ -294,6 +311,8 @@ class Job {
     id: id,
     title: title,
     category: category,
+    categoryId: categoryId,
+    categoryPath: categoryPath,
     suburb: suburb,
     status: status ?? this.status,
     stage: stage ?? this.stage,
@@ -342,6 +361,8 @@ class Job {
     'id': id,
     'title': title,
     'category': category,
+    'categoryId': categoryId,
+    'categoryPath': categoryPath,
     'suburb': suburb,
     'status': status,
     'stage': stage,
@@ -419,21 +440,32 @@ class JobContact {
 }
 
 /// A service catalog entry used to start a job request.
-class ServiceOption {
+class ServiceOption implements CatalogItem {
+  @override
   final int id;
+  @override
   final String name;
+  @override
   final String category;
+  @override
+  final List<String> categoryPath;
+  @override
+  final List<int> categoryPathIds;
 
   const ServiceOption({
     required this.id,
     required this.name,
     required this.category,
+    this.categoryPath = const [],
+    this.categoryPathIds = const [],
   });
 
   factory ServiceOption.fromJson(Map<String, dynamic> json) => ServiceOption(
     id: (json['id'] as num?)?.toInt() ?? 0,
     name: json['name'] as String? ?? '',
     category: json['category'] as String? ?? '',
+    categoryPath: _strings(json['categoryPath']),
+    categoryPathIds: _ints(json['categoryPathIds']),
   );
 }
 
@@ -973,7 +1005,8 @@ class TradieListEntry {
       bio: json['bio'] as String?,
       reasons: [
         for (final r in (json['reasons'] as List<dynamic>? ?? const []))
-          if (r is Map<String, dynamic> && (r['text'] as String?)?.trim().isNotEmpty == true)
+          if (r is Map<String, dynamic> &&
+              (r['text'] as String?)?.trim().isNotEmpty == true)
             (r['text'] as String).trim(),
       ],
     );
@@ -1231,6 +1264,17 @@ class AvailableJob {
   final String id;
   final String title;
   final String category;
+
+  /// Today's category of the job's service; empty from older servers.
+  final int? categoryId;
+  final List<String> categoryPath;
+
+  /// Full path (`Plumber › Gas`), for text that can wrap.
+  String get categoryLabel => categoryPathLabel(categoryPath, category);
+
+  /// Nearest category only, for one-line badges.
+  String get categoryShortLabel => categoryPath.lastOrNull ?? category;
+
   final String description;
   final String urgency;
   final int serviceId;
@@ -1256,6 +1300,8 @@ class AvailableJob {
     required this.id,
     required this.title,
     required this.category,
+    this.categoryId,
+    this.categoryPath = const [],
     required this.description,
     required this.urgency,
     this.serviceId = 0,
@@ -1289,6 +1335,8 @@ class AvailableJob {
       id: json['id']?.toString() ?? '',
       title: json['title'] as String? ?? '',
       category: json['category'] as String? ?? '',
+      categoryId: (json['categoryId'] as num?)?.toInt(),
+      categoryPath: _strings(json['categoryPath']),
       description: json['description'] as String? ?? '',
       urgency: json['urgency'] as String? ?? 'Medium',
       serviceId: (json['serviceId'] as num?)?.toInt() ?? 0,
@@ -1373,3 +1421,10 @@ class CancellationFeeChangedException implements Exception {
   final CancellationQuote updatedQuote;
   const CancellationFeeChangedException(this.updatedQuote);
 }
+
+List<String> _strings(Object? value) =>
+    value is List ? value.whereType<String>().toList() : const [];
+
+List<int> _ints(Object? value) => value is List
+    ? value.whereType<num>().map((n) => n.toInt()).toList()
+    : const [];

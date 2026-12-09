@@ -6,9 +6,6 @@ namespace FixoApi.Validators;
 
 public class CreateJobRequestValidator : AbstractValidator<CreateJobRequest>
 {
-    private static readonly string[] ValidCategories =
-        Enum.GetNames<TradeCategory>();
-
     private static readonly string[] ValidUrgencies =
         Enum.GetNames<JobUrgency>();
 

@@ -265,7 +265,7 @@ public class JobStatusService : IJobStatusService
 
         // Determine if the actor is a tradie for address privacy (P5-01)
         var isTradieActor = actorRole == UserRole.Tradie;
-        return MapToDto(job, isTradieActor);
+        return MapToDto(job, await CategoryTree.LoadAsync(_context), isTradieActor);
     }
 
     private void ValidateTransition(JobStatus from, JobStatus to, UserRole actorRole, int flowVersion)
@@ -649,7 +649,7 @@ public class JobStatusService : IJobStatusService
             }
         }
 
-        return MapToDto(job);
+        return MapToDto(job, await CategoryTree.LoadAsync(_context));
     }
 
     /// <summary>
@@ -747,7 +747,7 @@ public class JobStatusService : IJobStatusService
             _logger.LogError(ex, "Could not enqueue re-match for job {JobId} after tradie cancellation.", job.Id);
         }
 
-        return MapToDto(job);
+        return MapToDto(job, await CategoryTree.LoadAsync(_context));
     }
 
     /// <summary>Cancel all scheduled Hangfire reminders for a job (inline helper).</summary>
@@ -777,7 +777,7 @@ public class JobStatusService : IJobStatusService
     internal Task SendPushToUserAsync(string userId, string title, string body, Dictionary<string, string>? data = null) =>
         _notifications.SendPushToUserAsync(userId, title, body, data);
 
-    private static JobDto MapToDto(Job job, bool isTradie = false)
+    private static JobDto MapToDto(Job job, CategoryTree tree, bool isTradie = false)
     {
         // Extract suburb as the first comma-separated segment of the address.
         var suburb = job.Address?.Split(',').FirstOrDefault()?.Trim() ?? "";
@@ -793,7 +793,9 @@ public class JobStatusService : IJobStatusService
             Id               = job.Id,
             HomeownerId      = job.HomeownerId,
             Title            = job.Title,
-            Category         = job.Category.ToString(),
+            Category         = job.Category,
+            CategoryId       = tree.CategoryIdOfService(job.ServiceId),
+            CategoryPath     = tree.PathNames(tree.CategoryIdOfService(job.ServiceId)),
             Description      = job.Description,
             Urgency          = job.Urgency.ToString(),
             Status           = job.Status.ToString(),

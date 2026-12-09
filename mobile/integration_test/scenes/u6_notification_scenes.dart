@@ -68,11 +68,7 @@ Future<void> notificationsHomeownerUi(
     id: 'e2e-quote-$quoteJobId',
     title: 'New quote received',
     body: 'A tradie submitted a quote. Compare it with the others in the app.',
-    data: {
-      'jobId': '$quoteJobId',
-      'quoteId': '0',
-      'type': 'quote_submitted',
-    },
+    data: {'jobId': '$quoteJobId', 'quoteId': '0', 'type': 'quote_submitted'},
   );
 
   appRouter.go('/notifications');
@@ -90,14 +86,20 @@ Future<void> notificationsHomeownerUi(
   await Demo.beat(tester);
   expect(find.text('New quote received'), findsOneWidget);
 
-  await Demo.step('homeowner', 'Homeowner: opens a notice and it is marked read');
+  await Demo.step(
+    'homeowner',
+    'Homeowner: opens a notice and it is marked read',
+  );
   expect(await Demo.tapText(tester, 'New quote received'), isTrue);
   await pumpFor(tester, kNetworkSettle);
   expect(center.unreadCount, 1);
   // An inbox row only marks itself read; the push tap is what routes.
 
   // Push-tap routing (plan 10 F5 fix): quote_submitted lands on the quotes list.
-  await Demo.step('homeowner', 'Homeowner: quote push tap opens the quotes list');
+  await Demo.step(
+    'homeowner',
+    'Homeowner: quote push tap opens the quotes list',
+  );
   final quoteRoute = routeForMessage({
     'type': 'quote_submitted',
     'jobId': '$quoteJobId',
@@ -159,10 +161,7 @@ Future<void> notificationsTradieUi(WidgetTester tester) async {
         'the inbox has no Account filter chip.',
   );
 
-  expect(
-    routeForMessage({'type': 'credential_decision'}),
-    '/notifications',
-  );
+  expect(routeForMessage({'type': 'credential_decision'}), '/notifications');
   final expiringRoute = routeForMessage({'type': 'licence_expiring'});
   expect(expiringRoute, '/tradie/onboarding?step=2');
   expect(routeForMessage({'type': 'licence_expired'}), expiringRoute);

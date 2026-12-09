@@ -130,7 +130,7 @@ class _ThChooseTradieScreenState extends ConsumerState<ThChooseTradieScreen> {
     final job = ref.watch(chooseTradieJobProvider(widget.jobId)).valueOrNull;
     final subtitle = thChooseTradieSubtitle(
       title: job?.title,
-      category: job?.category,
+      category: job?.categoryLabel,
     );
 
     return ThScope(

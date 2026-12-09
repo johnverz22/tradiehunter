@@ -24,7 +24,11 @@ Future<void> tradieProposeAdjustmentUi(
 
   if (await Demo.tapKey(tester, 'request_extra_cost_button')) {
     await Demo.tapKey(tester, 'extra_cost_kind_$kind');
-    await Demo.type(tester, find.byKey(const Key('extra_cost_amount_field')), amount);
+    await Demo.type(
+      tester,
+      find.byKey(const Key('extra_cost_amount_field')),
+      amount,
+    );
     await Demo.type(
       tester,
       find.byKey(const Key('extra_cost_description_field')),
@@ -53,7 +57,9 @@ Future<void> homeownerRespondAdjustmentUi(
   await Demo.beat(tester, 2);
   await Demo.scrollScreen(tester, pixels: 350, scrollBack: false);
 
-  final key = approve ? 'adjustment_approve_button' : 'adjustment_decline_button';
+  final key = approve
+      ? 'adjustment_approve_button'
+      : 'adjustment_decline_button';
   if (await Demo.tapKey(tester, key)) {
     await Demo.beat(tester, 1);
     await Demo.tapKey(tester, 'adjustment_decision_confirm');
@@ -96,7 +102,10 @@ Future<void> tradieWithdrawPendingAdjustmentUi(
 
 // ── U5.2: Completed job pre-roll + blind review ──────────────────────────────
 
-Future<int> completedHourlyJob(ManifestData manifest, {required String tag}) async {
+Future<int> completedHourlyJob(
+  ManifestData manifest, {
+  required String tag,
+}) async {
   final jobId = await bookedJob(manifest, tag: tag);
   final ho = await homeownerToken(manifest);
   final tr = await tradieToken(manifest);
@@ -124,7 +133,10 @@ Future<int> homeownerSearchAndRequest(
   WidgetTester tester,
   ManifestData manifest,
 ) async {
-  await Demo.step('homeowner', 'Homeowner: browses categories and searches for a tradie');
+  await Demo.step(
+    'homeowner',
+    'Homeowner: browses categories and searches for a tradie',
+  );
   appRouter.go('/categories');
   await Demo.beat(tester, 1.5);
 
@@ -140,7 +152,8 @@ Future<int> homeownerSearchAndRequest(
   await Demo.setData('job', '$jobId');
 
   final tradieId =
-      (await ApiHelper.getMyProfile(await tradieToken(manifest)))['id'] as String;
+      (await ApiHelper.getMyProfile(await tradieToken(manifest)))['id']
+          as String;
   appRouter.go('/tradie/$tradieId');
   await Demo.beat(tester, 2);
   await Demo.scrollScreen(tester, pixels: 250);

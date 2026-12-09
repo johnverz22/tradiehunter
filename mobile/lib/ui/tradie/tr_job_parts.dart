@@ -45,7 +45,7 @@ class TrJobAppBar extends StatelessWidget implements PreferredSizeWidget {
 
     return THAppBar(
       title: job.title,
-      subtitle: job.category,
+      subtitle: job.categoryLabel,
       actions: [
         if (showOverflow)
           Semantics(
@@ -331,7 +331,7 @@ class TrJobDetailsCard extends StatelessWidget {
     return THCard(
       padding: Space.s4,
       children: [
-        THKeyValue('Service', job.category),
+        THKeyValue('Service', job.categoryLabel),
         if (job.hourlyRate != null)
           THKeyValue(
             'Rate',
@@ -603,8 +603,7 @@ Future<bool?> showTrReportNoShowDialog(BuildContext context) =>
     showThConfirmDialog(
       context,
       title: 'Report Homeowner No-Show',
-      message:
-          'Are you sure the homeowner is not present? This will cancel the job and apply a penalty to the homeowner.',
+      message: 'Are you sure the homeowner is not present? This will cancel the job and apply a penalty to the homeowner.',
       confirmLabel: 'Report No-Show',
       destructive: true,
     );

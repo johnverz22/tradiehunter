@@ -135,7 +135,10 @@ Future<void> profileSettingsHomeowner(
     await _expectTheme(tester, Brightness.dark);
   }
 
-  await Demo.step('homeowner', 'Homeowner: jobs list from Payments and receipts');
+  await Demo.step(
+    'homeowner',
+    'Homeowner: jobs list from Payments and receipts',
+  );
   appRouter.go('/profile');
   await pumpFor(tester, const Duration(seconds: 2));
   await _tap(tester, find.text('Payments and receipts'));

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/marketplace.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
+import '../shared/th_category_browser.dart';
 
 /// Service picker sheet. The mockup only draws a chevron field, so the sheet
 /// is composed from TH* primitives (`needs-design`, G-8).
@@ -49,35 +50,16 @@ Future<ServiceOption?> showThServiceSheet(
                         ),
                       ),
                       Expanded(
-                        child: ListView.separated(
+                        child: ThCategoryBrowser<ServiceOption>(
+                          services: services,
+                          selectedId: selected?.id,
+                          onSelected: (service) => Navigator.pop(ctx, service),
                           padding: const EdgeInsets.fromLTRB(
                             Sizes.gutter,
                             Space.s1,
                             Sizes.gutter,
                             Space.s4,
                           ),
-                          itemCount: services.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: Space.s2),
-                          itemBuilder: (ctx, index) {
-                            final service = services[index];
-                            return Semantics(
-                              button: true,
-                              label: service.name,
-                              child: InkWell(
-                                onTap: () => Navigator.pop(ctx, service),
-                                borderRadius: BorderRadius.circular(Radii.card),
-                                child: THListRow(
-                                  icon: Icons.handyman_outlined,
-                                  title: service.name,
-                                  subtitle: service.category,
-                                  badge: selected?.id == service.id
-                                      ? 'Selected'
-                                      : null,
-                                ),
-                              ),
-                            );
-                          },
                         ),
                       ),
                     ],

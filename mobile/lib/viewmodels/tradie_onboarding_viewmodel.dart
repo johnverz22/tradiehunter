@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/category_tree.dart';
 import '../models/tradie_onboarding.dart';
 import '../network/api_error.dart';
 import '../repositories/profile_repository.dart';
@@ -40,8 +41,7 @@ class TradieOnboardingState {
   /// only saves a location the backend can geocode.
   final bool addressResolved;
 
-  /// Must match a `TradeCategory` name — matching compares it against the
-  /// job's category, so a tradie left on `"General"` never gets matched.
+  /// Code of the tradie's top-level trade category; empty until chosen.
   final String tradeType;
 
   /// Service radius in km, held as a `Decimal` to match the backend column.
@@ -118,20 +118,15 @@ class TradieOnboardingState {
   bool get isLastStep => step == stepCount - 1;
   bool get hasSelectedServices => rates.isNotEmpty;
 
-  /// Distinct `TradeCategory` values in the catalog, for the primary-trade
-  /// picker. Sorted so the dropdown is stable between loads.
-  List<String> get tradeCategories {
-    final seen = <String>{for (final s in catalog) s.category};
-    return seen.toList()..sort();
-  }
-
-  /// Services grouped by `TradeCategory`, in catalog order.
-  Map<String, List<TradieService>> get catalogByCategory {
-    final grouped = <String, List<TradieService>>{};
-    for (final service in catalog) {
-      grouped.putIfAbsent(service.category, () => []).add(service);
-    }
-    return grouped;
+  /// Services grouped by category path, in tree order, with the tradie's
+  /// primary trade first.
+  List<({String label, String code, List<TradieService> services})>
+  get serviceGroups {
+    final groups = categoryGroups(catalog);
+    return [
+      ...groups.where((g) => g.code == tradeType),
+      ...groups.where((g) => g.code != tradeType),
+    ];
   }
 
   TradieOnboardingState copyWith({
@@ -231,9 +226,10 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
         rateInputs[entry.serviceId] = entry.hourlyRate.toStringAsFixed(2);
       }
 
-      final storedTrade = PrimaryTrade.fromWire(
-        profile['tradeType'] as String?,
-      );
+      final stored = (profile['tradeType'] as String?)?.trim().toLowerCase();
+      final storedTrade = tradeOptionsFor(catalog)
+          .where((t) => t.wireName.toLowerCase() == stored)
+          .firstOrNull;
       state = state.copyWith(
         isLoading: false,
         firstName: (profile['firstName'] as String?) ?? '',

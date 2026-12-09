@@ -18,7 +18,7 @@ namespace FixoApi.Controllers;
 [ApiController]
 [Route("api/admin")]
 [Authorize(Policy = "RequireStaffRole")]
-public class AdminController : ControllerBase
+public partial class AdminController : ControllerBase
 {
     private readonly IAdminService _admin;
     private readonly IPlatformSettings _platformSettings;

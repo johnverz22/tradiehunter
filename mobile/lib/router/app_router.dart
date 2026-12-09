@@ -56,6 +56,9 @@ final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>(
 /// callers provide a different shape.
 String? routeCategorySeed(Object? extra) => extra is String ? extra : null;
 
+/// The service picked on the categories screen, if that is what [extra] holds.
+int? routeServiceSeed(Object? extra) => extra is int ? extra : null;
+
 String? routeGstLabel(Object? extra) => extra is String ? extra : null;
 
 ({String userId, String registrationToken})? routeRoleSelectExtra(
@@ -156,6 +159,7 @@ final GoRouter appRouter = GoRouter(
       path: '/find-tradie',
       builder: (context, state) => HoBrowseTradiesScreen(
         initialCategory: routeCategorySeed(state.extra),
+        initialServiceId: routeServiceSeed(state.extra),
       ),
     ),
     // H20 notifications — FCM-fed inbox

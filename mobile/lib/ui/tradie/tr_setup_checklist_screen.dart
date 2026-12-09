@@ -101,9 +101,7 @@ class TrSetupChecklistScreen extends ConsumerWidget {
         borderRadius: BorderRadius.circular(Radii.card),
         onTap: () => _open(context, ref, item.code),
         child: THListRow(
-          icon: item.done
-              ? Icons.check_circle_rounded
-              : _iconFor(item.code),
+          icon: item.done ? Icons.check_circle_rounded : _iconFor(item.code),
           title: copy.title,
           subtitle: copy.subtitle.isEmpty ? null : copy.subtitle,
           badge: trSetupBadge(item),

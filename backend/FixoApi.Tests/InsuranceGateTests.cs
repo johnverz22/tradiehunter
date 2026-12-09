@@ -25,7 +25,7 @@ public class InsuranceGateTests
 
         db.Services.Add(new Service
         {
-            Id = 1, Name = "Roofing", Category = TradeCategory.Plumber, RequiresInsurance = requiresInsurance,
+            Id = 1, Name = "Roofing", CategoryId = 1, RequiresInsurance = requiresInsurance,
         });
         db.Users.AddRange(
             new ApplicationUser { Id = "ho", UserName = "ho", Email = "ho@test.nz", FirstName = "H", LastName = "O" },
@@ -38,7 +38,7 @@ public class InsuranceGateTests
         db.TradieRates.Add(new TradieRate { TradieProfileId = 1, ServiceId = 1, HourlyRate = 90m });
         var job = new Job
         {
-            Id = 1, HomeownerId = "ho", Title = "Roof", Category = TradeCategory.Plumber, ServiceId = 1,
+            Id = 1, HomeownerId = "ho", Title = "Roof", Category = TradeCodes.Plumber, ServiceId = 1,
             Status = JobStatus.Requested, Location = Akl(),
         };
         db.Jobs.Add(job);

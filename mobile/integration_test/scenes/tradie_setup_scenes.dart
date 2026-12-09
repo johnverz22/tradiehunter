@@ -24,7 +24,10 @@ Future<void> completeTradieSetupChecklist(
   await Demo.beat(tester);
 
   // 2. Step 0 — Work area & hours (+ negative unplaceable address check).
-  await Demo.step('tradie', 'Tradie: Step 0 — work area, negative address & hours');
+  await Demo.step(
+    'tradie',
+    'Tradie: Step 0 — work area, negative address & hours',
+  );
   await _tapKey(tester, const Key('setup_row_work_area'));
   await pumpFor(tester, kNetworkSettle);
 
@@ -42,10 +45,15 @@ Future<void> completeTradieSetupChecklist(
 
   // Valid LINZ address lookup + selection.
   await tester.enterText(addrField, '');
-  await Demo.type(tester, addrField, '1 Queen Street, Auckland Central, Auckland');
+  await Demo.type(
+    tester,
+    addrField,
+    '1 Queen Street, Auckland Central, Auckland',
+  );
   await pumpFor(tester, const Duration(seconds: 3));
   final suggestion = find.byWidgetPredicate(
-    (w) => w is Semantics && (w.properties.label?.startsWith('Select ') ?? false),
+    (w) =>
+        w is Semantics && (w.properties.label?.startsWith('Select ') ?? false),
   );
   if (suggestion.evaluate().isNotEmpty) {
     await tester.ensureVisible(suggestion.first);
@@ -136,8 +144,16 @@ Future<void> completeTradieSetupChecklist(
   await pumpFor(tester, kNetworkSettle);
 
   await _enterLabelledField(tester, 'Account holder name', 'Setup Tradie');
-  await _enterLabelledField(tester, 'NZ bank account number', '01-0123-0123456-00');
-  await _enterLabelledField(tester, 'Business name (optional)', 'Setup Plumbing Ltd');
+  await _enterLabelledField(
+    tester,
+    'NZ bank account number',
+    '01-0123-0123456-00',
+  );
+  await _enterLabelledField(
+    tester,
+    'Business name (optional)',
+    'Setup Plumbing Ltd',
+  );
 
   final gstSwitch = find.byKey(const Key('gst_registered_switch'));
   await tester.ensureVisible(gstSwitch);
@@ -184,7 +200,10 @@ Future<void> runTradieVerificationMobile(
 
   await Demo.waitSignal(tester, 'admin_reviewed');
 
-  await Demo.step('tradie', 'Tradie: sees rejected Insurance reason & re-submits');
+  await Demo.step(
+    'tradie',
+    'Tradie: sees rejected Insurance reason & re-submits',
+  );
   appRouter.go('/tradie/onboarding?step=2');
   final rejected = await Demo.until(
     tester,

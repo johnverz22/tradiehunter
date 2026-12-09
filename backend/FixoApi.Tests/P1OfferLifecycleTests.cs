@@ -64,7 +64,7 @@ public class P1OfferLifecycleTests
         {
             HomeownerId = ho.Id,
             Title = "Fix leaking tap",
-            Category = TradeCategory.Plumber,
+            Category = TradeCodes.Plumber,
             Description = "Kitchen tap",
             Address = "1 Queen St, Auckland",
             Status = JobStatus.Requested,

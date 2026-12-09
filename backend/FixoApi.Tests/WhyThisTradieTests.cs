@@ -161,7 +161,7 @@ public class WhyThisTradieTests
     {
         var db = new FixoDbContext(new DbContextOptionsBuilder<FixoDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
-        db.Services.Add(new Service { Id = 1, Name = "Plumbing", Category = TradeCategory.Plumber });
+        db.Services.Add(new Service { Id = 1, Name = "Plumbing", CategoryId = 1 });
         db.Users.Add(new ApplicationUser { Id = "ho", UserName = "ho", Email = "ho@test.nz", FirstName = "H", LastName = "O" });
 
         var profileId = 1;
@@ -183,7 +183,7 @@ public class WhyThisTradieTests
 
         var job = new Job
         {
-            Id = 1, HomeownerId = "ho", Title = "Tap", Category = TradeCategory.Plumber, ServiceId = 1,
+            Id = 1, HomeownerId = "ho", Title = "Tap", Category = TradeCodes.Plumber, ServiceId = 1,
             Status = JobStatus.Requested, Location = Akl(), OpenToBoard = true,
         };
         db.Jobs.Add(job);

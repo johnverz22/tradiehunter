@@ -61,7 +61,7 @@ public class LicenceExpiryTests
             Role = UserRole.Tradie, IsActive = true,
         });
         db.TradieProfiles.Add(new TradieProfile { Id = 1, UserId = "tr", TradeType = "Plumber", IsVerified = true });
-        db.Services.Add(new Service { Id = 2, Name = "Plumbing", Category = TradeCategory.Plumber, RequiresLicence = true, LicenceBoard = "PGDB" });
+        db.Services.Add(new Service { Id = 2, Name = "Plumbing", CategoryId = 1, RequiresLicence = true, LicenceBoard = "PGDB" });
         db.TradieRates.Add(new TradieRate { TradieProfileId = 1, ServiceId = 2, HourlyRate = 90m });
         var cred = new TradieCredential
         {

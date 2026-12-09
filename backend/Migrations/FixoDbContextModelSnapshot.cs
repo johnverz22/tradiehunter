@@ -1271,9 +1271,8 @@ namespace FixoApi.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Category")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
 
                     b.Property<string>("LicenceBoard")
                         .HasColumnType("text");
@@ -1293,13 +1292,15 @@ namespace FixoApi.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoryId");
+
                     b.ToTable("Services");
 
                     b.HasData(
                         new
                         {
                             Id = 1,
-                            Category = "Plumber",
+                            CategoryId = 7,
                             LicenceBoard = "PGDB",
                             Name = "Plumbing",
                             RequiresInsurance = false,
@@ -1308,7 +1309,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 2,
-                            Category = "Plumber",
+                            CategoryId = 8,
                             LicenceBoard = "PGDB",
                             Name = "Gasfitting",
                             RequiresInsurance = false,
@@ -1317,7 +1318,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 3,
-                            Category = "Electrician",
+                            CategoryId = 9,
                             LicenceBoard = "EWRB",
                             Name = "Electrical Wiring",
                             RequiresInsurance = false,
@@ -1326,7 +1327,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 4,
-                            Category = "Electrician",
+                            CategoryId = 10,
                             Name = "Appliance Repair",
                             RequiresInsurance = false,
                             RequiresLicence = false
@@ -1334,7 +1335,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 5,
-                            Category = "Builder",
+                            CategoryId = 11,
                             Name = "Carpentry",
                             RequiresInsurance = false,
                             RequiresLicence = false
@@ -1342,7 +1343,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 6,
-                            Category = "Builder",
+                            CategoryId = 11,
                             Name = "Decking",
                             RequiresInsurance = false,
                             RequiresLicence = false
@@ -1350,7 +1351,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 7,
-                            Category = "Builder",
+                            CategoryId = 12,
                             Name = "Roofing",
                             RequiresInsurance = false,
                             RequiresLicence = false
@@ -1358,7 +1359,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 8,
-                            Category = "Painter",
+                            CategoryId = 4,
                             Name = "Painting",
                             RequiresInsurance = false,
                             RequiresLicence = false
@@ -1366,7 +1367,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 9,
-                            Category = "Landscaper",
+                            CategoryId = 5,
                             Name = "Lawn Mowing",
                             RequiresInsurance = false,
                             RequiresLicence = false
@@ -1374,11 +1375,65 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 10,
-                            Category = "General",
+                            CategoryId = 6,
                             Name = "General Handyman",
                             RequiresInsurance = false,
                             RequiresLicence = false
                         });
+                });
+
+            modelBuilder.Entity("FixoApi.Models.ServiceCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("ParentId");
+
+                    b.ToTable("ServiceCategories");
+
+                    b.HasData(
+                        new { Id = 1, Code = "Plumber", IsActive = true, Name = "Plumber", ParentId = (int?)null, SortOrder = 0 },
+                        new { Id = 2, Code = "Electrician", IsActive = true, Name = "Electrician", ParentId = (int?)null, SortOrder = 1 },
+                        new { Id = 3, Code = "Builder", IsActive = true, Name = "Builder", ParentId = (int?)null, SortOrder = 2 },
+                        new { Id = 4, Code = "Painter", IsActive = true, Name = "Painter", ParentId = (int?)null, SortOrder = 3 },
+                        new { Id = 5, Code = "Landscaper", IsActive = true, Name = "Landscaper", ParentId = (int?)null, SortOrder = 4 },
+                        new { Id = 6, Code = "General", IsActive = true, Name = "General", ParentId = (int?)null, SortOrder = 5 },
+                        new { Id = 7, Code = (string)null, IsActive = true, Name = "Plumbing", ParentId = (int?)1, SortOrder = 0 },
+                        new { Id = 8, Code = (string)null, IsActive = true, Name = "Gas", ParentId = (int?)1, SortOrder = 1 },
+                        new { Id = 9, Code = (string)null, IsActive = true, Name = "Wiring", ParentId = (int?)2, SortOrder = 0 },
+                        new { Id = 10, Code = (string)null, IsActive = true, Name = "Appliances", ParentId = (int?)2, SortOrder = 1 },
+                        new { Id = 11, Code = (string)null, IsActive = true, Name = "Carpentry & decks", ParentId = (int?)3, SortOrder = 0 },
+                        new { Id = 12, Code = (string)null, IsActive = true, Name = "Roofing", ParentId = (int?)3, SortOrder = 1 });
                 });
 
             modelBuilder.Entity("FixoApi.Models.StaffNotification", b =>
@@ -2151,6 +2206,27 @@ namespace FixoApi.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FixoApi.Models.Service", b =>
+                {
+                    b.HasOne("FixoApi.Models.ServiceCategory", "Category")
+                        .WithMany("Services")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("FixoApi.Models.ServiceCategory", b =>
+                {
+                    b.HasOne("FixoApi.Models.ServiceCategory", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Parent");
+                });
+
             modelBuilder.Entity("FixoApi.Models.TradieCredential", b =>
                 {
                     b.HasOne("FixoApi.Models.ApplicationUser", "ReviewedBy")
@@ -2330,6 +2406,13 @@ namespace FixoApi.Migrations
             modelBuilder.Entity("FixoApi.Models.PayoutBatch", b =>
                 {
                     b.Navigation("Payouts");
+                });
+
+            modelBuilder.Entity("FixoApi.Models.ServiceCategory", b =>
+                {
+                    b.Navigation("Children");
+
+                    b.Navigation("Services");
                 });
 #pragma warning restore 612, 618
         }

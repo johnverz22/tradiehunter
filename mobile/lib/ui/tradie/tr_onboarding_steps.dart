@@ -284,7 +284,7 @@ class TrOnboardingStep1Trades extends StatelessWidget {
               spacing: Space.s2,
               runSpacing: Space.s2,
               children: [
-                for (final trade in PrimaryTrade.values)
+                for (final trade in tradeOptionsFor(state.catalog))
                   ChoiceChip(
                     label: Text(trade.label),
                     selected: state.tradeType == trade.wireName,
@@ -314,13 +314,13 @@ class TrOnboardingStep1Trades extends StatelessWidget {
             style: THTextStyle.meta,
             tone: THTone.danger,
           ),
-        for (final category in _categoriesPrimaryFirst(state)) ...[
+        for (final group in state.serviceGroups) ...[
           THText(
-            category,
+            group.label,
             style: THTextStyle.label,
-            tone: category == state.tradeType ? THTone.brand : THTone.soft,
+            tone: group.code == state.tradeType ? THTone.brand : THTone.soft,
           ),
-          for (final service in state.catalogByCategory[category]!)
+          for (final service in group.services)
             _ServiceRateCard(
               service: service,
               selected: state.rates.containsKey(service.id),
@@ -340,14 +340,6 @@ class TrOnboardingStep1Trades extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Catalog categories with the tradie's primary trade first, the rest A-Z.
-List<String> _categoriesPrimaryFirst(TradieOnboardingState state) {
-  final names = state.catalogByCategory.keys.toList()..sort();
-  final primary = state.tradeType;
-  if (primary.isEmpty || !names.remove(primary)) return names;
-  return [primary, ...names];
 }
 
 class _ServiceRateCard extends StatelessWidget {

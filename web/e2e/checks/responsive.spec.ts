@@ -12,6 +12,7 @@ const ROUTES = [
   '/disputes',
   '/audit-logs',
   '/settings',
+  '/settings/services',
 ];
 
 test.describe('Responsive Layout & Interaction', () => {
@@ -131,7 +132,7 @@ test.describe('Responsive Layout & Interaction', () => {
     }
   });
   test('quotes settings card is usable and does not overflow', async ({ page }) => {
-    await page.goto('/settings');
+    await page.goto('/settings?tab=quotes');
     await page.waitForLoadState('domcontentloaded');
 
     const region = page.getByRole('region', { name: 'Quotes' });

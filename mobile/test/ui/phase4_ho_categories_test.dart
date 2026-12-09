@@ -22,7 +22,7 @@ class _JobsFixture extends JobsRepository {
 }
 
 void main() {
-  testWidgets('categories search catalog and preserve category extra', (
+  testWidgets('categories drill down, search and pass the service on', (
     tester,
   ) async {
     final router = GoRouter(
@@ -53,12 +53,17 @@ void main() {
 
     expect(find.text('Plumbing'), findsOneWidget);
     expect(find.text('2 active services'), findsOneWidget);
+    await tester.tap(find.text('Plumbing'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tap repair'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('category_back')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'elect');
     await tester.pump();
-    expect(find.text('Electrical'), findsOneWidget);
-    expect(find.text('Plumbing'), findsNothing);
-    await tester.tap(find.text('Electrical'));
+    expect(find.text('Switch repair'), findsOneWidget);
+    expect(find.text('Tap repair'), findsNothing);
+    await tester.tap(find.text('Switch repair'));
     await tester.pumpAndSettle();
-    expect(find.text('Category seed: Electrical'), findsOneWidget);
+    expect(find.text('Category seed: 3'), findsOneWidget);
   });
 }

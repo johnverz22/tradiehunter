@@ -42,10 +42,16 @@ void main() {
   });
 
   test('licence and insurance expiry pushes open the credentials step', () {
-    expect(routeForMessageType('licence_expiring'), '/tradie/onboarding?step=2');
+    expect(
+      routeForMessageType('licence_expiring'),
+      '/tradie/onboarding?step=2',
+    );
     expect(routeForMessageType('licence_expired'), '/tradie/onboarding?step=2');
     expect(
-      routeForMessage(<String, dynamic>{'type': 'licence_expired', 'credentialId': '7'}),
+      routeForMessage(<String, dynamic>{
+        'type': 'licence_expired',
+        'credentialId': '7',
+      }),
       '/tradie/onboarding?step=2',
     );
   });

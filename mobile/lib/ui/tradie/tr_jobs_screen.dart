@@ -252,15 +252,17 @@ class _TrJobsScreenState extends ConsumerState<TrJobsScreen> {
       );
     }
     if (groups.isEmpty) {
-      return withBrowse(ThStateView.empty(
-        icon: Icons.work_outline_rounded,
-        title: _emptyTitle(_filter),
-        body: _emptyMessage(_filter),
-        actionLabel: _filter != TrJobFilter.all ? 'Show all jobs' : null,
-        onAction: _filter != TrJobFilter.all
-            ? () => setState(() => _filter = TrJobFilter.all)
-            : null,
-      ));
+      return withBrowse(
+        ThStateView.empty(
+          icon: Icons.work_outline_rounded,
+          title: _emptyTitle(_filter),
+          body: _emptyMessage(_filter),
+          actionLabel: _filter != TrJobFilter.all ? 'Show all jobs' : null,
+          onAction: _filter != TrJobFilter.all
+              ? () => setState(() => _filter = TrJobFilter.all)
+              : null,
+        ),
+      );
     }
     return RefreshIndicator(
       onRefresh: () => notifier.loadTradieJobs(),

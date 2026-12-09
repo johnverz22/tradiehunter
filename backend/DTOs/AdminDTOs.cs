@@ -474,7 +474,10 @@ public class AdminServiceDto
 {
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
+    /// <summary>Top-level category code.</summary>
     public string Category { get; set; } = string.Empty;
+    public int CategoryId { get; set; }
+    public List<string> CategoryPath { get; set; } = new();
     public bool RequiresLicence { get; set; }
     public string? LicenceBoard { get; set; }
     public bool RequiresInsurance { get; set; }
@@ -625,3 +628,43 @@ public sealed record StaffNotificationDto(
 public sealed record StaffNotificationListDto(
     IReadOnlyList<StaffNotificationDto> Items,
     int UnreadCount);
+
+/// <summary>One category with its sub-categories, as staff manage them.</summary>
+public class AdminCategoryDto
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public int? ParentId { get; set; }
+    public int SortOrder { get; set; }
+    public bool IsActive { get; set; }
+    /// <summary>One of the six original trades: cannot be moved or deleted.</summary>
+    public bool IsBuiltIn { get; set; }
+    /// <summary>Services directly in this category (not counting sub-categories).</summary>
+    public int ServiceCount { get; set; }
+    public List<AdminCategoryDto> Children { get; set; } = new();
+}
+
+/// <summary>Create or fully update a category.</summary>
+public class SaveCategoryRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    /// <summary>Null means top level.</summary>
+    public int? ParentId { get; set; }
+    /// <summary>Position among siblings, from 0. Null keeps the position, or appends when new or moved.</summary>
+    public int? SortOrder { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+/// <summary>Create or fully update a service.</summary>
+public class SaveServiceRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public int CategoryId { get; set; }
+    public bool RequiresLicence { get; set; }
+    public string? LicenceBoard { get; set; }
+    public bool RequiresInsurance { get; set; }
+    /// <summary>Null leaves the stored set unchanged; an empty list clears it.</summary>
+    public List<string>? RequiredCredentialTypes { get; set; }
+}

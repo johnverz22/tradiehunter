@@ -93,7 +93,7 @@ public class P3PresenceAndChatTests
         {
             HomeownerId = "ho-1",
             Title = "Fix tap",
-            Category = TradeCategory.Plumber,
+            Category = TradeCodes.Plumber,
             Description = "desc",
             Address = "1 Queen St",
             Status = JobStatus.Requested,

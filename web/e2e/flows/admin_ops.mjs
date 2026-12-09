@@ -31,7 +31,7 @@ export default async function run(ctx) {
   };
 
   const openQuotes = async () => {
-    await ctx.goto('/settings');
+    await ctx.goto('/settings?tab=quotes');
     await quotes().waitFor({ state: 'visible', timeout: 15_000 });
     await board().waitFor({ state: 'visible', timeout: 15_000 });
   };

@@ -26,8 +26,9 @@ public class Job
     [MaxLength(200)]
     public string Title { get; set; } = string.Empty;
 
-    /// <summary>Trade category — stored as string in the database.</summary>
-    public TradeCategory Category { get; set; }
+    /// <summary>Code of the top-level category when the job was posted (see <see cref="TradeCodes"/>).</summary>
+    [Required]
+    public string Category { get; set; } = TradeCodes.General;
 
     [MaxLength(2000)]
     public string Description { get; set; } = string.Empty;

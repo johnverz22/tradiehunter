@@ -248,6 +248,7 @@ public class AvailableJobsService
             }
         }
 
+        var tree = await CategoryTree.LoadAsync(_context);
         var items = jobs.Select(j =>
         {
             var suburb = j.Address?.Split(',').FirstOrDefault()?.Trim() ?? "";
@@ -261,7 +262,9 @@ public class AvailableJobsService
             {
                 Id = j.Id,
                 Title = j.Title,
-                Category = j.Category.ToString(),
+                Category = j.Category,
+                CategoryId = tree.CategoryIdOfService(j.ServiceId),
+                CategoryPath = tree.PathNames(tree.CategoryIdOfService(j.ServiceId)),
                 Description = j.Description,
                 Urgency = j.Urgency.ToString(),
                 ServiceId = j.ServiceId,

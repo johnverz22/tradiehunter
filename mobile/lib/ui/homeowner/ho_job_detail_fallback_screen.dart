@@ -118,7 +118,7 @@ class HoJobDetailFallbackScreen extends StatelessWidget {
               const SizedBox(height: Space.s2),
               THKeyValueGroup(
                 children: [
-                  THKeyValue('Service', job.category),
+                  THKeyValue('Service', job.categoryLabel),
                   if (job.address?.trim().isNotEmpty == true)
                     THKeyValue('Address', job.address!.trim()),
                   if (job.suburb.isNotEmpty) THKeyValue('Area', job.suburb),

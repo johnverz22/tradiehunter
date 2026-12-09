@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../models/address.dart';
+import '../../models/category_tree.dart';
 import '../../models/marketplace.dart';
 import '../../viewmodels/address_viewmodel.dart';
 import '../../viewmodels/jobs_viewmodel.dart';
@@ -12,12 +13,19 @@ import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import '../feedback/th_state_view.dart';
-import '../shared/th_choice_pills.dart';
+import 'ho_service_sheet.dart';
 
 /// Real service and address search composed for the v2 system (needs-design).
 class HoBrowseTradiesScreen extends ConsumerStatefulWidget {
-  const HoBrowseTradiesScreen({super.key, this.initialCategory});
+  const HoBrowseTradiesScreen({
+    super.key,
+    this.initialCategory,
+    this.initialServiceId,
+  });
+
+  /// A category or service name, e.g. from a home-screen tile.
   final String? initialCategory;
+  final int? initialServiceId;
 
   @override
   ConsumerState<HoBrowseTradiesScreen> createState() =>
@@ -50,13 +58,7 @@ class _HoBrowseTradiesScreenState extends ConsumerState<HoBrowseTradiesScreen> {
           .read(jobsRepositoryProvider)
           .getServiceCatalog();
       if (!mounted) return;
-      final seeded = catalog
-          .where(
-            (service) =>
-                service.category.toLowerCase() ==
-                widget.initialCategory?.toLowerCase(),
-          )
-          .firstOrNull;
+      final seeded = _seedFrom(catalog);
       setState(() {
         _catalog = catalog;
         _service = seeded;
@@ -70,6 +72,36 @@ class _HoBrowseTradiesScreenState extends ConsumerState<HoBrowseTradiesScreen> {
         _loadingCatalog = false;
       });
     }
+  }
+
+  /// The picked service, else the first match by category code, any category on
+  /// the path, or service name.
+  ServiceOption? _seedFrom(List<ServiceOption> catalog) {
+    final byId = catalog.where((s) => s.id == widget.initialServiceId);
+    if (byId.isNotEmpty) return byId.first;
+    final seed = widget.initialCategory?.toLowerCase();
+    if (seed == null) return null;
+    bool same(String value) => value.toLowerCase() == seed;
+    return catalog.where((s) => same(s.category)).firstOrNull ??
+        catalog.where((s) => s.categoryPath.any(same)).firstOrNull ??
+        catalog.where((s) => same(s.name)).firstOrNull;
+  }
+
+  Future<void> _pickService(
+    BuildContext context,
+    List<ServiceOption> catalog,
+  ) async {
+    final picked = await showThServiceSheet(
+      context,
+      services: catalog,
+      selected: _service,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _service = picked;
+      _results = null;
+    });
+    await _search();
   }
 
   Future<void> _search() async {
@@ -137,21 +169,26 @@ class _HoBrowseTradiesScreenState extends ConsumerState<HoBrowseTradiesScreen> {
           ThStateView.error(message: _catalogError!, onRetry: _loadCatalog),
         const THText('Choose a service', style: THTextStyle.title),
         const SizedBox(height: Space.s2),
-        ThChoicePills(
-          items: [
-            for (final service in catalog)
-              ThChoicePillItem(
-                label: service.name,
-                selected: service.id == _service?.id,
-                onSelected: () {
-                  setState(() {
-                    _service = service;
-                    _results = null;
-                  });
-                  _search();
-                },
-              ),
-          ],
+        Semantics(
+          key: const Key('browse_service_picker'),
+          button: true,
+          label: 'Service: ${_service?.name ?? 'not chosen'}',
+          excludeSemantics: true,
+          onTap: () => _pickService(context, catalog),
+          child: InkWell(
+            onTap: () => _pickService(context, catalog),
+            borderRadius: BorderRadius.circular(Radii.card),
+            child: THListRow(
+              icon: Icons.handyman_outlined,
+              title: _service?.name ?? 'Browse services',
+              subtitle: _service == null
+                  ? null
+                  : categoryPathLabel(
+                      _service!.categoryPath,
+                      _service!.category,
+                    ),
+            ),
+          ),
         ),
         const SizedBox(height: Space.s4),
         THTextField(

@@ -1,5 +1,5 @@
 // Admin scenes for eligibility_gates (plan 12 U5.7).
-// Enables insurance requirement on the target service in /settings, then
+// Enables insurance requirement on the target service in /settings/services, then
 // inspects the ineligible tradie's Suggestion eligibility card on /users/:id.
 import { adminLogin } from './scenes/auth.mjs';
 
@@ -11,15 +11,18 @@ export default async function run(ctx) {
 
   await ctx.scene('service_requirements', async () => {
     await ctx.caption(`Admin: enables insurance requirement on ${svcName}`);
-    await ctx.goto('/settings');
-    await ctx.page.locator('#service-requirements-title').waitFor({ state: 'visible', timeout: 10_000 });
+    await ctx.goto('/settings/services');
+    const edit = ctx.page.getByRole('button', { name: `Edit ${svcName}`, exact: true });
+    await edit.waitFor({ state: 'visible', timeout: 10_000 });
+    await ctx.click(edit);
 
-    const saveBtn = ctx.page.getByRole('button', { name: `Save ${svcName}` });
-    const row = saveBtn.locator('xpath=ancestor::div[contains(@class,"stack") or @class][1]');
-    const insCheckbox = row.getByLabel(/Needs insurance/i);
+    const dialog = ctx.page.getByRole('dialog');
+    const insCheckbox = dialog.getByLabel(/Needs insurance/i);
+    await insCheckbox.waitFor({ state: 'visible', timeout: 10_000 });
     if (!(await insCheckbox.isChecked())) {
       await insCheckbox.check();
-      await ctx.click(saveBtn);
+      await ctx.click(dialog.getByRole('button', { name: 'Save service' }));
+      await dialog.waitFor({ state: 'hidden', timeout: 10_000 });
       await ctx.beat(1.5);
     }
     await ctx.signal('requirements_saved');

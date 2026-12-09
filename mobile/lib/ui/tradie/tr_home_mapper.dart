@@ -195,7 +195,7 @@ TrStatusBadge thTradieStatusBadge(String status, {bool isOverdue = false}) {
 /// Subtitle for tradie job cards (e.g. "Plumbing · Tauranga · Today 1:30 pm").
 String thTradieJobSubtitle(Job job) {
   final parts = <String>[];
-  if (job.category.isNotEmpty) parts.add(job.category);
+  if (job.category.isNotEmpty) parts.add(job.categoryLabel);
   if (job.suburb.isNotEmpty) parts.add(job.suburb);
   final scheduled = job.scheduledStartUtc;
   if (scheduled != null) {
@@ -299,7 +299,7 @@ bool trNeedsOfflineConfirm(List<Job> jobs) => jobs.any(
 /// Lead card subtitle: category, suburb, timing. Real fields only (G-13/G-16).
 String trLeadSubtitle(Job job) {
   final parts = <String>[
-    if (job.category.isNotEmpty) job.category,
+    if (job.category.isNotEmpty) job.categoryLabel,
     if (job.suburb.isNotEmpty) job.suburb,
     if ((job.timingPreference ?? '').isNotEmpty) job.timingPreference!,
   ];

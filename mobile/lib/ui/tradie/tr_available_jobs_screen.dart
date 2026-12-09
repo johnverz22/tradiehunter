@@ -11,6 +11,7 @@ import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import '../feedback/th_state_view.dart';
+import '../shared/th_choice_pills.dart';
 import '../homeowner/ho_quotes_screen.dart' show thQuotesCloseLabel;
 
 String thBoardCloseBadge(DateTime closeAtUtc, {DateTime? nowUtc}) {
@@ -60,6 +61,12 @@ class TrAvailableJobsScreen extends ConsumerStatefulWidget {
 }
 
 class _TrAvailableJobsScreenState extends ConsumerState<TrAvailableJobsScreen> {
+  /// Top-level category to show; null shows every job.
+  String? _trade;
+
+  static String _tradeOf(AvailableJob job) =>
+      job.categoryPath.firstOrNull ?? job.category;
+
   @override
   void initState() {
     super.initState();
@@ -107,16 +114,23 @@ class _TrAvailableJobsScreenState extends ConsumerState<TrAvailableJobsScreen> {
         ),
       );
     } else {
+      final trades = {for (final job in jobs) _tradeOf(job)}.toList()..sort();
+      // A filter whose jobs have all gone falls back to showing everything.
+      final trade = trades.contains(_trade) ? _trade : null;
+      final shown = [
+        for (final job in jobs)
+          if (trade == null || _tradeOf(job) == trade) job,
+      ];
       body = RefreshIndicator(
         onRefresh: _reload,
         child: ListView.separated(
           padding: const EdgeInsets.all(Space.s1),
           physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: jobs.length + 1,
+          itemCount: shown.length + 1,
           separatorBuilder: (_, _) => const SizedBox(height: Space.s3),
           itemBuilder: (context, index) {
             if (index == 0) {
-              return THCard(
+              final intro = THCard(
                 tone: THCardTone.accent,
                 padding: Space.s3_5,
                 children: const [
@@ -127,8 +141,27 @@ class _TrAvailableJobsScreenState extends ConsumerState<TrAvailableJobsScreen> {
                   ),
                 ],
               );
+              if (trades.length < 2) return intro;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.s3,
+                children: [
+                  intro,
+                  ThChoicePills(
+                    items: [
+                      for (final option in [null, ...trades])
+                        ThChoicePillItem(
+                          key: Key('board_filter_${option ?? 'all'}'),
+                          label: option ?? 'All',
+                          selected: trade == option,
+                          onSelected: () => setState(() => _trade = option),
+                        ),
+                    ],
+                  ),
+                ],
+              );
             }
-            final job = jobs[index - 1];
+            final job = shown[index - 1];
             return _AvailableJobCard(
               job: job,
               primary: index == 1,
@@ -188,7 +221,7 @@ class _AvailableJobCard extends StatelessWidget {
           spacing: Space.s1_5,
           runSpacing: Space.s1_5,
           children: [
-            THBadge(job.category, kind: THBadgeKind.brand),
+            THBadge(job.categoryShortLabel, kind: THBadgeKind.brand),
             THBadge(
               thBoardCloseBadge(job.quotesCloseAtUtc),
               kind: THBadgeKind.accent,
@@ -198,6 +231,8 @@ class _AvailableJobCard extends StatelessWidget {
         ),
         const SizedBox(height: Space.s2),
         THText(job.title, style: THTextStyle.title),
+        if (job.categoryPath.length > 1)
+          THText(job.categoryLabel, style: THTextStyle.meta, tone: THTone.soft),
         const SizedBox(height: Space.s1),
         THText(
           metaParts.join(' · '),

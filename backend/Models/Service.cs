@@ -11,7 +11,8 @@ public class Service
     [Required]
     public string Name { get; set; } = string.Empty;
 
-    public TradeCategory Category { get; set; }
+    public int CategoryId { get; set; }
+    public ServiceCategory? Category { get; set; }
 
     public bool RequiresLicence { get; set; } = false;
     public string? LicenceBoard { get; set; }

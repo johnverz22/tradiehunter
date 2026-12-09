@@ -345,9 +345,8 @@ def pick_service(token: str, forced):
     """Return (service_id, trade_type) for the tradies' rate + profile.
 
     Defaults to service 1 — the id the E2E flows post jobs with.
-    trade_type must be the service's category ("Plumber", "Electrician", ...):
-    MatchingService compares TradeType.ToLower() to job.Category.ToString(),
-    the TradeCategory enum name — "Plumbing" never matches a Plumber job.
+    trade_type is the service's top-level category code ("Plumber", "Electrician", ...).
+    Matching is by the tradie's rate for the job's service, not by trade_type.
     """
     services = call("GET", "/tradie/services", token)
     rows = services if isinstance(services, list) else []

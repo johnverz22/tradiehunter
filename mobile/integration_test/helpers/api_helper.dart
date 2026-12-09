@@ -535,7 +535,8 @@ class ApiHelper {
               return full == target;
             });
             if (!matchesTo) continue;
-            final content = item['Content'] as Map<String, dynamic>? ?? const {};
+            final content =
+                item['Content'] as Map<String, dynamic>? ?? const {};
             final body = (content['Body'] as String?) ?? '';
             final match = codeRe.firstMatch(body);
             if (match != null) return match.group(1)!;
@@ -548,7 +549,9 @@ class ApiHelper {
       }
       await Future<void>.delayed(const Duration(seconds: 2));
     }
-    throw Exception('MailHog OTP for $email not received within ${timeout.inSeconds}s');
+    throw Exception(
+      'MailHog OTP for $email not received within ${timeout.inSeconds}s',
+    );
   }
 
   /// Homeowner responds to a proposed adjustment (POST /api/jobs/:id/adjustments/:adjId/respond).
@@ -558,11 +561,10 @@ class ApiHelper {
     String homeownerToken, {
     required bool approve,
     String? note,
-  }) => _post(
-    '/jobs/$jobId/adjustments/$adjustmentId/respond',
-    {'approve': approve, 'note': ?note},
-    token: homeownerToken,
-  );
+  }) => _post('/jobs/$jobId/adjustments/$adjustmentId/respond', {
+    'approve': approve,
+    'note': ?note,
+  }, token: homeownerToken);
 
   /// Tradie withdraws a pending adjustment (POST /api/jobs/:id/adjustments/:adjId/withdraw).
   static Future<Map<String, dynamic>> withdrawAdjustment(
@@ -586,11 +588,10 @@ class ApiHelper {
   }) {
     var date = proposedDateUtc;
     if (!date.contains('T')) date = '${date}T00:00:00Z';
-    return _post(
-      '/jobs/$jobId/schedule',
-      {'proposedDateUtc': date, 'timeSlot': timeSlot},
-      token: token,
-    );
+    return _post('/jobs/$jobId/schedule', {
+      'proposedDateUtc': date,
+      'timeSlot': timeSlot,
+    }, token: token);
   }
 
   static void _throwIfError(int statusCode, String body, String op) {

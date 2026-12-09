@@ -88,7 +88,7 @@ export default async function run(ctx) {
 
     await ctx.scene('staff_role_limits', async () => {
       await ctx.caption('Staff can read the quote settings, but only a Superadmin can change them');
-      await ctx.goto('/settings');
+      await ctx.goto('/settings?tab=quotes');
       const quotes = page.getByRole('region', { name: 'Quotes' });
       const board = quotes.getByLabel('Board window (hours)');
       await board.waitFor({ state: 'visible', timeout: 15_000 });

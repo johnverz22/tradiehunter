@@ -587,7 +587,10 @@ export interface ReviewCredentialRequest {
 export interface AdminService {
   id: number;
   name: string;
+  /** Top-level category code. */
   category: string;
+  categoryId: number;
+  categoryPath: string[];
   requiresLicence: boolean;
   licenceBoard?: string | null;
   requiresInsurance: boolean;
@@ -595,13 +598,36 @@ export interface AdminService {
   requiredCredentialTypes: CredentialType[];
 }
 
-export interface ServiceRequirementsRequest {
+export interface SaveServiceRequest {
+  name: string;
+  categoryId: number;
   requiresLicence: boolean;
   /** Required when `requiresLicence` is true. The server stores it upper case. */
-  licenceBoard?: string;
+  licenceBoard: string | null;
   requiresInsurance: boolean;
-  /** Omit to leave the stored set unchanged; an empty list clears it. */
-  requiredCredentialTypes?: CredentialType[];
+  requiredCredentialTypes: CredentialType[];
+}
+
+export interface ServiceCategory {
+  id: number;
+  name: string;
+  description: string | null;
+  parentId: number | null;
+  sortOrder: number;
+  isActive: boolean;
+  /** One of the six original trades: cannot be moved or deleted. */
+  isBuiltIn: boolean;
+  serviceCount: number;
+  children: ServiceCategory[];
+}
+
+export interface SaveCategoryRequest {
+  name: string;
+  description: string | null;
+  parentId: number | null;
+  /** Position among siblings from 0; omit to keep it (or append). */
+  sortOrder?: number;
+  isActive: boolean;
 }
 
 /** Credential types a service can require besides the licence and insurance flags. */
@@ -613,11 +639,29 @@ export const SERVICE_LINKABLE_TYPES: CredentialType[] = ['License', 'Insurance',
 export const fetchAdminServices = (): Promise<AdminService[]> =>
   api.get('/admin/services').then((r) => r.data);
 
-export const updateServiceRequirements = (
+export const createService = (body: SaveServiceRequest): Promise<AdminService> =>
+  api.post('/admin/services', body).then((r) => r.data);
+
+export const updateService = (id: number, body: SaveServiceRequest): Promise<AdminService> =>
+  api.put(`/admin/services/${id}`, body).then((r) => r.data);
+
+export const deleteService = (id: number): Promise<void> =>
+  api.delete(`/admin/services/${id}`).then(() => undefined);
+
+export const fetchServiceCategories = (): Promise<ServiceCategory[]> =>
+  api.get('/admin/service-categories').then((r) => r.data);
+
+export const createServiceCategory = (body: SaveCategoryRequest): Promise<ServiceCategory> =>
+  api.post('/admin/service-categories', body).then((r) => r.data);
+
+export const updateServiceCategory = (
   id: number,
-  body: ServiceRequirementsRequest,
-): Promise<AdminService> =>
-  api.put(`/admin/services/${id}/requirements`, body).then((r) => r.data);
+  body: SaveCategoryRequest,
+): Promise<ServiceCategory> =>
+  api.put(`/admin/service-categories/${id}`, body).then((r) => r.data);
+
+export const deleteServiceCategory = (id: number): Promise<void> =>
+  api.delete(`/admin/service-categories/${id}`).then(() => undefined);
 
 export const reviewCredential = (
   id: number,

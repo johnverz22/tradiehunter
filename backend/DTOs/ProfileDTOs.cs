@@ -123,7 +123,12 @@ public class ServiceCatalogDto
 {
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
+    /// <summary>Top-level category code, e.g. "Plumber".</summary>
     public string Category { get; set; } = string.Empty;
+    public int CategoryId { get; set; }
+    /// <summary>Category names from the top level down to the service's category.</summary>
+    public List<string> CategoryPath { get; set; } = new();
+    public List<int> CategoryPathIds { get; set; } = new();
     /// <summary>Whether an approved licence is needed to take this service (13b S3 tag).</summary>
     public bool RequiresLicence { get; set; }
 }

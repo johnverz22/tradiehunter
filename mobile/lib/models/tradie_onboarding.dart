@@ -15,13 +15,22 @@ library;
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart' show TimeOfDay;
 
+import 'category_tree.dart';
+
 /// A trade in the backend `Service` catalog (`GET /api/tradie/services`).
-class TradieService {
+class TradieService implements CatalogItem {
+  @override
   final int id;
+  @override
   final String name;
 
-  /// `TradeCategory` name, e.g. `"Plumber"`.
+  /// Top-level category code, e.g. `"Plumber"`.
+  @override
   final String category;
+  @override
+  final List<String> categoryPath;
+  @override
+  final List<int> categoryPathIds;
 
   /// An approved licence is needed to take this service (13b S3).
   final bool requiresLicence;
@@ -31,6 +40,8 @@ class TradieService {
     required this.name,
     required this.category,
     this.requiresLicence = false,
+    this.categoryPath = const [],
+    this.categoryPathIds = const [],
   });
 
   factory TradieService.fromJson(Map<String, dynamic> json) => TradieService(
@@ -38,6 +49,15 @@ class TradieService {
     name: json['name'] as String? ?? '',
     category: json['category'] as String? ?? '',
     requiresLicence: json['requiresLicence'] == true,
+    categoryPath:
+        (json['categoryPath'] as List?)?.whereType<String>().toList() ??
+        const [],
+    categoryPathIds:
+        (json['categoryPathIds'] as List?)
+            ?.whereType<num>()
+            .map((n) => n.toInt())
+            .toList() ??
+        const [],
   );
 
   Map<String, dynamic> toJson() => {
@@ -45,6 +65,8 @@ class TradieService {
     'name': name,
     'category': category,
     'requiresLicence': requiresLicence,
+    'categoryPath': categoryPath,
+    'categoryPathIds': categoryPathIds,
   };
 }
 
@@ -153,8 +175,7 @@ class TradieCredential {
   bool get isRejected => status.toLowerCase() == 'rejected';
 }
 
-/// A tradie's primary trade. [wireName] mirrors the backend `TradeCategory`
-/// enum, which matching compares with the job's category.
+/// The built-in trades. [wireName] is the stable code of a top-level category.
 enum PrimaryTrade {
   plumber('Plumber', 'Plumbing'),
   electrician('Electrician', 'Electrical'),
@@ -178,6 +199,31 @@ enum PrimaryTrade {
 
   /// Friendly label, or the stored value itself when it is not a known trade.
   static String labelFor(String value) => fromWire(value)?.label ?? value;
+}
+
+/// One choice in the primary-trade picker.
+typedef TradeOption = ({String wireName, String label});
+
+/// The built-in trades (showing a staff rename if there is one), then any
+/// top-level categories staff have added that currently have services.
+List<TradeOption> tradeOptionsFor(Iterable<TradieService> catalog) {
+  final rootNames = <String, String>{
+    for (final s in catalog)
+      if (s.categoryPath.isNotEmpty) s.category: s.categoryPath.first,
+  };
+  return [
+    for (final trade in PrimaryTrade.values)
+      (
+        wireName: trade.wireName,
+        label: switch (rootNames[trade.wireName]) {
+          final String name when name != trade.wireName => name,
+          _ => trade.label,
+        },
+      ),
+    for (final entry in rootNames.entries)
+      if (PrimaryTrade.fromWire(entry.key) == null)
+        (wireName: entry.key, label: entry.value),
+  ];
 }
 
 /// Credential types accepted by `POST /api/tradie/credentials` (form field

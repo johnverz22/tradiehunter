@@ -10,7 +10,7 @@ import { DataTable, type ColumnDef, type RowAction } from '../../../components/D
 import { Pagination } from '../../../components/Pagination';
 import { ConfirmModal } from '../../../components/ConfirmModal';
 import { useCredentialQueue, useReviewCredential } from '../hooks/useCredentials';
-import { useAdminServices } from '../../settings/hooks/useServiceRequirements';
+import { useAdminServices } from '../../settings/hooks/useServiceCatalog';
 import {
   SERVICE_LINKABLE_TYPES,
   type PendingCredential,

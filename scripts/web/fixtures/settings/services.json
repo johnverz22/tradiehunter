@@ -1,0 +1,115 @@
+{
+  "_comment": "Services page: nested tree, requirement summary, inactive and escaped names, built-in guard.",
+  "route": "/settings/services",
+  "prefetch": [
+    {
+      "key": [
+        "admin",
+        "service-categories"
+      ],
+      "url": "/admin/service-categories",
+      "body": [
+        {
+          "id": 1,
+          "name": "Plumber",
+          "description": null,
+          "parentId": null,
+          "sortOrder": 0,
+          "isActive": true,
+          "isBuiltIn": true,
+          "serviceCount": 0,
+          "children": [
+            {
+              "id": 8,
+              "name": "Gas",
+              "description": null,
+              "parentId": 1,
+              "sortOrder": 0,
+              "isActive": true,
+              "isBuiltIn": false,
+              "serviceCount": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": 20,
+          "name": "Pools <b>",
+          "description": null,
+          "parentId": null,
+          "sortOrder": 0,
+          "isActive": false,
+          "isBuiltIn": false,
+          "serviceCount": 0,
+          "children": []
+        }
+      ]
+    },
+    {
+      "key": [
+        "admin",
+        "services"
+      ],
+      "url": "/admin/services",
+      "body": [
+        {
+          "id": 2,
+          "name": "Gasfitting",
+          "category": "Plumber",
+          "categoryId": 8,
+          "categoryPath": [
+            "Plumber",
+            "Gas"
+          ],
+          "requiresLicence": true,
+          "licenceBoard": "PGDB",
+          "requiresInsurance": true,
+          "requiredCredentialTypes": []
+        }
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "label": "heading",
+      "needle": "Services"
+    },
+    {
+      "label": "root",
+      "needle": "Plumber"
+    },
+    {
+      "label": "child",
+      "needle": "Gas"
+    },
+    {
+      "label": "service",
+      "needle": "Gasfitting"
+    },
+    {
+      "label": "requirements",
+      "needle": "Licence: PGDB \u00b7 Insurance"
+    },
+    {
+      "label": "inactive badge",
+      "needle": "Inactive"
+    },
+    {
+      "label": "escaped name",
+      "needle": "Pools &lt;b&gt;"
+    },
+    {
+      "label": "delete empty custom",
+      "needle": "Delete"
+    },
+    {
+      "label": "new service",
+      "needle": "New service"
+    },
+    {
+      "label": "no raw markup",
+      "needle": "Pools <b>",
+      "present": false
+    }
+  ]
+}

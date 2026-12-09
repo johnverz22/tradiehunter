@@ -53,7 +53,7 @@ public class RouteGateMatrixTests
         // A plumbing service that needs a PGDB licence and insurance.
         db.Services.Add(new Service
         {
-            Id = 1, Name = "Plumbing", Category = TradeCategory.Plumber,
+            Id = 1, Name = "Plumbing", CategoryId = 1,
             RequiresLicence = true, LicenceBoard = "PGDB", RequiresInsurance = true,
         });
         db.Users.AddRange(
@@ -82,7 +82,7 @@ public class RouteGateMatrixTests
 
         var job = new Job
         {
-            Id = 1, HomeownerId = "ho", Title = "Tap", Category = TradeCategory.Plumber, ServiceId = 1,
+            Id = 1, HomeownerId = "ho", Title = "Tap", Category = TradeCodes.Plumber, ServiceId = 1,
             Status = JobStatus.Requested, Location = Akl(), OpenToBoard = true,
         };
         db.Jobs.Add(job);

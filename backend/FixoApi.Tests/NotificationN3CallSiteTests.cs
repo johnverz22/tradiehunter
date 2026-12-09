@@ -41,7 +41,7 @@ public class NotificationN3CallSiteTests
         {
             Title = "Fix leaking tap",
             Description = "Kitchen tap",
-            Category = default,
+            Category = TradeCodes.Plumber,
             Urgency = default,
             Address = "1 Queen St",
             HomeownerId = HomeownerId,

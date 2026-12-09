@@ -277,7 +277,7 @@ class _HoBookedScreenState extends ConsumerState<HoBookedScreen> {
               ),
             THCard(
               children: [
-                THKeyValue('Service', job.category),
+                THKeyValue('Service', job.categoryLabel),
                 THKeyValue(
                   'Address',
                   job.address?.isNotEmpty == true

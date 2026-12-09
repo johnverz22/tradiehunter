@@ -1,10 +1,13 @@
 {
-  "_comment": "Settings page: platform-wide locale, timezone, default matching radius, and feature flags configuration.",
+  "_comment": "Settings page: General / Quotes / Cancellation tabs; General holds locale, matching radius and feature flags.",
   "page": "features/settings/pages/SettingsPage",
   "route": "/settings",
   "prefetch": [
     {
-      "key": ["admin", "settings"],
+      "key": [
+        "admin",
+        "settings"
+      ],
       "url": "/admin/settings",
       "body": {
         "currency": "NZD",
@@ -19,12 +22,52 @@
     }
   ],
   "expect": [
-    { "label": "page heading", "needle": "Settings" },
-    { "label": "locale section heading", "needle": "Locale &amp; Region" },
-    { "label": "currency code field", "needle": "Currency code" },
-    { "label": "timezone field", "needle": "Timezone" },
-    { "label": "matching section heading", "needle": "Matching" },
-    { "label": "default radius field", "needle": "Default match radius (km)" },
-    { "label": "save settings button", "needle": "Save Settings" }
+    {
+      "label": "tab list",
+      "needle": "aria-label=\"Settings sections\""
+    },
+    {
+      "label": "general tab",
+      "needle": "General"
+    },
+    {
+      "label": "quotes tab",
+      "needle": "Quotes"
+    },
+    {
+      "label": "cancellation tab",
+      "needle": "Cancellation"
+    },
+    {
+      "label": "locale section",
+      "needle": "Locale &amp; region"
+    },
+    {
+      "label": "radius field",
+      "needle": "Default match radius (km)"
+    },
+    {
+      "label": "save button",
+      "needle": "Save changes"
+    },
+    {
+      "label": "service requirements moved off",
+      "needle": "Service requirements",
+      "present": false
+    }
+  ],
+  "routes": [
+    {
+      "url": "/admin/settings/quotes",
+      "body": {
+        "inviteWindowHours": 48,
+        "validityDays": 7,
+        "boardWindowHours": 72
+      }
+    },
+    {
+      "url": "cancellation",
+      "body": {}
+    }
   ]
 }

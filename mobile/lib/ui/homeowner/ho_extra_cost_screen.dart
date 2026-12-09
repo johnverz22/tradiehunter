@@ -162,7 +162,7 @@ class _HoExtraCostScreenState extends ConsumerState<HoExtraCostScreen> {
                     const SizedBox(height: Space.s2),
                     THKeyValueGroup(
                       children: [
-                        THKeyValue('Service', job.category),
+                        THKeyValue('Service', job.categoryLabel),
                         if (job.address?.isNotEmpty == true)
                           THKeyValue('Address', job.address!),
                         THKeyValue('Estimated hours', _duration(job)),

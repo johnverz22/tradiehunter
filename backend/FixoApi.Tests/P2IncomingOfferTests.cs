@@ -38,7 +38,7 @@ public class P2IncomingOfferTests
         {
             HomeownerId = "ho-1",
             Title = title,
-            Category = TradeCategory.Plumber,
+            Category = TradeCodes.Plumber,
             Description = "desc",
             Address = "1 Queen St, Auckland",
             Status = status,

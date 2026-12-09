@@ -29,6 +29,7 @@
 | Payouts | `PayoutService`, weekly `PayoutBatchJob` |
 | Scheduling | Hangfire |
 | Admin | Role-gated React views over admin-only REST endpoints |
+| Service catalogue | `ServiceCategory` tree (≤5 levels, stable top-level codes) + `Service`; flat `GET /api/tradie/services` rows carry `categoryId`/`categoryPath`; staff CRUD under `/api/admin/service-categories` and `/api/admin/services` |
 
 ## Seams
 

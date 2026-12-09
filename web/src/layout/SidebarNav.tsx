@@ -19,6 +19,8 @@ export interface NavItem {
   to: string;
   label: string;
   Icon: LucideIcon;
+  /** Only active on the exact path, for items that have sub-pages of their own. */
+  end?: boolean;
 }
 
 interface SidebarNavProps {
@@ -38,10 +40,11 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ navItems, adminName }) =
       </div>
 
       <nav className="sidebar-nav">
-        {navItems.map(({ to, label, Icon }) => (
+        {navItems.map(({ to, label, Icon, end }) => (
           <NavLink
             key={to}
             to={to}
+            end={end}
             title={isDesktop ? undefined : label}
             className="nav-item"
           >

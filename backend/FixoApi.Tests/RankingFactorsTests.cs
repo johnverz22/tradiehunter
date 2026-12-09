@@ -142,7 +142,7 @@ public class RankingFactorsTests
     {
         var db = new FixoDbContext(new DbContextOptionsBuilder<FixoDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
-        db.Services.Add(new Service { Id = 1, Name = "Plumbing", Category = TradeCategory.Plumber });
+        db.Services.Add(new Service { Id = 1, Name = "Plumbing", CategoryId = 1 });
         db.Users.Add(new ApplicationUser { Id = "ho", UserName = "ho", Email = "ho@test.nz", FirstName = "H", LastName = "O" });
 
         var profileId = 1;
@@ -163,7 +163,7 @@ public class RankingFactorsTests
 
         var job = new Job
         {
-            Id = 1, HomeownerId = "ho", Title = "Tap", Category = TradeCategory.Plumber, ServiceId = 1,
+            Id = 1, HomeownerId = "ho", Title = "Tap", Category = TradeCodes.Plumber, ServiceId = 1,
             Status = JobStatus.Requested, Location = Akl(), OpenToBoard = true,
             ScheduledStartUtc = start, ScheduledEndUtc = start?.AddHours(2),
         };
@@ -181,7 +181,7 @@ public class RankingFactorsTests
         DateTimeOffset? start = null, int ageDays = 0) => new()
     {
         CreatedAtUtc = DateTime.UtcNow.AddDays(-ageDays),
-        Id = Interlocked.Increment(ref nextJobId), HomeownerId = "ho", Title = "Old", Category = TradeCategory.Plumber,
+        Id = Interlocked.Increment(ref nextJobId), HomeownerId = "ho", Title = "Old", Category = TradeCodes.Plumber,
         ServiceId = 1, Status = status, Location = Akl(), MatchedTradieId = tradie,
         CancelledByUserId = cancelledByTradie ? tradie : null, ScheduledStartUtc = start,
     };

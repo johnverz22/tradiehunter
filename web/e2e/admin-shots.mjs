@@ -92,6 +92,7 @@ for (const vp of VIEWPORTS) {
       ['/payouts/batches', '09_payout_batches'],
       ['/audit-logs', '10_audit_logs'],
       ['/settings', '11_settings'],
+      ['/settings/services', '11c_services'],
     ];
 
     for (const [route, name] of pages) {
@@ -100,7 +101,7 @@ for (const vp of VIEWPORTS) {
     }
 
     // ── Quotes settings card (plan 10 Q7.2) ──────────────────────────────────
-    await page.goto(`${BASE}/settings`);
+    await page.goto(`${BASE}/settings?tab=quotes`);
     await page.waitForTimeout(1200);
     const quotesCard = page.locator('section[aria-labelledby="quote-settings-title"]');
     if (await quotesCard.count()) {

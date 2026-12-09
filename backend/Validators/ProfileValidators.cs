@@ -1,3 +1,4 @@
+using FixoApi.Data;
 using FluentValidation;
 using FixoApi.DTOs;
 using FixoApi.Enums;
@@ -6,7 +7,7 @@ namespace FixoApi.Validators;
 
 public class ProfileUpdateValidator : AbstractValidator<ProfileUpdateDto>
 {
-    public ProfileUpdateValidator()
+    public ProfileUpdateValidator(FixoDbContext? db = null)
     {
         RuleFor(x => x.FirstName).NotEmpty();
         RuleFor(x => x.LastName).NotEmpty();
@@ -31,9 +32,9 @@ public class ProfileUpdateValidator : AbstractValidator<ProfileUpdateDto>
 
         // A blank value means "leave unchanged".
         RuleFor(x => x.TradeType)
-            .Must(v => TradeCategories.TryNormalize(v, out _))
+            .Must(v => TradeCodes.TryNormalize(v, out _, CustomCodes(db)))
             .When(x => !string.IsNullOrWhiteSpace(x.TradeType))
-            .WithMessage($"Trade must be one of: {string.Join(", ", Enum.GetNames<TradeCategory>())}.");
+            .WithMessage($"Trade must be one of: {string.Join(", ", TradeCodes.BuiltIn)}, or another top-level category.");
 
         // NZ bank account format — mirrors the onboarding wizard's check.
         RuleFor(x => x.BankAccountNumber)
@@ -41,6 +42,10 @@ public class ProfileUpdateValidator : AbstractValidator<ProfileUpdateDto>
             .When(x => !string.IsNullOrEmpty(x.BankAccountNumber))
             .WithMessage("Bank account number must be in format XX-XXXX-XXXXXXX-XX");
     }
+
+    private static List<string> CustomCodes(FixoDbContext? db) => db is null
+        ? []
+        : db.ServiceCategories.Where(c => c.ParentId == null && c.Code != null).Select(c => c.Code!).ToList();
 }
 
 public class UpdateScheduleRequestValidator : AbstractValidator<UpdateScheduleRequest>

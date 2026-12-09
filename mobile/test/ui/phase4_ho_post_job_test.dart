@@ -407,7 +407,10 @@ void main() {
 
       await tester.tap(find.byKey(const Key('service_dropdown')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Plumbing'));
+      // The sheet opens on top-level categories; drill in, then pick.
+      await tester.tap(find.byKey(const Key('category_code:Plumber')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Plumbing').last);
       await tester.pumpAndSettle();
       expect(notifier.state.selectedService?.id, 1);
 

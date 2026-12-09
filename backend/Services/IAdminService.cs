@@ -61,6 +61,15 @@ public interface IAdminService
     // Service requirements (13b D1/D2)
     Task<List<AdminServiceDto>> GetServicesAsync();
 
+    // Service catalog. ArgumentException = bad input, CatalogConflictException = blocked by current data.
+    Task<List<AdminCategoryDto>> GetCategoryTreeAsync();
+    Task<AdminCategoryDto> CreateCategoryAsync(SaveCategoryRequest request, string adminUserId);
+    Task<AdminCategoryDto?> UpdateCategoryAsync(int id, SaveCategoryRequest request, string adminUserId);
+    Task<bool> DeleteCategoryAsync(int id, string adminUserId);
+    Task<AdminServiceDto> CreateServiceAsync(SaveServiceRequest request, string adminUserId);
+    Task<AdminServiceDto?> UpdateServiceAsync(int id, SaveServiceRequest request, string adminUserId);
+    Task<bool> DeleteServiceAsync(int id, string adminUserId);
+
     /// <summary>Null when the service does not exist; throws <see cref="ArgumentException"/> on a bad board.</summary>
     Task<AdminServiceDto?> UpdateServiceRequirementsAsync(
         int serviceId, UpdateServiceRequirementsRequest request, string adminUserId);

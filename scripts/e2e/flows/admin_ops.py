@@ -23,7 +23,7 @@ Post-asserts (API)
   - The superadmin gets 400 for 0 and for 721 (the server enforces the same range as the form).
   - An audit row `settings.quotes.update` carries old and new JSON with the values the scene saved.
   - `GET /admin/payments/overdue` has the paged shape; every row has a job id and a decimal amount.
-  - A `service.requirements` audit row (13b D1) is looked for. It is written by `eligibility_gates`, not here:
+  - A `service.update` audit row (13b D1) is looked for. It is written by `eligibility_gates`, not here:
     when the stack has none, that is a run note, never a failure.
 
 Gaps, not worked around
@@ -41,7 +41,7 @@ from e2e.lib.asserts import need
 from e2e.lib.flow import Flow, FlowContext, PersonaNeeds
 
 QUOTE_AUDIT_ACTION = "settings.quotes.update"
-SERVICE_AUDIT_ACTION = "service.requirements"
+SERVICE_AUDIT_ACTION = "service.update"
 WRONG_PASSWORD = "Wrong!Pass1"
 
 

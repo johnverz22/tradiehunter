@@ -186,7 +186,7 @@ class _TrJobBoardDetailScreenState
                   spacing: Space.s1_5,
                   runSpacing: Space.s1_5,
                   children: [
-                    THBadge(job.category, kind: THBadgeKind.brand),
+                    THBadge(job.categoryShortLabel, kind: THBadgeKind.brand),
                     THBadge(
                       thBoardTimingLabel(job.timingPreference),
                       kind: THBadgeKind.accent,
@@ -196,6 +196,12 @@ class _TrJobBoardDetailScreenState
                 ),
                 const SizedBox(height: Space.s2_5),
                 THText(job.title, style: THTextStyle.h2),
+                if (job.categoryPath.length > 1)
+                  THText(
+                    job.categoryLabel,
+                    style: THTextStyle.meta,
+                    tone: THTone.soft,
+                  ),
                 const SizedBox(height: Space.s1_5),
                 THText(
                   job.description.isNotEmpty

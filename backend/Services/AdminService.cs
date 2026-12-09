@@ -17,7 +17,7 @@ namespace FixoApi.Services;
 /// Admin service — all read/write operations for the admin dashboard.
 /// Follows Controller Purity: controllers call this service; no EF in controllers.
 /// </summary>
-public class AdminService : IAdminService
+public partial class AdminService : IAdminService
 {
     private readonly FixoDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
@@ -277,7 +277,7 @@ public class AdminService : IAdminService
             {
                 Id = j.Id,
                 Title = j.Title,
-                Category = j.Category.ToString(),
+                Category = j.Category,
                 Status = j.Status.ToString(),
                 HomeownerName = j.Homeowner?.FullName ?? string.Empty,
                 TradeName = j.MatchedTradie?.FullName,
@@ -808,7 +808,7 @@ public class AdminService : IAdminService
             {
                 Id = j.Id,
                 Title = j.Title,
-                Category = j.Category.ToString(),
+                Category = j.Category,
                 Status = j.Status.ToString(),
                 HomeownerName = j.Homeowner.FullName,
                 TradeName = j.MatchedTradie?.FullName,
@@ -865,7 +865,7 @@ public class AdminService : IAdminService
         {
             Id = job.Id,
             Title = job.Title,
-            Category = job.Category.ToString(),
+            Category = job.Category,
             Status = job.Status.ToString(),
             HomeownerName = job.Homeowner.FullName,
             HomeownerId = job.HomeownerId,
@@ -1399,50 +1399,18 @@ public class AdminService : IAdminService
 
     // ── Service requirements (13b D1/D2) ───────────────────────────────────────
 
-    public async Task<List<AdminServiceDto>> GetServicesAsync()
-    {
-        var rows = await _db.Services
-            .OrderBy(s => s.Category).ThenBy(s => s.Name)
-            .ToListAsync();
-        return rows.Select(ToAdminServiceDto).ToList();
-    }
-
-    private static AdminServiceDto ToAdminServiceDto(Service s) => new()
-    {
-        Id = s.Id,
-        Name = s.Name,
-        Category = s.Category.ToString(),
-        RequiresLicence = s.RequiresLicence,
-        LicenceBoard = s.LicenceBoard,
-        RequiresInsurance = s.RequiresInsurance,
-        RequiredCredentialTypes = CredentialServiceRules.ParseRequired(s.RequiredCredentialTypes)
-            .Select(t => t.ToString()).ToList(),
-    };
-
     public async Task<AdminServiceDto?> UpdateServiceRequirementsAsync(
         int serviceId, UpdateServiceRequirementsRequest request, string adminUserId)
     {
         var service = await _db.Services.FirstOrDefaultAsync(s => s.Id == serviceId);
         if (service is null) return null;
 
-        var board = LicenceRules.NormaliseBoard(request.LicenceBoard);
-        if (request.RequiresLicence && board == null)
-            throw new ArgumentException("A licence board is required when the service needs a licence.");
-        if (board is { Length: > 20 })
-            throw new ArgumentException("Licence board must be 20 characters or fewer.");
-
-        // Null leaves the stored set alone so older clients that only send the two flags keep working.
-        string? requiredTypes = service.RequiredCredentialTypes;
-        if (request.RequiredCredentialTypes is not null)
-        {
-            var (types, error) = CredentialServiceRules.ParseRequest(request.RequiredCredentialTypes);
-            if (error != null) throw new ArgumentException(error);
-            requiredTypes = CredentialServiceRules.Serialise(types!);
-        }
+        var (board, requiredTypes) = ResolveRequirements(request.RequiresLicence, request.LicenceBoard,
+            request.RequiredCredentialTypes, service.RequiredCredentialTypes);
 
         var before = new { service.RequiresLicence, service.LicenceBoard, service.RequiresInsurance, service.RequiredCredentialTypes };
         service.RequiresLicence = request.RequiresLicence;
-        service.LicenceBoard = request.RequiresLicence ? board : null;
+        service.LicenceBoard = board;
         service.RequiresInsurance = request.RequiresInsurance;
         service.RequiredCredentialTypes = requiredTypes;
         await _db.SaveChangesAsync();
@@ -1450,7 +1418,7 @@ public class AdminService : IAdminService
         await _audit.LogAsync(adminUserId, "service.requirements", "Service", serviceId.ToString(), before,
             new { service.RequiresLicence, service.LicenceBoard, service.RequiresInsurance, service.RequiredCredentialTypes });
 
-        return ToAdminServiceDto(service);
+        return ToAdminServiceDto(service, await CategoryTree.LoadAsync(_db));
     }
 
     // ── Settings ───────────────────────────────────────────────────────────────

@@ -10,6 +10,7 @@ import {
   Settings,
   Banknote,
   ClipboardCheck,
+  Wrench,
 } from 'lucide-react';
 import type { NavItem } from './SidebarNav';
 
@@ -24,5 +25,6 @@ export const navItems: NavItem[] = [
   { to: '/refunds', label: 'Refunds', Icon: RotateCcw },
   { to: '/disputes', label: 'Disputes', Icon: AlertTriangle },
   { to: '/audit-logs', label: 'Audit Logs', Icon: ScrollText },
-  { to: '/settings', label: 'Settings', Icon: Settings },
+  { to: '/settings/services', label: 'Services', Icon: Wrench },
+  { to: '/settings', label: 'Settings', Icon: Settings, end: true },
 ];

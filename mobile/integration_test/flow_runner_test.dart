@@ -1152,8 +1152,7 @@ Future<void> _chatTradie(WidgetTester tester, ManifestData manifest) async {
     await Demo.beat(tester, 2);
     seen = await Demo.until(
       tester,
-      () async =>
-          find.textContaining('LIVE-MARKER-TWO').evaluate().isNotEmpty,
+      () async => find.textContaining('LIVE-MARKER-TWO').evaluate().isNotEmpty,
       timeout: const Duration(seconds: 25),
     );
   }

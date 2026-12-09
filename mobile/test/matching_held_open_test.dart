@@ -7,10 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('MatchingExhausted parses to its own event type', () {
-    expect(
-      OfferEventType.parse('MatchingExhausted'),
-      OfferEventType.exhausted,
-    );
+    expect(OfferEventType.parse('MatchingExhausted'), OfferEventType.exhausted);
   });
 
   test('an exhausted event ends the search but says the job is still open', () {

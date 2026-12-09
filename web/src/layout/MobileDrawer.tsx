@@ -127,8 +127,8 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
         </div>
 
         <nav className="sidebar-nav" aria-label="Admin navigation">
-          {navItems.map(({ to, label, Icon }) => (
-            <NavLink key={to} to={to} className="nav-item">
+          {navItems.map(({ to, label, Icon, end }) => (
+            <NavLink key={to} to={to} end={end} className="nav-item">
               <Icon size={20} aria-hidden="true" />
               <span className="nav-label">{label}</span>
             </NavLink>

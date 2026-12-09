@@ -243,77 +243,79 @@ class _ThRoleChoice extends StatelessWidget {
                 ),
               ConstrainedBox(
                 // Tall, easy-to-hit choice cards (about 128 px).
-                constraints: const BoxConstraints(minHeight: Sizes.avatarLg * 2),
+                constraints: const BoxConstraints(
+                  minHeight: Sizes.avatarLg * 2,
+                ),
                 child: Center(
                   child: Padding(
-                padding: const EdgeInsets.all(Space.s4),
-                child: Row(
-                  spacing: Space.s3,
-                  children: [
-                    Container(
-                      width: Sizes.tapMin,
-                      height: Sizes.tapMin,
-                      decoration: BoxDecoration(
-                        color: c.onHero.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(Radii.control),
-                      ),
-                      child: Icon(icon, size: 22, color: c.onHero),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: Space.s1,
-                        children: [
-                          Text(
-                            title,
-                            style: THType.title.copyWith(
-                              color: c.onHero,
-                              fontWeight: FW.semibold,
-                            ),
+                    padding: const EdgeInsets.all(Space.s4),
+                    child: Row(
+                      spacing: Space.s3,
+                      children: [
+                        Container(
+                          width: Sizes.tapMin,
+                          height: Sizes.tapMin,
+                          decoration: BoxDecoration(
+                            color: c.onHero.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(Radii.control),
                           ),
-                          Text(
-                            description,
-                            style: THType.meta.copyWith(
-                              color: c.onHero.withValues(alpha: 0.85),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    AnimatedSwitcher(
-                      duration: THDurations.fast,
-                      child: selected
-                          ? Container(
-                              key: const ValueKey('checked'),
-                              width: Space.s6,
-                              height: Space.s6,
-                              decoration: BoxDecoration(
-                                color: c.accent,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.check_rounded,
-                                size: Sizes.icon,
-                                color: c.onAccent,
-                              ),
-                            )
-                          : Container(
-                              key: const ValueKey('unchecked'),
-                              width: Space.s6,
-                              height: Space.s6,
-                              decoration: BoxDecoration(
-                                color: c.onHero.withValues(alpha: 0.15),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: c.onHero.withValues(alpha: 0.6),
-                                  width: Sizes.borderStrong,
+                          child: Icon(icon, size: 22, color: c.onHero),
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: Space.s1,
+                            children: [
+                              Text(
+                                title,
+                                style: THType.title.copyWith(
+                                  color: c.onHero,
+                                  fontWeight: FW.semibold,
                                 ),
                               ),
-                            ),
+                              Text(
+                                description,
+                                style: THType.meta.copyWith(
+                                  color: c.onHero.withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        AnimatedSwitcher(
+                          duration: THDurations.fast,
+                          child: selected
+                              ? Container(
+                                  key: const ValueKey('checked'),
+                                  width: Space.s6,
+                                  height: Space.s6,
+                                  decoration: BoxDecoration(
+                                    color: c.accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.check_rounded,
+                                    size: Sizes.icon,
+                                    color: c.onAccent,
+                                  ),
+                                )
+                              : Container(
+                                  key: const ValueKey('unchecked'),
+                                  width: Space.s6,
+                                  height: Space.s6,
+                                  decoration: BoxDecoration(
+                                    color: c.onHero.withValues(alpha: 0.15),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: c.onHero.withValues(alpha: 0.6),
+                                      width: Sizes.borderStrong,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
+                  ),
                 ),
               ),
             ],

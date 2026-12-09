@@ -25,7 +25,7 @@ public class MatchingAccountGateTests
         var db = new FixoDbContext(new DbContextOptionsBuilder<FixoDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 
-        db.Services.Add(new Service { Id = 1, Name = "Plumbing", Category = TradeCategory.Plumber, RequiresLicence = false });
+        db.Services.Add(new Service { Id = 1, Name = "Plumbing", CategoryId = 1, RequiresLicence = false });
         db.Users.AddRange(
             new ApplicationUser { Id = "ho", UserName = "ho", Email = "ho@test.nz", FirstName = "H", LastName = "O" },
             new ApplicationUser { Id = "tr", UserName = "tr", Email = "tr@test.nz", FirstName = "T", LastName = "R" });
@@ -36,7 +36,7 @@ public class MatchingAccountGateTests
         db.TradieRates.Add(new TradieRate { TradieProfileId = 1, ServiceId = 1, HourlyRate = 90m });
         var job = new Job
         {
-            Id = 1, HomeownerId = "ho", Title = "Tap", Category = TradeCategory.Plumber, ServiceId = 1,
+            Id = 1, HomeownerId = "ho", Title = "Tap", Category = TradeCodes.Plumber, ServiceId = 1,
             Status = JobStatus.Requested, Location = Akl(),
         };
         db.Jobs.Add(job);

@@ -135,8 +135,8 @@ public class OpenBoardTests
 
     private static async Task<(FixoDbContext Db, int ServiceId, int LicencedServiceId)> SeedBasicAsync(FixoDbContext db)
     {
-        var plumbing = new Service { Id = 1, Name = "Plumbing", Category = TradeCategory.Plumber, RequiresLicence = false };
-        var electrical = new Service { Id = 2, Name = "Electrical", Category = TradeCategory.Electrician, RequiresLicence = true };
+        var plumbing = new Service { Id = 1, Name = "Plumbing", CategoryId = 1, RequiresLicence = false };
+        var electrical = new Service { Id = 2, Name = "Electrical", CategoryId = 2, RequiresLicence = true };
         db.Services.AddRange(plumbing, electrical);
 
         db.Users.AddRange(
@@ -172,17 +172,17 @@ public class OpenBoardTests
 
         db.Jobs.AddRange(
             // Eligible open board job
-            new Job { Id = 1, HomeownerId = "ho-1", Title = "Rewire kitchen", Category = TradeCategory.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddHours(48), ServiceId = 1, Location = Akl(0.01, 0.01), Address = "Ponsonby, Auckland" },
+            new Job { Id = 1, HomeownerId = "ho-1", Title = "Rewire kitchen", Category = TradeCodes.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddHours(48), ServiceId = 1, Location = Akl(0.01, 0.01), Address = "Ponsonby, Auckland" },
             // Hourly job (excluded)
-            new Job { Id = 2, HomeownerId = "ho-1", Title = "Hourly tap", Category = TradeCategory.Plumber, JobType = JobType.Hourly, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddHours(48), ServiceId = 1, Location = Akl(0.01, 0.01) },
+            new Job { Id = 2, HomeownerId = "ho-1", Title = "Hourly tap", Category = TradeCodes.Plumber, JobType = JobType.Hourly, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddHours(48), ServiceId = 1, Location = Akl(0.01, 0.01) },
             // Invite-only project (excluded)
-            new Job { Id = 3, HomeownerId = "ho-1", Title = "Invite only", Category = TradeCategory.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = false, ServiceId = 1, Location = Akl(0.01, 0.01) },
+            new Job { Id = 3, HomeownerId = "ho-1", Title = "Invite only", Category = TradeCodes.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = false, ServiceId = 1, Location = Akl(0.01, 0.01) },
             // Closed window (excluded)
-            new Job { Id = 4, HomeownerId = "ho-1", Title = "Closed", Category = TradeCategory.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddMinutes(-1), ServiceId = 1, Location = Akl(0.01, 0.01) },
+            new Job { Id = 4, HomeownerId = "ho-1", Title = "Closed", Category = TradeCodes.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddMinutes(-1), ServiceId = 1, Location = Akl(0.01, 0.01) },
             // Requires licence (tr-1 has none yet -> excluded)
-            new Job { Id = 5, HomeownerId = "ho-1", Title = "Switchboard", Category = TradeCategory.Electrician, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddHours(48), ServiceId = 2, Location = Akl(0.01, 0.01) },
+            new Job { Id = 5, HomeownerId = "ho-1", Title = "Switchboard", Category = TradeCodes.Electrician, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddHours(48), ServiceId = 2, Location = Akl(0.01, 0.01) },
             // Already quoted by tr-1 (excluded)
-            new Job { Id = 6, HomeownerId = "ho-1", Title = "Already quoted", Category = TradeCategory.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddHours(48), ServiceId = 1, Location = Akl(0.01, 0.01) }
+            new Job { Id = 6, HomeownerId = "ho-1", Title = "Already quoted", Category = TradeCodes.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddHours(48), ServiceId = 1, Location = Akl(0.01, 0.01) }
         );
         db.Quotes.Add(new Quote { JobId = 6, TradieId = "tr-1", PricingModel = QuotePricingModel.Fixed, Amount = 500m, Status = QuoteStatus.Submitted, ValidUntilUtc = now.AddHours(24) });
         await db.SaveChangesAsync();
@@ -208,7 +208,7 @@ public class OpenBoardTests
     {
         using var db = MakeDb();
         await SeedBasicAsync(db);
-        db.Jobs.Add(new Job { Id = 1, HomeownerId = "ho-1", Title = "Open", Category = TradeCategory.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = DateTime.UtcNow.AddHours(48), ServiceId = 1, Location = Akl(0.01, 0.01) });
+        db.Jobs.Add(new Job { Id = 1, HomeownerId = "ho-1", Title = "Open", Category = TradeCodes.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = DateTime.UtcNow.AddHours(48), ServiceId = 1, Location = Akl(0.01, 0.01) });
         await db.SaveChangesAsync();
         var sut = new AvailableJobsService(db, MakeConfig(), photoSigner: null!, NullLogger<AvailableJobsService>.Instance);
 
@@ -229,7 +229,7 @@ public class OpenBoardTests
     {
         using var db = MakeDb();
         await SeedBasicAsync(db);
-        db.Jobs.Add(new Job { Id = 10, HomeownerId = "ho-1", Title = "Open project", Category = TradeCategory.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = DateTime.UtcNow.AddHours(24), ServiceId = 1, Location = Akl(0.01, 0.01) });
+        db.Jobs.Add(new Job { Id = 10, HomeownerId = "ho-1", Title = "Open project", Category = TradeCodes.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = DateTime.UtcNow.AddHours(24), ServiceId = 1, Location = Akl(0.01, 0.01) });
         await db.SaveChangesAsync();
 
         var sut = new QuoteService(
@@ -264,8 +264,8 @@ public class OpenBoardTests
         var now = DateTime.UtcNow;
 
         db.Jobs.AddRange(
-            new Job { Id = 10, HomeownerId = "ho-1", Title = "Open project", Category = TradeCategory.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddHours(24), ServiceId = 1, Location = Akl(0.01, 0.01) },
-            new Job { Id = 11, HomeownerId = "ho-1", Title = "Closed board", Category = TradeCategory.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddHours(-1), ServiceId = 1, Location = Akl(0.01, 0.01) }
+            new Job { Id = 10, HomeownerId = "ho-1", Title = "Open project", Category = TradeCodes.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddHours(24), ServiceId = 1, Location = Akl(0.01, 0.01) },
+            new Job { Id = 11, HomeownerId = "ho-1", Title = "Closed board", Category = TradeCodes.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddHours(-1), ServiceId = 1, Location = Akl(0.01, 0.01) }
         );
         await db.SaveChangesAsync();
 
@@ -315,9 +315,9 @@ public class OpenBoardTests
 
         db.Jobs.AddRange(
             // Closed, no quotes -> should expire
-            new Job { Id = 20, HomeownerId = "ho-1", Title = "No quotes", Category = TradeCategory.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddMinutes(-10), ServiceId = 1 },
+            new Job { Id = 20, HomeownerId = "ho-1", Title = "No quotes", Category = TradeCodes.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddMinutes(-10), ServiceId = 1 },
             // Closed, has valid quote -> should stay Requested
-            new Job { Id = 21, HomeownerId = "ho-1", Title = "Has quote", Category = TradeCategory.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddMinutes(-10), ServiceId = 1 }
+            new Job { Id = 21, HomeownerId = "ho-1", Title = "Has quote", Category = TradeCodes.Plumber, JobType = JobType.Project, Status = JobStatus.Requested, OpenToBoard = true, QuotesCloseAtUtc = now.AddMinutes(-10), ServiceId = 1 }
         );
         db.Quotes.Add(new Quote { JobId = 21, TradieId = "tr-1", PricingModel = QuotePricingModel.Fixed, Amount = 800m, Status = QuoteStatus.Submitted, ValidUntilUtc = now.AddHours(12) });
         await db.SaveChangesAsync();
@@ -359,7 +359,7 @@ public class OpenBoardTests
             Id = 30,
             HomeownerId = "ho-1",
             Title = "Bathroom reno",
-            Category = TradeCategory.Plumber,
+            Category = TradeCodes.Plumber,
             JobType = JobType.Project,
             Status = JobStatus.Requested,
             OpenToBoard = true,
@@ -396,7 +396,7 @@ public class OpenBoardTests
         var now = DateTime.UtcNow;
         db.Jobs.Add(new Job
         {
-            Id = 30, HomeownerId = "ho-1", Title = "Bathroom", Category = TradeCategory.Plumber, JobType = JobType.Project,
+            Id = 30, HomeownerId = "ho-1", Title = "Bathroom", Category = TradeCodes.Plumber, JobType = JobType.Project,
             Status = JobStatus.Requested, OpenToBoard = false, ServiceId = 1, Location = Akl(0.01, 0.01),
         });
         db.Quotes.Add(new Quote

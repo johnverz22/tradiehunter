@@ -121,11 +121,13 @@ class _Pill extends StatelessWidget {
                             size: Sizes.iconSm,
                             color: foreground,
                           ),
-                        Text(
-                          item.label,
-                          style: THType.meta.copyWith(
-                            fontWeight: FW.medium,
-                            color: foreground,
+                        Flexible(
+                          child: Text(
+                            item.label,
+                            style: THType.meta.copyWith(
+                              fontWeight: FW.medium,
+                              color: foreground,
+                            ),
                           ),
                         ),
                       ],

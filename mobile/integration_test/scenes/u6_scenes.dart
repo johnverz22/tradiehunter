@@ -173,7 +173,10 @@ Future<void> tradieIncomingRequestUi(
   ManifestData manifest, {
   required int serviceId,
 }) async {
-  await Demo.step('tradie', 'Tradie: a new request raises the full-screen alert');
+  await Demo.step(
+    'tradie',
+    'Tradie: a new request raises the full-screen alert',
+  );
   appRouter.go('/tradie');
   await Demo.beat(tester, 2);
 

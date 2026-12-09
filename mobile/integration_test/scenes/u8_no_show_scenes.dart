@@ -31,7 +31,11 @@ Future<void> _expectNoShowOffered(
   WidgetTester tester, {
   required bool offered,
 }) async {
-  expect(await Demo.tapKey(tester, _menuKey), isTrue, reason: 'overflow menu missing');
+  expect(
+    await Demo.tapKey(tester, _menuKey),
+    isTrue,
+    reason: 'overflow menu missing',
+  );
   await Demo.beat(tester, 0.5);
   // "Open dispute" is always there, so the menu really opened.
   expect(find.text('Open dispute'), findsOneWidget);
@@ -92,7 +96,10 @@ Future<void> noShowHomeowner(WidgetTester tester, ManifestData manifest) async {
   );
   await _waitUntil(tester, openAt);
 
-  await Demo.step('homeowner', 'Homeowner: reopens the job — no-show is offered');
+  await Demo.step(
+    'homeowner',
+    'Homeowner: reopens the job — no-show is offered',
+  );
   await _openBookedJob(tester, jobId);
   await _expectNoShowOffered(tester, offered: true);
   expect(await Demo.tapText(tester, _noShowItem), isTrue);
