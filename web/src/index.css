@@ -421,7 +421,7 @@ button.cell-link {
 }
 
 /* Service catalog (app-level; tokens only). The kit has no grouped list: a tinted band per
-   category, its services in two ruled columns, actions right after each name. */
+   category, its services in two ruled columns, actions in one aligned line beside the names. */
 .tree,
 .tree-children {
   list-style: none;
@@ -445,11 +445,6 @@ button.cell-link {
 }
 .tree-service {
   padding-block: var(--sp-2);
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-}
-.tree-service:last-child {
-  border-bottom: 0;
 }
 @media (min-width: 900px) {
   .tree-children {
@@ -466,10 +461,6 @@ button.cell-link {
     inset-block: var(--sp-2);
     inset-inline-start: calc(var(--sp-8) / -2);
     border-inline-start: 1px solid var(--line);
-  }
-  /* No rule under the last row, whether it holds one service or two. */
-  .tree-service:nth-child(odd):nth-last-child(2) {
-    border-bottom: 0;
   }
 }
 .tree-row {
@@ -492,10 +483,23 @@ button.cell-link {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* Lines service names up with category names, past the chevron. */
+/* Lines service names up with category names, past the band padding and chevron. */
 .tree-service-name {
   display: block;
-  padding-inline-start: calc(var(--sz-control-sm) + var(--sp-2));
+  padding-inline-start: calc(var(--sz-control-sm) + var(--sp-4));
+}
+/* A fixed name column, so Add service and every Edit and Delete share one vertical line.
+   The category name gives up the room its band padding and chevron take. */
+@media (min-width: 640px) {
+  .tree {
+    --tree-name: 15rem;
+  }
+  .tree-service > .tree-name {
+    flex-basis: var(--tree-name);
+  }
+  .tree-root > .tree-row > .tree-name {
+    flex-basis: calc(var(--tree-name) - var(--sz-control-sm) - var(--sp-4));
+  }
 }
 .tree-actions {
   margin-inline-start: var(--sp-3);
@@ -536,4 +540,10 @@ button.cell-link {
 /* A neutral badge is the same tint as the band, so lift it. */
 .tree-root > .tree-row .badge:not(.badge-warn) {
   background: var(--surface);
+}
+/* Phones have no room for a fixed column: actions line up on the right edge instead. */
+@media (max-width: 639px) {
+  .tree-name {
+    flex-grow: 1;
+  }
 }
