@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '../../../components/Badge';
 import { Button, IconButton } from '../../../components/Button';
 import type { AdminService, ServiceCategory } from '../../../services/adminApi';
 import { MAX_CATEGORY_DEPTH } from '../lib/categoryTree';
+import { CategoryMenu, type MenuItem } from './CategoryMenu';
 
 export interface CatalogActions {
   addCategory: (parentId: number) => void;
@@ -41,80 +42,84 @@ export const CategoryNode: React.FC<Props> = (props) => {
   const own = services.filter((s) => s.categoryId === category.id);
   const empty = category.children.length === 0 && category.serviceCount === 0;
 
+  const menu: MenuItem[] = [
+    { label: 'Edit category', onSelect: () => actions.editCategory(category) },
+    ...(depth < MAX_CATEGORY_DEPTH
+      ? [{ label: 'Add sub-category', onSelect: () => actions.addCategory(category.id) }]
+      : []),
+    ...(index > 0
+      ? [{ label: 'Move up', disabled: busy, onSelect: () => actions.moveCategory(category, index - 1) }]
+      : []),
+    ...(index < siblingCount - 1
+      ? [{ label: 'Move down', disabled: busy, onSelect: () => actions.moveCategory(category, index + 1) }]
+      : []),
+    {
+      label: category.isActive ? 'Deactivate' : 'Activate',
+      disabled: busy,
+      onSelect: () => actions.toggleCategory(category),
+    },
+    ...(empty && !category.isBuiltIn
+      ? [{ label: 'Delete', danger: true, onSelect: () => actions.deleteCategory(category) }]
+      : []),
+  ];
+
   return (
-    <li className="stack" style={{ gap: 'var(--sp-2)' }}>
-      <div className="row between">
-        <div className="row">
-          <IconButton
-            label={`${open ? 'Collapse' : 'Expand'} ${category.name}`}
-            size="sm"
-            kind="ghost"
-            aria-expanded={open}
-            onClick={() => setOpen((o) => !o)}
-          >
-            {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-          </IconButton>
-          <span className="t-title">{category.name}</span>
+    <li className={depth === 1 ? 'tree-root' : undefined}>
+      <div className="tree-row">
+        <IconButton
+          label={`${open ? 'Collapse' : 'Expand'} ${category.name}`}
+          size="sm"
+          kind="ghost"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+        </IconButton>
+        <div className="tree-name">
+          <span className={depth === 1 ? 't-title' : 'tree-sub'}>{category.name}</span>
           {!category.isActive && <Badge tone="warn">Inactive</Badge>}
           {category.isBuiltIn && <Badge>Built-in</Badge>}
         </div>
-        <div className="row">
-          <IconButton
-            label={`Move ${category.name} up`}
+        <div className="tree-actions">
+          <Button
             size="sm"
             kind="ghost"
-            disabled={busy || index === 0}
-            onClick={() => actions.moveCategory(category, index - 1)}
+            icon={<Plus size={16} />}
+            aria-label={`Add service to ${category.name}`}
+            onClick={() => actions.addService(category.id)}
           >
-            <ArrowUp size={16} />
-          </IconButton>
-          <IconButton
-            label={`Move ${category.name} down`}
-            size="sm"
-            kind="ghost"
-            disabled={busy || index === siblingCount - 1}
-            onClick={() => actions.moveCategory(category, index + 1)}
-          >
-            <ArrowDown size={16} />
-          </IconButton>
-          {depth < MAX_CATEGORY_DEPTH && (
-            <Button size="sm" kind="ghost" onClick={() => actions.addCategory(category.id)}>
-              Add sub-category
-            </Button>
-          )}
-          <Button size="sm" kind="ghost" onClick={() => actions.addService(category.id)}>
-            Add service
+            <span className="tree-label">Add service</span>
           </Button>
-          <Button size="sm" kind="ghost" onClick={() => actions.editCategory(category)}>
-            Edit
-          </Button>
-          <Button size="sm" kind="ghost" disabled={busy} onClick={() => actions.toggleCategory(category)}>
-            {category.isActive ? 'Deactivate' : 'Activate'}
-          </Button>
-          {empty && !category.isBuiltIn && (
-            <Button size="sm" kind="danger-outline" onClick={() => actions.deleteCategory(category)}>
-              Delete
-            </Button>
-          )}
+          <CategoryMenu label={`More actions for ${category.name}`} items={menu} />
         </div>
       </div>
-      {open && (
-        <ul
-          className="stack"
-          style={{ gap: 'var(--sp-2)', listStyle: 'none', margin: 0, paddingInlineStart: 'var(--sp-6)' }}
-        >
+      {open && (own.length > 0 || category.children.length > 0) && (
+        <ul className="tree-children">
           {own.map((service) => (
-            <li key={`service-${service.id}`} className="row between">
-              <div>
+            <li key={`service-${service.id}`} className="tree-row tree-service">
+              <div className="tree-name tree-service-name">
                 <span>{service.name}</span>
                 <span className="block t-meta muted">{requirementSummary(service)}</span>
               </div>
-              <div className="row">
-                <Button size="sm" kind="secondary" onClick={() => actions.editService(service)}>
-                  Edit {service.name}
+              <div className="tree-actions">
+                <Button
+                  size="sm"
+                  kind="ghost"
+                  icon={<Pencil size={16} />}
+                  aria-label={`Edit ${service.name}`}
+                  onClick={() => actions.editService(service)}
+                >
+                  <span className="tree-label">Edit</span>
                 </Button>
-                <Button size="sm" kind="danger-outline" onClick={() => actions.deleteService(service)}>
-                  Delete {service.name}
+                <Button
+                  size="sm"
+                  kind="ghost"
+                  className="tree-delete"
+                  icon={<Trash2 size={16} />}
+                  aria-label={`Delete ${service.name}`}
+                  onClick={() => actions.deleteService(service)}
+                >
+                  <span className="tree-label">Delete</span>
                 </Button>
               </div>
             </li>

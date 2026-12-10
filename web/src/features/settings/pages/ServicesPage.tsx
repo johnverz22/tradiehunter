@@ -113,7 +113,7 @@ export const ServicesPage: React.FC = () => {
 
       {categories.data && services.data && (
         <section className="card" aria-label="Service catalog">
-          <ul className="card-body" style={{ listStyle: 'none', margin: 0 }}>
+          <ul className="card-body tree">
             {tree.map((category, index) => (
               <CategoryNode
                 key={category.id}
