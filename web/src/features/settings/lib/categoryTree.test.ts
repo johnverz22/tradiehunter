@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ServiceCategory } from '../../../services/adminApi';
-import { flattenTree, parentOptions } from './categoryTree';
+import { flattenTree } from './categoryTree';
 
 const node = (id: number, children: ServiceCategory[] = []): ServiceCategory => ({
   id,
@@ -25,14 +25,5 @@ describe('categoryTree', () => {
       [4, 1],
     ]);
     expect(flattenTree(tree)[2].path).toEqual(['c1', 'c2', 'c3']);
-  });
-
-  it('never offers a category or its descendants as its own parent', () => {
-    expect(parentOptions(tree, tree[0].children[0]).map((f) => f.category.id)).toEqual([1, 4]);
-  });
-
-  it('respects the depth limit', () => {
-    const deep = [node(1, [node(2, [node(3, [node(4, [node(5)])])])])];
-    expect(parentOptions(deep).map((f) => f.category.id)).toEqual([1, 2, 3, 4]);
   });
 });

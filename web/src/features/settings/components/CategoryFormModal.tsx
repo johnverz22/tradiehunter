@@ -5,24 +5,18 @@ import { Field } from '../../../components/Field';
 import { Modal } from '../../../components/Modal';
 import type { ServiceCategory } from '../../../services/adminApi';
 import { useSaveCategory } from '../hooks/useServiceCatalog';
-import { parentOptions } from '../lib/categoryTree';
 import { describeError } from '../lib/describeError';
-import { CategorySelect } from './CategorySelect';
 
 interface Props {
-  tree: ServiceCategory[];
   /** Omit to create. */
   category?: ServiceCategory;
-  /** Preselected parent when creating. */
-  parentId: number | null;
   onClose: () => void;
 }
 
-export const CategoryFormModal: React.FC<Props> = ({ tree, category, parentId, onClose }) => {
+export const CategoryFormModal: React.FC<Props> = ({ category, onClose }) => {
   const save = useSaveCategory();
   const [name, setName] = useState(category?.name ?? '');
   const [description, setDescription] = useState(category?.description ?? '');
-  const [parent, setParent] = useState(category ? category.parentId : parentId);
 
   const submit = () =>
     save.mutate(
@@ -31,7 +25,7 @@ export const CategoryFormModal: React.FC<Props> = ({ tree, category, parentId, o
         request: {
           name: name.trim(),
           description: description.trim() || null,
-          parentId: parent,
+          parentId: null,
           isActive: category?.isActive ?? true,
         },
       },
@@ -75,25 +69,6 @@ export const CategoryFormModal: React.FC<Props> = ({ tree, category, parentId, o
               value={description}
               maxLength={500}
               onChange={(e) => setDescription(e.target.value)}
-            />
-          )}
-        </Field>
-        <Field
-          label="Parent category"
-          help={
-            category?.isBuiltIn
-              ? 'Built-in trades stay at the top level.'
-              : 'Sub-categories and services move with the category.'
-          }
-        >
-          {(a11y) => (
-            <CategorySelect
-              {...a11y}
-              options={parentOptions(tree, category)}
-              value={parent}
-              emptyLabel="Top level"
-              disabled={category?.isBuiltIn}
-              onChange={setParent}
             />
           )}
         </Field>

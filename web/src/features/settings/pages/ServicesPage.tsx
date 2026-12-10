@@ -14,10 +14,11 @@ import {
   useSaveCategory,
   useServiceCategories,
 } from '../hooks/useServiceCatalog';
+import { flattenTree } from '../lib/categoryTree';
 import { describeError } from '../lib/describeError';
 
 type Dialog =
-  | { kind: 'category'; category?: ServiceCategory; parentId: number | null }
+  | { kind: 'category'; category?: ServiceCategory }
   | { kind: 'service'; service?: AdminService; categoryId: number | null }
   | { kind: 'delete-category'; category: ServiceCategory }
   | { kind: 'delete-service'; service: AdminService };
@@ -51,9 +52,7 @@ export const ServicesPage: React.FC = () => {
   };
 
   const actions: CatalogActions = {
-    addCategory: (parentId) => setDialog({ kind: 'category', parentId }),
-    editCategory: (category) =>
-      setDialog({ kind: 'category', category, parentId: category.parentId }),
+    editCategory: (category) => setDialog({ kind: 'category', category }),
     moveCategory: (category, sortOrder) => update(category, { sortOrder }),
     toggleCategory: (category) => update(category, { isActive: !category.isActive }),
     deleteCategory: (category) => setDialog({ kind: 'delete-category', category }),
@@ -71,6 +70,10 @@ export const ServicesPage: React.FC = () => {
   };
 
   const tree = categories.data ?? [];
+  // The dialogs only offer top-level categories.
+  const roots = tree.map((c) => ({ ...c, children: [] }));
+  const rootId = (id: number | null) =>
+    tree.find((r) => flattenTree([r]).some((f) => f.category.id === id))?.id ?? id;
   const deleting =
     dialog?.kind === 'delete-category'
       ? dialog.category.name
@@ -85,7 +88,7 @@ export const ServicesPage: React.FC = () => {
         description="Service categories, services and what a tradie needs to be offered each one."
         actions={
           <>
-            <Button kind="secondary" onClick={() => setDialog({ kind: 'category', parentId: null })}>
+            <Button kind="secondary" onClick={() => setDialog({ kind: 'category' })}>
               New category
             </Button>
             <Button kind="accent" onClick={() => setDialog({ kind: 'service', categoryId: null })}>
@@ -118,7 +121,6 @@ export const ServicesPage: React.FC = () => {
               <CategoryNode
                 key={category.id}
                 category={category}
-                depth={1}
                 index={index}
                 siblingCount={tree.length}
                 services={services.data}
@@ -132,17 +134,15 @@ export const ServicesPage: React.FC = () => {
 
       {dialog?.kind === 'category' && (
         <CategoryFormModal
-          tree={tree}
           category={dialog.category}
-          parentId={dialog.parentId}
           onClose={close}
         />
       )}
       {dialog?.kind === 'service' && (
         <ServiceFormModal
-          tree={tree}
-          service={dialog.service}
-          categoryId={dialog.categoryId}
+          tree={roots}
+          service={dialog.service && { ...dialog.service, categoryId: rootId(dialog.service.categoryId)! }}
+          categoryId={rootId(dialog.categoryId)}
           onClose={close}
         />
       )}

@@ -454,16 +454,12 @@ button.cell-link {
 }
 .tree-name {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-1) var(--sp-2);
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.tree-sub {
-  font: var(--ty-body);
-  font-weight: 600;
 }
 /* Lines service names up with category names, past the chevron. */
 .tree-service-name {
@@ -471,6 +467,7 @@ button.cell-link {
   padding-inline-start: calc(var(--sz-control-sm) + var(--sp-2));
 }
 .tree-actions {
+  margin-inline-start: var(--sp-3);
   display: flex;
   flex: none;
   align-items: center;
@@ -501,6 +498,9 @@ button.cell-link {
   }
   .tree-service-name {
     padding-inline-start: var(--sp-2);
+  }
+  .tree-actions {
+    margin-inline-start: 0;
   }
   .tree-label {
     display: none;

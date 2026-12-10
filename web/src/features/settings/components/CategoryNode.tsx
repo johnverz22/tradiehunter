@@ -3,11 +3,10 @@ import { ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '../../../components/Badge';
 import { Button, IconButton } from '../../../components/Button';
 import type { AdminService, ServiceCategory } from '../../../services/adminApi';
-import { MAX_CATEGORY_DEPTH } from '../lib/categoryTree';
+import { flattenTree } from '../lib/categoryTree';
 import { CategoryMenu, type MenuItem } from './CategoryMenu';
 
 export interface CatalogActions {
-  addCategory: (parentId: number) => void;
   editCategory: (category: ServiceCategory) => void;
   moveCategory: (category: ServiceCategory, position: number) => void;
   toggleCategory: (category: ServiceCategory) => void;
@@ -19,7 +18,6 @@ export interface CatalogActions {
 
 interface Props {
   category: ServiceCategory;
-  depth: number;
   index: number;
   siblingCount: number;
   services: AdminService[];
@@ -37,16 +35,18 @@ const requirementSummary = (s: AdminService): string =>
     .join(' · ') || 'No requirements';
 
 export const CategoryNode: React.FC<Props> = (props) => {
-  const { category, depth, index, siblingCount, services, busy, actions } = props;
+  const { category, index, siblingCount, services, busy, actions } = props;
   const [open, setOpen] = useState(true);
-  const own = services.filter((s) => s.categoryId === category.id);
+  // Two levels only: anything still filed under a sub-category is listed under its top category.
+  const own = flattenTree([category]).flatMap(({ category: c }) =>
+    services
+      .filter((s) => s.categoryId === c.id)
+      .map((service) => ({ service, inactive: category.isActive && !c.isActive })),
+  );
   const empty = category.children.length === 0 && category.serviceCount === 0;
 
   const menu: MenuItem[] = [
     { label: 'Edit category', onSelect: () => actions.editCategory(category) },
-    ...(depth < MAX_CATEGORY_DEPTH
-      ? [{ label: 'Add sub-category', onSelect: () => actions.addCategory(category.id) }]
-      : []),
     ...(index > 0
       ? [{ label: 'Move up', disabled: busy, onSelect: () => actions.moveCategory(category, index - 1) }]
       : []),
@@ -64,7 +64,7 @@ export const CategoryNode: React.FC<Props> = (props) => {
   ];
 
   return (
-    <li className={depth === 1 ? 'tree-root' : undefined}>
+    <li className="tree-root">
       <div className="tree-row">
         <IconButton
           label={`${open ? 'Collapse' : 'Expand'} ${category.name}`}
@@ -76,7 +76,7 @@ export const CategoryNode: React.FC<Props> = (props) => {
           {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
         </IconButton>
         <div className="tree-name">
-          <span className={depth === 1 ? 't-title' : 'tree-sub'}>{category.name}</span>
+          <span className="t-title">{category.name}</span>
           {!category.isActive && <Badge tone="warn">Inactive</Badge>}
           {category.isBuiltIn && <Badge>Built-in</Badge>}
         </div>
@@ -93,12 +93,13 @@ export const CategoryNode: React.FC<Props> = (props) => {
           <CategoryMenu label={`More actions for ${category.name}`} items={menu} />
         </div>
       </div>
-      {open && (own.length > 0 || category.children.length > 0) && (
+      {open && own.length > 0 && (
         <ul className="tree-children">
-          {own.map((service) => (
+          {own.map(({ service, inactive }) => (
             <li key={`service-${service.id}`} className="tree-row tree-service">
               <div className="tree-name tree-service-name">
                 <span>{service.name}</span>
+                {inactive && <Badge tone="warn">Inactive</Badge>}
                 <span className="block t-meta muted">{requirementSummary(service)}</span>
               </div>
               <div className="tree-actions">
@@ -123,16 +124,6 @@ export const CategoryNode: React.FC<Props> = (props) => {
                 </Button>
               </div>
             </li>
-          ))}
-          {category.children.map((child, i) => (
-            <CategoryNode
-              key={child.id}
-              {...props}
-              category={child}
-              depth={depth + 1}
-              index={i}
-              siblingCount={category.children.length}
-            />
           ))}
         </ul>
       )}

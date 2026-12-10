@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { ServiceCategory } from '../../../services/adminApi';
+import type { AdminService, ServiceCategory } from '../../../services/adminApi';
 import { CategoryNode, type CatalogActions } from './CategoryNode';
 
 afterEach(cleanup);
@@ -26,7 +26,6 @@ it('keeps the less frequent category actions behind the row menu', async () => {
     <ul>
       <CategoryNode
         category={category}
-        depth={2}
         index={1}
         siblingCount={2}
         services={[]}
@@ -47,4 +46,24 @@ it('keeps the less frequent category actions behind the row menu', async () => {
   await user.click(trigger);
   await user.click(screen.getByRole('button', { name: 'Move up' }));
   expect(actions.moveCategory).toHaveBeenCalledWith(category, 0);
+});
+
+it('lists sub-category services directly under the top category', () => {
+  const root = { ...category, id: 1, name: 'Plumber', children: [category] };
+  const service = { id: 2, name: 'Gasfitting', categoryId: 7, requiredCredentialTypes: [] };
+  render(
+    <ul>
+      <CategoryNode
+        category={root}
+        index={0}
+        siblingCount={1}
+        services={[service as unknown as AdminService]}
+        busy={false}
+        actions={{} as CatalogActions}
+      />
+    </ul>,
+  );
+
+  expect(screen.getByRole('button', { name: 'Edit Gasfitting' })).toBeTruthy();
+  expect(screen.queryByText('Gas')).toBeNull();
 });
