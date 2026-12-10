@@ -514,15 +514,6 @@ button.cell-link {
 .btn-ghost.tree-delete:hover:not(:disabled) {
   background: var(--danger-tint);
 }
-.tree-menu {
-  top: 100%;
-  bottom: auto;
-  margin: var(--sp-1) 0 0;
-}
-.tree-menu button:disabled {
-  color: var(--ink-soft);
-  cursor: not-allowed;
-}
 @media (max-width: 639px) {
   .card-body.tree {
     padding-inline: var(--sp-2);
@@ -546,4 +537,18 @@ button.cell-link {
   .tree-name {
     flex-grow: 1;
   }
+}
+/* The category's actions sit on its row; they wrap rather than overflow on narrower screens. */
+.tree-root > .tree-row,
+.tree-root > .tree-row > .tree-actions {
+  flex-wrap: wrap;
+}
+.tree-root > .tree-row > .tree-actions {
+  flex: 0 1 auto;
+}
+/* An unavailable Move stays in place, so the columns line up, without the kit's grey box. */
+.tree-actions .btn-ghost:disabled {
+  background: transparent;
+  border-color: transparent;
+  opacity: 0.45;
 }

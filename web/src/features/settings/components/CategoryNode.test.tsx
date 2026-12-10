@@ -19,7 +19,7 @@ const category: ServiceCategory = {
   children: [],
 };
 
-it('keeps the less frequent category actions behind the row menu', async () => {
+it('offers the category actions directly on its row', async () => {
   const user = userEvent.setup();
   const actions = { moveCategory: vi.fn() } as unknown as CatalogActions;
   render(
@@ -34,17 +34,9 @@ it('keeps the less frequent category actions behind the row menu', async () => {
       />
     </ul>,
   );
-  const trigger = screen.getByRole('button', { name: 'More actions for Gas' });
-
-  await user.click(trigger);
   // Last sibling: nowhere further down to go.
-  expect(screen.queryByRole('button', { name: 'Move down' })).toBeNull();
-  await user.keyboard('{Escape}');
-  expect(screen.queryByRole('button', { name: 'Move up' })).toBeNull();
-  expect(document.activeElement).toBe(trigger);
-
-  await user.click(trigger);
-  await user.click(screen.getByRole('button', { name: 'Move up' }));
+  expect(screen.getByRole('button', { name: 'Move down Gas' })).toHaveProperty('disabled', true);
+  await user.click(screen.getByRole('button', { name: 'Move up Gas' }));
   expect(actions.moveCategory).toHaveBeenCalledWith(category, 0);
 });
 

@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Pencil, Plus, Power, Trash2 } from 'lucide-react';
 import { Badge } from '../../../components/Badge';
 import { Button, IconButton } from '../../../components/Button';
 import type { AdminService, ServiceCategory } from '../../../services/adminApi';
 import { flattenTree } from '../lib/categoryTree';
-import { CategoryMenu, type MenuItem } from './CategoryMenu';
 
 export interface CatalogActions {
   editCategory: (category: ServiceCategory) => void;
@@ -45,24 +44,6 @@ export const CategoryNode: React.FC<Props> = (props) => {
   );
   const empty = category.children.length === 0 && category.serviceCount === 0;
 
-  const menu: MenuItem[] = [
-    { label: 'Edit category', onSelect: () => actions.editCategory(category) },
-    ...(index > 0
-      ? [{ label: 'Move up', disabled: busy, onSelect: () => actions.moveCategory(category, index - 1) }]
-      : []),
-    ...(index < siblingCount - 1
-      ? [{ label: 'Move down', disabled: busy, onSelect: () => actions.moveCategory(category, index + 1) }]
-      : []),
-    {
-      label: category.isActive ? 'Deactivate' : 'Activate',
-      disabled: busy,
-      onSelect: () => actions.toggleCategory(category),
-    },
-    ...(empty && !category.isBuiltIn
-      ? [{ label: 'Delete', danger: true, onSelect: () => actions.deleteCategory(category) }]
-      : []),
-  ];
-
   return (
     <li className="tree-root">
       <div className="tree-row">
@@ -90,7 +71,57 @@ export const CategoryNode: React.FC<Props> = (props) => {
           >
             <span className="tree-label">Add service</span>
           </Button>
-          <CategoryMenu label={`More actions for ${category.name}`} items={menu} />
+          <Button
+            size="sm"
+            kind="ghost"
+            icon={<Pencil size={16} />}
+            aria-label={`Edit category ${category.name}`}
+            onClick={() => actions.editCategory(category)}
+          >
+            <span className="tree-label">Edit category</span>
+          </Button>
+          <Button
+            size="sm"
+            kind="ghost"
+            icon={<ArrowUp size={16} />}
+            aria-label={`Move up ${category.name}`}
+            disabled={busy || index === 0}
+            onClick={() => actions.moveCategory(category, index - 1)}
+          >
+            <span className="tree-label">Move up</span>
+          </Button>
+          <Button
+            size="sm"
+            kind="ghost"
+            icon={<ArrowDown size={16} />}
+            aria-label={`Move down ${category.name}`}
+            disabled={busy || index === siblingCount - 1}
+            onClick={() => actions.moveCategory(category, index + 1)}
+          >
+            <span className="tree-label">Move down</span>
+          </Button>
+          <Button
+            size="sm"
+            kind="ghost"
+            icon={<Power size={16} />}
+            aria-label={`${category.isActive ? 'Deactivate' : 'Activate'} ${category.name}`}
+            disabled={busy}
+            onClick={() => actions.toggleCategory(category)}
+          >
+            <span className="tree-label">{category.isActive ? 'Deactivate' : 'Activate'}</span>
+          </Button>
+          {empty && !category.isBuiltIn && (
+            <Button
+              size="sm"
+              kind="ghost"
+              className="tree-delete"
+              icon={<Trash2 size={16} />}
+              aria-label={`Delete ${category.name}`}
+              onClick={() => actions.deleteCategory(category)}
+            >
+              <span className="tree-label">Delete</span>
+            </Button>
+          )}
         </div>
       </div>
       {open && own.length > 0 && (
