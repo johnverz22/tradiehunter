@@ -547,21 +547,23 @@ export const ApplicationDetail: React.FC = () => {
           {rejecting && (
             <Field label="Reason">
               {(a11y) => (
-                <select
-                  {...a11y}
-                  className="select"
-                  value={rejectCode}
-                  onChange={(e) => setRejectCode(e.target.value)}
-                  autoFocus
-                  data-autofocus
-                >
-                  <option value="">Choose a reason…</option>
-                  {data.rejectReasonCodes.map((r) => (
-                    <option key={r.code} value={r.code}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
+                <span className="select-wrap">
+                  <select
+                    {...a11y}
+                    className="select"
+                    value={rejectCode}
+                    onChange={(e) => setRejectCode(e.target.value)}
+                    autoFocus
+                    data-autofocus
+                  >
+                    <option value="">Choose a reason…</option>
+                    {data.rejectReasonCodes.map((r) => (
+                      <option key={r.code} value={r.code}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                </span>
               )}
             </Field>
           )}

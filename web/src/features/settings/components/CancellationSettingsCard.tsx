@@ -312,15 +312,17 @@ export const CancellationSettingsCard: React.FC = () => {
             <div className="grid c2">
               <Field label="Job status">
                 {(a11y) => (
-                  <select
-                    {...a11y}
-                    className="field"
-                    value={previewStatus}
-                    onChange={(e) => setPreviewStatus(e.target.value as 'Booked' | 'InProgress')}
-                  >
-                    <option value="Booked">Booked</option>
-                    <option value="InProgress">InProgress</option>
-                  </select>
+                  <span className="select-wrap">
+                    <select
+                      {...a11y}
+                      className="select"
+                      value={previewStatus}
+                      onChange={(e) => setPreviewStatus(e.target.value as 'Booked' | 'InProgress')}
+                    >
+                      <option value="Booked">Booked</option>
+                      <option value="InProgress">InProgress</option>
+                    </select>
+                  </span>
                 )}
               </Field>
               <Field label="Estimated total ($)">

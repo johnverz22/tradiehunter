@@ -379,19 +379,21 @@ export const CredentialQueue: React.FC = () => {
                 help="Links the document to one service, so a licence only unlocks the trade it was issued for. Leave unlinked for older uploads you cannot place."
               >
                 {(a11y) => (
-                  <select
-                    {...a11y}
-                    className="select"
-                    value={linkServiceId}
-                    onChange={(e) => setLinkServiceId(e.target.value)}
-                  >
-                    <option value="">Not linked</option>
-                    {services?.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="select-wrap">
+                    <select
+                      {...a11y}
+                      className="select"
+                      value={linkServiceId}
+                      onChange={(e) => setLinkServiceId(e.target.value)}
+                    >
+                      <option value="">Not linked</option>
+                      {services?.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
                 )}
               </Field>
             )}
