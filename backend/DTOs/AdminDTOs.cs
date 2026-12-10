@@ -116,10 +116,13 @@ public class AdminTradieDetailsDto
     public List<AdminTradieRateDto> Rates { get; set; } = new();
     public List<AdminScheduleSlotDto> Schedule { get; set; } = new();
 
-    /// <summary>True when this tradie would currently be offered to homeowners; see <see cref="EligibilityIssues"/> if not.</summary>
+    /// <summary>True when the tradie can be suggested for at least one listed service; per-service blocks stay in <see cref="EligibilityReasons"/>.</summary>
     public bool IsOfferable { get; set; }
 
-    /// <summary>Plain-language reasons the tradie is excluded from suggestions (empty when offerable).</summary>
+    /// <summary>How many listed services have no licence/insurance block.</summary>
+    public int OfferableServiceCount { get; set; }
+
+    /// <summary>Plain-language reasons the tradie is excluded from suggestions, including per-service blocks.</summary>
     public List<string> EligibilityIssues { get; set; } = new();
 
     /// <summary>13b A8: the same reasons with the stable codes <c>TradieEligibility</c> uses (F3.1).</summary>

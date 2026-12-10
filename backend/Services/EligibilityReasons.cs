@@ -81,4 +81,19 @@ public static class EligibilityReasons
                 r.ServiceId, r.ServiceName));
         return reasons;
     }
+
+    /// <summary>
+    /// Splits the reasons into profile-level blocks (no <see cref="EligibilityReason.ServiceId"/>)
+    /// and per-service blocks, then counts how many of the tradie's services remain offerable.
+    /// A tradie is offerable when no profile-level reason applies and at least one service is
+    /// not blocked — matching what <see cref="TradieEligibility"/> would allow per job.
+    /// </summary>
+    public static (bool ProfileBlocked, int OfferableServiceCount) Offerability(
+        IReadOnlyList<EligibilityReason> reasons, IEnumerable<int> serviceIds)
+    {
+        var blocked = reasons.Where(r => r.ServiceId.HasValue)
+            .Select(r => r.ServiceId!.Value).ToHashSet();
+        var offerable = serviceIds.Distinct().Count(id => !blocked.Contains(id));
+        return (reasons.Any(r => r.ServiceId == null), offerable);
+    }
 }

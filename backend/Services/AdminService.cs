@@ -443,6 +443,13 @@ public partial class AdminService : IAdminService
             masked = digits.Length >= 4 ? $"••••{digits[^4..]}" : "••••";
         }
 
+        var eligibilityReasons = EligibilityReasons.ForProfile(
+                user.IsActive, tp.IsVerified, tp.IsAvailable, presenceStatus.Online, tp.Location != null,
+                rates.Select(r => new RateFact(r.ServiceId, r.Service.Name, r.Service.RequiresLicence, r.Service.LicenceBoard, r.Service.RequiresInsurance)).ToList(),
+                heldLicences, tp.HasInsurance, insuranceLinks).ToList();
+        var (profileBlocked, offerableCount) = EligibilityReasons.Offerability(
+            eligibilityReasons, rates.Select(r => r.ServiceId));
+
         return new AdminTradieDetailsDto
         {
             Bio = tp.Bio,
@@ -491,12 +498,10 @@ public partial class AdminService : IAdminService
                 StartTime = s.StartTime.ToString(@"hh\:mm"),
                 EndTime = s.EndTime.ToString(@"hh\:mm"),
             }).ToList(),
-            IsOfferable = issues.Count == 0,
+            IsOfferable = !profileBlocked && offerableCount > 0,
+            OfferableServiceCount = offerableCount,
             EligibilityIssues = issues,
-            EligibilityReasons = EligibilityReasons.ForProfile(
-                    user.IsActive, tp.IsVerified, tp.IsAvailable, presenceStatus.Online, tp.Location != null,
-                    rates.Select(r => new RateFact(r.ServiceId, r.Service.Name, r.Service.RequiresLicence, r.Service.LicenceBoard, r.Service.RequiresInsurance)).ToList(),
-                    heldLicences, tp.HasInsurance, insuranceLinks)
+            EligibilityReasons = eligibilityReasons
                 .Select(r => new EligibilityReasonDto
                 {
                     Code = r.Code, Message = r.Message, ServiceId = r.ServiceId, ServiceName = r.ServiceName,

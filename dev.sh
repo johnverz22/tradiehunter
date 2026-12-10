@@ -318,17 +318,41 @@ IOS_BUNDLE_ID="com.tradiehunter.app"
 IOS_APP_PATH="$MOBILE_DIR/build/ios/iphonesimulator/Runner.app"
 IOS_UDIDS=(); IOS_NAMES=()
 
-# Populate IOS_UDIDS/IOS_NAMES with the first two available iPhone sims.
+# Populate IOS_UDIDS/IOS_NAMES with the devices ios2 runs on.
+# Prefers "iPhone 17" and "iPhone 17 Pro" (not Pro Max); falls back to the
+# first two available iPhone sims if either is missing.
 collect_ios_devices() {
   local raw
   raw=$(xcrun simctl list devices available 2>/dev/null \
     | grep -i iphone \
     | sed -E 's/^[[:space:]]*(.+) \(([0-9A-F-]+)\).*/\2|\1/')
   IOS_UDIDS=(); IOS_NAMES=()
+
+  local preferred=("iPhone 17" "iPhone 17 Pro")
+  local name pref
+  for pref in "${preferred[@]}"; do
+    while IFS='|' read -r udid name; do
+      name="$(echo "$name" | xargs)"
+      if [[ "$name" == "$pref" ]]; then
+        IOS_UDIDS+=("$udid")
+        IOS_NAMES+=("$name")
+        break
+      fi
+    done <<< "$raw"
+  done
+
+  # Fill any remaining slots from the rest of the available iPhones,
+  # skipping ones already picked.
   while IFS='|' read -r udid name; do
-    if [[ -n "$udid" ]]; then
+    name="$(echo "$name" | xargs)"
+    [[ -n "$udid" ]] || continue
+    local dup=0 i
+    for i in "${!IOS_UDIDS[@]}"; do
+      [[ "${IOS_UDIDS[$i]}" == "$udid" ]] && dup=1 && break
+    done
+    if [[ $dup -eq 0 && ${#IOS_UDIDS[@]} -lt 2 ]]; then
       IOS_UDIDS+=("$udid")
-      IOS_NAMES+=("$(echo "$name" | xargs)")
+      IOS_NAMES+=("$name")
     fi
   done <<< "$raw"
 

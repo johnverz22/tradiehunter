@@ -20,6 +20,7 @@ import {
   useSuspendUser,
   useResolveUserFlags,
 } from '../hooks/useUsers';
+import { useUserRealtime } from '../hooks/useUserRealtime';
 import type { AccountFlag, AdminJobSummary } from '../../../services/adminApi';
 import { AccountStatusModal, type AccountStatusAction } from '../components/AccountStatusModal';
 import {
@@ -64,6 +65,7 @@ export const UserDetailPage: React.FC = () => {
   const warnMutation = useWarnUser();
   const suspendMutation = useSuspendUser();
   const resolveFlagsMutation = useResolveUserFlags();
+  useUserRealtime();
 
   const [confirmModal, setConfirmModal] = useState<
     'verify' | 'revokeVerify' | 'warn' | 'suspend' | 'resolveFlags' | null
@@ -283,15 +285,15 @@ export const UserDetailPage: React.FC = () => {
 
           <ProfileDetailsCard
             user={user}
-            onVerifyBank={(verified) =>
-              bankMutation.mutate({ id: user.id, verified })
-            }
+            onVerifyBank={async (verified, note) => {
+              await bankMutation.mutateAsync({ id: user.id, verified, note });
+            }}
             bankBusy={bankMutation.isPending}
           />
 
           {user.tradieDetails && (
             <>
-              <CredentialsCard credentials={user.tradieDetails.credentials} />
+              <CredentialsCard user={user} credentials={user.tradieDetails.credentials} />
               <RatesCard rates={user.tradieDetails.rates} />
               <ScheduleCard schedule={user.tradieDetails.schedule} />
             </>

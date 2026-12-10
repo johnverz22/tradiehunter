@@ -61,6 +61,15 @@ public class ApplicationDetailDto
     /// <summary>Why this tradie is not offered work, with the same codes as F3.1 (A8).</summary>
     public List<EligibilityReasonDto> EligibilityReasons { get; set; } = new();
 
+    /// <summary>True when the tradie can be suggested for at least one listed service.</summary>
+    public bool IsOfferable { get; set; }
+
+    /// <summary>How many listed services have no licence/insurance block.</summary>
+    public int OfferableServiceCount { get; set; }
+
+    /// <summary>How many distinct services the tradie has rates for.</summary>
+    public int ServiceCount { get; set; }
+
     public string? VerifiedOverrideReason { get; set; }
     public DateTime? VerifiedOverrideAtUtc { get; set; }
     public string? VerifiedOverrideByName { get; set; }

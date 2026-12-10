@@ -18,7 +18,15 @@ import type {
   AdminTradieDetails,
   AdminTradieRate,
   AdminUserDetail,
+  CredentialType,
+  PendingCredential,
+  ReviewCredentialRequest,
 } from '../../../services/adminApi';
+import { CredentialReviewModal } from '../../credentials/components/CredentialReviewModal';
+import { BankAccountReviewModal } from '../../payouts/components/BankAccountReviewModal';
+import { EligibilityReasonsList } from './EligibilityReasons';
+import { useReviewCredential } from '../../credentials/hooks/useCredentials';
+import { describeReviewError, reviewSummary } from '../../credentials/lib/reviewMessages';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -39,17 +47,20 @@ const Stars: React.FC<{ rating: number }> = ({ rating }) => (
 
 export const ProfileDetailsCard: React.FC<{
   user: AdminUserDetail;
-  /** 13b A7: confirm or withdraw that the payout account matches the tradie. */
-  onVerifyBank?: (verified: boolean) => void;
+  /** 13b A7: confirm or withdraw that the payout account matches the tradie. Rejects on failure. */
+  onVerifyBank?: (verified: boolean, note?: string) => Promise<void>;
   bankBusy?: boolean;
 }> = ({ user, onVerifyBank, bankBusy }) => {
   const t = user.tradieDetails;
+  const [bankReview, setBankReview] = useState(false);
+  const [bankNotice, setBankNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   return (
     <section className="card">
       <div className="card-head">
         <h2>Profile details</h2>
       </div>
       <div className="card-body">
+        {bankNotice && <Banner variant={bankNotice.kind}>{bankNotice.text}</Banner>}
         <DescriptionList>
           <InfoRow label="Phone">{user.phoneNumber || MISSING}</InfoRow>
           <InfoRow label="Email verified">{yesNo(user.emailVerified)}</InfoRow>
@@ -80,13 +91,8 @@ export const ProfileDetailsCard: React.FC<{
                     {onVerifyBank && (
                       <>
                         {' '}
-                        <Button
-                          kind="secondary"
-                          size="sm"
-                          loading={bankBusy}
-                          onClick={() => onVerifyBank(!t.bankAccountVerified)}
-                        >
-                          {t.bankAccountVerified ? 'Withdraw check' : 'Account name matches'}
+                        <Button kind="secondary" size="sm" onClick={() => setBankReview(true)}>
+                          Review
                         </Button>
                       </>
                     )}
@@ -99,6 +105,31 @@ export const ProfileDetailsCard: React.FC<{
           )}
         </DescriptionList>
       </div>
+      {bankReview && t && (
+        <BankAccountReviewModal
+          userId={user.id}
+          tradieName={user.fullName}
+          accountName={t.bankAccountName}
+          accountMasked={t.bankAccountMasked}
+          verified={t.bankAccountVerified}
+          verifiedAtUtc={t.bankVerifiedAtUtc}
+          busy={!!bankBusy}
+          onSubmit={async (verified, note) => {
+            try {
+              await onVerifyBank?.(verified, note);
+              setBankNotice({
+                kind: 'success',
+                text: verified ? 'Payout account confirmed.' : 'Payout check withdrawn.',
+              });
+              setBankReview(false);
+            } catch {
+              setBankNotice({ kind: 'error', text: 'Could not update the payout account check.' });
+              setBankReview(false);
+            }
+          }}
+          onClose={() => setBankReview(false)}
+        />
+      )}
     </section>
   );
 };
@@ -164,8 +195,55 @@ const CredentialDocumentModal: React.FC<{ credential: AdminCredential; onClose: 
   </Modal>
 );
 
-export const CredentialsCard: React.FC<{ credentials: AdminCredential[] }> = ({ credentials }) => {
+export const CredentialsCard: React.FC<{
+  user: AdminUserDetail;
+  credentials: AdminCredential[];
+}> = ({ user, credentials }) => {
   const [viewing, setViewing] = useState<AdminCredential | null>(null);
+  const [reviewing, setReviewing] = useState<PendingCredential | null>(null);
+  const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const reviewMutation = useReviewCredential();
+
+  const openReview = (c: AdminCredential) => {
+    setNotice(null);
+    setReviewing({
+      id: c.id,
+      type: c.type as CredentialType,
+      tradieUserId: user.id,
+      tradieName: user.fullName,
+      tradieEmail: user.email,
+      tradeType: user.tradeType,
+      businessName: user.businessName,
+      originalFileName: c.originalFileName,
+      submittedAtUtc: c.submittedAtUtc ?? '',
+      licenceBoard: c.licenceBoard,
+      licenceClass: c.licenceClass,
+      licenceNumber: c.licenceNumber,
+      licenceExpiresUtc: c.licenceExpiresUtc,
+      serviceId: c.serviceId,
+      serviceName: c.serviceName,
+      eligibilityWarning: c.eligibilityWarning,
+      downloadUrl: c.downloadUrl ?? '',
+    });
+  };
+
+  const handleSubmit = async (request: ReviewCredentialRequest) => {
+    if (!reviewing) return;
+    const { id, tradieName, type } = reviewing;
+    const kind = request.status === 'Approved' ? 'approve' : 'reject';
+    try {
+      const reviewed = await reviewMutation.mutateAsync({ id, request });
+      setNotice({ kind: 'success', text: reviewSummary(reviewed) });
+      setReviewing(null);
+    } catch (err) {
+      setNotice({
+        kind: 'error',
+        text: `Could not ${kind} ${tradieName}'s ${type.toLowerCase()}: ${describeReviewError(err)}`,
+      });
+      setReviewing(null);
+    }
+  };
+
   return (
     <section className="card flush">
       <div className="card-head">
@@ -175,15 +253,30 @@ export const CredentialsCard: React.FC<{ credentials: AdminCredential[] }> = ({ 
         </Link>
       </div>
       <div className="card-body">
+        {notice && <Banner variant={notice.kind}>{notice.text}</Banner>}
         <DataTable
           columns={credentialColumns}
           rows={credentials}
           getRowKey={(c) => c.id}
-          rowActions={(c) => [{ label: 'View document', onClick: () => setViewing(c), primary: true }]}
+          onRowClick={(c) => (c.status === 'Pending' ? openReview(c) : setViewing(c))}
+          rowActions={(c) =>
+            c.status === 'Pending'
+              ? [{ label: 'Review', onClick: () => openReview(c), primary: true }]
+              : [{ label: 'View document', onClick: () => setViewing(c), primary: true }]
+          }
           empty="No credentials uploaded."
         />
       </div>
       {viewing && <CredentialDocumentModal credential={viewing} onClose={() => setViewing(null)} />}
+      {reviewing && (
+        <CredentialReviewModal
+          key={reviewing.id}
+          credential={reviewing}
+          busy={reviewMutation.isPending}
+          onSubmit={handleSubmit}
+          onClose={() => setReviewing(null)}
+        />
+      )}
     </section>
   );
 };
@@ -259,17 +352,21 @@ export const EligibilityCard: React.FC<{ details: AdminTradieDetails }> = ({ det
         </p>
       )}
       {details.isOfferable ? (
-        <p>Eligible to be suggested to homeowners within their service area.</p>
+        details.eligibilityReasons.length === 0 ? (
+          <p>Eligible to be suggested to homeowners within their service area.</p>
+        ) : (
+          <>
+            <p>
+              Eligible for {details.offerableServiceCount} of {details.rates.length}{' '}
+              {details.rates.length === 1 ? 'service' : 'services'}. Still hidden:
+            </p>
+            <EligibilityReasonsList reasons={details.eligibilityReasons} />
+          </>
+        )
       ) : (
         <>
           <p>Not suggested to homeowners right now:</p>
-          <ul className="stack">
-            {details.eligibilityReasons.map((reason) => (
-              <li key={`${reason.code}-${reason.serviceId ?? ''}-${reason.message}`}>
-                <span className="mono t-meta muted">{reason.code}</span> {reason.message}
-              </li>
-            ))}
-          </ul>
+          <EligibilityReasonsList reasons={details.eligibilityReasons} />
         </>
       )}
     </div>

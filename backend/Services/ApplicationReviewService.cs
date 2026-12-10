@@ -120,6 +120,14 @@ public class ApplicationReviewService : IApplicationReviewService
 
         var names = await StaffNamesAsync(new[] { p.ReviewClaimedById, p.VerifiedOverrideById });
 
+        // An applicant is not "online" yet, so offline is not a useful reason here.
+        var eligibilityReasons = EligibilityReasons.ForProfile(
+                p.User.IsActive, p.IsVerified, p.IsAvailable, online: true, p.Location != null,
+                rates.Select(r => new RateFact(r.ServiceId, r.Service.Name, r.Service.RequiresLicence, r.Service.LicenceBoard, r.Service.RequiresInsurance)).ToList(),
+                held, p.HasInsurance, InsuranceRules.CurrentLinks(creds, now)).ToList();
+        var (profileBlocked, offerableCount) = EligibilityReasons.Offerability(
+            eligibilityReasons, rates.Select(r => r.ServiceId));
+
         var credDtos = new List<ApplicationCredentialDto>();
         foreach (var c in creds)
         {
@@ -170,15 +178,14 @@ public class ApplicationReviewService : IApplicationReviewService
             Sla = ApplicationReview.SlaColour(wait),
             Claim = ToClaim(p, staffId, now, names),
             Credentials = credDtos,
-            // An applicant is not "online" yet, so offline is not a useful reason here.
-            EligibilityReasons = EligibilityReasons.ForProfile(
-                    p.User.IsActive, p.IsVerified, p.IsAvailable, online: true, p.Location != null,
-                    rates.Select(r => new RateFact(r.ServiceId, r.Service.Name, r.Service.RequiresLicence, r.Service.LicenceBoard, r.Service.RequiresInsurance)).ToList(),
-                    held, p.HasInsurance, InsuranceRules.CurrentLinks(creds, now))
+            EligibilityReasons = eligibilityReasons
                 .Select(r => new EligibilityReasonDto
                 {
                     Code = r.Code, Message = r.Message, ServiceId = r.ServiceId, ServiceName = r.ServiceName,
                 }).ToList(),
+            IsOfferable = !profileBlocked && offerableCount > 0,
+            OfferableServiceCount = offerableCount,
+            ServiceCount = rates.Select(r => r.ServiceId).Distinct().Count(),
             VerifiedOverrideReason = p.VerifiedOverrideReason,
             VerifiedOverrideAtUtc = p.VerifiedOverrideAtUtc,
             VerifiedOverrideByName = p.VerifiedOverrideById != null && names.TryGetValue(p.VerifiedOverrideById, out var n) ? n : null,

@@ -25,6 +25,9 @@ import {
   useRevokeVerifyOverride,
   useVerifyBank,
 } from '../../users/hooks/useUsers';
+import { BankAccountReviewModal } from '../../payouts/components/BankAccountReviewModal';
+import { useUserRealtime } from '../../users/hooks/useUserRealtime';
+import { EligibilityReasonsList } from '../../users/components/EligibilityReasons';
 import type { ApplicationCredential } from '../../../services/adminApi';
 import { formatDate, formatDateTime } from '../../../utils/format';
 import {
@@ -59,8 +62,10 @@ export const ApplicationDetail: React.FC = () => {
   const overrideMutation = useOverrideVerify();
   const revokeMutation = useRevokeVerifyOverride();
   const bankMutation = useVerifyBank();
+  useUserRealtime();
 
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [bankReview, setBankReview] = useState(false);
   const [licence, setLicence] = useState<LicenceFormValues>(EMPTY_LICENCE_FORM);
   const [rejectCode, setRejectCode] = useState('');
   const [note, setNote] = useState('');
@@ -353,19 +358,23 @@ export const ApplicationDetail: React.FC = () => {
       <section className="card">
         <div className="card-head">
           <h2>Job suggestions</h2>
-          <StatusBadge status={data.eligibilityReasons.length === 0 ? 'Active' : 'Inactive'} />
+          <StatusBadge status={data.isOfferable ? 'Active' : 'Inactive'} />
         </div>
         <div className="card-body">
-          {data.eligibilityReasons.length === 0 ? (
-            <p>Eligible to be suggested to homeowners within their service area.</p>
+          {data.isOfferable ? (
+            data.eligibilityReasons.length === 0 ? (
+              <p>Eligible to be suggested to homeowners within their service area.</p>
+            ) : (
+              <>
+                <p>
+                  Eligible for {data.offerableServiceCount} of {data.serviceCount}{' '}
+                  {data.serviceCount === 1 ? 'service' : 'services'}. Still hidden:
+                </p>
+                <EligibilityReasonsList reasons={data.eligibilityReasons} />
+              </>
+            )
           ) : (
-            <ul className="stack">
-              {data.eligibilityReasons.map((r) => (
-                <li key={`${r.code}-${r.serviceId ?? ''}-${r.message}`}>
-                  <span className="mono t-meta muted">{r.code}</span> {r.message}
-                </li>
-              ))}
-            </ul>
+            <EligibilityReasonsList reasons={data.eligibilityReasons} />
           )}
         </div>
       </section>
@@ -415,25 +424,13 @@ export const ApplicationDetail: React.FC = () => {
                 <span className="mono">{data.bankAccountMasked}</span>
               </p>
               <p className="t-meta muted">
-                Check the account name matches the name on their Identity document.
+                Check the account name matches the name on their Identity document. Only the last four
+                digits are shown.
                 {data.bankVerifiedAtUtc ? ` Checked ${formatDate(data.bankVerifiedAtUtc)}.` : ''}
               </p>
               <div className="row">
-                <Button
-                  kind="secondary"
-                  loading={bankMutation.isPending}
-                  onClick={() =>
-                    run(
-                      data.bankAccountVerified ? 'Payout check withdrawn.' : 'Payout account confirmed.',
-                      () =>
-                        bankMutation.mutateAsync({
-                          id: userId,
-                          verified: !data.bankAccountVerified,
-                        }),
-                    )
-                  }
-                >
-                  {data.bankAccountVerified ? 'Withdraw check' : 'Account name matches'}
+                <Button kind="secondary" onClick={() => setBankReview(true)}>
+                  Review
                 </Button>
               </div>
             </>
@@ -442,6 +439,32 @@ export const ApplicationDetail: React.FC = () => {
           )}
         </div>
       </section>
+
+      {bankReview && data.bankAccountMasked && (
+        <BankAccountReviewModal
+          userId={userId}
+          tradieName={data.tradieName}
+          accountName={data.bankAccountName}
+          accountMasked={data.bankAccountMasked}
+          verified={data.bankAccountVerified}
+          verifiedAtUtc={data.bankVerifiedAtUtc}
+          busy={bankMutation.isPending}
+          onSubmit={async (verified, bankNote) => {
+            try {
+              await bankMutation.mutateAsync({ id: userId, verified, note: bankNote });
+              setMessage({
+                tone: 'success',
+                text: verified ? 'Payout account confirmed.' : 'Payout check withdrawn.',
+              });
+              setBankReview(false);
+            } catch (err) {
+              setMessage({ tone: 'error', text: describeApplicationError(err) });
+              setBankReview(false);
+            }
+          }}
+          onClose={() => setBankReview(false)}
+        />
+      )}
 
       {dialog && (
         <ConfirmModal

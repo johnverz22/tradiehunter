@@ -1,9 +1,11 @@
 using FixoApi.DTOs;
+using FixoApi.Hubs;
 using FixoApi.Services;
 using FixoApi.Data;
 using FixoApi.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using System.Security.Claims;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -20,20 +22,28 @@ public class ProfileController : ControllerBase
     private readonly FixoDbContext _context;
     private readonly IAccountFlagService _flags;
     private readonly ITradiePresenceService? _presence;
+    private readonly IHubContext<JobHub> _jobHub;
 
     public ProfileController(
         IProfileService profileService,
         IValidator<ProfileUpdateDto> validator,
         FixoDbContext context,
         IAccountFlagService flags,
+        IHubContext<JobHub> jobHub,
         ITradiePresenceService? presence = null)
     {
         _profileService = profileService;
         _validator = validator;
         _context = context;
         _flags = flags;
+        _jobHub = jobHub;
         _presence = presence;
     }
+
+    /// <summary>Tell connected staff the user's profile/presence may have changed (admin live refresh).</summary>
+    private Task NotifyUserChangedAsync(string userId) =>
+        _jobHub.Clients.Group(JobHub.StaffGroup)
+            .SendAsync(JobHub.UserProfileChangedEvent, userId);
 
     [HttpGet]
     public async Task<IActionResult> GetCurrentProfile()
@@ -76,6 +86,7 @@ public class ProfileController : ControllerBase
             return UnprocessableEntity(ApiError.From(ex.Code, ex.Message));
         }
 
+        await NotifyUserChangedAsync(userId);
         return NoContent();
     }
     
@@ -145,6 +156,7 @@ public class ProfileController : ControllerBase
         if (_presence != null)
             await _presence.SetOfflineAsync(userId);
 
+        await NotifyUserChangedAsync(userId);
         return NoContent();
     }
 
@@ -256,6 +268,8 @@ public class ProfileController : ControllerBase
         if (request.Available)
             tradie.LastSeenAtUtc = DateTime.UtcNow;
         await _context.SaveChangesAsync();
+
+        await NotifyUserChangedAsync(userId);
 
         var updatedProfile = await _profileService.GetProfileAsync(userId, false);
         return Ok(updatedProfile);

@@ -153,6 +153,8 @@ export interface AdminTradieDetails {
   rates: AdminTradieRate[];
   schedule: AdminScheduleSlot[];
   isOfferable: boolean;
+  /** How many listed services have no licence/insurance block. */
+  offerableServiceCount: number;
   eligibilityIssues: string[];
   /** Same codes as the server-side eligibility rule (13b A8). */
   eligibilityReasons: EligibilityReason[];
@@ -278,6 +280,12 @@ export interface ApplicationDetail {
   claim?: ApplicationClaim | null;
   credentials: ApplicationCredential[];
   eligibilityReasons: EligibilityReason[];
+  /** True when the tradie can be suggested for at least one listed service. */
+  isOfferable: boolean;
+  /** How many listed services have no licence/insurance block. */
+  offerableServiceCount: number;
+  /** How many distinct services the tradie has rates for. */
+  serviceCount: number;
   verifiedOverrideReason?: string | null;
   verifiedOverrideAtUtc?: string | null;
   verifiedOverrideByName?: string | null;

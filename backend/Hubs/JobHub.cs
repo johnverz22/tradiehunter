@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using FixoApi.Data;
@@ -17,17 +18,27 @@ namespace FixoApi.Hubs;
 ///   • JobStatusChanged(JobStatusChangedPayload) — every status transition
 ///   • OfferLifecycleEvent(OfferLifecyclePayload) — sequential offer events
 ///     (OfferCreated | OfferExpired | OfferAccepted | OfferDeclined)
+///   • UserProfileChanged(string userId) — a tradie's profile/presence changed;
+///     pushed to the staff group so admin views can refresh
 ///
 /// Client → Server methods:
 ///   • JoinJobGroup(jobId) — client subscribes to a specific job's updates
 ///     (authorised: homeowner, matched/offered tradie, staff)
 ///   • LeaveJobGroup(jobId)
 ///
-/// User targeting uses ASP.NET Identity claims via IHubContext.
+/// Staff connections are added to <see cref="StaffGroup"/> automatically.
+/// Both schemes are accepted: mobile sends the JWT as `access_token`, the
+/// admin web app authenticates with the AdminCookie session cookie.
 /// </summary>
-[Authorize]
+[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme + ",AdminCookie")]
 public class JobHub : Hub
 {
+    /// <summary>SignalR group all staff connections join on connect.</summary>
+    public const string StaffGroup = "staff";
+
+    /// <summary>Name of the server → staff client method for profile/presence changes.</summary>
+    public const string UserProfileChangedEvent = "UserProfileChanged";
+
     private readonly FixoDbContext _context;
     private readonly ILogger<JobHub> _logger;
     private readonly ITradiePresenceService? _presence;
@@ -117,6 +128,12 @@ public class JobHub : Hub
         if (userId != null && _presence != null && Context.User?.IsInRole(nameof(UserRole.Tradie)) == true)
         {
             await _presence.RecordConnectAsync(userId, Context.ConnectionId);
+        }
+
+        if (Context.User?.IsInRole(nameof(UserRole.Staff)) == true
+            || Context.User?.IsInRole(nameof(UserRole.Superadmin)) == true)
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, StaffGroup);
         }
 
         await base.OnConnectedAsync();
