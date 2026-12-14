@@ -1,5 +1,5 @@
 // Read-only data for the extra blocks on the tradie home (`tr_home`):
-// recent completed jobs and related job postings. Services offered come from
+// recent completed jobs, related job postings and latest messages. Services offered come from
 // the existing `trProfileRatesProvider` (tr_profile_summary.dart).
 //
 // Both are best-effort: a failure hides its block instead of breaking the
@@ -29,3 +29,17 @@ final trHomeRelatedJobsProvider =
           .watch(jobsRepositoryProvider)
           .getAvailableJobs(pageSize: kTrHomePreviewCount),
     );
+
+/// The newest conversations that have a message, latest first.
+final trHomeMessagesProvider =
+    FutureProvider.autoDispose<List<ConversationSummary>>((ref) async {
+      final all = await ref.watch(chatRepositoryProvider).getConversations();
+      final epoch = DateTime.utc(1970);
+      final withMessage =
+          all.where((c) => (c.lastMessage ?? '').isNotEmpty).toList()..sort(
+            (a, b) => (b.lastMessageAtUtc ?? epoch).compareTo(
+              a.lastMessageAtUtc ?? epoch,
+            ),
+          );
+      return withMessage.take(kTrHomePreviewCount).toList();
+    });

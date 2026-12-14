@@ -9,10 +9,12 @@
 // Same Keys: `tradie_dashboard`, `availability_button`, `stat_tile_*`,
 // `today_card_cta`. Hosted inside ThShell, which supplies the dock.
 //
-// Layout mirrors the homeowner home: greeting + availability switch + bell on
+// Layout mirrors the homeowner home: greeting + availability button + bell on
 // top, then the blue hero (net, jobs this week, outstanding, rating, services
-// offered), leads and booked work, the Today block only when something is due
-// today, the last three completed jobs and related board postings.
+// offered), setup alerts, leads and booked work, the Today block only when
+// something is due today, latest messages and notifications, the last three
+// completed jobs, related board postings, and a next-step card when there is
+// no work to show.
 //
 // Gaps (plan G-13/G-14): no response-rate tile (no data); weekly net maps the
 // server contract 1:1 and is never summed from jobs.
@@ -30,13 +32,16 @@ import '../../viewmodels/jobs_viewmodel.dart';
 import '../../viewmodels/offer_responder.dart';
 import '../../viewmodels/profile_viewmodel.dart';
 import '../../viewmodels/theme_mode_viewmodel.dart';
+import '../../viewmodels/tradie_readiness_viewmodel.dart';
 import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import '../feedback/th_notice.dart';
 import '../feedback/th_state_view.dart';
+import '../shared/chat_unread_provider.dart';
 import '../shared/job_live_updates.dart' show liveJobIds;
 import '../shared/notification_center.dart';
+import 'tr_home_feed.dart';
 import 'tr_home_mapper.dart';
 import 'tr_home_parts.dart';
 import 'tr_home_providers.dart';
@@ -68,6 +73,7 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
   final Set<String> _responding = {};
 
   bool _availabilityLoading = false;
+  int? _lastUnreadMessages;
   late final JobHubClient _hub;
 
   @override
@@ -95,6 +101,9 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
     if (state == AppLifecycleState.resumed) {
       _hub.setHeartbeatEnabled(true);
       _refreshJobsAndOffers();
+      ref
+        ..invalidate(trHomeMessagesProvider)
+        ..invalidate(tradieReadinessProvider);
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _hub.setHeartbeatEnabled(false);
@@ -119,6 +128,8 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
     ref
       ..invalidate(trHomeRecentJobsProvider)
       ..invalidate(trHomeRelatedJobsProvider)
+      ..invalidate(trHomeMessagesProvider)
+      ..invalidate(tradieReadinessProvider)
       ..invalidate(trProfileRatesProvider);
   }
 
@@ -239,6 +250,16 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
     }
   }
 
+  /// Opens a route, then re-reads what the visit may have changed.
+  Future<void> _pushAndRefresh(String location) async {
+    await context.push(location);
+    if (!mounted) return;
+    ref
+      ..invalidate(trHomeMessagesProvider)
+      ..invalidate(tradieReadinessProvider)
+      ..invalidate(trProfileRatesProvider);
+  }
+
   /// Optimistic availability toggle with an in-flight guard. Going offline
   /// with leads or booked work asks first.
   Future<void> _toggleAvailability(bool currentlyOnline) async {
@@ -287,6 +308,14 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
     final unreadNotifications = ref.watch(
       notificationCenterProvider.select((c) => c.unreadCount),
     );
+
+    // The shell re-counts unread chat on navigation and new messages.
+    ref.listen(chatUnreadProvider, (_, next) {
+      final unread = next.valueOrNull;
+      if (unread == null || unread == _lastUnreadMessages) return;
+      _lastUnreadMessages = unread;
+      ref.invalidate(trHomeMessagesProvider);
+    });
 
     return ThScope(
       themeMode: ref.watch(themeModeProvider),
@@ -357,6 +386,23 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
         : (names: const <String>[], more: 0);
     final recentJobs = ref.watch(trHomeRecentJobsProvider).valueOrNull;
     final relatedJobs = ref.watch(trHomeRelatedJobsProvider).valueOrNull;
+    final readiness = ref.watch(tradieReadinessProvider).valueOrNull;
+    final showSetupAlert = readiness != null && trShowSetupAlert(readiness);
+    final messages = ref.watch(trHomeMessagesProvider).valueOrNull;
+    final notices = ref.watch(notificationCenterProvider).items;
+    final rates = ref.watch(trProfileRatesProvider).valueOrNull;
+    // Filler only when there is no work to show and nothing to fix.
+    final showNextStep =
+        jobsState.error == null &&
+        !jobsState.isLoading &&
+        profile?['isVerified'] == true &&
+        !showSetupAlert &&
+        groups.leads.isEmpty &&
+        groups.overdue.isEmpty &&
+        groups.today.isEmpty &&
+        groups.upcoming.isEmpty &&
+        groups.awaitingPayment.isEmpty &&
+        groups.disputed.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.s3,
@@ -381,7 +427,14 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
           services: services.names,
           servicesMore: services.more,
         ),
-        if (trShowVerificationBanner(
+        // The checklist alert names what is missing; the generic banner
+        // covers the case where readiness could not be loaded.
+        if (showSetupAlert)
+          TrSetupAlert(
+            readiness: readiness,
+            onReview: () => unawaited(_pushAndRefresh('/tradie/setup')),
+          )
+        else if (trShowVerificationBanner(
           profileLoading: profileLoading,
           isVerified: profile?['isVerified'] as bool?,
         ))
@@ -430,6 +483,17 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
             initiallyExpanded: true,
             onTap: openJob,
           ),
+        if (messages != null)
+          TrLatestMessages(
+            conversations: messages,
+            onOpen: (m) => unawaited(_pushAndRefresh('/chat/${m.jobId}')),
+            onSeeAll: () => context.go('/messages'),
+          ),
+        TrLatestNotifications(
+          items: notices.take(kTrHomePreviewCount).toList(),
+          isUnread: ref.read(notificationCenterProvider).isUnread,
+          onOpen: () => context.push('/notifications'),
+        ),
         if (recentJobs != null)
           TrRecentJobsSection(
             jobs: recentJobs,
@@ -442,6 +506,16 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
             onOpen: (j) =>
                 context.push('/tradie/available-jobs/${j.id}', extra: j),
             onSeeAll: () => context.push('/tradie/available-jobs'),
+          ),
+        if (showNextStep)
+          TrNextStepCard(
+            needsServices: rates != null && rates.isEmpty,
+            tip: trHomeTip(DateTime.now()),
+            onAddServices: () =>
+                unawaited(_pushAndRefresh('/tradie/onboarding?step=1')),
+            onBrowseJobs: () => context.push('/tradie/available-jobs'),
+            onEditArea: () =>
+                unawaited(_pushAndRefresh('/tradie/onboarding?step=0')),
           ),
       ],
     );

@@ -1,5 +1,6 @@
 import 'package:fixo/router/app_router.dart';
 import 'package:fixo/ui/design/th_widgets.dart';
+import 'package:fixo/ui/tradie/tr_home_parts.dart' show TrAvailabilityButton;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,7 +39,7 @@ Future<void> tradieSetAvailabilityUi(
 
   bool switchOn() {
     if (switchFinder.evaluate().isEmpty) return false;
-    return tester.widget<THSwitch>(switchFinder).on;
+    return tester.widget<TrAvailabilityButton>(switchFinder).online;
   }
 
   if (switchOn() == online) return;

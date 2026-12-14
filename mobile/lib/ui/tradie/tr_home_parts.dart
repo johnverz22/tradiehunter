@@ -15,7 +15,7 @@ import 'tr_job_card.dart';
 import 'tr_lead_card.dart';
 
 /// Top row, same shape as the homeowner home: greeting and first name on the
-/// left, then the availability switch and the notification bell.
+/// left, then the availability button and the notification bell.
 class TrHomeHeader extends StatelessWidget {
   const TrHomeHeader({
     super.key,
@@ -62,32 +62,10 @@ class TrHomeHeader extends StatelessWidget {
             ],
           ),
         ),
-        // Status text sits beside the switch, not under it, so the control
-        // stays as tall as the bell and the greeting.
-        Semantics(
-          label: online
-              ? 'Online, accepting new job offers'
-              : 'Offline, not accepting new job offers',
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            spacing: Space.s2,
-            children: [
-              ExcludeSemantics(
-                child: THText(
-                  online ? 'Online' : 'Offline',
-                  key: const Key('availability_status'),
-                  style: THTextStyle.meta,
-                  tone: online ? THTone.ok : THTone.soft,
-                ),
-              ),
-              THSwitch(
-                key: const Key('availability_button'),
-                on: online,
-                onChanged: switchEnabled ? (_) => onToggle() : null,
-              ),
-            ],
-          ),
+        TrAvailabilityButton(
+          key: const Key('availability_button'),
+          online: online,
+          onPressed: switchEnabled ? onToggle : null,
         ),
         THIconButton(
           icon: Icons.notifications_rounded,
@@ -103,12 +81,74 @@ class TrHomeHeader extends StatelessWidget {
   }
 }
 
+/// One button that both shows and flips availability: filled green while
+/// online, outlined while offline.
+class TrAvailabilityButton extends StatelessWidget {
+  const TrAvailabilityButton({super.key, required this.online, this.onPressed});
+  final bool online;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.th;
+    final foreground = online ? c.onHero : c.textSoft;
+    return thTestIdWrap(
+      Semantics(
+        button: true,
+        enabled: onPressed != null,
+        toggled: online,
+        label: online
+            ? 'Online, accepting new job offers'
+            : 'Offline, not accepting new job offers',
+        onTap: onPressed,
+        excludeSemantics: true,
+        child: Material(
+          color: online ? c.success : c.surface,
+          shape: StadiumBorder(
+            side: BorderSide(color: online ? c.success : c.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Sizes.tapMin),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Space.s3),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: Space.s1_5,
+                  children: [
+                    Icon(
+                      Icons.power_settings_new_rounded,
+                      size: Sizes.icon,
+                      color: foreground,
+                    ),
+                    Text(
+                      online ? 'Online' : 'Offline',
+                      key: const Key('availability_status'),
+                      style: THType.meta.copyWith(
+                        color: foreground,
+                        fontWeight: FW.semibold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      key,
+    );
+  }
+}
+
 /// Smallest hero-stat tile width before the stat row stacks.
 const double _kHeroStatMinWidth = 96.0;
 
-/// Hero content width at which the stats move into a column beside the net
-/// figure instead of a row underneath it.
-const double _kHeroSideBySideMinWidth = 380.0;
+/// Narrowest hero content that still fits the net figure and the stat column
+/// side by side (a 320 px phone falls below it).
+const double _kHeroSideBySideMinWidth = 260.0;
 
 /// Blue hero: weekly net, then the week's stats (jobs this week, outstanding,
 /// rating) and, while there is room, the services the tradie offers. Only
@@ -150,16 +190,20 @@ class TrHomeHero extends StatelessWidget {
       TrNetKind.loaded => formatMoney(net.amount!),
     };
     final isMoney = net.kind == TrNetKind.loaded;
-    final stats = <({Key? key, String value, String label})>[
-      (key: null, value: '$weekJobs', label: 'Jobs this week'),
+    final stats = <_HeroStat>[
+      _HeroStat(
+        value: '$weekJobs',
+        label: 'Jobs',
+        semanticLabel: 'Jobs this week',
+      ),
       if (pending != null)
-        (
+        _HeroStat(
           key: const Key('stat_tile_pending'),
           value: formatMoney(pending!),
           label: 'Outstanding',
         ),
       if (rating != null)
-        (
+        _HeroStat(
           key: const Key('stat_tile_rating'),
           value: rating!.score,
           label: 'Rating',
@@ -175,11 +219,19 @@ class TrHomeHero extends StatelessWidget {
         ),
         InkWell(
           onTap: net.kind == TrNetKind.error ? onRetryEarnings : onOpenEarnings,
-          child: THText(
-            netText,
-            style: isMoney ? THTextStyle.moneyLg : THTextStyle.title,
-            tone: THTone.onHero,
-          ),
+          // A long amount shrinks to its half of the hero instead of
+          // wrapping mid-number.
+          child: isMoney
+              ? FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: THText(
+                    netText,
+                    style: THTextStyle.moneyLg,
+                    tone: THTone.onHero,
+                  ),
+                )
+              : THText(netText, style: THTextStyle.title, tone: THTone.onHero),
         ),
       ],
     );
@@ -188,26 +240,23 @@ class TrHomeHero extends StatelessWidget {
       children: [
         LayoutBuilder(
           builder: (context, box) {
-            // Wide enough: stats stack in a column right of the net figure,
-            // which keeps the hero shorter than net-on-top + stat row.
-            if (box.maxWidth >= _kHeroSideBySideMinWidth) {
+            // Net on the left, stat tiles stacked on the right. Narrow phones
+            // and large text fall back to net above the tiles.
+            final textScale =
+                MediaQuery.textScalerOf(context).scale(14.0) / 14.0;
+            if (box.maxWidth >= _kHeroSideBySideMinWidth && textScale <= 1.3) {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
-                spacing: Space.s4,
+                spacing: Space.s3,
                 children: [
-                  Expanded(child: netBlock),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: Space.s1_5,
-                    children: [
-                      for (final s in stats)
-                        _HeroSideStat(
-                          key: s.key,
-                          value: s.value,
-                          label: s.label,
-                        ),
-                    ],
+                  Expanded(flex: 5, child: netBlock),
+                  Expanded(
+                    flex: 4,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: Space.s2,
+                      children: stats,
+                    ),
                   ),
                 ],
               );
@@ -217,12 +266,7 @@ class TrHomeHero extends StatelessWidget {
               children: [
                 netBlock,
                 const SizedBox(height: Space.s4),
-                _HeroStats(
-                  stats: [
-                    for (final s in stats)
-                      _HeroStat(key: s.key, value: s.value, label: s.label),
-                  ],
-                ),
+                _HeroStats(stats: stats),
               ],
             );
           },
@@ -287,14 +331,22 @@ class _HeroStats extends StatelessWidget {
 }
 
 class _HeroStat extends StatelessWidget {
-  const _HeroStat({super.key, required this.value, required this.label});
+  const _HeroStat({
+    super.key,
+    required this.value,
+    required this.label,
+    this.semanticLabel,
+  });
   final String value;
   final String label;
+
+  /// Spoken label when [label] is shortened for space.
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
-    label: '$label: $value',
+    label: '${semanticLabel ?? label}: $value',
     excludeSemantics: true,
     child: DecoratedBox(
       decoration: BoxDecoration(
@@ -306,7 +358,15 @@ class _HeroStat extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            THText(value, style: THTextStyle.money, tone: THTone.onHero),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: THText(
+                value,
+                style: THTextStyle.money,
+                tone: THTone.onHero,
+              ),
+            ),
             THText(
               label,
               style: THTextStyle.meta,
@@ -316,36 +376,6 @@ class _HeroStat extends StatelessWidget {
           ],
         ),
       ),
-    ),
-  );
-}
-
-/// Compact stat line for the hero's side column: value then label on one
-/// row, so two stats cost less height than the boxed tiles do.
-class _HeroSideStat extends StatelessWidget {
-  const _HeroSideStat({super.key, required this.value, required this.label});
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    label: '$label: $value',
-    excludeSemantics: true,
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      spacing: Space.s2,
-      children: [
-        THText(value, style: THTextStyle.money, tone: THTone.onHero),
-        THText(
-          label,
-          style: THTextStyle.meta,
-          tone: THTone.onHeroSoft,
-          size: 12.0,
-        ),
-      ],
     ),
   );
 }

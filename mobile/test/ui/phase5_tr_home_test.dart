@@ -8,6 +8,8 @@ import 'package:dio/dio.dart';
 import 'package:fixo/ui/feedback/th_notice_controller.dart';
 import 'package:fixo/models/marketplace.dart';
 import 'package:fixo/models/tradie_onboarding.dart';
+import 'package:fixo/models/tradie_readiness.dart';
+import 'package:fixo/repositories/chat_reviews_repository.dart';
 import 'package:fixo/repositories/job_hub_client.dart';
 import 'package:fixo/repositories/jobs_repository.dart';
 import 'package:fixo/repositories/profile_repository.dart';
@@ -102,12 +104,23 @@ class _JobsRepo extends JobsRepository {
   }
 }
 
+class _ChatRepo extends ChatRepository {
+  _ChatRepo() : super(Dio(), const FlutterSecureStorage());
+
+  @override
+  Future<List<ConversationSummary>> getConversations() async => const [];
+}
+
 class _ProfileRepo extends ProfileRepository {
   _ProfileRepo({this.verified = true, this.failAvailability = false})
     : super(Dio(), const FlutterSecureStorage());
   final bool verified;
   final bool failAvailability;
   final List<bool> availabilityCalls = [];
+
+  @override
+  Future<TradieReadiness> getReadiness() async =>
+      throw Exception('not stubbed');
 
   @override
   Future<Map<String, dynamic>> getCurrentProfile() async => {
@@ -253,6 +266,29 @@ void main() {
     expect(trNeedsOfflineConfirm([_job('a', 'InProgress')]), isTrue);
   });
 
+  test('setup alert lists required or rejected items only', () {
+    const live = TradieReadiness(
+      state: TradieSetupState.live,
+      items: [ReadinessItem(code: 'payout', done: false, required: false)],
+      missing: [],
+    );
+    expect(trShowSetupAlert(live), isFalse);
+    const rejected = TradieReadiness(
+      state: TradieSetupState.actionNeeded,
+      items: [
+        ReadinessItem(
+          code: 'credentials',
+          done: false,
+          required: true,
+          detail: 'rejected',
+        ),
+      ],
+      missing: ['credentials'],
+    );
+    expect(trShowSetupAlert(rejected), isTrue);
+    expect(trSetupAlertItems(rejected).single.code, 'credentials');
+  });
+
   group('home blocks', () {
     TradieRateEntry rate(String n) => TradieRateEntry(
       serviceId: 1,
@@ -345,6 +381,7 @@ void main() {
             jobsRepositoryProvider.overrideWithValue(jobsRepo),
             profileRepositoryProvider.overrideWithValue(profileRepo),
             jobHubClientProvider.overrideWithValue(_Hub()),
+            chatRepositoryProvider.overrideWithValue(_ChatRepo()),
           ],
           child: MediaQuery(
             data: MediaQueryData(
@@ -418,7 +455,7 @@ void main() {
         expect(find.byKey(const Key('tradie_dashboard')), findsOneWidget);
         expect(find.byKey(const Key('availability_button')), findsOneWidget);
         expect(find.text('Net this week'), findsOneWidget);
-        expect(find.text('Jobs this week'), findsOneWidget);
+        expect(find.text('Jobs'), findsOneWidget);
         expect(find.byKey(const Key('stat_tile_rating')), findsOneWidget);
         expect(find.byKey(const Key('today_card_cta')), findsOneWidget);
         expect(find.text('Needs attention'), findsOneWidget);
@@ -537,6 +574,7 @@ void main() {
             jobsRepositoryProvider.overrideWithValue(jobsRepo),
             profileRepositoryProvider.overrideWithValue(profileRepo),
             jobHubClientProvider.overrideWithValue(_Hub()),
+            chatRepositoryProvider.overrideWithValue(_ChatRepo()),
           ],
           child: MediaQuery(
             data: const MediaQueryData(

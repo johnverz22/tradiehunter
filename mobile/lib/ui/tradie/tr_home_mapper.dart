@@ -7,6 +7,7 @@ import 'package:decimal/decimal.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/marketplace.dart';
+import '../../models/tradie_readiness.dart';
 import '../../models/tradie_onboarding.dart' show TradieRateEntry;
 import '../../viewmodels/profile_viewmodel.dart' show TradieEarningsState;
 import '../design/th_widgets.dart' show THBadgeKind;
@@ -328,3 +329,29 @@ bool trShowHeroServices(double textScale) => textScale <= 1.3;
 /// The Today block is hidden entirely when nothing is due today (the hero and
 /// the pause banner already cover the offline case).
 bool trShowToday(TrHomeGroups groups) => groups.today.isNotEmpty;
+
+/// Setup items worth an alert: required ones still not done, plus any that
+/// were rejected or are waiting for review.
+List<ReadinessItem> trSetupAlertItems(TradieReadiness readiness) => [
+  for (final i in readiness.items)
+    if (!i.done && (i.required || i.detail != null)) i,
+];
+
+/// Whether the home shows the setup alert card.
+bool trShowSetupAlert(TradieReadiness readiness) =>
+    readiness.state != TradieSetupState.live ||
+    trSetupAlertItems(readiness).isNotEmpty;
+
+const List<String> _kTrHomeTips = [
+  'Keep your working hours current so offers arrive when you can take them.',
+  'Check your rates still match the services you offer.',
+  'Renew licences and insurance early so your account stays verified.',
+  'A quick reply to messages keeps homeowners from waiting.',
+];
+
+/// Filler tip, changing once per calendar day.
+String trHomeTip(DateTime now) {
+  final day = DateTime.utc(now.year, now.month, now.day);
+  return _kTrHomeTips[day.difference(DateTime.utc(2026)).inDays %
+      _kTrHomeTips.length];
+}
