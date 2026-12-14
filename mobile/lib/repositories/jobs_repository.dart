@@ -80,6 +80,30 @@ class JobsRepository {
         const [];
   }
 
+  /// The tradie's most recently completed jobs, newest activity first
+  /// (`sort=recent`). Feeds the "Recent jobs" block on the tradie home; the
+  /// main list is capped and ordered by creation date, so it cannot answer
+  /// this reliably for a busy tradie.
+  Future<List<Job>> getRecentCompletedJobs({int limit = 3}) async {
+    final token = await _token();
+    if (token == null) return const [];
+    final res = await _dio.get(
+      '/api/jobs',
+      queryParameters: {
+        'status': 'Completed',
+        'sort': 'recent',
+        'page': 1,
+        'pageSize': limit,
+      },
+      options: _authOptions(token),
+    );
+    final items = res.data['items'] as List?;
+    return items
+            ?.map((j) => Job.fromJson(j as Map<String, dynamic>))
+            .toList() ??
+        const [];
+  }
+
   // ── Tradie: available jobs board (plan 10 Q7.4 / Q7.10) ───────────────────
 
   Future<List<AvailableJob>> getAvailableJobs({

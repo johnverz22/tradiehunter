@@ -163,7 +163,8 @@ public class JobService : IJobService
     }
 
     public async Task<JobListResponse> GetJobsForUserAsync(
-        string userId, bool isTradie, string? status, int page, int pageSize)
+        string userId, bool isTradie, string? status, int page, int pageSize,
+        bool recentActivityFirst = false)
     {
         pageSize = Math.Clamp(pageSize, 1, 50);
         page     = Math.Max(1, page);
@@ -172,7 +173,8 @@ public class JobService : IJobService
         if (!string.IsNullOrEmpty(status) && Enum.TryParse<JobStatus>(status, ignoreCase: true, out var parsed))
             statusFilter = parsed;
 
-        var (items, total) = await _jobRepo.GetForUserAsync(userId, isTradie, statusFilter, page, pageSize);
+        var (items, total) = await _jobRepo.GetForUserAsync(
+            userId, isTradie, statusFilter, page, pageSize, recentActivityFirst);
 
         // Plan 10 Q1.2: one grouped read for the whole page, only when it can matter.
         var quoteJobIds = items.Where(j => QuoteCounts.Applies(j, isTradie)).Select(j => j.Id).ToList();

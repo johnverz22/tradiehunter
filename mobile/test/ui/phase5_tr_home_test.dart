@@ -7,6 +7,7 @@ import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:fixo/ui/feedback/th_notice_controller.dart';
 import 'package:fixo/models/marketplace.dart';
+import 'package:fixo/models/tradie_onboarding.dart';
 import 'package:fixo/repositories/job_hub_client.dart';
 import 'package:fixo/repositories/jobs_repository.dart';
 import 'package:fixo/repositories/profile_repository.dart';
@@ -60,15 +61,32 @@ TradieEarnings _earnings({Decimal? earned, Decimal? pending}) => TradieEarnings(
 );
 
 class _JobsRepo extends JobsRepository {
-  _JobsRepo(this.jobs, {this.offerFor = const {}, this.respondOk = true})
-    : super(Dio(), const FlutterSecureStorage());
+  _JobsRepo(
+    this.jobs, {
+    this.offerFor = const {},
+    this.respondOk = true,
+    this.recent = const [],
+    this.available = const [],
+  }) : super(Dio(), const FlutterSecureStorage());
   final List<Job> jobs;
+  final List<Job> recent;
+  final List<AvailableJob> available;
   final Map<String, JobOffer> offerFor;
   final bool respondOk;
   final List<String> responses = [];
 
   @override
   Future<List<Job>> getTradieJobs() async => jobs;
+
+  @override
+  Future<List<Job>> getRecentCompletedJobs({int limit = 3}) async =>
+      recent.take(limit).toList();
+
+  @override
+  Future<List<AvailableJob>> getAvailableJobs({
+    int page = 1,
+    int pageSize = 20,
+  }) async => available.take(pageSize).toList();
 
   @override
   Future<JobOffer?> getPendingOffer(String jobId) async => offerFor[jobId];
@@ -101,6 +119,16 @@ class _ProfileRepo extends ProfileRepository {
     'averageRating': 4.9,
     'reviewCount': 128,
   };
+
+  @override
+  Future<List<TradieRateEntry>> getRates() async => [
+    for (final n in const ['Plumbing', 'Gasfitting', 'Drainage', 'Roofing'])
+      TradieRateEntry(
+        serviceId: n.length,
+        serviceName: n,
+        hourlyRate: Decimal.parse('80'),
+      ),
+  ];
 
   @override
   Future<TradieEarnings> getEarnings() async =>
@@ -225,6 +253,45 @@ void main() {
     expect(trNeedsOfflineConfirm([_job('a', 'InProgress')]), isTrue);
   });
 
+  group('home blocks', () {
+    TradieRateEntry rate(String n) => TradieRateEntry(
+      serviceId: 1,
+      serviceName: n,
+      hourlyRate: Decimal.parse('80'),
+    );
+
+    test('service chips cap at three and report the rest', () {
+      final chips = trServiceChips([
+        rate('Plumbing'),
+        rate(' Gas '),
+        rate(''),
+        rate('Drainage'),
+        rate('Roofing'),
+      ]);
+      expect(chips.names, ['Plumbing', 'Gas', 'Drainage']);
+      expect(chips.more, 1);
+      expect(trServiceChips(const []).names, isEmpty);
+    });
+
+    test('hero services hide at large text sizes', () {
+      expect(trShowHeroServices(1.0), isTrue);
+      expect(trShowHeroServices(1.3), isTrue);
+      expect(trShowHeroServices(2.0), isFalse);
+    });
+
+    test('Today is hidden when nothing is due today', () {
+      final now = DateTime(2026, 11, 25, 12);
+      final none = TrHomeGroups.from([
+        _job('a', 'Booked', scheduledLocal: DateTime(2026, 11, 27, 9)),
+      ], now);
+      expect(trShowToday(none), isFalse);
+      final some = TrHomeGroups.from([
+        _job('a', 'Booked', scheduledLocal: DateTime(2026, 11, 25, 15)),
+      ], now);
+      expect(trShowToday(some), isTrue);
+    });
+  });
+
   group('screen', () {
     late GoRouter router;
     late _JobsRepo jobsRepo;
@@ -238,11 +305,19 @@ void main() {
       bool verified = true,
       bool respondOk = true,
       bool failAvailability = false,
+      List<Job> recent = const [],
+      List<AvailableJob> available = const [],
     }) async {
       tester.view.physicalSize = const Size(390, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      jobsRepo = _JobsRepo(jobs, offerFor: offers, respondOk: respondOk);
+      jobsRepo = _JobsRepo(
+        jobs,
+        offerFor: offers,
+        respondOk: respondOk,
+        recent: recent,
+        available: available,
+      );
       profileRepo = _ProfileRepo(
         verified: verified,
         failAvailability: failAvailability,
@@ -255,6 +330,7 @@ void main() {
             '/tradie/jobs/:id',
             '/tradie/onboarding',
             '/tradie/setup',
+            '/tradie/available-jobs',
           ])
             GoRoute(
               path: p,
@@ -281,6 +357,45 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
     }
+
+    testWidgets('hides Today when empty and shows recent + related blocks', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        [
+          _job(
+            'u',
+            'Booked',
+            scheduledLocal: DateTime.now().add(const Duration(days: 3)),
+          ),
+        ],
+        recent: [_job('r1', 'Completed', title: 'Fence done')],
+        available: [
+          AvailableJob(
+            id: 'p1',
+            title: 'Deck rebuild',
+            category: 'Carpentry',
+            description: 'd',
+            urgency: 'Low',
+            quotesCloseAtUtc: DateTime.now().toUtc().add(
+              const Duration(days: 2),
+            ),
+            createdAtUtc: DateTime.now().toUtc(),
+          ),
+        ],
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Today'), findsNothing);
+      expect(find.text('No jobs today'), findsNothing);
+      expect(find.byKey(const Key('tradie_header')), findsOneWidget);
+      expect(find.byKey(const Key('hero_services')), findsOneWidget);
+      expect(find.text('+1'), findsOneWidget);
+      expect(find.text('Recent jobs'), findsOneWidget);
+      expect(find.text('Fence done'), findsOneWidget);
+      expect(find.text('Jobs matching your services'), findsOneWidget);
+      expect(find.text('Deck rebuild'), findsOneWidget);
+    });
 
     for (final dark in [false, true]) {
       testWidgets('renders hero, stats and sections (dark=$dark)', (

@@ -28,7 +28,8 @@ public class JobRepository : IJobRepository
     }
 
     public async Task<(List<Job> Items, int TotalCount)> GetForUserAsync(
-        string userId, bool isTradie, JobStatus? statusFilter, int page, int pageSize)
+        string userId, bool isTradie, JobStatus? statusFilter, int page, int pageSize,
+        bool recentActivityFirst = false)
     {
         var q = isTradie
             ? _context.Jobs.Where(j => j.MatchedTradieId == userId || j.Offers.Any(o => o.TradieId == userId && o.Response == OfferResponse.Pending))
@@ -38,8 +39,10 @@ public class JobRepository : IJobRepository
             q = q.Where(j => j.Status == statusFilter.Value);
 
         var total = await q.CountAsync();
-        var items = await q
-            .OrderByDescending(j => j.CreatedAtUtc)
+        var ordered = recentActivityFirst
+            ? q.OrderByDescending(j => j.UpdatedAtUtc).ThenByDescending(j => j.Id)
+            : q.OrderByDescending(j => j.CreatedAtUtc);
+        var items = await ordered
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Include(j => j.Photos)

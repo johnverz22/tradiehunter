@@ -8,48 +8,132 @@ import '../../utils/money.dart';
 import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
+import 'tr_available_jobs_screen.dart'
+    show thBoardBudgetLabel, thBoardCloseBadge, thBoardQuotesCountLabel;
 import 'tr_home_mapper.dart';
 import 'tr_job_card.dart';
 import 'tr_lead_card.dart';
 
-/// Hero: greeting, online switch, weekly net and rating badge.
-class TrHomeHero extends StatelessWidget {
-  const TrHomeHero({
+/// Top row, same shape as the homeowner home: greeting and first name on the
+/// left, then the availability switch and the notification bell.
+class TrHomeHeader extends StatelessWidget {
+  const TrHomeHeader({
     super.key,
-    required this.greeting,
     this.name,
     required this.online,
     required this.switchEnabled,
     required this.onToggle,
-    required this.net,
-    required this.onRetryEarnings,
-    this.onOpenEarnings,
-    this.rating,
     required this.onOpenNotifications,
     this.unreadCount = 0,
   });
 
-  final String greeting;
-
-  /// Tradie first name, shown in the headline slot. Omitted when unknown
-  /// rather than replaced by a made-up name.
+  /// Tradie first name. Omitted when unknown rather than replaced by a
+  /// made-up name.
   final String? name;
   final bool online;
   final bool switchEnabled;
   final VoidCallback onToggle;
+  final VoidCallback onOpenNotifications;
+
+  /// Shows a dot on the bell while > 0.
+  final int unreadCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasName = name != null && name!.isNotEmpty;
+    return Row(
+      key: const Key('tradie_header'),
+      crossAxisAlignment: CrossAxisAlignment.center,
+      spacing: Space.s3,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (hasName) ...[
+                const THText(
+                  'Kia ora,',
+                  style: THTextStyle.meta,
+                  tone: THTone.soft,
+                ),
+                THText(name!, style: THTextStyle.h1),
+              ] else
+                const THText('Kia ora', style: THTextStyle.h1),
+            ],
+          ),
+        ),
+        Semantics(
+          label: online
+              ? 'Online, accepting new job offers'
+              : 'Offline, not accepting new job offers',
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            spacing: Space.s1,
+            children: [
+              THSwitch(
+                key: const Key('availability_button'),
+                on: online,
+                onChanged: switchEnabled ? (_) => onToggle() : null,
+              ),
+              ExcludeSemantics(
+                child: THText(
+                  online ? 'Online' : 'Offline',
+                  key: const Key('availability_status'),
+                  style: THTextStyle.meta,
+                  tone: online ? THTone.ok : THTone.soft,
+                ),
+              ),
+            ],
+          ),
+        ),
+        THIconButton(
+          icon: Icons.notifications_rounded,
+          kind: THButtonKind.secondary,
+          dot: unreadCount > 0,
+          semanticLabel: unreadCount > 0
+              ? 'Notifications, $unreadCount unread'
+              : 'Notifications',
+          onPressed: onOpenNotifications,
+        ),
+      ],
+    );
+  }
+}
+
+/// Smallest width a hero stat tile may shrink to before the tiles stack.
+const double _kHeroStatMinWidth = 96.0;
+
+/// Blue hero: weekly net, then the week's stats (jobs this week, outstanding,
+/// rating) and, while there is room, the services the tradie offers. Only
+/// stats backed by a real value are drawn (plan G-13): no placeholders.
+class TrHomeHero extends StatelessWidget {
+  const TrHomeHero({
+    super.key,
+    required this.net,
+    required this.onRetryEarnings,
+    this.onOpenEarnings,
+    required this.weekJobs,
+    required this.pending,
+    this.rating,
+    this.services = const [],
+    this.servicesMore = 0,
+  });
+
   final TrHeroNet net;
   final VoidCallback onRetryEarnings;
 
   /// Opens the earnings page; null while `tr_earnings` is not enabled.
   final VoidCallback? onOpenEarnings;
+  final int weekJobs;
+  final Decimal? pending;
   final ({String score, int count})? rating;
 
-  /// Opens the notifications inbox.
-  final VoidCallback onOpenNotifications;
+  /// Offered service names to show; empty hides the block.
+  final List<String> services;
 
-  /// How many unread notifications the tradie has. Shows a red dot on the
-  /// bell when > 0.
-  final int unreadCount;
+  /// Services beyond [services], shown as a "+N" chip.
+  final int servicesMore;
 
   @override
   Widget build(BuildContext context) {
@@ -61,146 +145,100 @@ class TrHomeHero extends StatelessWidget {
     };
     final isMoney = net.kind == TrNetKind.loaded;
     return THHero(
+      key: const Key('tradie_hero'),
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          spacing: Space.s3,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 2.0,
-                children: [
-                  THText(greeting, style: THTextStyle.label, tone: THTone.gold),
-                  if (name != null && name!.isNotEmpty)
-                    THText(name!, style: THTextStyle.h2, tone: THTone.onHero),
-                ],
-              ),
-            ),
-            Semantics(
-              label: online
-                  ? 'Online, accepting new job offers'
-                  : 'Offline, not accepting new job offers',
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                spacing: Space.s1,
-                children: [
-                  THSwitch(
-                    key: const Key('availability_button'),
-                    on: online,
-                    onChanged: switchEnabled ? (_) => onToggle() : null,
-                  ),
-                  ExcludeSemantics(
-                    child: THText(
-                      online ? 'Online' : 'Offline',
-                      key: const Key('availability_status'),
-                      style: THTextStyle.meta,
-                      tone: THTone.onHero,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        const THText(
+          'Net this week',
+          style: THTextStyle.meta,
+          tone: THTone.onHeroSoft,
+        ),
+        InkWell(
+          onTap: net.kind == TrNetKind.error ? onRetryEarnings : onOpenEarnings,
+          child: THText(
+            netText,
+            style: isMoney ? THTextStyle.moneyLg : THTextStyle.title,
+            tone: THTone.onHero,
+          ),
         ),
         const SizedBox(height: Space.s4),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const THText(
-                    'Net this week',
-                    style: THTextStyle.meta,
-                    tone: THTone.onHeroSoft,
-                  ),
-                  InkWell(
-                    onTap: net.kind == TrNetKind.error
-                        ? onRetryEarnings
-                        : onOpenEarnings,
-                    child: THText(
-                      netText,
-                      style: isMoney ? THTextStyle.moneyLg : THTextStyle.title,
-                      tone: THTone.onHero,
-                    ),
-                  ),
-                ],
+        _HeroStats(
+          stats: [
+            _HeroStat(value: '$weekJobs', label: 'Jobs this week'),
+            if (pending != null)
+              _HeroStat(
+                key: const Key('stat_tile_pending'),
+                value: formatMoney(pending!),
+                label: 'Outstanding',
               ),
-            ),
-            // Notification bell — opposite the Net this week label, inside the
-            // hero card. Shows a red dot when the tradie has unread items.
-            THIconButton(
-              icon: Icons.notifications_rounded,
-              kind: THButtonKind.ghost,
-              dot: unreadCount > 0,
-              semanticLabel: unreadCount > 0
-                  ? 'Notifications, $unreadCount unread'
-                  : 'Notifications',
-              onPressed: onOpenNotifications,
-            ),
-            if (rating != null) ...[
-              const SizedBox(width: Space.s2),
-              THBadge(
-                '${rating!.score} · ${rating!.count}',
-                kind: THBadgeKind.glass,
-                icon: Icons.star_rounded,
+            if (rating != null)
+              _HeroStat(
+                key: const Key('stat_tile_rating'),
+                value: rating!.score,
+                label: 'Rating',
               ),
-            ],
           ],
         ),
+        if (services.isNotEmpty) ...[
+          const SizedBox(height: Space.s4),
+          const THText(
+            'Services offered',
+            style: THTextStyle.meta,
+            tone: THTone.onHeroSoft,
+          ),
+          const SizedBox(height: Space.s2),
+          Wrap(
+            key: const Key('hero_services'),
+            spacing: Space.s1_5,
+            runSpacing: Space.s1_5,
+            children: [
+              for (final name in services)
+                THBadge(name, kind: THBadgeKind.glass),
+              if (servicesMore > 0)
+                THBadge('+$servicesMore', kind: THBadgeKind.glass),
+            ],
+          ),
+        ],
       ],
     );
   }
 }
 
-/// Stat tiles. Only tiles backed by a real value are drawn (plan G-13): no
-/// response-rate tile, no placeholder figures.
-class TrStatTiles extends StatelessWidget {
-  const TrStatTiles({
-    super.key,
-    required this.weekJobs,
-    required this.pending,
-    required this.rating,
-  });
-
-  final int weekJobs;
-  final Decimal? pending;
-  final ({String score, int count})? rating;
+/// Lays the stat tiles in one equal-width row, or stacks them when a row
+/// would squeeze a tile below [_kHeroStatMinWidth] (narrow screens, big text).
+class _HeroStats extends StatelessWidget {
+  const _HeroStats({required this.stats});
+  final List<_HeroStat> stats;
 
   @override
   Widget build(BuildContext context) {
-    final tiles = <Widget>[
-      _Tile(value: '$weekJobs', label: 'Jobs this week'),
-      if (pending != null)
-        _Tile(
-          key: const Key('stat_tile_pending'),
-          value: formatMoney(pending!),
-          label: 'Outstanding',
-        ),
-      if (rating != null)
-        _Tile(
-          key: const Key('stat_tile_rating'),
-          value: rating!.score,
-          label: 'Rating',
-        ),
-    ];
-    // IntrinsicHeight: a stretch row inside the scrolling column would force
-    // an infinite height (same fix as auth_common.dart).
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Space.s2_5,
-        children: [for (final t in tiles) Expanded(child: t)],
-      ),
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = Space.s2_5;
+        final perRow = stats.length;
+        final needed = perRow * _kHeroStatMinWidth + (perRow - 1) * gap;
+        if (box.maxWidth >= needed) {
+          // IntrinsicHeight: a stretch row inside the scrolling column would
+          // force an infinite height (same fix as auth_common.dart).
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: gap,
+              children: [for (final s in stats) Expanded(child: s)],
+            ),
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: gap,
+          children: stats,
+        );
+      },
     );
   }
 }
 
-class _Tile extends StatelessWidget {
-  const _Tile({super.key, required this.value, required this.label});
+class _HeroStat extends StatelessWidget {
+  const _HeroStat({super.key, required this.value, required this.label});
   final String value;
   final String label;
 
@@ -209,12 +247,26 @@ class _Tile extends StatelessWidget {
     container: true,
     label: '$label: $value',
     excludeSemantics: true,
-    child: THCard(
-      padding: Space.s3,
-      children: [
-        THText(value, style: THTextStyle.money),
-        THText(label, style: THTextStyle.meta, tone: THTone.soft, size: 12.0),
-      ],
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.th.onHero.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(Radii.control),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(Space.s3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            THText(value, style: THTextStyle.money, tone: THTone.onHero),
+            THText(
+              label,
+              style: THTextStyle.meta,
+              tone: THTone.onHeroSoft,
+              size: 12.0,
+            ),
+          ],
+        ),
+      ),
     ),
   );
 }
@@ -416,51 +468,6 @@ class TrJobCards extends StatelessWidget {
   );
 }
 
-/// Today's jobs, or an empty state that offers going online when paused.
-class TrTodaySection extends StatelessWidget {
-  const TrTodaySection({
-    super.key,
-    required this.jobs,
-    required this.online,
-    required this.onTap,
-    required this.onGoOnline,
-  });
-  final List<Job> jobs;
-  final bool online;
-  final void Function(Job) onTap;
-  final VoidCallback onGoOnline;
-
-  @override
-  Widget build(BuildContext context) {
-    if (jobs.isNotEmpty) return TrJobCards(jobs: jobs, onTap: onTap);
-    return THCard(
-      children: [
-        THText(
-          online ? 'No jobs today' : 'You’re offline',
-          style: THTextStyle.title,
-        ),
-        const SizedBox(height: Space.s1),
-        THText(
-          online
-              ? 'New leads will appear here as they arrive.'
-              : 'Go online to receive new job offers.',
-          style: THTextStyle.meta,
-          tone: THTone.soft,
-        ),
-        if (!online) ...[
-          const SizedBox(height: Space.s3),
-          THButton(
-            label: 'Go online',
-            kind: THButtonKind.accent,
-            size: THButtonSize.sm,
-            onPressed: onGoOnline,
-          ),
-        ],
-      ],
-    );
-  }
-}
-
 /// Collapsible group (Upcoming / Awaiting payment / Needs attention).
 class TrCollapsedSection extends StatefulWidget {
   const TrCollapsedSection({
@@ -517,6 +524,133 @@ class _TrCollapsedSectionState extends State<TrCollapsedSection> {
       if (_open) TrJobCards(jobs: widget.jobs, onTap: widget.onTap),
     ],
   );
+}
+
+/// Last completed jobs, newest first, with a link to the full list. Hidden
+/// when the tradie has none (nothing is invented).
+class TrRecentJobsSection extends StatelessWidget {
+  const TrRecentJobsSection({
+    super.key,
+    required this.jobs,
+    required this.onTap,
+    required this.onSeeAll,
+  });
+  final List<Job> jobs;
+  final void Function(Job) onTap;
+  final VoidCallback onSeeAll;
+
+  @override
+  Widget build(BuildContext context) {
+    if (jobs.isEmpty) return const SizedBox.shrink();
+    return Column(
+      key: const Key('recent_jobs_section'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.s2_5,
+      children: [
+        const TrSectionLabel('Recent jobs'),
+        TrJobCards(jobs: jobs, onTap: onTap),
+        THButton(
+          key: const Key('home_see_all_jobs'),
+          label: 'See all jobs',
+          kind: THButtonKind.ghost,
+          size: THButtonSize.sm,
+          onPressed: onSeeAll,
+        ),
+      ],
+    );
+  }
+}
+
+/// Open board projects that match the tradie's services (the server filters by
+/// service, radius and licence). Hidden when there are none or the load failed.
+class TrRelatedJobsSection extends StatelessWidget {
+  const TrRelatedJobsSection({
+    super.key,
+    required this.jobs,
+    required this.onOpen,
+    required this.onSeeAll,
+  });
+  final List<AvailableJob> jobs;
+  final void Function(AvailableJob) onOpen;
+  final VoidCallback onSeeAll;
+
+  @override
+  Widget build(BuildContext context) {
+    if (jobs.isEmpty) return const SizedBox.shrink();
+    return Column(
+      key: const Key('related_jobs_section'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.s2_5,
+      children: [
+        const TrSectionLabel('Jobs matching your services'),
+        for (final job in jobs)
+          _RelatedJobCard(job: job, onTap: () => onOpen(job)),
+        THButton(
+          key: const Key('home_see_all_open_jobs'),
+          label: 'See all open jobs',
+          kind: THButtonKind.ghost,
+          size: THButtonSize.sm,
+          onPressed: onSeeAll,
+        ),
+      ],
+    );
+  }
+}
+
+class _RelatedJobCard extends StatelessWidget {
+  const _RelatedJobCard({required this.job, required this.onTap});
+  final AvailableJob job;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final suburb = job.suburb?.trim().isNotEmpty == true
+        ? job.suburb!.trim()
+        : 'Nearby';
+    final meta = [
+      suburb,
+      if (job.distanceKm != null) '${job.distanceKm!.toStringAsFixed(1)} km',
+      thBoardQuotesCountLabel(job.quotesReceived),
+    ].join(' · ');
+    final budget = thBoardBudgetLabel(job.budgetMin, job.budgetMax);
+    final closes = thBoardCloseBadge(job.quotesCloseAtUtc);
+    return Semantics(
+      button: true,
+      label: '${job.title}, $meta, budget $budget',
+      excludeSemantics: true,
+      child: InkWell(
+        key: Key('related_job_${job.id}'),
+        borderRadius: BorderRadius.circular(Radii.card),
+        onTap: onTap,
+        child: THCard(
+          padding: Space.s3_5,
+          children: [
+            Wrap(
+              spacing: Space.s1_5,
+              runSpacing: Space.s1_5,
+              children: [
+                THBadge(job.categoryShortLabel, kind: THBadgeKind.brand),
+                if (closes.isNotEmpty)
+                  THBadge(
+                    closes,
+                    kind: THBadgeKind.accent,
+                    icon: Icons.schedule_rounded,
+                  ),
+              ],
+            ),
+            const SizedBox(height: Space.s2),
+            THText(job.title, style: THTextStyle.title),
+            const SizedBox(height: Space.s1),
+            THText(meta, style: THTextStyle.meta, tone: THTone.soft),
+            if (job.budgetMin != null || job.budgetMax != null) ...[
+              const SizedBox(height: Space.s1),
+              THText(budget, style: THTextStyle.meta, bold: true),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Confirm sheet shown when going offline with leads or booked work.

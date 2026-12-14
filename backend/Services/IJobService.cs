@@ -11,7 +11,9 @@ namespace FixoApi.Services;
 public interface IJobService
 {
     Task<JobDto> CreateJobAsync(string homeownerId, CreateJobRequest request);
-    Task<JobListResponse> GetJobsForUserAsync(string userId, bool isTradie, string? status, int page, int pageSize);
+    Task<JobListResponse> GetJobsForUserAsync(
+        string userId, bool isTradie, string? status, int page, int pageSize,
+        bool recentActivityFirst = false);
     Task<JobDto?> GetJobByIdAsync(int id, string requestingUserId, bool isTradie);
     Task<bool> UpdateJobAsync(int id, string homeownerId, UpdateJobRequest request);
     Task<bool> CancelJobAsync(int id, string requestingUserId);

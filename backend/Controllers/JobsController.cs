@@ -127,17 +127,24 @@ public class JobsController : ControllerBase
 
     // ── GET /api/jobs?status=&page=&pageSize= ─────────────────────────────────
 
+    /// <summary>
+    /// Lists the caller's jobs, newest created first. Pass <c>sort=recent</c> to
+    /// order by last activity instead (tradie home "recent jobs").
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> GetJobs(
         [FromQuery] string? status = null,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20)
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? sort = null)
     {
         var userId    = GetUserId();
         if (userId == null) return Unauthorized();
 
         var isTradie = User.IsInRole("Tradie");
-        var result   = await _jobService.GetJobsForUserAsync(userId, isTradie, status, page, pageSize);
+        var result   = await _jobService.GetJobsForUserAsync(
+            userId, isTradie, status, page, pageSize,
+            recentActivityFirst: string.Equals(sort, "recent", StringComparison.OrdinalIgnoreCase));
         return Ok(result);
     }
 

@@ -7,6 +7,7 @@ import 'package:decimal/decimal.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/marketplace.dart';
+import '../../models/tradie_onboarding.dart' show TradieRateEntry;
 import '../../viewmodels/profile_viewmodel.dart' show TradieEarningsState;
 import '../design/th_widgets.dart' show THBadgeKind;
 
@@ -305,3 +306,25 @@ String trLeadSubtitle(Job job) {
   ];
   return parts.isEmpty ? 'New request' : parts.join(' · ');
 }
+
+/// Hero "Services" chips: the first [max] service names plus how many more
+/// there are. Names only; rates are not shown here.
+({List<String> names, int more}) trServiceChips(
+  List<TradieRateEntry> rates, {
+  int max = 3,
+}) {
+  final names = <String>[
+    for (final r in rates)
+      if (r.serviceName.trim().isNotEmpty) r.serviceName.trim(),
+  ];
+  if (names.length <= max) return (names: names, more: 0);
+  return (names: names.take(max).toList(), more: names.length - max);
+}
+
+/// Services are secondary hero content: drawn only while the hero has room,
+/// i.e. not at large accessibility text sizes.
+bool trShowHeroServices(double textScale) => textScale <= 1.3;
+
+/// The Today block is hidden entirely when nothing is due today (the hero and
+/// the pause banner already cover the offline case).
+bool trShowToday(TrHomeGroups groups) => groups.today.isNotEmpty;
