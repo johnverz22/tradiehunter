@@ -4,6 +4,9 @@
 // and the status copy of views/widgets/job_status_presentation.dart without
 // importing them (lib/ui/** must not import v1). No Flutter widgets here, so
 // every rule is unit-testable.
+import 'package:decimal/decimal.dart';
+import 'package:intl/intl.dart';
+
 import '../../models/marketplace.dart';
 import '../../utils/money.dart';
 import '../design/th_widgets.dart' show THBadgeKind;
@@ -328,4 +331,44 @@ HoHomeHero thHomeHero(HoHomeGroups groups) {
     subtitle: 'Browse verified local tradies or post a job to get matched.',
     actionLabel: 'Find a tradie',
   );
+}
+
+/// Past jobs shown on the home itself; the rest sit behind "See all".
+const int kThHomePastJobsMax = 3;
+
+/// The most recent past jobs, newest first. The date is the scheduled start,
+/// else the creation date; jobs with neither sort last (never invented).
+List<Job> thRecentPastJobs(List<Job> past, {int max = kThHomePastJobsMax}) {
+  DateTime? when(Job j) => j.scheduledStartUtc ?? j.createdAtUtc;
+  final sorted = [...past]
+    ..sort((a, b) {
+      final x = when(a);
+      final y = when(b);
+      if (x == null && y == null) return 0;
+      if (x == null) return 1;
+      if (y == null) return -1;
+      return y.compareTo(x);
+    });
+  return sorted.take(max).toList();
+}
+
+/// "Aroha · Plumbing · 12 Nov 2026" for a past-job row. Real fields only: the
+/// tradie, the service and the date are each dropped when unknown.
+String thPastJobSubtitle(Job job) {
+  final tradie = job.matchedTradieName?.trim();
+  final when = (job.scheduledStartUtc ?? job.createdAtUtc)?.toLocal();
+  final parts = <String>[
+    if (tradie != null && tradie.isNotEmpty) tradie,
+    if (job.category.isNotEmpty) job.categoryShortLabel,
+    if (when != null) DateFormat('d MMM y').format(when),
+  ];
+  return parts.isEmpty ? job.suburb : parts.join(' · ');
+}
+
+/// What a completed job cost: the final amount only, and only when positive.
+/// Cancelled and expired jobs never show an amount.
+Decimal? thPastJobAmount(Job job) {
+  if (job.status != 'Completed') return null;
+  final amount = job.finalAmount;
+  return (amount != null && amount > Decimal.zero) ? amount : null;
 }

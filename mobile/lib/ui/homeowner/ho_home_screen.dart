@@ -37,6 +37,7 @@ import '../feedback/th_state_view.dart';
 import 'ho_home_mapper.dart';
 import 'ho_job_card.dart';
 import 'ho_job_navigation.dart';
+import 'ho_past_jobs.dart';
 
 /// Quick categories shown as tiles. Labels double as the `/find-tradie` seed
 /// (the browse screen matches categories case-insensitively).
@@ -63,7 +64,6 @@ class ThHomeScreen extends ConsumerStatefulWidget {
 
 class _ThHomeScreenState extends ConsumerState<ThHomeScreen> {
   StreamSubscription<JobStatusEvent>? _statusSubscription;
-  bool _showPast = false;
   late final JobHubClient _hub;
 
   @override
@@ -151,9 +151,6 @@ class _ThHomeScreenState extends ConsumerState<ThHomeScreen> {
                       hero: hero,
                       groups: groups,
                       isEmpty: jobsState.jobs.isEmpty,
-                      showPast: _showPast,
-                      onTogglePast: () =>
-                          setState(() => _showPast = !_showPast),
                     ),
                   ),
                 ),
@@ -181,8 +178,6 @@ class _Content extends StatelessWidget {
     required this.hero,
     required this.groups,
     required this.isEmpty,
-    required this.showPast,
-    required this.onTogglePast,
   });
 
   final String firstName;
@@ -192,8 +187,6 @@ class _Content extends StatelessWidget {
   final HoHomeHero hero;
   final HoHomeGroups groups;
   final bool isEmpty;
-  final bool showPast;
-  final VoidCallback onTogglePast;
 
   @override
   Widget build(BuildContext context) {
@@ -238,27 +231,22 @@ class _Content extends StatelessWidget {
               title: 'Active jobs',
               jobs: groups.active.take(kThHomeActiveJobsMax).toList(),
             ),
-          if (groups.past.isNotEmpty) ...[
-            Semantics(
-              button: true,
-              expanded: showPast,
-              child: THButton(
-                key: const Key('home_toggle_past'),
-                label: 'Past jobs (${groups.past.length})',
-                kind: THButtonKind.ghost,
-                size: THButtonSize.sm,
-                onPressed: onTogglePast,
-              ),
+          // Past jobs: the last few as compact rows with one "See all".
+          // With no past jobs the same entry point stays as a plain button.
+          if (groups.past.isNotEmpty)
+            HoPastJobsSection(
+              recent: thRecentPastJobs(groups.past),
+              total: groups.past.length,
+              onSeeAll: () => context.go('/jobs'),
+            )
+          else
+            THButton(
+              key: const Key('home_see_all'),
+              label: 'See all jobs',
+              kind: THButtonKind.ghost,
+              size: THButtonSize.sm,
+              onPressed: () => context.go('/jobs'),
             ),
-            if (showPast) ..._jobCards(groups.past),
-          ],
-          THButton(
-            key: const Key('home_see_all'),
-            label: 'See all jobs',
-            kind: THButtonKind.ghost,
-            size: THButtonSize.sm,
-            onPressed: () => context.go('/jobs'),
-          ),
         ],
         const _TrustNote(),
       ],

@@ -128,6 +128,52 @@ void main() {
     });
   });
 
+  group('past jobs block', () {
+    test('recent past jobs are newest first, capped, undated last', () {
+      final past = [
+        _job('old', 'Completed', created: DateTime.utc(2026, 1, 1)),
+        _job('none', 'Cancelled'),
+        _job('new', 'Completed', created: DateTime.utc(2026, 6, 1)),
+        _job(
+          'sched',
+          'Completed',
+          created: DateTime.utc(2026, 1, 2),
+          scheduled: DateTime.utc(2026, 9, 1),
+        ),
+        _job('mid', 'Expired', created: DateTime.utc(2026, 3, 1)),
+      ];
+      expect(thRecentPastJobs(past).map((j) => j.id), ['sched', 'new', 'mid']);
+      expect(thRecentPastJobs(past, max: 5).map((j) => j.id).last, 'none');
+    });
+
+    test('subtitle drops unknown parts instead of inventing them', () {
+      final full = _job(
+        'a',
+        'Completed',
+        tradie: 'Aroha',
+        created: DateTime(2026, 11, 12, 12).toUtc(),
+      );
+      expect(thPastJobSubtitle(full), 'Aroha · Plumbing · 12 Nov 2026');
+      expect(thPastJobSubtitle(_job('b', 'Cancelled')), 'Plumbing');
+    });
+
+    test('amount only for completed jobs with a positive final amount', () {
+      expect(
+        thPastJobAmount(_job('a', 'Completed', total: Decimal.parse('120'))),
+        Decimal.parse('120'),
+      );
+      expect(
+        thPastJobAmount(_job('b', 'Completed', total: Decimal.zero)),
+        isNull,
+      );
+      expect(thPastJobAmount(_job('c', 'Completed')), isNull);
+      expect(
+        thPastJobAmount(_job('d', 'Cancelled', total: Decimal.parse('50'))),
+        isNull,
+      );
+    });
+  });
+
   group('attention hero', () {
     test('is null when nothing needs attention', () {
       expect(thAttentionHero(const []), isNull);
@@ -514,6 +560,32 @@ void main() {
         );
       });
     }
+
+    testWidgets('past jobs show as rows with one See all', (tester) async {
+      await pump(tester, [
+        for (var i = 1; i <= 5; i++)
+          _job(
+            'p$i',
+            'Completed',
+            title: 'Done $i',
+            created: DateTime.utc(2026, 1, i),
+            total: Decimal.parse('100'),
+          ),
+      ]);
+      expect(find.byKey(const Key('home_past_jobs')), findsOneWidget);
+      expect(find.text('Past jobs'), findsOneWidget);
+      // Newest three only, no expand toggle.
+      for (final shown in ['Done 5', 'Done 4', 'Done 3']) {
+        expect(find.text(shown), findsOneWidget);
+      }
+      expect(find.text('Done 2'), findsNothing);
+      expect(find.byKey(const Key('home_toggle_past')), findsNothing);
+      expect(find.byKey(const Key('home_see_all')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('home_past_job_p5')));
+      await tester.pumpAndSettle();
+      expect(find.text('At /jobs/p5/detail'), findsOneWidget);
+    });
 
     testWidgets('active jobs are capped at three; See all jobs stays', (
       tester,
