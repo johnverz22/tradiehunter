@@ -62,20 +62,17 @@ class TrHomeHeader extends StatelessWidget {
             ],
           ),
         ),
+        // Status text sits beside the switch, not under it, so the control
+        // stays as tall as the bell and the greeting.
         Semantics(
           label: online
               ? 'Online, accepting new job offers'
               : 'Offline, not accepting new job offers',
-          child: Column(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
-            spacing: Space.s1,
+            spacing: Space.s2,
             children: [
-              THSwitch(
-                key: const Key('availability_button'),
-                on: online,
-                onChanged: switchEnabled ? (_) => onToggle() : null,
-              ),
               ExcludeSemantics(
                 child: THText(
                   online ? 'Online' : 'Offline',
@@ -83,6 +80,11 @@ class TrHomeHeader extends StatelessWidget {
                   style: THTextStyle.meta,
                   tone: online ? THTone.ok : THTone.soft,
                 ),
+              ),
+              THSwitch(
+                key: const Key('availability_button'),
+                on: online,
+                onChanged: switchEnabled ? (_) => onToggle() : null,
               ),
             ],
           ),
@@ -101,8 +103,12 @@ class TrHomeHeader extends StatelessWidget {
   }
 }
 
-/// Smallest width a hero stat tile may shrink to before the tiles stack.
+/// Smallest hero-stat tile width before the stat row stacks.
 const double _kHeroStatMinWidth = 96.0;
+
+/// Hero content width at which the stats move into a column beside the net
+/// figure instead of a row underneath it.
+const double _kHeroSideBySideMinWidth = 380.0;
 
 /// Blue hero: weekly net, then the week's stats (jobs this week, outstanding,
 /// rating) and, while there is room, the services the tradie offers. Only
@@ -144,8 +150,23 @@ class TrHomeHero extends StatelessWidget {
       TrNetKind.loaded => formatMoney(net.amount!),
     };
     final isMoney = net.kind == TrNetKind.loaded;
-    return THHero(
-      key: const Key('tradie_hero'),
+    final stats = <({Key? key, String value, String label})>[
+      (key: null, value: '$weekJobs', label: 'Jobs this week'),
+      if (pending != null)
+        (
+          key: const Key('stat_tile_pending'),
+          value: formatMoney(pending!),
+          label: 'Outstanding',
+        ),
+      if (rating != null)
+        (
+          key: const Key('stat_tile_rating'),
+          value: rating!.score,
+          label: 'Rating',
+        ),
+    ];
+    final netBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const THText(
           'Net this week',
@@ -160,23 +181,51 @@ class TrHomeHero extends StatelessWidget {
             tone: THTone.onHero,
           ),
         ),
-        const SizedBox(height: Space.s4),
-        _HeroStats(
-          stats: [
-            _HeroStat(value: '$weekJobs', label: 'Jobs this week'),
-            if (pending != null)
-              _HeroStat(
-                key: const Key('stat_tile_pending'),
-                value: formatMoney(pending!),
-                label: 'Outstanding',
-              ),
-            if (rating != null)
-              _HeroStat(
-                key: const Key('stat_tile_rating'),
-                value: rating!.score,
-                label: 'Rating',
-              ),
-          ],
+      ],
+    );
+    return THHero(
+      key: const Key('tradie_hero'),
+      children: [
+        LayoutBuilder(
+          builder: (context, box) {
+            // Wide enough: stats stack in a column right of the net figure,
+            // which keeps the hero shorter than net-on-top + stat row.
+            if (box.maxWidth >= _kHeroSideBySideMinWidth) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                spacing: Space.s4,
+                children: [
+                  Expanded(child: netBlock),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Space.s1_5,
+                    children: [
+                      for (final s in stats)
+                        _HeroSideStat(
+                          key: s.key,
+                          value: s.value,
+                          label: s.label,
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                netBlock,
+                const SizedBox(height: Space.s4),
+                _HeroStats(
+                  stats: [
+                    for (final s in stats)
+                      _HeroStat(key: s.key, value: s.value, label: s.label),
+                  ],
+                ),
+              ],
+            );
+          },
         ),
         if (services.isNotEmpty) ...[
           const SizedBox(height: Space.s4),
@@ -267,6 +316,36 @@ class _HeroStat extends StatelessWidget {
           ],
         ),
       ),
+    ),
+  );
+}
+
+/// Compact stat line for the hero's side column: value then label on one
+/// row, so two stats cost less height than the boxed tiles do.
+class _HeroSideStat extends StatelessWidget {
+  const _HeroSideStat({super.key, required this.value, required this.label});
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: '$label: $value',
+    excludeSemantics: true,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      spacing: Space.s2,
+      children: [
+        THText(value, style: THTextStyle.money, tone: THTone.onHero),
+        THText(
+          label,
+          style: THTextStyle.meta,
+          tone: THTone.onHeroSoft,
+          size: 12.0,
+        ),
+      ],
     ),
   );
 }
