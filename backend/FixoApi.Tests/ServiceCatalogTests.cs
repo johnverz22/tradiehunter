@@ -11,7 +11,7 @@ using Xunit;
 
 namespace FixoApi.Tests;
 
-/// <summary>Category tree rules, catalog CRUD guards and legacy trade labels.</summary>
+/// <summary>Two-level catalogue rules, service CRUD guards and legacy trade labels.</summary>
 public class ServiceCatalogTests
 {
     private sealed class NullAudit : IAuditLogService
@@ -30,7 +30,7 @@ public class ServiceCatalogTests
             => throw new NotSupportedException();
     }
 
-    // EnsureCreated applies HasData: the six built-in roots, their children and the ten services.
+    // EnsureCreated applies HasData: the six built-in categories and the ten services.
     private static FixoDbContext MakeDb()
     {
         var db = new FixoDbContext(new DbContextOptionsBuilder<FixoDbContext>()
@@ -86,23 +86,22 @@ public class ServiceCatalogTests
     }
 
     [Fact]
-    public async Task Admin_CanBuildThreeLevelsAndCrudAServiceUnderThem()
+    public async Task Admin_CanCreateTopLevelCategoriesAndCrudAService()
     {
         using var db = MakeDb();
         var audit = new NullAudit();
         var sut = MakeSut(db, audit);
 
         var a = await sut.CreateCategoryAsync(Category("Outdoor"), "admin");
-        var b = await sut.CreateCategoryAsync(Category("Water", a.Id), "admin");
-        var c = await sut.CreateCategoryAsync(Category("Pools", b.Id), "admin");
-        var service = await sut.CreateServiceAsync(new SaveServiceRequest { Name = "Pool cleaning", CategoryId = c.Id }, "admin");
+        var b = await sut.CreateCategoryAsync(Category("Water"), "admin");
+        var service = await sut.CreateServiceAsync(new SaveServiceRequest { Name = "Pool cleaning", CategoryId = a.Id }, "admin");
 
-        Assert.Equal(["Outdoor", "Water", "Pools"], service.CategoryPath);
+        Assert.Equal(["Outdoor"], service.CategoryPath);
         Assert.Equal("Outdoor", service.Category);
 
         await sut.UpdateServiceAsync(service.Id, new SaveServiceRequest { Name = "Pool care", CategoryId = b.Id }, "admin");
         Assert.True(await sut.DeleteServiceAsync(service.Id, "admin"));
-        Assert.True(await sut.DeleteCategoryAsync(c.Id, "admin"));
+        Assert.True(await sut.DeleteCategoryAsync(a.Id, "admin"));
         Assert.Contains("category.create", audit.Actions);
         Assert.Contains("service.update", audit.Actions);
         Assert.Contains("service.delete", audit.Actions);
@@ -110,27 +109,16 @@ public class ServiceCatalogTests
     }
 
     [Fact]
-    public async Task UpdateCategory_RejectsCycles()
+    public async Task Categories_CannotHaveSubCategories()
     {
         using var db = MakeDb();
         var sut = MakeSut(db);
         var a = await sut.CreateCategoryAsync(Category("A"), "admin");
-        var b = await sut.CreateCategoryAsync(Category("B", a.Id), "admin");
+        var b = await sut.CreateCategoryAsync(Category("B"), "admin");
 
+        await Assert.ThrowsAsync<ArgumentException>(() => sut.CreateCategoryAsync(Category("Child", a.Id), "admin"));
         await Assert.ThrowsAsync<ArgumentException>(() => sut.UpdateCategoryAsync(a.Id, Category("A", a.Id), "admin"));
         await Assert.ThrowsAsync<ArgumentException>(() => sut.UpdateCategoryAsync(a.Id, Category("A", b.Id), "admin"));
-    }
-
-    [Fact]
-    public async Task CreateCategory_StopsAtMaxDepth()
-    {
-        using var db = MakeDb();
-        var sut = MakeSut(db);
-        int? parent = null;
-        for (var level = 1; level <= ServiceCategory.MaxDepth; level++)
-            parent = (await sut.CreateCategoryAsync(Category($"L{level}", parent), "admin")).Id;
-
-        await Assert.ThrowsAsync<ArgumentException>(() => sut.CreateCategoryAsync(Category("Too deep", parent), "admin"));
     }
 
     [Fact]
@@ -143,22 +131,20 @@ public class ServiceCatalogTests
 
         var plumbing = (await sut.GetServicesAsync()).Single(s => s.Id == 1);
         Assert.Equal("Plumber", plumbing.Category);
-        Assert.Equal("Plumbing & gas", plumbing.CategoryPath[0]);
+        Assert.Equal(["Plumbing & gas"], plumbing.CategoryPath);
         await Assert.ThrowsAsync<CatalogConflictException>(() => sut.UpdateCategoryAsync(1, Category("Plumber", 3), "admin"));
         await Assert.ThrowsAsync<CatalogConflictException>(() => sut.DeleteCategoryAsync(1, "admin"));
     }
 
     [Fact]
-    public async Task DeleteCategory_BlocksWhenItHasChildrenOrServices()
+    public async Task DeleteCategory_BlocksWhenItHasServices()
     {
         using var db = MakeDb();
         var sut = MakeSut(db);
         var a = await sut.CreateCategoryAsync(Category("A"), "admin");
-        var b = await sut.CreateCategoryAsync(Category("B", a.Id), "admin");
-        await sut.CreateServiceAsync(new SaveServiceRequest { Name = "Thing", CategoryId = b.Id }, "admin");
+        await sut.CreateServiceAsync(new SaveServiceRequest { Name = "Thing", CategoryId = a.Id }, "admin");
 
         await Assert.ThrowsAsync<CatalogConflictException>(() => sut.DeleteCategoryAsync(a.Id, "admin"));
-        await Assert.ThrowsAsync<CatalogConflictException>(() => sut.DeleteCategoryAsync(b.Id, "admin"));
     }
 
     [Fact]
@@ -176,15 +162,16 @@ public class ServiceCatalogTests
     }
 
     [Fact]
-    public async Task UpdateCategory_ReordersSiblings()
+    public async Task UpdateCategory_ReordersTopLevelCategories()
     {
         using var db = MakeDb();
         var sut = MakeSut(db);
 
-        await sut.UpdateCategoryAsync(8, Category("Gas", 1, 0), "admin");
+        await sut.UpdateCategoryAsync(5, Category("Landscaper", null, 0), "admin");
 
-        var plumber = (await sut.GetCategoryTreeAsync()).Single(c => c.Id == 1);
-        Assert.Equal(["Gas", "Plumbing"], plumber.Children.Select(c => c.Name));
+        var tree = await sut.GetCategoryTreeAsync();
+        Assert.Equal("Landscaper", tree[0].Name);
+        Assert.Equal("Plumber", tree[1].Name);
     }
 
     [Fact]

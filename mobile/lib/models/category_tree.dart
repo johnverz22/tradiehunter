@@ -1,14 +1,14 @@
-/// The service category tree, rebuilt from the ancestry that every
-/// `GET /api/tradie/services` row carries (rows arrive in tree order).
+/// The two-level service catalogue (category > service), grouped from the
+/// ancestry that every `GET /api/tradie/services` row carries.
 library;
 
 const String kCategoryPathSeparator = ' › ';
 
-/// Full path such as `Plumber › Gas`, or [fallback] when the server sent none.
+/// Path label such as `Plumber › Gas`, or [fallback] when the server sent none.
 String categoryPathLabel(List<String> path, String fallback) =>
     path.isEmpty ? fallback : path.join(kCategoryPathSeparator);
 
-/// A catalog row that knows where it sits in the tree.
+/// A catalog row that knows which category it belongs to.
 abstract interface class CatalogItem {
   int get id;
   String get name;
@@ -16,7 +16,7 @@ abstract interface class CatalogItem {
   /// Top-level category code, e.g. `Plumber`.
   String get category;
 
-  /// Names from the top level down; empty from a server without categories.
+  /// Category names; one entry under the two-level catalogue.
   List<String> get categoryPath;
   List<int> get categoryPathIds;
 }
@@ -33,8 +33,9 @@ class CategoryNode<T extends CatalogItem> {
       services.length + children.fold(0, (sum, c) => sum + c.serviceCount);
 }
 
-/// Top-level nodes in the order the server listed them. A row without a path is
-/// grouped one level deep under its category code.
+/// Top-level categories in the order the server listed them. The catalogue is
+/// category > service, so every service attaches to its root category; deeper
+/// ancestry from an older server is ignored after the first entry.
 List<CategoryNode<T>> buildCategoryTree<T extends CatalogItem>(
   Iterable<T> items,
 ) {
@@ -43,27 +44,21 @@ List<CategoryNode<T>> buildCategoryTree<T extends CatalogItem>(
   for (final item in items) {
     final code = item.category.trim().isEmpty ? 'Other' : item.category.trim();
     final hasPath =
-        item.categoryPath.isNotEmpty &&
-        item.categoryPath.length == item.categoryPathIds.length;
-    final names = hasPath ? item.categoryPath : [code];
-    var siblings = roots;
-    CategoryNode<T>? node;
-    for (var i = 0; i < names.length; i++) {
-      final key = hasPath ? 'id:${item.categoryPathIds[i]}' : 'code:$code';
-      node = byKey[key];
-      if (node == null) {
-        node = CategoryNode<T>(key, names[i]);
-        byKey[key] = node;
-        siblings.add(node);
-      }
-      siblings = node.children;
+        item.categoryPath.isNotEmpty && item.categoryPathIds.isNotEmpty;
+    final key = hasPath ? 'id:${item.categoryPathIds.first}' : 'code:$code';
+    final name = hasPath ? item.categoryPath.first : code;
+    var node = byKey[key];
+    if (node == null) {
+      node = CategoryNode<T>(key, name);
+      byKey[key] = node;
+      roots.add(node);
     }
-    node!.services.add(item);
+    node.services.add(item);
   }
   return roots;
 }
 
-/// Every node that directly holds services, depth first, with its path label.
+/// Every top-level category that directly holds services, in order, with its label.
 List<({String label, String code, List<T> services})>
 categoryGroups<T extends CatalogItem>(Iterable<T> items) {
   final groups = <({String label, String code, List<T> services})>[];

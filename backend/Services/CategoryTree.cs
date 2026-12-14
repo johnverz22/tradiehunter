@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FixoApi.Services;
 
 /// <summary>
-/// An in-memory snapshot of the category tree and where each service sits in it. The catalog is
+/// An in-memory snapshot of the service categories and where each service sits. The catalog is
 /// small, so it is loaded whole instead of walked with recursive SQL.
 /// </summary>
 public sealed class CategoryTree
@@ -78,13 +78,14 @@ public sealed class CategoryTree
         {
             if (!_byId.ContainsKey(parentId)) return "The parent category does not exist.";
             if (categoryId is int self && PathTo(parentId).Any(c => c.Id == self))
-                return "A category cannot be moved under itself or one of its own sub-categories.";
+                return "A category cannot be moved under itself.";
         }
 
         var height = categoryId is int id ? Height(id) : 1;
-        return PathTo(newParentId).Count + height > ServiceCategory.MaxDepth
-            ? $"Categories can be at most {ServiceCategory.MaxDepth} levels deep."
-            : null;
+        if (PathTo(newParentId).Count + height <= ServiceCategory.MaxDepth) return null;
+        return ServiceCategory.MaxDepth == 1
+            ? "Categories cannot have sub-categories."
+            : $"Categories can be at most {ServiceCategory.MaxDepth} levels deep.";
     }
 
     /// <summary>An unused code for a new top-level category; never collides with a legacy label.</summary>

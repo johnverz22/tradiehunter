@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Pencil, Plus, Power, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Eye, MoreHorizontal } from 'lucide-react';
 import { Badge } from '../../../components/Badge';
 import { Button, IconButton } from '../../../components/Button';
 import type { AdminService, ServiceCategory } from '../../../services/adminApi';
 import { flattenTree } from '../lib/categoryTree';
+import { ServiceDetailModal } from './ServiceDetailModal';
 
 export interface CatalogActions {
   editCategory: (category: ServiceCategory) => void;
@@ -33,9 +34,13 @@ const requirementSummary = (s: AdminService): string =>
     .filter(Boolean)
     .join(' · ') || 'No requirements';
 
+const closeTreeMenu = (e: React.MouseEvent<HTMLElement>) =>
+  e.currentTarget.closest('details')?.removeAttribute('open');
+
 export const CategoryNode: React.FC<Props> = (props) => {
   const { category, index, siblingCount, services, busy, actions } = props;
   const [open, setOpen] = useState(true);
+  const [viewing, setViewing] = useState<AdminService | null>(null);
   // Two levels only: anything still filed under a sub-category is listed under its top category.
   const own = flattenTree([category]).flatMap(({ category: c }) =>
     services
@@ -45,7 +50,7 @@ export const CategoryNode: React.FC<Props> = (props) => {
   const empty = category.children.length === 0 && category.serviceCount === 0;
 
   return (
-    <li className="tree-root">
+    <li className={open ? 'tree-root' : 'tree-root tree-collapsed'}>
       <div className="tree-row">
         <IconButton
           label={`${open ? 'Collapse' : 'Expand'} ${category.name}`}
@@ -65,63 +70,77 @@ export const CategoryNode: React.FC<Props> = (props) => {
           <Button
             size="sm"
             kind="ghost"
-            icon={<Plus size={16} />}
             aria-label={`Add service to ${category.name}`}
             onClick={() => actions.addService(category.id)}
           >
             <span className="tree-label">Add service</span>
           </Button>
-          <Button
-            size="sm"
-            kind="ghost"
-            icon={<Pencil size={16} />}
-            aria-label={`Edit category ${category.name}`}
-            onClick={() => actions.editCategory(category)}
-          >
-            <span className="tree-label">Edit category</span>
-          </Button>
-          <Button
-            size="sm"
-            kind="ghost"
-            icon={<ArrowUp size={16} />}
-            aria-label={`Move up ${category.name}`}
-            disabled={busy || index === 0}
-            onClick={() => actions.moveCategory(category, index - 1)}
-          >
-            <span className="tree-label">Move up</span>
-          </Button>
-          <Button
-            size="sm"
-            kind="ghost"
-            icon={<ArrowDown size={16} />}
-            aria-label={`Move down ${category.name}`}
-            disabled={busy || index === siblingCount - 1}
-            onClick={() => actions.moveCategory(category, index + 1)}
-          >
-            <span className="tree-label">Move down</span>
-          </Button>
-          <Button
-            size="sm"
-            kind="ghost"
-            icon={<Power size={16} />}
-            aria-label={`${category.isActive ? 'Deactivate' : 'Activate'} ${category.name}`}
-            disabled={busy}
-            onClick={() => actions.toggleCategory(category)}
-          >
-            <span className="tree-label">{category.isActive ? 'Deactivate' : 'Activate'}</span>
-          </Button>
-          {empty && !category.isBuiltIn && (
-            <Button
-              size="sm"
-              kind="ghost"
-              className="tree-delete"
-              icon={<Trash2 size={16} />}
-              aria-label={`Delete ${category.name}`}
-              onClick={() => actions.deleteCategory(category)}
+          <details className="tree-menu">
+            <summary
+              className="btn btn-ghost btn-icon btn-sm"
+              aria-label={`More actions for ${category.name}`}
             >
-              <span className="tree-label">Delete</span>
-            </Button>
-          )}
+              <MoreHorizontal size={16} aria-hidden="true" />
+            </summary>
+            <div className="more-menu-list">
+              <button
+                type="button"
+                aria-label={`Edit category ${category.name}`}
+                onClick={(e) => {
+                  closeTreeMenu(e);
+                  actions.editCategory(category);
+                }}
+              >
+                Edit category
+              </button>
+              <button
+                type="button"
+                aria-label={`Move up ${category.name}`}
+                disabled={busy || index === 0}
+                onClick={(e) => {
+                  closeTreeMenu(e);
+                  actions.moveCategory(category, index - 1);
+                }}
+              >
+                Move up
+              </button>
+              <button
+                type="button"
+                aria-label={`Move down ${category.name}`}
+                disabled={busy || index === siblingCount - 1}
+                onClick={(e) => {
+                  closeTreeMenu(e);
+                  actions.moveCategory(category, index + 1);
+                }}
+              >
+                Move down
+              </button>
+              <button
+                type="button"
+                aria-label={`${category.isActive ? 'Deactivate' : 'Activate'} ${category.name}`}
+                disabled={busy}
+                onClick={(e) => {
+                  closeTreeMenu(e);
+                  actions.toggleCategory(category);
+                }}
+              >
+                {category.isActive ? 'Deactivate' : 'Activate'}
+              </button>
+              {empty && !category.isBuiltIn && (
+                <button
+                  type="button"
+                  className="danger"
+                  aria-label={`Delete ${category.name}`}
+                  onClick={(e) => {
+                    closeTreeMenu(e);
+                    actions.deleteCategory(category);
+                  }}
+                >
+                  Delete
+                </button>
+              )}
+            </div>
+          </details>
         </div>
       </div>
       {open && own.length > 0 && (
@@ -134,29 +153,34 @@ export const CategoryNode: React.FC<Props> = (props) => {
                 <span className="block t-meta muted">{requirementSummary(service)}</span>
               </div>
               <div className="tree-actions">
-                <Button
+                <IconButton
+                  label={`View ${service.name}`}
                   size="sm"
                   kind="ghost"
-                  icon={<Pencil size={16} />}
-                  aria-label={`Edit ${service.name}`}
-                  onClick={() => actions.editService(service)}
+                  onClick={() => setViewing(service)}
                 >
-                  <span className="tree-label">Edit</span>
-                </Button>
-                <Button
-                  size="sm"
-                  kind="ghost"
-                  className="tree-delete"
-                  icon={<Trash2 size={16} />}
-                  aria-label={`Delete ${service.name}`}
-                  onClick={() => actions.deleteService(service)}
-                >
-                  <span className="tree-label">Delete</span>
-                </Button>
+                  <Eye size={16} />
+                </IconButton>
               </div>
             </li>
           ))}
         </ul>
+      )}
+      {viewing && (
+        <ServiceDetailModal
+          service={viewing}
+          onClose={() => setViewing(null)}
+          onEdit={() => {
+            const service = viewing;
+            setViewing(null);
+            actions.editService(service);
+          }}
+          onDelete={() => {
+            const service = viewing;
+            setViewing(null);
+            actions.deleteService(service);
+          }}
+        />
       )}
     </li>
   );

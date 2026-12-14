@@ -38,6 +38,7 @@ Future<void> _pump(
   bool disableAnimations = false,
   VoidCallback? onTryAgain,
   VoidCallback? onCancel,
+  VoidCallback? onGoBack,
   ThemeMode themeMode = ThemeMode.light,
   double width = 360,
   double scale = 1.0,
@@ -64,6 +65,7 @@ Future<void> _pump(
         themeMode: themeMode,
         onTryAgain: onTryAgain ?? () {},
         onCancel: onCancel ?? () {},
+        onGoBack: onGoBack ?? () {},
       ),
     ),
   );
@@ -187,6 +189,22 @@ void main() {
       expect(find.text('Go Back'), findsOneWidget);
       expect(find.text('Cancel'), findsNothing);
       expect(find.text('Try again'), findsNothing);
+    });
+
+    testWidgets('Go Back leaves without cancelling the held-open job', (
+      tester,
+    ) async {
+      var backs = 0;
+      var cancels = 0;
+      await _pump(
+        tester,
+        progress: _noTradie,
+        onGoBack: () => backs++,
+        onCancel: () => cancels++,
+      );
+      await tester.tap(find.byKey(const Key('radar_cancel_button')));
+      expect(backs, 1);
+      expect(cancels, 0);
     });
 
     testWidgets('no tradie found uses the server reason when given', (

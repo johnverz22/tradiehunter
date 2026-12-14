@@ -36,6 +36,7 @@ class MatchRepo extends JobsRepository {
   int triggerCalls = 0;
   int jobReads = 0;
   int offerReads = 0;
+  int cancelCalls = 0;
 
   @override
   Future<bool> triggerMatch(String jobId) async {
@@ -57,6 +58,12 @@ class MatchRepo extends JobsRepository {
 
   @override
   Future<List<TradieMatch>> getMatches(String jobId) async => matches;
+
+  @override
+  Future<bool> cancelJob(String jobId) async {
+    cancelCalls++;
+    return true;
+  }
 }
 
 class MatchHub extends JobHubClient {
@@ -408,6 +415,40 @@ void main() {
       expect(find.text('Go Back'), findsOneWidget);
       expect(find.text('Cancel'), findsNothing);
     });
+
+    testWidgets(
+      'Go Back after MatchingExhausted keeps the job open (13b R3 hold)',
+      (tester) async {
+        final repo = MatchRepo();
+        final hub = MatchHub();
+        await mount(
+          tester,
+          const ThMatchingScreen(jobId: '42'),
+          repo: repo,
+          hub: hub,
+          disableAnimations: true,
+        );
+        hub.offerEvents.add(
+          const OfferLifecycleEvent(
+            jobId: '42',
+            offerId: '',
+            tradieId: '',
+            eventType: OfferEventType.exhausted,
+            offerIndex: 1,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Go Back'), findsOneWidget);
+
+        await tester.tap(find.text('Go Back'));
+        await tester.pumpAndSettle();
+
+        // The server holds the job open after exhaustion — leaving the
+        // screen must not cancel it.
+        expect(repo.cancelCalls, 0);
+        expect(find.text('Destination /jobs/42/tradies'), findsOneWidget);
+      },
+    );
 
     testWidgets('reduced motion swaps radar for static badge', (tester) async {
       await mount(

@@ -408,8 +408,8 @@ public class ProfileService : IProfileService
     }
 
     /// <summary>
-    /// The bookable services in category-tree order. Each row carries its ancestry, so clients can
-    /// rebuild the tree; <c>Category</c> stays the top-level code that older builds read.
+    /// The bookable services in category order. Each row carries its category path, so clients can
+    /// group them; <c>Category</c> stays the top-level code that older builds read.
     /// </summary>
     public async Task<List<ServiceCatalogDto>> GetServicesAsync()
     {

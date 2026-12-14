@@ -118,7 +118,7 @@ class TradieOnboardingState {
   bool get isLastStep => step == stepCount - 1;
   bool get hasSelectedServices => rates.isNotEmpty;
 
-  /// Services grouped by category path, in tree order, with the tradie's
+  /// Services grouped by category, in catalogue order, with the tradie's
   /// primary trade first.
   List<({String label, String code, List<TradieService> services})>
   get serviceGroups {

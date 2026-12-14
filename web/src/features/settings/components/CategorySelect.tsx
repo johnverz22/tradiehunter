@@ -11,7 +11,7 @@ interface Props extends FieldControlProps {
   onChange: (id: number | null) => void;
 }
 
-/** A select over the category tree. Each option shows its full path, so depth never relies on indent. */
+/** A select over the categories. Each option shows its path, kept for older nested payloads. */
 export const CategorySelect: React.FC<Props> = ({ options, value, emptyLabel, onChange, ...rest }) => (
   <span className="select-wrap">
     <select

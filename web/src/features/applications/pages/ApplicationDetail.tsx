@@ -368,8 +368,9 @@ export const ApplicationDetail: React.FC = () => {
               <>
                 <p>
                   Eligible for {data.offerableServiceCount} of {data.serviceCount}{' '}
-                  {data.serviceCount === 1 ? 'service' : 'services'}. Still hidden:
+                  {data.serviceCount === 1 ? 'service' : 'services'}.
                 </p>
+                <p className="t-label c-soft">Still hidden</p>
                 <EligibilityReasonsList reasons={data.eligibilityReasons} />
               </>
             )

@@ -332,9 +332,6 @@ hr {
 }
 .more-menu-list {
   position: absolute;
-  right: 0;
-  bottom: 100%;
-  margin-bottom: var(--sp-2);
   z-index: 30;
   min-width: 12rem;
   padding: var(--sp-1_5);
@@ -342,6 +339,11 @@ hr {
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   box-shadow: var(--sh-pop);
+}
+.more-menu .more-menu-list {
+  right: 0;
+  bottom: 100%;
+  margin-bottom: var(--sp-2);
 }
 .more-menu-list button {
   display: flex;
@@ -366,6 +368,10 @@ hr {
 .more-menu-list button:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
+}
+.more-menu-list button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* Audit diff dialog (app-level; tokens only). The kit has no code block; design-system gap
@@ -435,6 +441,29 @@ button.cell-link {
 .tree-root + .tree-root {
   margin-top: var(--sp-4);
 }
+/* A collapsed category is a single thin row, so the gap around it shrinks. */
+.tree-collapsed + .tree-root,
+.tree-root + .tree-collapsed {
+  margin-top: var(--sp-2);
+}
+/* The category's ⋯ menu opens downward from its row (the kit's `.more-menu` opens up
+   for the phone action bar). Same <details> disclosure, same list styling. */
+.tree-menu {
+  position: relative;
+  flex: none;
+}
+.tree-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.tree-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.tree-menu .more-menu-list {
+  right: 0;
+  top: 100%;
+  margin-top: var(--sp-1);
+}
 .tree-root > .tree-row {
   padding-inline: var(--sp-2);
   background: var(--surface-alt);
@@ -470,9 +499,6 @@ button.cell-link {
   min-height: var(--sz-touch);
   padding-block: var(--sp-1);
   border-radius: var(--r-control);
-}
-.tree-service:hover {
-  background: var(--surface-alt);
 }
 .tree-name {
   display: flex;
@@ -545,6 +571,7 @@ button.cell-link {
 }
 .tree-root > .tree-row > .tree-actions {
   flex: 0 1 auto;
+  margin-inline-start: auto;
 }
 /* An unavailable Move stays in place, so the columns line up, without the kit's grey box. */
 .tree-actions .btn-ghost:disabled {

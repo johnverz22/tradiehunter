@@ -24,16 +24,16 @@ const _catalog = [
 ];
 
 void main() {
-  test('rebuilds a three level tree from row ancestry', () {
+  test('groups services under their top-level category', () {
     final root = buildCategoryTree(_catalog).single;
 
     expect(root.serviceCount, 2);
-    expect(root.services.single.id, 2);
-    expect(root.children.single.children.single.name, 'Appliances');
-    expect(categoryGroups(_catalog).map((g) => g.label), [
-      'Plumber',
-      'Plumber › Gas › Appliances',
-    ]);
+    expect(root.services.map((s) => s.id), [1, 2]);
+    expect(root.children, isEmpty);
+    final groups = categoryGroups(_catalog);
+    expect(groups, hasLength(1));
+    expect(groups.single.label, 'Plumber');
+    expect(groups.single.services, hasLength(2));
   });
 
   test('a row without a path groups under its code', () {
@@ -64,7 +64,7 @@ void main() {
     expect(options.last.wireName, 'Locksmith');
   });
 
-  testWidgets('browser fits 320px at text scale 2 down to a leaf', (
+  testWidgets('browser fits 320px at text scale 2 down to a service', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 640);
@@ -94,10 +94,10 @@ void main() {
           ),
         ),
       );
-      for (final name in ['Plumber', 'Gas', 'Appliances']) {
-        await tester.tap(find.text(name));
-        await tester.pumpAndSettle();
-      }
+      await tester.tap(find.text('Plumber'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('LPG hob install'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('LPG hob install'));
       expect(picked, 1);
       expect(tester.takeException(), isNull);

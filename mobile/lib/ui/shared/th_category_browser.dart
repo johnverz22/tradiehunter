@@ -5,8 +5,8 @@ import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import '../feedback/th_state_view.dart';
 
-/// Drill-down over the category tree: sub-categories first, then the services of
-/// the current level. A non-empty [query] lists matching services instead.
+/// Drill-down over the two-level catalogue: pick a category, then one of its
+/// services. A non-empty [query] lists matching services instead.
 class ThCategoryBrowser<T extends CatalogItem> extends StatefulWidget {
   const ThCategoryBrowser({
     super.key,

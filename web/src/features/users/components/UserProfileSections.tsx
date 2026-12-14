@@ -358,8 +358,9 @@ export const EligibilityCard: React.FC<{ details: AdminTradieDetails }> = ({ det
           <>
             <p>
               Eligible for {details.offerableServiceCount} of {details.rates.length}{' '}
-              {details.rates.length === 1 ? 'service' : 'services'}. Still hidden:
+              {details.rates.length === 1 ? 'service' : 'services'}.
             </p>
+            <p className="t-label c-soft">Still hidden</p>
             <EligibilityReasonsList reasons={details.eligibilityReasons} />
           </>
         )

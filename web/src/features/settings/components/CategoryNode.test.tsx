@@ -19,7 +19,7 @@ const category: ServiceCategory = {
   children: [],
 };
 
-it('offers the category actions directly on its row', async () => {
+it('offers the category actions in its row menu', async () => {
   const user = userEvent.setup();
   const actions = { moveCategory: vi.fn() } as unknown as CatalogActions;
   render(
@@ -34,15 +34,27 @@ it('offers the category actions directly on its row', async () => {
       />
     </ul>,
   );
+  await user.click(screen.getByLabelText('More actions for Gas'));
   // Last sibling: nowhere further down to go.
   expect(screen.getByRole('button', { name: 'Move down Gas' })).toHaveProperty('disabled', true);
   await user.click(screen.getByRole('button', { name: 'Move up Gas' }));
   expect(actions.moveCategory).toHaveBeenCalledWith(category, 0);
 });
 
-it('lists sub-category services directly under the top category', () => {
+it('lists sub-category services directly under the top category', async () => {
+  const user = userEvent.setup();
+  const actions = { editService: vi.fn(), deleteService: vi.fn() } as unknown as CatalogActions;
   const root = { ...category, id: 1, name: 'Plumber', children: [category] };
-  const service = { id: 2, name: 'Gasfitting', categoryId: 7, requiredCredentialTypes: [] };
+  const service = {
+    id: 2,
+    name: 'Gasfitting',
+    categoryId: 7,
+    category: 'Gas',
+    categoryPath: ['Plumber', 'Gas'],
+    requiresLicence: false,
+    requiresInsurance: false,
+    requiredCredentialTypes: [],
+  };
   render(
     <ul>
       <CategoryNode
@@ -51,11 +63,14 @@ it('lists sub-category services directly under the top category', () => {
         siblingCount={1}
         services={[service as unknown as AdminService]}
         busy={false}
-        actions={{} as CatalogActions}
+        actions={actions}
       />
     </ul>,
   );
 
-  expect(screen.getByRole('button', { name: 'Edit Gasfitting' })).toBeTruthy();
   expect(screen.queryByText('Gas')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'View Gasfitting' }));
+  expect(screen.getByRole('dialog')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
+  expect(actions.editService).toHaveBeenCalledWith(service);
 });

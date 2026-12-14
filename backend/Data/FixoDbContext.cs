@@ -67,6 +67,8 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
             entity.HasOne(c => c.Parent).WithMany(c => c.Children)
                 .HasForeignKey(c => c.ParentId).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(c => c.Code).IsUnique();
+            entity.ToTable("ServiceCategories", t =>
+                t.HasCheckConstraint("CK_ServiceCategories_TopLevelOnly", "\"ParentId\" IS NULL"));
         });
 
         builder.Entity<Service>()
@@ -352,30 +354,23 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
         });
 
         // P10-07: Seed initial NZ catalog
-        // P10-07: Seed initial NZ catalog
         builder.Entity<ServiceCategory>().HasData(
             new ServiceCategory { Id = 1, Name = "Plumber", Code = TradeCodes.Plumber, SortOrder = 0 },
             new ServiceCategory { Id = 2, Name = "Electrician", Code = TradeCodes.Electrician, SortOrder = 1 },
             new ServiceCategory { Id = 3, Name = "Builder", Code = TradeCodes.Builder, SortOrder = 2 },
             new ServiceCategory { Id = 4, Name = "Painter", Code = TradeCodes.Painter, SortOrder = 3 },
             new ServiceCategory { Id = 5, Name = "Landscaper", Code = TradeCodes.Landscaper, SortOrder = 4 },
-            new ServiceCategory { Id = 6, Name = "General", Code = TradeCodes.General, SortOrder = 5 },
-            new ServiceCategory { Id = 7, Name = "Plumbing", ParentId = 1, SortOrder = 0 },
-            new ServiceCategory { Id = 8, Name = "Gas", ParentId = 1, SortOrder = 1 },
-            new ServiceCategory { Id = 9, Name = "Wiring", ParentId = 2, SortOrder = 0 },
-            new ServiceCategory { Id = 10, Name = "Appliances", ParentId = 2, SortOrder = 1 },
-            new ServiceCategory { Id = 11, Name = "Carpentry & decks", ParentId = 3, SortOrder = 0 },
-            new ServiceCategory { Id = 12, Name = "Roofing", ParentId = 3, SortOrder = 1 }
+            new ServiceCategory { Id = 6, Name = "General", Code = TradeCodes.General, SortOrder = 5 }
         );
 
         builder.Entity<Service>().HasData(
-            new Service { Id = 1, Name = "Plumbing", CategoryId = 7, RequiresLicence = true, LicenceBoard = "PGDB" },
-            new Service { Id = 2, Name = "Gasfitting", CategoryId = 8, RequiresLicence = true, LicenceBoard = "PGDB" },
-            new Service { Id = 3, Name = "Electrical Wiring", CategoryId = 9, RequiresLicence = true, LicenceBoard = "EWRB" },
-            new Service { Id = 4, Name = "Appliance Repair", CategoryId = 10, RequiresLicence = false },
-            new Service { Id = 5, Name = "Carpentry", CategoryId = 11, RequiresLicence = false },
-            new Service { Id = 6, Name = "Decking", CategoryId = 11, RequiresLicence = false },
-            new Service { Id = 7, Name = "Roofing", CategoryId = 12, RequiresLicence = false },
+            new Service { Id = 1, Name = "Plumbing", CategoryId = 1, RequiresLicence = true, LicenceBoard = "PGDB" },
+            new Service { Id = 2, Name = "Gasfitting", CategoryId = 1, RequiresLicence = true, LicenceBoard = "PGDB" },
+            new Service { Id = 3, Name = "Electrical Wiring", CategoryId = 2, RequiresLicence = true, LicenceBoard = "EWRB" },
+            new Service { Id = 4, Name = "Appliance Repair", CategoryId = 2, RequiresLicence = false },
+            new Service { Id = 5, Name = "Carpentry", CategoryId = 3, RequiresLicence = false },
+            new Service { Id = 6, Name = "Decking", CategoryId = 3, RequiresLicence = false },
+            new Service { Id = 7, Name = "Roofing", CategoryId = 3, RequiresLicence = false },
             new Service { Id = 8, Name = "Painting", CategoryId = 4, RequiresLicence = false },
             new Service { Id = 9, Name = "Lawn Mowing", CategoryId = 5, RequiresLicence = false },
             new Service { Id = 10, Name = "General Handyman", CategoryId = 6, RequiresLicence = false }

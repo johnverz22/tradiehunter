@@ -26,11 +26,15 @@ public interface IPhotoUrlSigner
 public class PhotoUrlSigner : IPhotoUrlSigner
 {
     private readonly IBlobStorageService _blob;
+    private readonly string _photosContainer;
     private readonly TimeSpan _ttl;
 
     public PhotoUrlSigner(IBlobStorageService blob, IConfiguration config)
     {
         _blob = blob;
+        // Job photos live in the photos container — never the credentials
+        // default that GetReadSasUriAsync falls back to on null.
+        _photosContainer = config["AzureBlob:PhotosContainer"] ?? "th-photos";
         var minutes = config.GetValue<int>("Photos:SasTtlMinutes", 30);
         _ttl = TimeSpan.FromMinutes(minutes);
     }
@@ -38,9 +42,7 @@ public class PhotoUrlSigner : IPhotoUrlSigner
     /// <inheritdoc />
     public async Task<string> SignAsync(string blobKey)
     {
-        // Passes null for container so IBlobStorageService uses its default
-        // photos container (th-photos / configured override).
-        var uri = await _blob.GetReadSasUriAsync(blobKey, container: null, validFor: _ttl);
+        var uri = await _blob.GetReadSasUriAsync(blobKey, _photosContainer, validFor: _ttl);
         return uri.ToString();
     }
 }

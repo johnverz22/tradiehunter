@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FixoApi.Controllers;
 
-/// <summary>Service category tree and service CRUD.</summary>
+/// <summary>Service categories and service CRUD.</summary>
 public partial class AdminController
 {
     [HttpGet("service-categories")]

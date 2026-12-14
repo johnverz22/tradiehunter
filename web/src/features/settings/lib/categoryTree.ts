@@ -8,7 +8,7 @@ export interface FlatCategory {
   path: string[];
 }
 
-/** Depth-first, in display order. */
+/** Depth-first, in display order. Kept for older payloads that still carry children. */
 export function flattenTree(nodes: ServiceCategory[], parentPath: string[] = []): FlatCategory[] {
   return nodes.flatMap((category) => {
     const path = [...parentPath, category.name];

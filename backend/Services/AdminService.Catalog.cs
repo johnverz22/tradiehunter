@@ -39,11 +39,10 @@ public partial class AdminService
         {
             Name = name,
             Description = Blank(request.Description),
-            ParentId = request.ParentId,
             IsActive = request.IsActive,
-            Code = request.ParentId is null ? tree.NewCode(name) : null,
+            Code = tree.NewCode(name),
         };
-        Place(category, tree.ChildrenOf(request.ParentId), request.SortOrder);
+        Place(category, tree.ChildrenOf(null), request.SortOrder);
         _db.ServiceCategories.Add(category);
         await _db.SaveChangesAsync();
 
@@ -66,16 +65,15 @@ public partial class AdminService
         var name = ValidateCategory(tree, id, request);
 
         var before = Snapshot(category);
-        // Computed before ParentId changes, so the list is the destination's siblings.
-        var siblings = tree.ChildrenOf(request.ParentId).Where(c => c.Id != id).ToList();
+        var siblings = tree.ChildrenOf(null).Where(c => c.Id != id).ToList();
         var position = request.SortOrder
-            ?? (moved ? siblings.Count : tree.ChildrenOf(category.ParentId).ToList().FindIndex(c => c.Id == id));
+            ?? (moved ? siblings.Count : tree.ChildrenOf(null).ToList().FindIndex(c => c.Id == id));
 
         category.Name = name;
         category.Description = Blank(request.Description);
         category.IsActive = request.IsActive;
-        category.ParentId = request.ParentId;
-        if (category.ParentId is null) category.Code ??= tree.NewCode(name);
+        category.ParentId = null;
+        category.Code ??= tree.NewCode(name);
         Place(category, siblings, position);
         await _db.SaveChangesAsync();
 
@@ -93,11 +91,10 @@ public partial class AdminService
         if (TradeCodes.IsBuiltIn(category.Code))
             throw new CatalogConflictException(
                 $"\"{category.Name}\" is a built-in trade and cannot be deleted. Deactivate it instead.");
-        var children = await _db.ServiceCategories.CountAsync(c => c.ParentId == id);
         var services = await _db.Services.CountAsync(s => s.CategoryId == id);
-        if (children > 0 || services > 0)
+        if (services > 0)
             throw new CatalogConflictException(
-                $"Only an empty category can be deleted. This one has {children} sub-categories and {services} services.");
+                $"Only an empty category can be deleted. This one has {services} services.");
         // Jobs and tradies keep a top-level code, so a code in use must keep its category.
         if (category.Code is { } code
             && (await _db.Jobs.AnyAsync(j => j.Category == code)
@@ -221,9 +218,9 @@ public partial class AdminService
             throw new ArgumentException(
                 $"Description must be {ServiceCategory.DescriptionMaxLength} characters or fewer.");
         if (tree.ParentError(id, request.ParentId) is { } error) throw new ArgumentException(error);
-        if (tree.ChildrenOf(request.ParentId)
+        if (tree.ChildrenOf(null)
             .Any(c => c.Id != id && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)))
-            throw new CatalogConflictException($"There is already a category called \"{name}\" at this level.");
+            throw new CatalogConflictException($"There is already a category called \"{name}\".");
         return name;
     }
 

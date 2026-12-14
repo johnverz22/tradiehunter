@@ -422,11 +422,28 @@ class _ThMatchingScreenState extends ConsumerState<ThMatchingScreen> {
       themeMode: ref.watch(themeModeProvider),
       onTryAgain: _dispatch,
       onCancel: _cancelMatching,
+      onGoBack: _goBack,
     );
   }
 
-  /// Radar Cancel / Go Back. Factual cancel: DELETE /api/jobs/:id, then back
-  /// to the tradie list — the run itself is server-owned.
+  /// Radar "Go Back" after the run ended without a match. The server holds
+  /// the job open for `Matching:ExhaustedHoldHours` (13b R3), so this only
+  /// leaves the screen — cancelling here would kill a job that is meant to
+  /// stay open for manual pickup or the hold-expiry job.
+  Future<void> _goBack() async {
+    _stallTimer?.cancel();
+    await _leave();
+    if (mounted) {
+      context.pushReplacement('/jobs/${widget.jobId}/tradies');
+      THNotice.info(
+        context,
+        'Your job is still open — pick a tradie or we\'ll keep looking.',
+      );
+    }
+  }
+
+  /// Radar Cancel. Factual cancel: DELETE /api/jobs/:id, then back to the
+  /// tradie list — the run itself is server-owned.
   Future<void> _cancelMatching() async {
     _stallTimer?.cancel();
     await _leave();

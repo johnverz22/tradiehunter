@@ -165,7 +165,7 @@ public class P0QaFixesTests
     }
 
     [Fact]
-    public async Task PhotoUrlSigner_UsesDefault30MinuteTtlAndNullContainer()
+    public async Task PhotoUrlSigner_UsesDefault30MinuteTtlAndPhotosContainer()
     {
         var blob = new SpyBlobStorageService();
         var config = new ConfigurationBuilder().Build();
@@ -174,7 +174,7 @@ public class P0QaFixesTests
         var url = await signer.SignAsync("jobs/1/abc.jpg");
 
         Assert.StartsWith("https://sas.example.test/th-photos/jobs/1/abc.jpg?sig=", url);
-        Assert.Null(blob.LastContainer);
+        Assert.Equal("th-photos", blob.LastContainer);
         Assert.Equal(TimeSpan.FromMinutes(30), blob.LastValidFor);
     }
 

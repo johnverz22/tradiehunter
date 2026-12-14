@@ -28,6 +28,7 @@ class ThRadarScreen extends StatelessWidget {
     required this.busy,
     required this.onTryAgain,
     required this.onCancel,
+    required this.onGoBack,
     this.themeMode = ThemeMode.system,
   });
 
@@ -48,8 +49,13 @@ class ThRadarScreen extends StatelessWidget {
 
   final VoidCallback onTryAgain;
 
-  /// "Cancel", or "Go Back" once the run has ended without a match.
+  /// "Cancel" while the run is in flight.
   final VoidCallback onCancel;
+
+  /// "Go Back" once the run ended without a match. The server holds the job
+  /// open after exhaustion (13b R3), so this must only navigate away — never
+  /// cancel the job.
+  final VoidCallback onGoBack;
 
   /// The app's theme preference; the caller passes it so `lib/ui/**` never
   /// reads `views/**`.
@@ -112,7 +118,7 @@ class ThRadarScreen extends StatelessWidget {
                   key: const Key('radar_cancel_button'),
                   label: noTradie ? 'Go Back' : 'Cancel',
                   kind: noTradie ? THButtonKind.secondary : THButtonKind.ghost,
-                  onPressed: onCancel,
+                  onPressed: noTradie ? onGoBack : onCancel,
                 ),
               ],
             ),

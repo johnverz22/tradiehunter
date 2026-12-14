@@ -17,7 +17,7 @@ import 'package:flutter/material.dart' show TimeOfDay;
 
 import 'category_tree.dart';
 
-/// A trade in the backend `Service` catalog (`GET /api/tradie/services`).
+/// A service in the backend catalog (`GET /api/tradie/services`).
 class TradieService implements CatalogItem {
   @override
   final int id;

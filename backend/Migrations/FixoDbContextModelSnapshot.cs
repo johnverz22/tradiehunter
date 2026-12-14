@@ -1300,7 +1300,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 1,
-                            CategoryId = 7,
+                            CategoryId = 1,
                             LicenceBoard = "PGDB",
                             Name = "Plumbing",
                             RequiresInsurance = false,
@@ -1309,7 +1309,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 2,
-                            CategoryId = 8,
+                            CategoryId = 1,
                             LicenceBoard = "PGDB",
                             Name = "Gasfitting",
                             RequiresInsurance = false,
@@ -1318,7 +1318,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 3,
-                            CategoryId = 9,
+                            CategoryId = 2,
                             LicenceBoard = "EWRB",
                             Name = "Electrical Wiring",
                             RequiresInsurance = false,
@@ -1327,7 +1327,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 4,
-                            CategoryId = 10,
+                            CategoryId = 2,
                             Name = "Appliance Repair",
                             RequiresInsurance = false,
                             RequiresLicence = false
@@ -1335,7 +1335,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 5,
-                            CategoryId = 11,
+                            CategoryId = 3,
                             Name = "Carpentry",
                             RequiresInsurance = false,
                             RequiresLicence = false
@@ -1343,7 +1343,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 6,
-                            CategoryId = 11,
+                            CategoryId = 3,
                             Name = "Decking",
                             RequiresInsurance = false,
                             RequiresLicence = false
@@ -1351,7 +1351,7 @@ namespace FixoApi.Migrations
                         new
                         {
                             Id = 7,
-                            CategoryId = 12,
+                            CategoryId = 3,
                             Name = "Roofing",
                             RequiresInsurance = false,
                             RequiresLicence = false
@@ -1419,7 +1419,10 @@ namespace FixoApi.Migrations
 
                     b.HasIndex("ParentId");
 
-                    b.ToTable("ServiceCategories");
+                    b.ToTable("ServiceCategories", t =>
+                        {
+                            t.HasCheckConstraint("CK_ServiceCategories_TopLevelOnly", "\"ParentId\" IS NULL");
+                        });
 
                     b.HasData(
                         new { Id = 1, Code = "Plumber", IsActive = true, Name = "Plumber", ParentId = (int?)null, SortOrder = 0 },
@@ -1427,13 +1430,7 @@ namespace FixoApi.Migrations
                         new { Id = 3, Code = "Builder", IsActive = true, Name = "Builder", ParentId = (int?)null, SortOrder = 2 },
                         new { Id = 4, Code = "Painter", IsActive = true, Name = "Painter", ParentId = (int?)null, SortOrder = 3 },
                         new { Id = 5, Code = "Landscaper", IsActive = true, Name = "Landscaper", ParentId = (int?)null, SortOrder = 4 },
-                        new { Id = 6, Code = "General", IsActive = true, Name = "General", ParentId = (int?)null, SortOrder = 5 },
-                        new { Id = 7, Code = (string)null, IsActive = true, Name = "Plumbing", ParentId = (int?)1, SortOrder = 0 },
-                        new { Id = 8, Code = (string)null, IsActive = true, Name = "Gas", ParentId = (int?)1, SortOrder = 1 },
-                        new { Id = 9, Code = (string)null, IsActive = true, Name = "Wiring", ParentId = (int?)2, SortOrder = 0 },
-                        new { Id = 10, Code = (string)null, IsActive = true, Name = "Appliances", ParentId = (int?)2, SortOrder = 1 },
-                        new { Id = 11, Code = (string)null, IsActive = true, Name = "Carpentry & decks", ParentId = (int?)3, SortOrder = 0 },
-                        new { Id = 12, Code = (string)null, IsActive = true, Name = "Roofing", ParentId = (int?)3, SortOrder = 1 });
+                        new { Id = 6, Code = "General", IsActive = true, Name = "General", ParentId = (int?)null, SortOrder = 5 });
                 });
 
             modelBuilder.Entity("FixoApi.Models.StaffNotification", b =>

@@ -480,6 +480,7 @@ public class AdminServiceDto
     /// <summary>Top-level category code.</summary>
     public string Category { get; set; } = string.Empty;
     public int CategoryId { get; set; }
+    /// <summary>Category names; one entry under the two-level catalogue.</summary>
     public List<string> CategoryPath { get; set; } = new();
     public bool RequiresLicence { get; set; }
     public string? LicenceBoard { get; set; }
@@ -632,7 +633,7 @@ public sealed record StaffNotificationListDto(
     IReadOnlyList<StaffNotificationDto> Items,
     int UnreadCount);
 
-/// <summary>One category with its sub-categories, as staff manage them.</summary>
+/// <summary>One top-level category, as staff manage it. <see cref="Children"/> stays empty for older clients.</summary>
 public class AdminCategoryDto
 {
     public int Id { get; set; }
@@ -643,7 +644,7 @@ public class AdminCategoryDto
     public bool IsActive { get; set; }
     /// <summary>One of the six original trades: cannot be moved or deleted.</summary>
     public bool IsBuiltIn { get; set; }
-    /// <summary>Services directly in this category (not counting sub-categories).</summary>
+    /// <summary>Services in this category.</summary>
     public int ServiceCount { get; set; }
     public List<AdminCategoryDto> Children { get; set; } = new();
 }
@@ -653,9 +654,9 @@ public class SaveCategoryRequest
 {
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
-    /// <summary>Null means top level.</summary>
+    /// <summary>Sub-categories are not supported; send null.</summary>
     public int? ParentId { get; set; }
-    /// <summary>Position among siblings, from 0. Null keeps the position, or appends when new or moved.</summary>
+    /// <summary>Position among the top-level categories, from 0. Null keeps the position, or appends when new.</summary>
     public int? SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
 }
