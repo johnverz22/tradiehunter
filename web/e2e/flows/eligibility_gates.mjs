@@ -12,9 +12,13 @@ export default async function run(ctx) {
   await ctx.scene('service_requirements', async () => {
     await ctx.caption(`Admin: enables insurance requirement on ${svcName}`);
     await ctx.goto('/settings/services');
-    const edit = ctx.page.getByRole('button', { name: `Edit ${svcName}`, exact: true });
-    await edit.waitFor({ state: 'visible', timeout: 10_000 });
-    await ctx.click(edit);
+    // Services are read-only rows in the catalog tree: open the detail modal,
+    // then hand off to its Edit button to reach the service form.
+    const view = ctx.page.getByRole('button', { name: `View ${svcName}`, exact: true });
+    await view.waitFor({ state: 'visible', timeout: 10_000 });
+    await ctx.click(view);
+    const detail = ctx.page.getByRole('dialog');
+    await ctx.click(detail.getByRole('button', { name: 'Edit', exact: true }));
 
     const dialog = ctx.page.getByRole('dialog');
     const insCheckbox = dialog.getByLabel(/Needs insurance/i);

@@ -56,7 +56,7 @@ Future<void> safetyHomeownerUi(
   await _openProfileMenu(tester, 'Report user');
   expect(find.text('Report abuse'), findsOneWidget);
   final reason = find.descendant(
-    of: find.byType(AlertDialog),
+    of: find.byType(Dialog),
     matching: find.byType(TextField),
   );
   await Demo.type(tester, reason, kSafetyReportReason);

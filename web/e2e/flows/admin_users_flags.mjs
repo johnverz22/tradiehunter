@@ -16,6 +16,7 @@ export default async function run(ctx) {
     tradieId: await ctx.waitData('tradie_id'),
     homeownerEmail: await ctx.waitData('homeowner_email'),
     reasonCode: await ctx.waitData('reason_code'),
+    reasonMessage: await ctx.waitData('reason_message'),
     deactivateNote: await ctx.waitData('deactivate_note'),
     reactivateNote: await ctx.waitData('reactivate_note'),
     overrideReason: await ctx.waitData('override_reason'),
@@ -57,7 +58,8 @@ export default async function run(ctx) {
     const card = page.locator('section.card', { has: page.getByRole('heading', { name: 'Job suggestions' }) });
     await card.waitFor({ state: 'visible', timeout: 10_000 });
     await card.getByText(/Not suggested to homeowners right now/i).waitFor({ state: 'visible', timeout: 10_000 });
-    await card.getByText(d.reasonCode, { exact: true }).first().waitFor({ state: 'visible', timeout: 10_000 });
+    // The card shows a human label plus the server's message, not the raw code.
+    await card.getByText(d.reasonMessage).first().waitFor({ state: 'visible', timeout: 10_000 });
     await ctx.beat(2);
   });
 

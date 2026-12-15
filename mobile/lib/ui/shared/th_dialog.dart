@@ -114,36 +114,55 @@ Future<bool> showThConfirmDialog(
 
 /// "Report abuse" dialog shared by chat and public profiles. Resolves to the
 /// trimmed reason (possibly empty) on Report, or null when cancelled.
-Future<String?> showThReportDialog(BuildContext context) async {
-  final controller = TextEditingController();
-  try {
-    return await showDialog<String>(
-      context: context,
-      builder: (ctx) => THDialog(
-        title: 'Report abuse',
-        content: THTextField(
-          label: 'What happened? (optional)',
-          controller: controller,
-          minLines: 3,
-          maxLines: 3,
-        ),
-        actions: [
-          THButton(
-            label: 'Report',
-            size: THButtonSize.sm,
-            kind: THButtonKind.danger,
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-          ),
-          THButton(
-            label: 'Cancel',
-            size: THButtonSize.sm,
-            kind: THButtonKind.ghost,
-            onPressed: () => Navigator.pop(ctx),
-          ),
-        ],
+Future<String?> showThReportDialog(BuildContext context) {
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => const _ThReportDialog(),
+  );
+}
+
+/// Owns the reason [TextEditingController] so it is disposed with the dialog
+/// route, not while the dismiss transition is still animating the field out.
+class _ThReportDialog extends StatefulWidget {
+  const _ThReportDialog();
+
+  @override
+  State<_ThReportDialog> createState() => _ThReportDialogState();
+}
+
+class _ThReportDialogState extends State<_ThReportDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return THDialog(
+      title: 'Report abuse',
+      content: THTextField(
+        label: 'What happened? (optional)',
+        controller: _controller,
+        minLines: 3,
+        maxLines: 3,
       ),
+      actions: [
+        THButton(
+          label: 'Report',
+          size: THButtonSize.sm,
+          kind: THButtonKind.danger,
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+        ),
+        THButton(
+          label: 'Cancel',
+          size: THButtonSize.sm,
+          kind: THButtonKind.ghost,
+          onPressed: () => Navigator.pop(context),
+        ),
+      ],
     );
-  } finally {
-    controller.dispose();
   }
 }

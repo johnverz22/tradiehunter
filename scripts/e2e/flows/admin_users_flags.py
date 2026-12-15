@@ -140,6 +140,7 @@ def _pre_roll(ctx: FlowContext) -> dict[str, str]:
         "homeowner_email": homeowner_email,
         "homeowner_id": homeowner_id,
         "reason_code": str(reasons[0]["code"]),
+        "reason_message": str(reasons[0].get("message") or ""),
         "deactivate_note": DEACTIVATE_NOTE,
         "reactivate_note": REACTIVATE_NOTE,
         "override_reason": OVERRIDE_REASON,

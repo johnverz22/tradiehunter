@@ -98,9 +98,18 @@ export default async function run(ctx) {
     await ctx.click(insDialog.getByRole('button', { name: /^approve$/i }));
     await ctx.beat(1.5);
 
-    const bankBtn = ctx.page.getByRole('button', { name: /account name matches/i });
-    await bankBtn.waitFor({ state: 'visible', timeout: 10_000 });
-    await ctx.click(bankBtn);
+    // The payout account is reviewed in a modal: Review opens it, "Account
+    // name matches" switches to the confirm step, and the same button submits.
+    const payoutCard = ctx.page.locator('section.card', {
+      has: ctx.page.getByRole('heading', { name: 'Payout account' }),
+    });
+    await ctx.click(payoutCard.getByRole('button', { name: 'Review', exact: true }));
+    const bankDialog = ctx.page.getByRole('dialog');
+    const matches = bankDialog.getByRole('button', { name: 'Account name matches', exact: true });
+    await matches.waitFor({ state: 'visible', timeout: 10_000 });
+    await ctx.click(matches);
+    await ctx.click(matches);
+    await ctx.page.getByText('Payout account confirmed.').first().waitFor({ state: 'visible', timeout: 15_000 });
     await ctx.beat(1.5);
   });
 }

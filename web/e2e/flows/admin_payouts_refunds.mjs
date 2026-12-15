@@ -78,9 +78,20 @@ export default async function run(ctx) {
       const card = page.locator('section.card', { has: page.getByRole('heading', { name: 'Payout account' }) });
       await ctx.caption('Admin: checks the account name against the identity document, then confirms it');
       await card.getByText('Unverified', { exact: true }).first().waitFor({ state: 'visible', timeout: 10_000 });
-      await ctx.click(card.getByRole('button', { name: 'Account name matches' }));
+      // The payout account is reviewed in a modal: Review opens it, "Account
+      // name matches" switches to the confirm step, and the same button submits.
+      await ctx.click(card.getByRole('button', { name: 'Review', exact: true }));
+      const bankDialog = dialog();
+      const matches = bankDialog.getByRole('button', { name: 'Account name matches', exact: true });
+      await matches.waitFor({ state: 'visible', timeout: 10_000 });
+      await ctx.click(matches);
+      await ctx.click(matches);
       await page.getByText('Payout account confirmed.').first().waitFor({ state: 'visible', timeout: 15_000 });
-      await card.getByRole('button', { name: 'Withdraw check' }).waitFor({ state: 'visible', timeout: 10_000 });
+      // The modal closes on success; reopen it — the verified account offers "Withdraw check".
+      await ctx.click(card.getByRole('button', { name: 'Review', exact: true }));
+      await bankDialog.getByRole('button', { name: 'Withdraw check', exact: true }).waitFor({ state: 'visible', timeout: 10_000 });
+      // Two "Close" buttons exist (header X and footer); take the footer one.
+      await ctx.click(bankDialog.getByRole('button', { name: 'Close', exact: true }).last());
       await ctx.beat(1.5);
       await ctx.caption('Back on the queue, the payout is no longer held');
       await findRow();
