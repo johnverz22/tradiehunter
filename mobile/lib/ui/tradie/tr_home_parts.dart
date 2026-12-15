@@ -81,8 +81,8 @@ class TrHomeHeader extends StatelessWidget {
   }
 }
 
-/// One button that both shows and flips availability: filled green while
-/// online, outlined while offline.
+/// One button that both shows and flips availability: green-tinted while
+/// online, plain outlined while offline.
 class TrAvailabilityButton extends StatelessWidget {
   const TrAvailabilityButton({super.key, required this.online, this.onPressed});
   final bool online;
@@ -91,7 +91,7 @@ class TrAvailabilityButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.th;
-    final foreground = online ? c.onHero : c.textSoft;
+    final foreground = online ? c.success : c.textSoft;
     return thTestIdWrap(
       Semantics(
         button: true,
@@ -103,7 +103,7 @@ class TrAvailabilityButton extends StatelessWidget {
         onTap: onPressed,
         excludeSemantics: true,
         child: Material(
-          color: online ? c.success : c.surface,
+          color: online ? c.successTint : c.surface,
           shape: StadiumBorder(
             side: BorderSide(color: online ? c.success : c.line),
           ),
@@ -111,7 +111,7 @@ class TrAvailabilityButton extends StatelessWidget {
           child: InkWell(
             onTap: onPressed,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Sizes.tapMin),
+              constraints: const BoxConstraints(minHeight: Sizes.buttonSm),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Space.s3),
                 child: Row(
@@ -143,14 +143,17 @@ class TrAvailabilityButton extends StatelessWidget {
   }
 }
 
-/// Smallest hero-stat tile width before the stat row stacks.
-const double _kHeroStatMinWidth = 96.0;
-
-/// Narrowest hero content that still fits the net figure and the stat column
-/// side by side (a 320 px phone falls below it).
+/// Narrowest hero content that still fits the net figure and the stats side
+/// by side (a 320 px phone falls below it).
 const double _kHeroSideBySideMinWidth = 260.0;
 
-/// Blue hero: weekly net, then the week's stats (jobs this week, outstanding,
+/// Width of the stat column beside the net figure.
+const double _kHeroStatsWidth = 132.0;
+
+/// Opacity of the hero's hairline dividers.
+const double _kHeroRuleAlpha = 0.2;
+
+/// Blue hero: weekly net beside the week's stats (jobs this week, outstanding,
 /// rating) and, while there is room, the services the tradie offers. Only
 /// stats backed by a real value are drawn (plan G-13): no placeholders.
 class TrHomeHero extends StatelessWidget {
@@ -200,7 +203,8 @@ class TrHomeHero extends StatelessWidget {
         _HeroStat(
           key: const Key('stat_tile_pending'),
           value: formatMoney(pending!),
-          label: 'Outstanding',
+          label: 'Unpaid',
+          semanticLabel: 'Outstanding',
         ),
       if (rating != null)
         _HeroStat(
@@ -240,45 +244,53 @@ class TrHomeHero extends StatelessWidget {
       children: [
         LayoutBuilder(
           builder: (context, box) {
-            // Net on the left, stat tiles stacked on the right. Narrow phones
-            // and large text fall back to net above the tiles.
+            // Net on the left, plain stat rows on the right. Narrow phones
+            // and large text fall back to net above the rows.
             final textScale =
                 MediaQuery.textScalerOf(context).scale(14.0) / 14.0;
+            final column = Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.s2_5,
+              children: stats,
+            );
             if (box.maxWidth >= _kHeroSideBySideMinWidth && textScale <= 1.3) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                spacing: Space.s3,
-                children: [
-                  Expanded(flex: 5, child: netBlock),
-                  Expanded(
-                    flex: 4,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: Space.s2,
-                      children: stats,
+              return IntrinsicHeight(
+                child: Row(
+                  spacing: Space.s4,
+                  children: [
+                    Expanded(child: netBlock),
+                    VerticalDivider(
+                      width: Radii.hairline,
+                      color: context.th.onHero.withValues(
+                        alpha: _kHeroRuleAlpha,
+                      ),
                     ),
-                  ),
-                ],
+                    SizedBox(width: _kHeroStatsWidth, child: column),
+                  ],
+                ),
               );
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 netBlock,
-                const SizedBox(height: Space.s4),
-                _HeroStats(stats: stats),
+                const SizedBox(height: Space.s3),
+                column,
               ],
             );
           },
         ),
         if (services.isNotEmpty) ...[
-          const SizedBox(height: Space.s4),
-          const THText(
-            'Services offered',
-            style: THTextStyle.meta,
-            tone: THTone.onHeroSoft,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.s3),
+            child: Builder(
+              builder: (context) => Divider(
+                height: Radii.hairline,
+                color: context.th.onHero.withValues(alpha: _kHeroRuleAlpha),
+              ),
+            ),
           ),
-          const SizedBox(height: Space.s2),
           Wrap(
             key: const Key('hero_services'),
             spacing: Space.s1_5,
@@ -296,40 +308,7 @@ class TrHomeHero extends StatelessWidget {
   }
 }
 
-/// Lays the stat tiles in one equal-width row, or stacks them when a row
-/// would squeeze a tile below [_kHeroStatMinWidth] (narrow screens, big text).
-class _HeroStats extends StatelessWidget {
-  const _HeroStats({required this.stats});
-  final List<_HeroStat> stats;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, box) {
-        const gap = Space.s2_5;
-        final perRow = stats.length;
-        final needed = perRow * _kHeroStatMinWidth + (perRow - 1) * gap;
-        if (box.maxWidth >= needed) {
-          // IntrinsicHeight: a stretch row inside the scrolling column would
-          // force an infinite height (same fix as auth_common.dart).
-          return IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: gap,
-              children: [for (final s in stats) Expanded(child: s)],
-            ),
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: gap,
-          children: stats,
-        );
-      },
-    );
-  }
-}
-
+/// One stat line in the hero: label at the start, value at the end.
 class _HeroStat extends StatelessWidget {
   const _HeroStat({
     super.key,
@@ -348,34 +327,18 @@ class _HeroStat extends StatelessWidget {
     container: true,
     label: '${semanticLabel ?? label}: $value',
     excludeSemantics: true,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.th.onHero.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(Radii.control),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(Space.s3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: THText(
-                value,
-                style: THTextStyle.money,
-                tone: THTone.onHero,
-              ),
-            ),
-            THText(
-              label,
-              style: THTextStyle.meta,
-              tone: THTone.onHeroSoft,
-              size: 12.0,
-            ),
-          ],
+    child: Row(
+      spacing: Space.s2,
+      children: [
+        THText(label, style: THTextStyle.meta, tone: THTone.onHeroSoft),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerEnd,
+            child: THText(value, style: THTextStyle.money, tone: THTone.onHero),
+          ),
         ),
-      ),
+      ],
     ),
   );
 }

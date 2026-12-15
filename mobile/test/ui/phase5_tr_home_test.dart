@@ -269,10 +269,18 @@ void main() {
   test('setup alert lists required or rejected items only', () {
     const live = TradieReadiness(
       state: TradieSetupState.live,
-      items: [ReadinessItem(code: 'payout', done: false, required: false)],
+      items: [
+        ReadinessItem(
+          code: 'business_profile',
+          done: false,
+          required: false,
+          detail: 'missing',
+        ),
+      ],
       missing: [],
     );
     expect(trShowSetupAlert(live), isFalse);
+    expect(trOptionalSetupItems(live).single.code, 'business_profile');
     const rejected = TradieReadiness(
       state: TradieSetupState.actionNeeded,
       items: [

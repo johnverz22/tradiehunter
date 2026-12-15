@@ -334,24 +334,21 @@ bool trShowToday(TrHomeGroups groups) => groups.today.isNotEmpty;
 /// were rejected or are waiting for review.
 List<ReadinessItem> trSetupAlertItems(TradieReadiness readiness) => [
   for (final i in readiness.items)
-    if (!i.done && (i.required || i.detail != null)) i,
+    if (!i.done &&
+        (i.required || i.detail == 'rejected' || i.detail == 'pending'))
+      i,
 ];
+
+/// Optional items still open: a quiet row, never an alert.
+List<ReadinessItem> trOptionalSetupItems(TradieReadiness readiness) {
+  final alerted = trSetupAlertItems(readiness);
+  return [
+    for (final i in readiness.items)
+      if (!i.done && !alerted.contains(i)) i,
+  ];
+}
 
 /// Whether the home shows the setup alert card.
 bool trShowSetupAlert(TradieReadiness readiness) =>
     readiness.state != TradieSetupState.live ||
     trSetupAlertItems(readiness).isNotEmpty;
-
-const List<String> _kTrHomeTips = [
-  'Keep your working hours current so offers arrive when you can take them.',
-  'Check your rates still match the services you offer.',
-  'Renew licences and insurance early so your account stays verified.',
-  'A quick reply to messages keeps homeowners from waiting.',
-];
-
-/// Filler tip, changing once per calendar day.
-String trHomeTip(DateTime now) {
-  final day = DateTime.utc(now.year, now.month, now.day);
-  return _kTrHomeTips[day.difference(DateTime.utc(2026)).inDays %
-      _kTrHomeTips.length];
-}

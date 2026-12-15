@@ -12,9 +12,9 @@
 // Layout mirrors the homeowner home: greeting + availability button + bell on
 // top, then the blue hero (net, jobs this week, outstanding, rating, services
 // offered), setup alerts, leads and booked work, the Today block only when
-// something is due today, latest messages and notifications, the last three
-// completed jobs, related board postings, and a next-step card when there is
-// no work to show.
+// something is due today, shortcuts when there is no work to show, latest
+// messages and notifications, the last three completed jobs, related board
+// postings, and any optional setup item.
 //
 // Gaps (plan G-13/G-14): no response-rate tile (no data); weekly net maps the
 // server contract 1:1 and is never summed from jobs.
@@ -391,12 +391,14 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
     final messages = ref.watch(trHomeMessagesProvider).valueOrNull;
     final notices = ref.watch(notificationCenterProvider).items;
     final rates = ref.watch(trProfileRatesProvider).valueOrNull;
-    // Filler only when there is no work to show and nothing to fix.
+    final optional = readiness == null
+        ? null
+        : trOptionalSetupItems(readiness).firstOrNull;
+    // Shortcuts only when there is no work to show.
     final showNextStep =
         jobsState.error == null &&
         !jobsState.isLoading &&
         profile?['isVerified'] == true &&
-        !showSetupAlert &&
         groups.leads.isEmpty &&
         groups.overdue.isEmpty &&
         groups.today.isEmpty &&
@@ -483,16 +485,22 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
             initiallyExpanded: true,
             onTap: openJob,
           ),
-        if (messages != null)
-          TrLatestMessages(
-            conversations: messages,
-            onOpen: (m) => unawaited(_pushAndRefresh('/chat/${m.jobId}')),
-            onSeeAll: () => context.go('/messages'),
+        if (showNextStep)
+          TrShortcuts(
+            needsServices: rates != null && rates.isEmpty,
+            onBrowseJobs: () => context.push('/tradie/available-jobs'),
+            onEditArea: () =>
+                unawaited(_pushAndRefresh('/tradie/onboarding?step=0')),
+            onEditRates: () =>
+                unawaited(_pushAndRefresh('/tradie/onboarding?step=1')),
           ),
-        TrLatestNotifications(
-          items: notices.take(kTrHomePreviewCount).toList(),
+        TrInbox(
+          conversations: messages,
+          notifications: notices.take(kTrHomePreviewCount).toList(),
           isUnread: ref.read(notificationCenterProvider).isUnread,
-          onOpen: () => context.push('/notifications'),
+          onOpenChat: (m) => unawaited(_pushAndRefresh('/chat/${m.jobId}')),
+          onOpenMessages: () => context.go('/messages'),
+          onOpenNotifications: () => context.push('/notifications'),
         ),
         if (recentJobs != null)
           TrRecentJobsSection(
@@ -507,15 +515,10 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
                 context.push('/tradie/available-jobs/${j.id}', extra: j),
             onSeeAll: () => context.push('/tradie/available-jobs'),
           ),
-        if (showNextStep)
-          TrNextStepCard(
-            needsServices: rates != null && rates.isEmpty,
-            tip: trHomeTip(DateTime.now()),
-            onAddServices: () =>
-                unawaited(_pushAndRefresh('/tradie/onboarding?step=1')),
-            onBrowseJobs: () => context.push('/tradie/available-jobs'),
-            onEditArea: () =>
-                unawaited(_pushAndRefresh('/tradie/onboarding?step=0')),
+        if (optional != null)
+          TrOptionalSetupRow(
+            item: optional,
+            onTap: () => unawaited(_pushAndRefresh('/tradie/setup')),
           ),
       ],
     );

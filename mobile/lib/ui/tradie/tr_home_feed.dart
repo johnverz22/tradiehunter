@@ -1,5 +1,5 @@
-// Feed blocks for the v2 tradie home (`tr_home`): setup alerts, latest
-// messages and notifications, and the next-step card. Pure presentation.
+// Feed blocks for the v2 tradie home (`tr_home`): setup alert, shortcuts and
+// the inbox preview. Pure presentation.
 import 'package:flutter/material.dart';
 
 import '../../models/marketplace.dart';
@@ -12,7 +12,10 @@ import 'tr_home_mapper.dart';
 import 'tr_home_parts.dart' show TrSectionLabel;
 import 'tr_setup_mapper.dart';
 
-/// Account state plus each setup item (credentials and the rest) still open.
+/// Side of the tinted square behind a row icon.
+const double _kRowIconBox = 38.0;
+
+/// Account state plus the setup items (credentials and the rest) still open.
 class TrSetupAlert extends StatelessWidget {
   const TrSetupAlert({
     super.key,
@@ -25,149 +28,295 @@ class TrSetupAlert extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = trSetupAlertItems(readiness);
-    return THCard(
+    final detail = items.isEmpty
+        ? trSetupStateBody(readiness.state)
+        : items
+              .map((i) => '${trSetupCopyFor(i.code).title}: ${trSetupBadge(i)}')
+              .join(' · ');
+    return _RowCard(
       key: const Key('home_setup_alert'),
       tone: readiness.state == TradieSetupState.actionNeeded
           ? THCardTone.danger
           : THCardTone.accent,
-      children: [
-        THText(
-          readiness.state == TradieSetupState.live
+      rows: [
+        _Row(
+          icon: Icons.assignment_late_outlined,
+          title: readiness.state == TradieSetupState.live
               ? 'Finish your profile'
               : trSetupStateTitle(readiness.state),
-          style: THTextStyle.title,
+          body: detail,
+          bodyLines: 3,
+          onTap: onReview,
         ),
-        const SizedBox(height: Space.s2),
-        if (items.isEmpty)
-          THText(
-            trSetupStateBody(readiness.state),
-            style: THTextStyle.meta,
-            tone: THTone.soft,
-          ),
-        for (final item in items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.s1_5),
+      ],
+    );
+  }
+}
+
+/// An optional setup item, kept quiet at the foot of the page.
+class TrOptionalSetupRow extends StatelessWidget {
+  const TrOptionalSetupRow({
+    super.key,
+    required this.item,
+    required this.onTap,
+  });
+  final ReadinessItem item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => _RowCard(
+    key: const Key('home_optional_setup'),
+    rows: [
+      _Row(
+        icon: Icons.storefront_outlined,
+        title: trSetupCopyFor(item.code).title,
+        body: 'Optional',
+        onTap: onTap,
+      ),
+    ],
+  );
+}
+
+/// Four shortcuts that fill the home when there is no work to show.
+class TrShortcuts extends StatelessWidget {
+  const TrShortcuts({
+    super.key,
+    required this.needsServices,
+    required this.onBrowseJobs,
+    required this.onEditArea,
+    required this.onEditRates,
+  });
+
+  /// True when the rates loaded and the tradie offers no service yet.
+  final bool needsServices;
+  final VoidCallback onBrowseJobs;
+  final VoidCallback onEditArea;
+  final VoidCallback onEditRates;
+
+  @override
+  Widget build(BuildContext context) {
+    final tiles = [
+      _Shortcut(
+        icon: Icons.work_outline_rounded,
+        title: 'Browse jobs',
+        body: 'Open projects to quote',
+        onTap: onBrowseJobs,
+      ),
+      _Shortcut(
+        icon: Icons.schedule_rounded,
+        title: 'Working hours',
+        body: 'When you take jobs',
+        onTap: onEditArea,
+      ),
+      _Shortcut(
+        icon: Icons.place_outlined,
+        title: 'Service area',
+        body: 'How far you travel',
+        onTap: onEditArea,
+      ),
+      _Shortcut(
+        icon: Icons.sell_outlined,
+        title: needsServices ? 'Add services' : 'Rates',
+        body: needsServices ? 'So jobs can find you' : 'Your hourly prices',
+        onTap: onEditRates,
+      ),
+    ];
+    // One column at large text sizes, otherwise two.
+    final perRow = MediaQuery.textScalerOf(context).scale(14.0) > 18.2 ? 1 : 2;
+    return Column(
+      key: const Key('home_shortcuts'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.s2_5,
+      children: [
+        const TrSectionLabel('Get your next job'),
+        for (var i = 0; i < tiles.length; i += perRow)
+          IntrinsicHeight(
             child: Row(
-              spacing: Space.s2,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.s2_5,
               children: [
-                Expanded(
-                  child: THText(
-                    trSetupCopyFor(item.code).title,
-                    style: THTextStyle.meta,
-                  ),
-                ),
-                THBadge(
-                  trSetupBadge(item),
-                  kind: item.detail == 'rejected'
-                      ? THBadgeKind.danger
-                      : THBadgeKind.accent,
-                ),
+                for (final t in tiles.skip(i).take(perRow)) Expanded(child: t),
               ],
             ),
           ),
-        const SizedBox(height: Space.s2),
-        THButton(
-          label: 'Review my setup',
-          kind: THButtonKind.secondary,
-          size: THButtonSize.sm,
-          onPressed: onReview,
-        ),
       ],
     );
   }
 }
 
-/// Newest conversations. Hidden when there are no messages.
-class TrLatestMessages extends StatelessWidget {
-  const TrLatestMessages({
+class _Shortcut extends StatelessWidget {
+  const _Shortcut({
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title;
+  final String body;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '$title, $body',
+    onTap: onTap,
+    excludeSemantics: true,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(Radii.card),
+      onTap: onTap,
+      child: THCard(
+        padding: Space.s3_5,
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Icon(icon, size: Sizes.iconLg, color: context.th.textBrand),
+          ),
+          const SizedBox(height: Space.s2),
+          THText(title, style: THTextStyle.meta, bold: true),
+          THText(body, style: THTextStyle.meta, tone: THTone.soft),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Latest messages and notifications. With neither, one "Inbox" card links to
+/// both.
+class TrInbox extends StatelessWidget {
+  const TrInbox({
     super.key,
     required this.conversations,
-    required this.onOpen,
-    required this.onSeeAll,
-  });
-  final List<ConversationSummary> conversations;
-  final void Function(ConversationSummary) onOpen;
-  final VoidCallback onSeeAll;
-
-  @override
-  Widget build(BuildContext context) {
-    if (conversations.isEmpty) return const SizedBox.shrink();
-    return Column(
-      key: const Key('home_latest_messages'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Space.s2_5,
-      children: [
-        const TrSectionLabel('Latest messages'),
-        for (final c in conversations)
-          _FeedRow(
-            title: c.otherFirstName.isNotEmpty ? c.otherFirstName : c.jobTitle,
-            body: c.lastMessageMine ? 'You: ${c.lastMessage}' : c.lastMessage,
-            time: c.lastMessageAtUtc,
-            unread: c.unreadCount > 0,
-            onTap: () => onOpen(c),
-          ),
-        THButton(
-          label: 'See all messages',
-          kind: THButtonKind.ghost,
-          size: THButtonSize.sm,
-          onPressed: onSeeAll,
-        ),
-      ],
-    );
-  }
-}
-
-/// Newest notifications recorded on this device. Hidden when there are none.
-class TrLatestNotifications extends StatelessWidget {
-  const TrLatestNotifications({
-    super.key,
-    required this.items,
+    required this.notifications,
     required this.isUnread,
-    required this.onOpen,
+    required this.onOpenChat,
+    required this.onOpenMessages,
+    required this.onOpenNotifications,
   });
-  final List<ThNotification> items;
+
+  /// Null while loading or after a failure: never reported as "none".
+  final List<ConversationSummary>? conversations;
+  final List<ThNotification> notifications;
   final bool Function(ThNotification) isUnread;
-  final VoidCallback onOpen;
+  final void Function(ConversationSummary) onOpenChat;
+  final VoidCallback onOpenMessages;
+  final VoidCallback onOpenNotifications;
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) return const SizedBox.shrink();
-    return Column(
-      key: const Key('home_latest_notifications'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Space.s2_5,
-      children: [
-        const TrSectionLabel('Latest notifications'),
-        for (final n in items)
-          _FeedRow(
-            title: n.title,
-            body: n.body,
-            time: n.receivedAt,
-            unread: isUnread(n),
-            onTap: onOpen,
-          ),
-        THButton(
-          label: 'See all notifications',
-          kind: THButtonKind.ghost,
-          size: THButtonSize.sm,
-          onPressed: onOpen,
+    final chats = conversations ?? const <ConversationSummary>[];
+    if (chats.isEmpty && notifications.isEmpty) {
+      return _section('Inbox', null, [
+        _Row(
+          icon: Icons.chat_bubble_outline_rounded,
+          title: 'Messages',
+          body: conversations == null ? 'Open messages' : 'No messages yet',
+          onTap: onOpenMessages,
         ),
+        _Row(
+          icon: Icons.notifications_none_rounded,
+          title: 'Notifications',
+          body: 'Nothing new',
+          onTap: onOpenNotifications,
+        ),
+      ]);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.s3,
+      children: [
+        if (chats.isNotEmpty)
+          _section('Latest messages', onOpenMessages, [
+            for (final c in chats)
+              _Row(
+                icon: Icons.chat_bubble_outline_rounded,
+                title: c.otherFirstName.isNotEmpty
+                    ? c.otherFirstName
+                    : c.jobTitle,
+                body: c.lastMessageMine
+                    ? 'You: ${c.lastMessage}'
+                    : c.lastMessage,
+                time: c.lastMessageAtUtc,
+                unread: c.unreadCount > 0,
+                onTap: () => onOpenChat(c),
+              ),
+          ]),
+        if (notifications.isNotEmpty)
+          _section('Notifications', onOpenNotifications, [
+            for (final n in notifications)
+              _Row(
+                icon: Icons.notifications_none_rounded,
+                title: n.title,
+                body: n.body,
+                time: n.receivedAt,
+                unread: isUnread(n),
+                onTap: onOpenNotifications,
+              ),
+          ]),
       ],
     );
   }
+
+  Widget _section(String title, VoidCallback? onSeeAll, List<_Row> rows) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.s2_5,
+        children: [
+          Row(
+            children: [
+              Expanded(child: TrSectionLabel(title)),
+              if (onSeeAll != null)
+                THButton(
+                  label: 'See all',
+                  kind: THButtonKind.ghost,
+                  size: THButtonSize.sm,
+                  fullWidth: false,
+                  onPressed: onSeeAll,
+                ),
+            ],
+          ),
+          _RowCard(rows: rows),
+        ],
+      );
 }
 
-/// Compact two-line row shared by messages and notifications.
-class _FeedRow extends StatelessWidget {
-  const _FeedRow({
+/// Rows grouped in one card, separated by hairlines.
+class _RowCard extends StatelessWidget {
+  const _RowCard({
+    super.key,
+    required this.rows,
+    this.tone = THCardTone.defaultTone,
+  });
+  final List<_Row> rows;
+  final THCardTone tone;
+
+  @override
+  Widget build(BuildContext context) => THCard(
+    tone: tone,
+    padding: Space.s1,
+    children: [
+      for (final (i, row) in rows.indexed) ...[
+        if (i > 0) Divider(height: Radii.hairline, color: context.th.line),
+        row,
+      ],
+    ],
+  );
+}
+
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.icon,
     required this.title,
-    required this.unread,
     required this.onTap,
     this.body,
+    this.bodyLines = 1,
     this.time,
+    this.unread = false,
   });
+  final IconData icon;
   final String title;
   final String? body;
+  final int bodyLines;
   final DateTime? time;
   final bool unread;
   final VoidCallback onTap;
@@ -181,93 +330,63 @@ class _FeedRow extends StatelessWidget {
       label: [if (unread) 'Unread', title, ?body, ?when].join(', '),
       onTap: onTap,
       excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.card),
-        onTap: onTap,
-        child: THCard(
-          padding: Space.s3,
-          children: [
-            Row(
-              spacing: Space.s2,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Radii.control),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.s2_5),
+            child: Row(
+              spacing: Space.s3,
               children: [
-                if (unread)
-                  Icon(Icons.circle, size: Sizes.unreadDot, color: c.accent),
+                Container(
+                  width: _kRowIconBox,
+                  height: _kRowIconBox,
+                  decoration: BoxDecoration(
+                    color: c.tintBrand,
+                    borderRadius: BorderRadius.circular(Radii.small),
+                  ),
+                  child: Icon(icon, size: Sizes.icon, color: c.textBrand),
+                ),
                 Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: THType.body.copyWith(
-                      color: c.text,
-                      fontWeight: FW.semibold,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: THType.body.copyWith(
+                          color: c.text,
+                          fontWeight: FW.semibold,
+                        ),
+                      ),
+                      if ((body ?? '').isNotEmpty)
+                        Text(
+                          body!,
+                          maxLines: bodyLines,
+                          overflow: TextOverflow.ellipsis,
+                          style: THType.meta.copyWith(color: c.textSoft),
+                        ),
+                    ],
                   ),
                 ),
+                if (unread)
+                  Icon(Icons.circle, size: Sizes.unreadDot, color: c.accent),
                 if (when != null)
-                  THText(when, style: THTextStyle.meta, tone: THTone.soft),
+                  THText(when, style: THTextStyle.meta, tone: THTone.soft)
+                else
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: Sizes.icon,
+                    color: c.textSoft,
+                  ),
               ],
             ),
-            if ((body ?? '').isNotEmpty)
-              Text(
-                body!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: THType.meta.copyWith(color: c.textSoft),
-              ),
-          ],
+          ),
         ),
       ),
     );
   }
-}
-
-/// Fills an empty home with something to do, chosen from the tradie's state.
-class TrNextStepCard extends StatelessWidget {
-  const TrNextStepCard({
-    super.key,
-    required this.needsServices,
-    required this.tip,
-    required this.onAddServices,
-    required this.onBrowseJobs,
-    required this.onEditArea,
-  });
-
-  /// True when the rates loaded and the tradie offers no service yet.
-  final bool needsServices;
-  final String tip;
-  final VoidCallback onAddServices;
-  final VoidCallback onBrowseJobs;
-  final VoidCallback onEditArea;
-
-  @override
-  Widget build(BuildContext context) => THCard(
-    key: const Key('home_next_step'),
-    children: [
-      THText(
-        needsServices ? 'Add your services' : 'No active jobs right now',
-        style: THTextStyle.title,
-      ),
-      const SizedBox(height: Space.s1),
-      THText(
-        needsServices
-            ? 'Choose the services you offer so matching jobs can find you.'
-            : tip,
-        style: THTextStyle.meta,
-        tone: THTone.soft,
-      ),
-      const SizedBox(height: Space.s3),
-      THButton(
-        label: needsServices ? 'Add services' : 'Browse open jobs',
-        size: THButtonSize.sm,
-        onPressed: needsServices ? onAddServices : onBrowseJobs,
-      ),
-      if (!needsServices)
-        THButton(
-          label: 'Update work area and hours',
-          kind: THButtonKind.ghost,
-          size: THButtonSize.sm,
-          onPressed: onEditArea,
-        ),
-    ],
-  );
 }

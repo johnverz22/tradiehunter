@@ -1,8 +1,9 @@
 // Read-only data for the extra blocks on the tradie home (`tr_home`):
-// recent completed jobs, related job postings and latest messages. Services offered come from
-// the existing `trProfileRatesProvider` (tr_profile_summary.dart).
+// recent completed jobs, related job postings and latest messages. Services
+// offered come from the existing `trProfileRatesProvider`
+// (tr_profile_summary.dart).
 //
-// Both are best-effort: a failure hides its block instead of breaking the
+// All are best-effort: a failure hides its block instead of breaking the
 // screen, so the home never shows an error for secondary content.
 library;
 
