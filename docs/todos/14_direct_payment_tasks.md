@@ -85,8 +85,8 @@ Done when: both roles complete the Direct flow end to end, using design system v
 Done when: the owner's test run is green and the docs describe what exists.
 - [ ] T9.1 Unit: `PlatformFeeCalculator` (labour only, waived, rounding, adjustments excluded)
 - [ ] T9.2 Unit / integration: stamping at creation, setting changes never alter existing jobs, `payment_mode_mismatch` and `flow_version_required` conflicts
-- [ ] T9.3 Integration: receipts (part payment, overpayment, duplicate hash, reject and resubmit), transitions and history rows, auto-confirm, escalate to dispute (unit parts written: `DirectReceiptRulesTests`, Direct edges in `JobFlowTransitionTests`, `no_payment_details` in `EligibilityReasonTests`; the database-backed cases are still to do)
-- [ ] T9.4 Integration: ledger written once at `Completed`, no payout and no cancellation fee for Direct jobs, Platform jobs unchanged (unit part written: `FeeLedgerRulesTests`; the database-backed cases are still to do)
+- [x] T9.3 Integration: receipts (part payment, overpayment, duplicate hash, reject and resubmit), transitions and history rows, auto-confirm, escalate to dispute (`DirectPaymentServiceTests`, `DirectLedgerAndExclusionTests`, in-memory EF; written, not yet run)
+- [x] T9.4 Integration: ledger written once at `Completed`, no payout and no cancellation fee for Direct jobs, Platform jobs unchanged (`DirectLedgerAndExclusionTests`, written, not yet run; "Platform unchanged" rests on the existing Platform tests, plus the SLA test that a Platform receipt still alerts staff)
 - [ ] T9.5 Integration: `FeeStatementJob` idempotence and period assignment, part payment, credit carry-over, overdue, freeze and automatic lift
 - [ ] T9.6 Web `tsc`, lint and vitest; mobile `flutter analyze --fatal-infos` and `flutter test`
 - [ ] T9.7 Add QA.md cases (Direct happy path, part payment, rejection, auto-confirm, overdue freeze) and a `scripts/p13-smoke.sh`
