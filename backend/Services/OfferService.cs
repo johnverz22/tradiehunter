@@ -154,7 +154,8 @@ public class OfferService
             ?? throw new BusinessRuleException("tradie_unreachable", "That tradie no longer exists.");
 
         var ineligible = await TradieEligibility.CheckNewWorkAsync(
-            _context, request.TradieId, job.HomeownerId, job.ServiceId, job.Location, _radiusKm);
+            _context, request.TradieId, job.HomeownerId, job.ServiceId, job.Location, _radiusKm,
+            requirePaymentDetails: job.PaymentMode == PaymentMode.Direct);
         if (ineligible != null)
             throw RequestRefused(ineligible.Value);
 
@@ -264,6 +265,9 @@ public class OfferService
         IneligibilityReason.NoInsurance => new BusinessRuleException(
             "tradie_not_insured",
             "This job needs current insurance. Check your documents."),
+        IneligibilityReason.NoPaymentDetails => new BusinessRuleException(
+            "no_payment_details",
+            "Add your bank account details to your profile to take this job."),
         IneligibilityReason.MissingCredential => new BusinessRuleException(
             "tradie_missing_credential",
             "This job needs a credential we don't have approved for you yet. Check your documents."),
@@ -301,12 +305,13 @@ public class OfferService
                      && o.TradieId == tradieId
                      && o.Response == OfferResponse.Pending
                      && o.ExpiresAtUtc > now)
-            .Select(o => new { o.Job.HomeownerId, o.Job.ServiceId })
+            .Select(o => new { o.Job.HomeownerId, o.Job.ServiceId, o.Job.PaymentMode })
             .FirstOrDefaultAsync();
         if (pending != null)
         {
             var ineligible = await TradieEligibility.CheckBookingAsync(
-                _context, tradieId, pending.HomeownerId, pending.ServiceId);
+                _context, tradieId, pending.HomeownerId, pending.ServiceId,
+                requirePaymentDetails: pending.PaymentMode == PaymentMode.Direct);
             if (ineligible != null)
                 throw AcceptRefused(ineligible.Value);
         }

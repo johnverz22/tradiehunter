@@ -968,7 +968,8 @@ public class MatchingService : IMatchingService
         foreach (var c in candidates)
         {
             var refusal = await TradieEligibility.CheckNewWorkAsync(
-                _context, userId(c), job.HomeownerId, job.ServiceId, job.Location, _radiusKm);
+                _context, userId(c), job.HomeownerId, job.ServiceId, job.Location, _radiusKm,
+                requirePaymentDetails: job.PaymentMode == PaymentMode.Direct);
             if (refusal == null)
                 kept.Add(c);
         }

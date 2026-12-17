@@ -30,16 +30,16 @@ Done when: new jobs carry their mode and percentages, and the amounts are comput
 
 ## Phase 3 — direct receipts and transitions (P13-03)
 Done when: a Direct job can go from approval to `Completed` with receipts confirmed by the tradie.
-- [ ] R3.1 Migration `P13DirectPaymentReceipts`: `direct_payment_receipts` (job, homeowner, amount, receipt key, unique SHA-256, status, reject reason, `AutoConfirmed`, submitted/reviewed UTC, reviewing tradie)
-- [ ] R3.2 `IDirectPaymentService`: submit, confirm, reject, summary; blob upload to the existing payments container; duplicate-hash rejection as for job payments
-- [ ] R3.3 Guards: sum of Submitted + Confirmed may not exceed `AmountDue` (`409 overpayment`); wrong mode returns `409 payment_mode_mismatch`; only the assigned tradie confirms or rejects
-- [ ] R3.4 Transitions through `IJobStatusService`: `AwaitingPayment → PaymentReview` on submit, back to `AwaitingPayment` on a reject or a part payment with balance left, `→ Completed` when confirmed receipts reach `AmountDue`; actor Tradie or System
-- [ ] R3.5 Endpoints: `GET /api/jobs/{id}/direct-payment`, `POST …/direct-receipts`, `POST …/direct-receipts/{rid}/confirm`, `POST …/direct-receipts/{rid}/reject`; pay-to details returned to the assigned homeowner only
-- [ ] R3.6 Tradie must have bank details to take Direct jobs: add `no_payment_details` to `EligibilityReasons` and `TradieEligibility`
-- [ ] R3.7 `DirectReceiptAutoConfirmJob`: confirm Submitted receipts older than `Fees.AutoConfirmHours`, mark `AutoConfirmed`, notify both; skip jobs with an open dispute
-- [ ] R3.8 `POST /api/jobs/{id}/direct-payment/escalate`: opens a `Dispute` through `DisputeService` with receipts as evidence, audited `direct_payment.escalate`; pauses auto-confirm
-- [ ] R3.9 Homeowner reminders at 24 h and 72 h and the `OverduePayment` flag as in SPECS §6, notifying the tradie instead of staff for Direct jobs
-- [ ] R3.10 SignalR event and push for receipt submitted, confirmed, rejected, auto-confirmed (add to the notification policy; reject and auto-confirm use the email fallback)
+- [x] R3.1 Migration `P13DirectPaymentReceipts`: `direct_payment_receipts` (job, homeowner, amount, receipt key, unique SHA-256, status, reject reason, `AutoConfirmed`, submitted/reviewed UTC, reviewing tradie)
+- [x] R3.2 `IDirectPaymentService`: submit, confirm, reject, summary; blob upload to the existing payments container; duplicate-hash rejection as for job payments
+- [x] R3.3 Guards: sum of Submitted + Confirmed may not exceed `AmountDue` (`409 overpayment`); wrong mode returns `409 payment_mode_mismatch`; only the assigned tradie confirms or rejects
+- [x] R3.4 Transitions through `IJobStatusService`: `AwaitingPayment → PaymentReview` on submit, back to `AwaitingPayment` on a reject or a part payment with balance left, `→ Completed` when confirmed receipts reach `AmountDue`; actor Tradie or System
+- [x] R3.5 Endpoints: `GET /api/jobs/{id}/direct-payment`, `POST …/direct-receipts`, `POST …/direct-receipts/{rid}/confirm`, `POST …/direct-receipts/{rid}/reject`; pay-to details returned to the assigned homeowner only
+- [x] R3.6 Tradie must have bank details to take Direct jobs: add `no_payment_details` to `EligibilityReasons` and `TradieEligibility`
+- [x] R3.7 `DirectReceiptAutoConfirmJob`: confirm Submitted receipts older than `Fees.AutoConfirmHours`, mark `AutoConfirmed`, notify both; skip jobs with an open dispute
+- [x] R3.8 `POST /api/jobs/{id}/direct-payment/escalate`: opens a `Dispute` through `DisputeService` with receipts as evidence, audited `direct_payment.escalate`; pauses auto-confirm
+- [~] R3.9 Homeowner reminders at 24 h and 72 h and the `OverduePayment` flag as in SPECS §6, notifying the tradie instead of staff for Direct jobs (overdue branch and flag done; the 24 h / 72 h reminders are not built, and the Platform flow has none in code either)
+- [x] R3.10 SignalR event and push for receipt submitted, confirmed, rejected, auto-confirmed (add to the notification policy; reject and auto-confirm use the email fallback)
 
 ## Phase 4 — ledger and Direct exclusions (P13-04)
 Done when: every completed Direct job has exactly one ledger entry and none of the Platform money side effects.

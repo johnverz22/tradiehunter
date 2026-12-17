@@ -17,6 +17,8 @@ public enum IneligibilityReason
     NoInsurance,
     /// <summary>A credential type staff require for this service (for example a certification) is not approved.</summary>
     MissingCredential,
+    /// <summary>P13: a Direct-mode job pays the tradie straight into their account, so payout details must be on file.</summary>
+    NoPaymentDetails,
 }
 
 /// <summary>
@@ -36,7 +38,8 @@ public static class TradieEligibility
     /// </summary>
     public static async Task<IneligibilityReason?> CheckNewWorkAsync(
         FixoDbContext db, string tradieId, string homeownerId, int serviceId,
-        Point? jobLocation, double radiusKm, bool requireAvailability = true)
+        Point? jobLocation, double radiusKm, bool requireAvailability = true,
+        bool requirePaymentDetails = false)
     {
         var profile = await db.TradieProfiles
             .Where(p => p.UserId == tradieId)
@@ -57,6 +60,9 @@ public static class TradieEligibility
         if (trust != null)
             return trust;
 
+        if (requirePaymentDetails && !await HasPaymentDetailsAsync(db, tradieId))
+            return IneligibilityReason.NoPaymentDetails;
+
         if (jobLocation != null &&
             (profile.Location == null ||
              Geo.HaversineMetres(profile.Location, jobLocation) >
@@ -71,15 +77,32 @@ public static class TradieEligibility
     /// was asked: account, licence and block.
     /// </summary>
     public static async Task<IneligibilityReason?> CheckBookingAsync(
-        FixoDbContext db, string tradieId, string homeownerId, int serviceId)
+        FixoDbContext db, string tradieId, string homeownerId, int serviceId,
+        bool requirePaymentDetails = false)
     {
         var active = await db.TradieProfiles
             .AnyAsync(p => p.UserId == tradieId && p.IsVerified && p.User.IsActive);
         if (!active)
             return IneligibilityReason.AccountNotActive;
 
-        return await CheckLicenceAndBlockAsync(db, tradieId, homeownerId, serviceId);
+        var trust = await CheckLicenceAndBlockAsync(db, tradieId, homeownerId, serviceId);
+        if (trust != null)
+            return trust;
+
+        return requirePaymentDetails && !await HasPaymentDetailsAsync(db, tradieId)
+            ? IneligibilityReason.NoPaymentDetails
+            : null;
     }
+
+    /// <summary>
+    /// P13 (R3.6): the tradie's payout account (name and number) doubles as the pay-to account on a
+    /// Direct job, so both must be filled in. Whether the payout bank check has verified them is not
+    /// required here: the homeowner pays that account either way.
+    /// </summary>
+    public static Task<bool> HasPaymentDetailsAsync(FixoDbContext db, string tradieId) =>
+        db.TradieProfiles.AnyAsync(p => p.UserId == tradieId
+            && p.BankAccountName != null && p.BankAccountName != ""
+            && p.BankAccountNumber != null && p.BankAccountNumber != "");
 
     private static async Task<IneligibilityReason?> CheckLicenceAndBlockAsync(
         FixoDbContext db, string tradieId, string homeownerId, int serviceId)

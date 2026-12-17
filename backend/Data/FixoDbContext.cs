@@ -20,6 +20,7 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<JobStatusHistory> JobStatusHistory { get; set; } = null!;
     public DbSet<JobOffer> JobOffers { get; set; } = null!;
     public DbSet<Payment> Payments { get; set; } = null!;
+    public DbSet<DirectPaymentReceipt> DirectPaymentReceipts { get; set; } = null!;
     public DbSet<Review> Reviews { get; set; } = null!;
     public DbSet<EmailOtp> EmailOtps { get; set; } = null!;
     public DbSet<TradieCredential> TradieCredentials { get; set; } = null!;
@@ -297,6 +298,23 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
                   .HasForeignKey(p => p.VerifiedBy)
                   .IsRequired(false)
                   .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<DirectPaymentReceipt>(entity =>
+        {
+            entity.ToTable("direct_payment_receipts");
+            entity.Property(r => r.Status).HasConversion<string>();
+            entity.Property(r => r.Amount).HasColumnType("decimal(18,2)");
+
+            // Same rule as job payments: one bank screenshot cannot back two receipts.
+            entity.HasIndex(r => r.ReceiptHash).IsUnique();
+            entity.HasIndex(r => new { r.JobId, r.Status });
+            entity.HasIndex(r => new { r.Status, r.SubmittedAtUtc });
+
+            entity.HasOne(r => r.Job)
+                  .WithMany()
+                  .HasForeignKey(r => r.JobId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<Refund>(entity =>

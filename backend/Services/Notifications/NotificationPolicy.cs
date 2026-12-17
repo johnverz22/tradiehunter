@@ -106,6 +106,13 @@ public static class NotificationEvents
     public const string ReceiptReceived = "receipt_received";
     public const string PayoutProcessed = "payout_processed";
 
+    // Direct payment mode (P13 R3.10): receipts go between homeowner and tradie, not through staff.
+    public const string DirectReceiptSubmitted = "direct_receipt_submitted";
+    public const string DirectReceiptConfirmed = "direct_receipt_confirmed";
+    public const string DirectReceiptRejected = "direct_receipt_rejected";
+    public const string DirectReceiptAutoConfirmed = "direct_receipt_auto_confirmed";
+    public const string DirectPaymentOverdue = "direct_payment_overdue";
+
     // Reminders, reports, reviews (N3).
     public const string PreJobReminder = "pre_job_reminder";
     public const string NoShowReported = "no_show_reported";
@@ -171,6 +178,11 @@ public static class NotificationPolicy
         Def(NotificationEvents.JobAwaitingConfirmation, Home, true, EmailPolicy.Fallback, "Tradie finished; homeowner must confirm."),
         Def(NotificationEvents.JobAwaitingPayment, Home, true, EmailPolicy.Fallback, "Payment is due."),
         Def(NotificationEvents.JobPaymentReview, Trade, true, EmailPolicy.Fallback, "Homeowner uploaded a receipt; staff are verifying."),
+        Def(NotificationEvents.DirectReceiptSubmitted, Trade, true, EmailPolicy.Fallback, "Direct payment: the homeowner uploaded a receipt for you to confirm."),
+        Def(NotificationEvents.DirectReceiptConfirmed, Home, true, EmailPolicy.Fallback, "Direct payment: the tradie confirmed your receipt."),
+        Def(NotificationEvents.DirectReceiptRejected, Home, true, EmailPolicy.Fallback, "Direct payment: the tradie rejected your receipt, with the reason."),
+        Def(NotificationEvents.DirectReceiptAutoConfirmed, Both, true, EmailPolicy.Fallback, "Direct payment: a receipt was auto-confirmed after the tradie did not respond."),
+        Def(NotificationEvents.DirectPaymentOverdue, Both, true, EmailPolicy.Fallback, "Direct payment: the homeowner has not paid within the window."),
         Def(NotificationEvents.OfferAccepted, Home, true, EmailPolicy.Fallback, "Tradie accepted the request."),
         Def(NotificationEvents.OfferDeclined, Home, true, EmailPolicy.Fallback, "Tradie declined the request."),
         Def(NotificationEvents.NoTradieAvailable, Home, true, EmailPolicy.Fallback, "No tradie is free yet; the job is held open."),

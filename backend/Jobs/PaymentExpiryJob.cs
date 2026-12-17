@@ -85,6 +85,13 @@ public class PaymentExpiryJob
             return;
         }
 
+        // P13 (R3.9): a receipt waiting on the tradie is not the homeowner being late.
+        if (job.PaymentMode == PaymentMode.Direct && job.Status == JobStatus.PaymentReview)
+        {
+            _logger.LogInformation("PaymentExpiryJob: Direct job {JobId} has a receipt awaiting the tradie — not overdue.", jobId);
+            return;
+        }
+
         // ── v2 (P12-12): work is done — no cancelling. Chase the payment. ─────
         if (job.FlowVersion >= 2)
         {
@@ -163,6 +170,13 @@ public class PaymentExpiryJob
         job.UpdatedAtUtc = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
+        // P13 (R3.9): in Direct mode the tradie, who can escalate, is told instead of staff.
+        if (job.PaymentMode == PaymentMode.Direct)
+        {
+            await NotifyDirectOverdueAsync(job);
+            return;
+        }
+
         // Notify both sides.
         await NotifyAsync(job, "Payment overdue",
             $"\"{job.Title}\" — the payment window has passed. Upload your receipt now to avoid restrictions on your account.");
@@ -184,6 +198,25 @@ public class PaymentExpiryJob
         _logger.LogInformation(
             "PaymentExpiryJob: overdue payment for job {JobId} — staff notified (amount={Amount}).",
             job.Id, overdueAmount);
+    }
+
+    /// <summary>
+    /// P13 (R3.9): the homeowner has not paid within the window. Staff are not queued (SPECS §15 P13-D8);
+    /// the tradie hears about it and can escalate to a dispute from the job.
+    /// </summary>
+    private async Task NotifyDirectOverdueAsync(Job job)
+    {
+        var data = new Dictionary<string, string> { ["jobId"] = job.Id.ToString() };
+        if (!string.IsNullOrEmpty(job.HomeownerId))
+            await _notifications.NotifyAsync(NotificationEvents.DirectPaymentOverdue, job.HomeownerId,
+                "Payment overdue",
+                $"\"{job.Title}\" — the payment window has passed. Pay your tradie and upload the receipt to avoid restrictions on your account.",
+                data);
+        if (!string.IsNullOrEmpty(job.MatchedTradieId))
+            await _notifications.NotifyAsync(NotificationEvents.DirectPaymentOverdue, job.MatchedTradieId,
+                "Homeowner payment overdue",
+                $"The homeowner has not paid for \"{job.Title}\" within the window. If you cannot resolve it, escalate to staff from the job.",
+                data);
     }
 
     /// <summary>Tell both parties. Best effort — never throws.</summary>

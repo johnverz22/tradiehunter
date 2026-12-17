@@ -15,8 +15,17 @@ namespace FixoApi.Services;
 /// </summary>
 public static class JobFlowTransitions
 {
-    public static bool IsValid(JobStatus from, JobStatus to, UserRole actorRole, int flowVersion)
+    public static bool IsValid(
+        JobStatus from, JobStatus to, UserRole actorRole, int flowVersion,
+        PaymentMode paymentMode = PaymentMode.Platform)
     {
+        // P13 (R3.4): in Direct mode the assigned tradie, not staff, reviews the receipt. The service
+        // checks that the actor is that tradie; this table only says the role may make the edge.
+        if (flowVersion >= 2 && paymentMode == PaymentMode.Direct && actorRole == UserRole.Tradie
+            && from == JobStatus.PaymentReview
+            && to is JobStatus.Completed or JobStatus.AwaitingPayment)
+            return true;
+
         if (flowVersion >= 2)
             return IsValidV2(from, to, actorRole);
         return IsValidV1(from, to, actorRole);

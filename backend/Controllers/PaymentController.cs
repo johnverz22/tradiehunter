@@ -60,6 +60,10 @@ public class PaymentController : ControllerBase
         {
             return Ok(await _payments.GetPaymentAsync(jobId, userId, ct));
         }
+        catch (BusinessRuleException ex)
+        {
+            return Conflict(ApiError.From(ex.Code, ex.Message));
+        }
         catch (KeyNotFoundException)
         {
             // Also covers "job exists but belongs to someone else" — the service
@@ -109,6 +113,10 @@ public class PaymentController : ControllerBase
         catch (KeyNotFoundException)
         {
             return NotFound(new { message = $"Job {jobId} not found." });
+        }
+        catch (BusinessRuleException ex)
+        {
+            return Conflict(ApiError.From(ex.Code, ex.Message));
         }
         catch (InvalidOperationException ex)
         {

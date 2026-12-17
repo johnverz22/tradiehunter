@@ -117,6 +117,10 @@ public class QuoteService
                 Geo.HaversineMetres(profile.Location, job.Location) > radiusMetres)
                 throw new InvalidOperationException("This job is outside your service area.");
 
+            // P13 (R3.6): a Direct job pays the tradie into their own account.
+            if (job.PaymentMode == PaymentMode.Direct && !await TradieEligibility.HasPaymentDetailsAsync(_context, tradieId))
+                throw new InvalidOperationException(QuoteRefusal(IneligibilityReason.NoPaymentDetails));
+
             // Check blocks.
             var blocked = await _context.UserBlocks
                 .AnyAsync(b =>
@@ -183,7 +187,8 @@ public class QuoteService
             var radiusKm = _config.GetValue<double?>("Matching:RadiusKm") ?? TradieEligibility.DefaultRadiusKm;
             var ineligible = await TradieEligibility.CheckNewWorkAsync(
                 _context, tradieId, job.HomeownerId, job.ServiceId, job.Location, radiusKm,
-                requireAvailability: false);
+                requireAvailability: false,
+                requirePaymentDetails: job.PaymentMode == PaymentMode.Direct);
             if (ineligible is { } reason)
                 throw new InvalidOperationException(QuoteRefusal(reason));
         }
@@ -258,6 +263,8 @@ public class QuoteService
         IneligibilityReason.MissingCredential =>
             "This job requires a credential we don't have approved for you yet. Upload it and wait for approval.",
         IneligibilityReason.OutOfArea => "This job is outside your service area.",
+        IneligibilityReason.NoPaymentDetails =>
+            "Add your bank account details to your profile to quote on direct-payment jobs.",
         _ => "You cannot quote on this job.",
     };
 
@@ -325,7 +332,8 @@ public class QuoteService
         // The tradie's verification, licence or a block may have changed since quoting.
         // The message stays generic so a block is never disclosed.
         if (await TradieEligibility.CheckBookingAsync(
-                _context, quote.TradieId, job.HomeownerId, job.ServiceId) != null)
+                _context, quote.TradieId, job.HomeownerId, job.ServiceId,
+                requirePaymentDetails: job.PaymentMode == PaymentMode.Direct) != null)
             throw new InvalidOperationException("This tradie can no longer take this job — pick another quote.");
 
         // P12-25: written-contract guardrail, threshold in configuration.

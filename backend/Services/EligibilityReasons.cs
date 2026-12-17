@@ -23,6 +23,8 @@ public static class EligibilityReasons
     public const string OutOfArea = "out_of_area";
     public const string NoInsurance = "no_insurance";
     public const string MissingCredential = "missing_credential";
+    /// <summary>P13: payout bank details missing; only blocks Direct-mode jobs.</summary>
+    public const string NoPaymentDetails = "no_payment_details";
 
     // Profile-level only: there is no job location or homeowner to test against here.
     public const string NoLocation = "no_location";
@@ -38,6 +40,7 @@ public static class EligibilityReasons
         IneligibilityReason.OutOfArea => OutOfArea,
         IneligibilityReason.NoInsurance => NoInsurance,
         IneligibilityReason.MissingCredential => MissingCredential,
+        IneligibilityReason.NoPaymentDetails => NoPaymentDetails,
         _ => reason.ToString(),
     };
 
@@ -48,7 +51,8 @@ public static class EligibilityReasons
     public static IReadOnlyList<EligibilityReason> ForProfile(
         bool isActive, bool isVerified, bool isAvailable, bool online, bool hasLocation,
         IReadOnlyList<RateFact> rates, IReadOnlyList<TradieCredential> heldLicences,
-        bool hasInsurance = true, IReadOnlyCollection<int?>? insuranceLinks = null)
+        bool hasInsurance = true, IReadOnlyCollection<int?>? insuranceLinks = null,
+        bool requirePaymentDetails = false, bool hasPaymentDetails = true)
     {
         var reasons = new List<EligibilityReason>();
         if (!isActive)
@@ -63,6 +67,9 @@ public static class EligibilityReasons
             reasons.Add(new(NoLocation, "No service location set."));
         if (rates.Count == 0)
             reasons.Add(new(NoRateForService, "No services/rates listed."));
+        // P13 (R3.6): only while Direct mode is on. The tradie is paid straight into this account.
+        if (requirePaymentDetails && !hasPaymentDetails)
+            reasons.Add(new(NoPaymentDetails, "Add your bank account details to take direct-payment jobs."));
 
         foreach (var r in rates.Where(r => r.RequiresLicence))
         {

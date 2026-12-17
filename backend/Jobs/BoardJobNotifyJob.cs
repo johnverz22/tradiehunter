@@ -95,7 +95,8 @@ public class BoardJobNotifyJob
                      .Distinct())
         {
             var refusal = await TradieEligibility.CheckNewWorkAsync(
-                _context, c, job.HomeownerId, job.ServiceId, job.Location, radiusKm);
+                _context, c, job.HomeownerId, job.ServiceId, job.Location, radiusKm,
+                requirePaymentDetails: job.PaymentMode == PaymentMode.Direct);
             if (refusal == null) recipientIds.Add(c);
             if (recipientIds.Count >= cap) break;
         }

@@ -96,7 +96,7 @@ public class JobStatusService : IJobStatusService
         var from = job.Status;
 
         // Ensure transition is valid based on spec
-        ValidateTransition(from, newStatus, actorRole, job.FlowVersion);
+        ValidateTransition(from, newStatus, actorRole, job.FlowVersion, job.PaymentMode);
 
         // Apply transition
         job.Status = newStatus;
@@ -251,7 +251,8 @@ public class JobStatusService : IJobStatusService
         // homeowner). v2 (P12-13): the hook moved to the staff verify path
         // (PaymentReview → Completed). Both are transitions to Completed, so a
         // single hook covers them; FlowVersion only decides which edge is legal.
-        if (newStatus == JobStatus.Completed)
+        // P13: a Direct job's money never reaches the platform, so there is nothing to pay out.
+        if (newStatus == JobStatus.Completed && job.PaymentMode != PaymentMode.Direct)
         {
             using var scope = _serviceProvider.CreateScope();
             var payoutService = scope.ServiceProvider.GetRequiredService<FixoApi.Services.Payout.IPayoutService>();
@@ -270,13 +271,14 @@ public class JobStatusService : IJobStatusService
         return MapToDto(job, await CategoryTree.LoadAsync(_context), isTradieActor);
     }
 
-    private void ValidateTransition(JobStatus from, JobStatus to, UserRole actorRole, int flowVersion)
+    private void ValidateTransition(
+        JobStatus from, JobStatus to, UserRole actorRole, int flowVersion, PaymentMode paymentMode)
     {
         // P12-10 / P12-27: the transition table is pure and unit-tested per edge
         // (JobFlowTransitions). Which table applies is decided by the FLOW
         // VERSION STORED ON THE JOB, not the global flag — in-flight legacy jobs
         // finish under the rules they were posted with (P12-27).
-        if (!JobFlowTransitions.IsValid(from, to, actorRole, flowVersion))
+        if (!JobFlowTransitions.IsValid(from, to, actorRole, flowVersion, paymentMode))
             throw new InvalidOperationException($"Invalid transition from {from} to {to} by {actorRole}.");
     }
 
@@ -1035,6 +1037,9 @@ public class JobStatusService : IJobStatusService
                 }
                 case JobStatus.AwaitingPayment:
                 {
+                    // P13: a tradie sending a Direct job back to AwaitingPayment (reject, part payment)
+                    // is told to the homeowner by DirectPaymentService with the reason.
+                    if (job.PaymentMode == PaymentMode.Direct && actorRole == UserRole.Tradie) break;
                     if (actorUserId != job.HomeownerId && !string.IsNullOrEmpty(job.HomeownerId))
                         await _notifications.NotifyAsync(
                             NotificationEvents.JobAwaitingPayment,
@@ -1046,6 +1051,8 @@ public class JobStatusService : IJobStatusService
                 }
                 case JobStatus.PaymentReview:
                 {
+                    // P13: no staff review in Direct mode; the tradie gets a "confirm this receipt" message instead.
+                    if (job.PaymentMode == PaymentMode.Direct) break;
                     if (actorUserId != job.MatchedTradieId && !string.IsNullOrEmpty(job.MatchedTradieId))
                         await _notifications.NotifyAsync(
                             NotificationEvents.JobPaymentReview,

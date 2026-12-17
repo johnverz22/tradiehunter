@@ -68,6 +68,7 @@ public class PaymentService : IPaymentService
         int jobId, string homeownerUserId, CancellationToken ct = default)
     {
         var job = await LoadOwnedJobAsync(jobId, homeownerUserId, ct);
+        RequirePlatformMode(job);
         var payment = await GetOrCreatePaymentAsync(job, ct);
         return MapToDto(job, payment);
     }
@@ -76,6 +77,7 @@ public class PaymentService : IPaymentService
         int jobId, string homeownerUserId, ReceiptUpload receipt, CancellationToken ct = default)
     {
         var job = await LoadOwnedJobAsync(jobId, homeownerUserId, ct);
+        RequirePlatformMode(job);
 
         if (job.Status != JobStatus.AwaitingPayment)
             throw new InvalidOperationException(
@@ -375,6 +377,14 @@ public class PaymentService : IPaymentService
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
+
+    /// <summary>P13: a Direct job is paid to the tradie and tracked by <see cref="IDirectPaymentService"/>.</summary>
+    private static void RequirePlatformMode(Job job)
+    {
+        if (job.PaymentMode == PaymentMode.Direct)
+            throw new BusinessRuleException("payment_mode_mismatch",
+                "This job is paid directly to the tradie. Use the direct payment screen.");
+    }
 
     private async Task<Job> LoadOwnedJobAsync(int jobId, string homeownerUserId, CancellationToken ct)
     {

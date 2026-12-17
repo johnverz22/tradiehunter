@@ -303,6 +303,7 @@ builder.Services.AddSingleton<INotificationDeduplicator, InMemoryNotificationDed
 // ManualReceiptProvider for a PSP implementation is the only change needed.
 builder.Services.AddScoped<IPaymentProvider, ManualReceiptProvider>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<IDirectPaymentService, DirectPaymentService>(); // P13 R3.2
 
 builder.Services.Configure<FixoApi.Options.PayoutOptions>(builder.Configuration.GetSection("PayoutOptions"));
 builder.Services.Configure<FixoApi.Options.BrandOptions>(builder.Configuration.GetSection("Brand"));
@@ -325,6 +326,7 @@ builder.Services.AddScoped<FixoApi.Jobs.PaymentExpiryJob>();
 builder.Services.AddScoped<FixoApi.Jobs.PayoutBatchJob>();
 builder.Services.AddScoped<FixoApi.Jobs.RevealReviewsJob>();
 builder.Services.AddScoped<FixoApi.Jobs.PaymentSlaJob>();
+builder.Services.AddScoped<FixoApi.Jobs.DirectReceiptAutoConfirmJob>(); // P13 R3.7
 builder.Services.AddScoped<FixoApi.Jobs.LicenceExpiryJob>(); // 13b A6
 
 // v1.7 (P12-18): expires stale pending price adjustments.
@@ -412,6 +414,11 @@ RecurringJob.AddOrUpdate<FixoApi.Jobs.PaymentSlaJob>(
     "payment-sla-job",
     j => j.ExecuteAsync(),
     "*/15 * * * *"); // Every 15 minutes
+
+RecurringJob.AddOrUpdate<FixoApi.Jobs.DirectReceiptAutoConfirmJob>(
+    "direct-receipt-auto-confirm-job",
+    j => j.ExecuteAsync(),
+    "*/15 * * * *"); // P13 R3.7: every 15 minutes; a no-op while no Direct receipts are waiting
 
 RecurringJob.AddOrUpdate<FixoApi.Jobs.LicenceExpiryJob>(
     "licence-expiry-job",
