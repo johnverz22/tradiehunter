@@ -71,12 +71,17 @@ public class DirectLedgerAndExclusionTests
     }
 
     [Fact]
-    public async Task An_admin_dispute_outcome_that_completes_the_job_also_writes_the_entry()
+    public async Task A_dispute_resolution_that_leads_to_completion_still_writes_the_entry()
     {
         using var db = NewDb();
         await SeedDirectJobAsync(db, JobStatus.Disputed);
+        var svc = MakeStatusService(db);
 
-        await MakeStatusService(db).TransitionAsync(1, JobStatus.Completed, "staff-1", UserRole.Staff);
+        // v2 has no Disputed → Completed edge: staff send the agreed job back
+        // into payment, then the normal Direct receipt path completes it.
+        await svc.TransitionAsync(1, JobStatus.AwaitingPayment, "staff-1", UserRole.Staff);
+        await svc.TransitionAsync(1, JobStatus.PaymentReview, "ho", UserRole.Homeowner);
+        await svc.TransitionAsync(1, JobStatus.Completed, "tr", UserRole.Tradie);
 
         Assert.Equal(1, await db.FeeLedgerEntries.CountAsync());
     }
