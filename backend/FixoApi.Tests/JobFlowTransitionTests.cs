@@ -85,3 +85,26 @@ public class JobFlowTransitionTests
         Assert.Equal(expected, JobFlowTransitions.IsValid(from, to, actor, flowVersion: 1));
     }
 }
+
+/// <summary>P13 (R3.4, T9.3): the extra edges Direct mode opens for the tradie.</summary>
+public class DirectJobFlowTransitionTests
+{
+    [Theory]
+    [InlineData(JobStatus.Completed)]
+    [InlineData(JobStatus.AwaitingPayment)]
+    public void Direct_Tradie_CanReviewReceipt(JobStatus to) =>
+        Assert.True(JobFlowTransitions.IsValid(
+            JobStatus.PaymentReview, to, UserRole.Tradie, flowVersion: 2, PaymentMode.Direct));
+
+    [Theory]
+    [InlineData(JobStatus.Completed)]
+    [InlineData(JobStatus.AwaitingPayment)]
+    public void Platform_Tradie_CannotReviewReceipt(JobStatus to) =>
+        Assert.False(JobFlowTransitions.IsValid(
+            JobStatus.PaymentReview, to, UserRole.Tradie, flowVersion: 2, PaymentMode.Platform));
+
+    [Fact]
+    public void Direct_Homeowner_CannotCompleteOwnPayment() =>
+        Assert.False(JobFlowTransitions.IsValid(
+            JobStatus.PaymentReview, JobStatus.Completed, UserRole.Homeowner, flowVersion: 2, PaymentMode.Direct));
+}

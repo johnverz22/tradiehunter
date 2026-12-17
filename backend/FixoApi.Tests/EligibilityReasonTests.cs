@@ -64,4 +64,19 @@ public class EligibilityReasonTests
         var pgdb = new TradieCredential { Type = CredentialType.License, LicenceBoard = "PGDB" };
         Assert.Empty(EligibilityReasons.ForProfile(true, true, true, true, true, rates, [pgdb]));
     }
+
+    [Theory]
+    [InlineData(true, false, true)]   // Direct job, no bank details: blocked
+    [InlineData(true, true, false)]   // Direct job, has bank details: fine
+    [InlineData(false, false, false)] // Platform job: payout details are not needed up front
+    public void No_payment_details_only_blocks_when_required(bool required, bool hasDetails, bool blocked)
+    {
+        var rates = new[] { new RateFact(1, "Plumbing", false, null) };
+
+        var reasons = EligibilityReasons.ForProfile(
+            true, true, true, true, true, rates, NoLicences,
+            requirePaymentDetails: required, hasPaymentDetails: hasDetails);
+
+        Assert.Equal(blocked, reasons.Any(r => r.Code == "no_payment_details"));
+    }
 }

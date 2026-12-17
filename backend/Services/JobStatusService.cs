@@ -196,6 +196,19 @@ public class JobStatusService : IJobStatusService
         };
         _context.JobStatusHistory.Add(history);
 
+        // P13 (L4.2): a completed Direct job owes the platform fee. The ledger row is added to the
+        // same SaveChanges as the status change, so one transaction covers both. This is the only
+        // place a job reaches Completed, which includes admin dispute outcomes.
+        if (newStatus == JobStatus.Completed && job.PaymentMode == PaymentMode.Direct)
+        {
+            DirectJobFees.ApplyAtApproval(job);
+            if (!await _context.FeeLedgerEntries.AnyAsync(e => e.JobId == jobId))
+            {
+                var entry = FeeLedgerRules.Build(job, DateTime.UtcNow);
+                if (entry != null) _context.FeeLedgerEntries.Add(entry);
+            }
+        }
+
         await _context.SaveChangesAsync();
 
         // P1 QA §2A/2C: when the job leaves Requested state, close any pending

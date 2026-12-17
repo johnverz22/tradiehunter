@@ -43,11 +43,11 @@ Done when: a Direct job can go from approval to `Completed` with receipts confir
 
 ## Phase 4 — ledger and Direct exclusions (P13-04)
 Done when: every completed Direct job has exactly one ledger entry and none of the Platform money side effects.
-- [ ] L4.1 Migration `P13FeeLedger`: `fee_ledger_entries` (job unique, tradie, labour base, homeowner fee, tradie fee, `Waived`, completed UTC, statement id?)
-- [ ] L4.2 Write the entry in the same transaction as the move to `Completed` (including admin dispute outcomes that complete the job); waived jobs get a zero entry
-- [ ] L4.3 Skip `TradiePayout` creation and commission for Direct jobs (`PayoutBatchJob` and the payout writer)
-- [ ] L4.4 Skip `CancellationFee` for Direct jobs in `CancellationFeeService`
-- [ ] L4.5 Skip the staff payment queue and `PaymentSlaJob` / `PaymentExpiryJob` handling for Direct jobs
+- [x] L4.1 Migration `P13FeeLedger`: `fee_ledger_entries` (job unique, tradie, labour base, homeowner fee, tradie fee, `Waived`, completed UTC, statement id?)
+- [x] L4.2 Write the entry in the same transaction as the move to `Completed` (including admin dispute outcomes that complete the job); waived jobs get a zero entry
+- [x] L4.3 Skip `TradiePayout` creation and commission for Direct jobs (`PayoutBatchJob` and the payout writer)
+- [x] L4.4 Skip `CancellationFee` for Direct jobs in `CancellationFeeService`
+- [x] L4.5 Skip the staff payment queue and `PaymentSlaJob` / `PaymentExpiryJob` handling for Direct jobs
 
 ## Phase 5 — fee statements (P13-05)
 Done when: each week an owing tradie gets one statement, pays it by receipt, and staff can settle it.
@@ -85,8 +85,8 @@ Done when: both roles complete the Direct flow end to end, using design system v
 Done when: the owner's test run is green and the docs describe what exists.
 - [ ] T9.1 Unit: `PlatformFeeCalculator` (labour only, waived, rounding, adjustments excluded)
 - [ ] T9.2 Unit / integration: stamping at creation, setting changes never alter existing jobs, `payment_mode_mismatch` and `flow_version_required` conflicts
-- [ ] T9.3 Integration: receipts (part payment, overpayment, duplicate hash, reject and resubmit), transitions and history rows, auto-confirm, escalate to dispute
-- [ ] T9.4 Integration: ledger written once at `Completed`, no payout and no cancellation fee for Direct jobs, Platform jobs unchanged
+- [ ] T9.3 Integration: receipts (part payment, overpayment, duplicate hash, reject and resubmit), transitions and history rows, auto-confirm, escalate to dispute (unit parts written: `DirectReceiptRulesTests`, Direct edges in `JobFlowTransitionTests`, `no_payment_details` in `EligibilityReasonTests`; the database-backed cases are still to do)
+- [ ] T9.4 Integration: ledger written once at `Completed`, no payout and no cancellation fee for Direct jobs, Platform jobs unchanged (unit part written: `FeeLedgerRulesTests`; the database-backed cases are still to do)
 - [ ] T9.5 Integration: `FeeStatementJob` idempotence and period assignment, part payment, credit carry-over, overdue, freeze and automatic lift
 - [ ] T9.6 Web `tsc`, lint and vitest; mobile `flutter analyze --fatal-infos` and `flutter test`
 - [ ] T9.7 Add QA.md cases (Direct happy path, part payment, rejection, auto-confirm, overdue freeze) and a `scripts/p13-smoke.sh`

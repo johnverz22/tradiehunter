@@ -21,6 +21,7 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<JobOffer> JobOffers { get; set; } = null!;
     public DbSet<Payment> Payments { get; set; } = null!;
     public DbSet<DirectPaymentReceipt> DirectPaymentReceipts { get; set; } = null!;
+    public DbSet<FeeLedgerEntry> FeeLedgerEntries { get; set; } = null!;
     public DbSet<Review> Reviews { get; set; } = null!;
     public DbSet<EmailOtp> EmailOtps { get; set; } = null!;
     public DbSet<TradieCredential> TradieCredentials { get; set; } = null!;
@@ -314,6 +315,23 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
             entity.HasOne(r => r.Job)
                   .WithMany()
                   .HasForeignKey(r => r.JobId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<FeeLedgerEntry>(entity =>
+        {
+            entity.ToTable("fee_ledger_entries");
+            entity.Property(e => e.LabourBase).HasColumnType("decimal(18,2)");
+            entity.Property(e => e.HomeownerFee).HasColumnType("decimal(18,2)");
+            entity.Property(e => e.TradieFee).HasColumnType("decimal(18,2)");
+
+            // Exactly one entry per completed Direct job.
+            entity.HasIndex(e => e.JobId).IsUnique();
+            entity.HasIndex(e => new { e.TradieId, e.StatementId });
+
+            entity.HasOne(e => e.Job)
+                  .WithMany()
+                  .HasForeignKey(e => e.JobId)
                   .OnDelete(DeleteBehavior.Cascade);
         });
 

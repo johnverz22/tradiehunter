@@ -31,7 +31,9 @@ public class PaymentSlaJob
 
         var breachedPayments = await _context.Payments
             .Include(p => p.Job)
-            .Where(p => p.Status == Enums.PaymentStatus.Submitted
+            // P13 (L4.5): Direct jobs are reviewed by the tradie, never queued for staff.
+            .Where(p => p.Job.PaymentMode != Enums.PaymentMode.Direct
+                     && p.Status == Enums.PaymentStatus.Submitted
                      && p.SubmittedAtUtc.HasValue
                      && p.SubmittedAtUtc.Value < slaThreshold)
             .ToListAsync();

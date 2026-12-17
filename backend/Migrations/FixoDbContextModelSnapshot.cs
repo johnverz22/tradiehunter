@@ -530,6 +530,49 @@ namespace FixoApi.Migrations
                     b.ToTable("EmailOtps");
                 });
 
+            modelBuilder.Entity("FixoApi.Models.FeeLedgerEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("HomeownerFee")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("JobId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("LabourBase")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("StatementId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TradieId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("TradieFee")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("Waived")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobId")
+                        .IsUnique();
+
+                    b.HasIndex("TradieId", "StatementId");
+
+                    b.ToTable("fee_ledger_entries");
+                });
+
             modelBuilder.Entity("FixoApi.Models.Job", b =>
                 {
                     b.Property<int>("Id")
@@ -2104,6 +2147,17 @@ namespace FixoApi.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FixoApi.Models.FeeLedgerEntry", b =>
+                {
+                    b.HasOne("FixoApi.Models.Job", "Job")
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Job");
                 });
 
             modelBuilder.Entity("FixoApi.Models.Job", b =>

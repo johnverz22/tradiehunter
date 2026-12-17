@@ -53,6 +53,10 @@ public class CancellationFeeService : ICancellationFeeService
         if (job.FlowVersion < 2)
             return CancellationQuoteDto.CreateWaived("Legacy job — no fee under v1.");
 
+        // P13 (L4.4): in Direct mode money never passes through the platform, so there is nothing to collect.
+        if (job.PaymentMode == PaymentMode.Direct)
+            return CancellationQuoteDto.CreateWaived("Direct payment job — no cancellation fee.");
+
         var policy = await PolicyForJobAsync(job, ct);
         var effectiveReason = reasonCode ?? job.CancelReasonCode ?? ReasonCode.homeowner_changed_mind;
         var result = CancellationFeeCalculator.Compute(
@@ -106,6 +110,10 @@ public class CancellationFeeService : ICancellationFeeService
             ?? throw new KeyNotFoundException($"Job {jobId} not found.");
 
         if (job.FlowVersion < 2)
+            return null;
+
+        // P13 (L4.4): no cancellation fee for Direct jobs.
+        if (job.PaymentMode == PaymentMode.Direct)
             return null;
 
         if (job.CancellationFee != null)

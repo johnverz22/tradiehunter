@@ -183,7 +183,8 @@ public class PaymentService : IPaymentService
     {
         var query = _db.Payments
             .Include(p => p.Job).ThenInclude(j => j.Homeowner)
-            .Where(p => p.Status == PaymentStatus.Submitted)
+            // P13 (L4.5): Direct jobs are reviewed by the tradie, never queued for staff.
+            .Where(p => p.Status == PaymentStatus.Submitted && p.Job.PaymentMode != PaymentMode.Direct)
             .OrderBy(p => p.SubmittedAtUtc);
 
         var total = await query.CountAsync(ct);
