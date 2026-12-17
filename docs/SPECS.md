@@ -217,6 +217,7 @@ Quote vs estimate (estimate should land within 10–15%; a quote can't rise with
 | `PayoutOptions` | `CommissionPercent` (12.5), `PayoutDay`, `MinimumPayoutAmount`, `PayoutBatchCron`, `CommissionAppliesTo` |
 | `OfferTimeoutMinutes`, `AutoCompleteWindowHours` | Legacy offer and confirm windows (v2 adds urgency-aware offer expiry, 48 h auto-approve, 15% tolerance, contract threshold 30,000, quote window 72 h, adjustment expiry 48 h) |
 | `JobFlow:Version` | 1 or 2 for newly created jobs |
+| `Payments.*`, `Fees.*` (PlatformSettings) | Direct payment mode and platform fee settings, **specified only**: see [§15](#15-direct-payment-mode-p13-specified-only-no-code) |
 | `Locale` | `DefaultCurrency`, `CurrencySymbol`, `PhoneCountryCode`, `DefaultTimezone`, `DistanceUnit`, `PilotRegion`, `Max/DefaultSearchRadiusKm`, `LegalEntityName/Country`, Terms/Privacy URLs, `materialsDisclaimer` (served by `GET /api/config/locale`) |
 | `Brand` | `AppName`, `SupportEmail`, `SupportHoursDisplay`, `FrontendBaseUrl`, `EmailLogoUrl`, `PostalAddress` |
 | `Matching` | `LegacyLicenceFallback` (default true): unlinked credentials count for any service |
@@ -232,4 +233,112 @@ Quote vs estimate (estimate should land within 10–15%; a quote can't rise with
 
 ## 14. Deferred
 
-See [MVP §5](MVP.md#5-explicitly-out-of-scope). Spec'd but unbuilt: **P11 data lifecycle** (purge jobs for chat, photos, stale device tokens; anonymise inactive accounts; log purges; ToS/Privacy links in app).
+See [MVP §5](MVP.md#5-explicitly-out-of-scope). Spec'd but unbuilt: **P11 data lifecycle** (purge jobs for chat, photos, stale device tokens; anonymise inactive accounts; log purges; ToS/Privacy links in app) and **P13 direct payment mode** ([§15](#15-direct-payment-mode-p13-specified-only-no-code)).
+
+## 15. Direct payment mode (P13): specified only, no code
+
+First-stage mode for while the business is not yet registered: **homeowner and tradie settle the job directly, the platform collects only a small fee.** It is a second payment mode beside the platform-mediated flow (§4–§6), switched by config. It changes who verifies a receipt and what money the platform handles; it does not change matching, chat, adjustments, reviews or the job statuses.
+
+### Decisions of record (owner, 2026-12-15)
+
+| ID | Decision |
+|---|---|
+| P13-D1 | `Payments.Mode` = `Platform` (default, §4–§6 unchanged) or `Direct`. Global setting, edited by Staff or Superadmin in the admin web, audited. |
+| P13-D2 | The mode is **stamped on the job at creation** (`Job.PaymentMode`) like `FlowVersion`. Flipping the setting never changes an existing job. Direct requires flow version 2; saving `Direct` while `JobFlow:Version` is not 2 returns `409 flow_version_required`. |
+| P13-D3 | Platform fee = **labour only** (adjustments and materials are never charged), default **1% homeowner + 1% tradie**. Both percentages are settings. The homeowner pays the job price plus their 1% **to the tradie**; the tradie owes their 1% plus the homeowner's 1% to the platform, remitted weekly. |
+| P13-D4 | **Free period:** `Fees.TrialActive` waives both portions. The flag and the percentages are stamped on the job at creation. A waived job still gets a ledger entry (zero fee, `Waived = true`). No retroactive fees when the trial ends. |
+| P13-D5 | Homeowner pays the tradie directly and uploads a receipt (image). The **tradie** confirms or rejects it. Part payments are allowed. The job is `Completed` when confirmed receipts cover the amount due. |
+| P13-D6 | The tradie pays fees on a **weekly statement** (period closes on a configured weekday, due after a configured number of days), uploads one receipt per payment; **staff verify** the amount actually received. A statement covers **Completed jobs only**. |
+| P13-D7 | **Overdue statement = frozen:** no offers, suggestions, board jobs or quotes. The tradie can still use the app and finish active jobs. The freeze lifts when no statement is overdue and unpaid. |
+| P13-D8 | Receipt disputes stay between the two users first; either side can escalate to staff, which opens the normal `Dispute`. Staff are never queued automatically. |
+| P13-D9 | Cancellation fees (`CancellationFee`) are off for Direct jobs. No `TradiePayout` and no commission are created for Direct jobs. |
+
+### Money
+
+```
+HomeownerFee = round(LabourAmount × Fees.HomeownerPercent / 100)     // 0 when FeeWaived
+TradieFee    = round(LabourAmount × Fees.TradiePercent    / 100)     // 0 when FeeWaived
+AmountDue    = FinalAmount + HomeownerFee                            // what the homeowner transfers to the tradie
+PlatformOwed = HomeownerFee + TradieFee                              // what the tradie owes the platform for this job
+```
+
+- Computed once, when the homeowner approves (`AwaitingConfirmation → AwaitingPayment`), from the percentages stamped on the job, and stored on the job. Later setting changes never alter them.
+- Rounding: each portion is rounded to the cent (away from zero) at that moment, because the homeowner must transfer a real amount. Statement totals are sums of whole cents. 🟡 Owner asked for no rounding; confirm (MILESTONES open item).
+- Fees are not part of `FinalAmount`, so they do not change `Payment.Amount`, reviews or the "higher than estimate" check. Tradie-facing earnings screens show fees; homeowner screens show the homeowner's fee as its own line ("TradieHunter fee"), never inside the labour price, and nothing when waived. Missing data is shown as unavailable, not zero.
+
+### State machine (Direct jobs, v2 only)
+
+| From → To | Actor | Guard |
+|---|---|---|
+| AwaitingConfirmation → AwaitingPayment | Homeowner | Approve; fees computed and stored; tradie's pay-to details shown to this homeowner only |
+| AwaitingPayment → PaymentReview | Homeowner | A receipt is submitted (amount + image); sum of Submitted + Confirmed receipts may not exceed `AmountDue` (`409 overpayment`) |
+| PaymentReview → AwaitingPayment | Tradie | Rejects the last pending receipt with a reason, or confirms a part payment with a balance left |
+| PaymentReview → Completed | Tradie, or System (auto-confirm) | Confirmed receipts total at least `AmountDue`; the ledger entry is written in the same transaction |
+| Any active → Disputed | Either party | Existing dispute; staff decide only when asked |
+
+- **Auto-confirm:** a Submitted receipt with no tradie action after `Fees.AutoConfirmHours` (default 72) is confirmed by the system (`AutoConfirmed = true`) and both users are told. A tradie who disagrees must reject or escalate. Auto-confirm is paused while a dispute is open.
+- **Resubmit:** the homeowner can submit a new receipt after a rejection. After two rejections on one job, the app offers "Escalate to staff" prominently; it is available at any time.
+- **Overdue homeowner:** the 24 h and 72 h reminders and the `OverduePayment` flag apply as in §6, but the notified party is the tradie (who may escalate), not staff.
+- Every transition still goes through `IJobStatusService` (history + SignalR). Statuses, reason codes and the Platform path are untouched.
+
+### Fee statements
+
+1. **Ledger.** On `Completed` a `fee_ledger_entries` row is written (one per job, unique on `JobId`): labour base, homeowner fee, tradie fee, `Waived`, `CompletedAtUtc`, `StatementId` (null until assigned).
+2. **Close.** `FeeStatementJob` runs weekly on `Fees.PeriodDay` (02:00 UTC, like `PayoutBatchJob`). For each tradie it assigns the unassigned non-waived entries to a new `fee_statements` row, sets `DueAtUtc = now + Fees.DueDays`, applies any carried credit, and notifies the tradie. No owed amount, no statement.
+3. **Pay.** The tradie pays the platform account from the editable payment details (`Fees.AccountName`, `Fees.AccountNumber`, `Fees.ReferenceFormat`; missing details show a "contact support" state, never a placeholder) and uploads a receipt with the amount sent. One receipt can cover a whole statement; several are allowed.
+4. **Verify.** Staff see the statement beside the receipt, enter the amount actually received and verify, or reject with a reason (the tradie resubmits). Receipt SHA-256 is unique, as for job payments. Statement status: `Issued` → `Submitted` → `Settled`; `Overdue` when `DueAtUtc` passes with balance left.
+5. **Part and over payment.** A verified part payment reduces the balance but the statement stays `Overdue` until the balance is zero. An over-payment becomes credit applied to the tradie's next statement.
+6. **Freeze.** A tradie with any `Overdue` statement is ineligible: `TradieEligibility` returns `fees_overdue` for offers, suggestions, board, quotes and the notification fan-out. The reason code also appears on the admin user page. Eligibility is derived from statements, so the lift is automatic when the last overdue balance reaches zero. Reminders (push, with email fallback; the overdue and freeze notices are critical): at issue, 24 h before due, at due, then daily while overdue; staff get an alert when a tradie becomes frozen.
+
+### Data (new or changed)
+
+| Table / column | Fields |
+|---|---|
+| `jobs` (new columns) | `PaymentMode`, `FeeHomeownerPercent`, `FeeTradiePercent`, `FeeWaived` (stamped at creation); `FeeHomeownerAmount`, `FeeTradieAmount` (stored at approval) |
+| `direct_payment_receipts` | job, submitting homeowner, declared amount, receipt key, unique receipt SHA-256, status (Submitted/Confirmed/Rejected), reject reason, `AutoConfirmed`, submitted/reviewed UTC, reviewing tradie |
+| `fee_ledger_entries` | job (unique), tradie, labour base, homeowner fee, tradie fee, `Waived`, completed UTC, statement id? |
+| `fee_statements` | tradie, period start/end UTC, total due, credit applied, amount verified, due UTC, status (Issued/Submitted/Settled/Overdue) |
+| `fee_statement_receipts` | statement, declared amount, receipt key, unique SHA-256, status (Submitted/Verified/Rejected), verified amount, verifier, reject reason |
+| `PlatformSettings` keys | see config below |
+
+Decimals are `(18,2)`, timestamps UTC. The tradie's existing bank details (name and number, encrypted) are the pay-to details shown to the assigned homeowner from `AwaitingPayment` in Direct mode; a tradie without them is ineligible in Direct mode (`no_payment_details`). 🟡 Confirm reuse of the payout account (privacy).
+
+### Configuration (admin web: Settings > Payments; Staff and Superadmin edit; every change audited with old and new value)
+
+| Key | Default | Notes |
+|---|---|---|
+| `Payments.Mode` | `Platform` | `Platform` or `Direct`; Direct needs `JobFlow:Version = 2` |
+| `Fees.HomeownerPercent` | 1 | Share added to the homeowner's price |
+| `Fees.TradiePercent` | 1 | Share owed by the tradie |
+| `Fees.TrialActive` | true | Waives both portions for jobs created while on |
+| `Fees.PeriodDay` | Monday | Weekday the statement period closes |
+| `Fees.DueDays` | 3 | Days from issue to due date |
+| `Fees.AutoConfirmHours` | 72 | Tradie confirmation window |
+| `Fees.AccountName`, `Fees.AccountNumber`, `Fees.ReferenceFormat` | blank | Where tradies send fees; `{TradieCode}` and `{PeriodEnd}` placeholders |
+
+Percentages are 0 to 20 with at most two decimals. A missing row falls back to the default. Clients read `GET /api/config/payments` (mode, trial flag, percentages, no account numbers). Pages that do not belong to the active mode are hidden: in Direct, tradie earnings/payout screens and the admin payout, refund and job-payment queues are hidden unless they still hold open items from Platform jobs; in Platform, the fee screens and queue are hidden.
+
+### API (new)
+
+| Endpoint | Who |
+|---|---|
+| `GET /api/jobs/{id}/direct-payment` | Homeowner, assigned tradie: amount due, confirmed, remaining, receipts, pay-to details (homeowner only) |
+| `POST /api/jobs/{id}/direct-receipts` (multipart: amount, image) | Homeowner |
+| `POST /api/jobs/{id}/direct-receipts/{rid}/confirm`, `…/reject {reason}` | Assigned tradie |
+| `POST /api/jobs/{id}/direct-payment/escalate {note?}` | Either party; opens a `Dispute`, audited `direct_payment.escalate` |
+| `GET /api/tradie/fees`, `GET /api/tradie/fees/statements/{id}` | Tradie: accrued, statements, freeze state |
+| `POST /api/tradie/fees/statements/{id}/receipts` (multipart) | Tradie |
+| `GET /api/admin/fee-statements`, `GET …/{id}` | Staff |
+| `POST /api/admin/fee-statements/{id}/receipts/{rid}/verify {amountReceived}`, `…/reject {reason}` | Staff; audited `fee_statement.verify`, `fee_statement.reject` |
+| `GET|PUT /api/admin/settings/payments` | Staff, Superadmin; audited `settings.payments.update` |
+| `GET /api/config/payments` | Any signed-in user |
+
+Using a Direct endpoint on a Platform job (or the reverse) returns `409 payment_mode_mismatch`. New jobs: `FeeStatementJob`, `FeeReminderJob`, `DirectReceiptAutoConfirmJob`.
+
+### Help for disputes
+
+The escalate sheet and the job's payment screen carry a static "Need help?" card that names NZ options for unpaid-work disputes (Disputes Tribunal, Citizens Advice). Tradies on a marketplace are normally independent contractors, so employment-law bodies usually do not apply. 🟡 Wording and limits need a legal check before launch; no legal-entity wording appears in the app in this stage.
+
+### Known limits
+
+The platform does not see the transfer between homeowner and tradie, only receipts and confirmations. Fee collection relies on the weekly statement, reminders and the freeze. Off-platform dealing after an introduction cannot be detected. Reconsider commission vs subscription if diversion appears ([MVP §5](MVP.md#5-explicitly-out-of-scope)).

@@ -41,7 +41,7 @@
 
 ## Background jobs (Hangfire, Redis)
 
-`SendOfferJob`, `OfferTimeoutJob`, `PaymentSlaJob`, `PaymentExpiryJob` (legacy flow cancels; v2 reminds and flags), `AutoCompleteJob` (legacy) / auto-approve (v2), `PayoutBatchJob`, `RevealReviewsJob`, adjustment expiry + reminders, reminder jobs, `EmailBounceReportJob`. Dashboard at `/hangfire`, Superadmin only.
+`SendOfferJob`, `OfferTimeoutJob`, `PaymentSlaJob`, `PaymentExpiryJob` (legacy flow cancels; v2 reminds and flags), `AutoCompleteJob` (legacy) / auto-approve (v2), `PayoutBatchJob`, `RevealReviewsJob`, adjustment expiry + reminders, reminder jobs, `EmailBounceReportJob`; P13 (specified only): `FeeStatementJob`, `FeeReminderJob`, `DirectReceiptAutoConfirmJob`. Dashboard at `/hangfire`, Superadmin only.
 
 ## Local topology
 

@@ -40,6 +40,9 @@
 - Project jobs: open project board (default, DB-backed quote window setting) or up to 3 concurrent direct quote requests; large-job (NZD 30k+) contract confirmation
 - GST-inclusive consumer pricing with `IsGstRegistered`
 
+**P13 additions (specified only, not built)**
+- Optional **direct payment mode** (`Payments.Mode = Direct`): homeowner pays the tradie directly and uploads a receipt the tradie confirms; the tradie remits a labour-only platform fee (default 1% + 1%) on a weekly statement that staff verify; overdue fees freeze new jobs; a free-period flag waives the fee. Platform-mediated payment stays the default. See [SPECS §15](SPECS.md#15-direct-payment-mode-p13-specified-only-no-code).
+
 **Cross-cutting**
 - Brand: TradieHunter on every user-facing surface (config-driven `Brand:*`)
 - Locale config (NZD, +64, Pacific/Auckland, km), `IPaymentProvider` seam, per-deployment legal entity and payment instructions
@@ -100,5 +103,6 @@ Escalation triggers recorded earlier: fixed-quote pricing was to be fast-tracked
 | Monetary cancellation penalties and partial refunds | Formula-driven v2 cancellation fees for Booked / InProgress (configurable in admin, stamped at booking; D4 reversed 2026-11-28) |
 | Aha moment measured at `Booked` after payment | Measured at `Booked` on acceptance |
 | v1.1 "Won't have: quotes/bidding" | Quotes for Project jobs only |
+| Every receipt is verified by staff; commission and weekly payouts are the only money model | **P13 (2026-12-15, owner):** optional `Direct` mode where the tradie verifies the homeowner's receipt, staff verify only the tradie's weekly fee receipt, and a flat labour-only fee replaces commission and payouts for those jobs. Platform mode is unchanged and remains the default. This is the explicit scope decision `CLAUDE.md` rule 6 requires. |
 
 Everything else in v1.1–v1.3 stands.

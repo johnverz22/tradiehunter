@@ -18,6 +18,7 @@
 | **QA P1** | 28 Nov | Offer lifecycle & re-contact policy (`docs/qa/1.md` §2A–2E): `WithdrawOfferAsync` + `POST /offers/{id}/withdraw`, atomic `AcceptOfferAsync`, orphan/sibling offer closing (`Superseded`/`JobClosed`) via `IJobStatusService`, filtered unique index (`Response = 'Pending'`), idempotent re-ask & `tradie_already_declined` block, mobile withdraw/back-press/live-status/error-code handling. Backend: 235/235 tests pass. Mobile: `flutter analyze` clean, 57/57 targeted P1/offer tests pass. | 🟢 Complete (2026-11-28) |
 | **QA P2** | 28 Nov | Tradie incoming-request alert & foreground notifications (`docs/qa/1.md` §3, §6 notifications): `GET /api/offers/pending/mine`, app-scoped `IncomingOfferCoordinator` (hub events + fetch on start/resume/reconnect, server-clock-corrected countdown), full-screen `/tradie/incoming` alert with pager and looping alert cue, offer pushes on the `incoming_requests` channel (Android full-screen intent, iOS time-sensitive), `flutter_local_notifications` for foreground OS notifications with in-app fallback. | 🟡 Code complete, device matrix pending |
 | **QA P3** | 28 Nov | Tradie presence & chat reliability (`docs/qa/1.md` §1, §6 chat): `ITradiePresenceService` (Redis `presence:tradie:{userId}` + `LastSeenAtUtc` migration + `Presence.GraceMinutes`), `JobHub.Heartbeat()`, matching/offer/board-notify filtering, `POST /api/profile/presence/offline` + `DELETE /api/profile/device-token` on logout, `ChatHub` connection-scoped sorted-set presence + `PingChat` + `SendMessage` ack, `ChatMessageReceived` user-level unread event, per-job FCM `collapseKey`/`apns-collapse-id`, mobile heartbeat/lifecycle/presence UI, web admin online status. Backend: 251/251 tests pass; web `tsc` clean. | 🟢 Complete (2026-11-28) |
+| **P13** | 15 Dec | Direct payment mode: tradie-verified receipts, weekly fee statements, free-period flag | 📝 Specified ([SPECS §15](SPECS.md#15-direct-payment-mode-p13-specified-only-no-code)), no code |
 
 ### v1.1 — original milestones (history)
 M0 Docker + scaffolds · M1 auth + profiles · M2 job posting + matching · M3 chat + job status · M4 reviews + scheduling · M5 admin + closed beta. The beta plan and E2E happy path were superseded by the QA guide ([QA.md](QA.md)).
@@ -51,6 +52,21 @@ Status pill system, compact progress bar, container language, typography enforce
 ### v1.7 — job-flow revision (P12)
 27 of 28 tasks code-complete: P12-26 (milestone payments) is deliberately deferred. All eight decisions D1–D8 resolved 2026-11-16 (see [SPECS §11](SPECS.md#11-v17-job-flow-revision-phase-12)). Ships dark behind `JobFlow:Version`.
 
+### P13 — direct payment mode (specified only)
+Build order; each step ships dark behind `Payments.Mode = Platform`. Detailed task list: [14_direct_payment_tasks.md](todos/14_direct_payment_tasks.md).
+
+| Task | Scope |
+|---|---|
+| P13-01 | Settings: `Payments.*` / `Fees.*` keys, validation, audit, `GET|PUT /api/admin/settings/payments`, `GET /api/config/payments`, admin Settings > Payments tab |
+| P13-02 | Job stamping (`PaymentMode`, fee percents, `FeeWaived`), fee calculation at approval, migration; reset the dev DB (non-prod) |
+| P13-03 | `direct_payment_receipts`, endpoints, tradie confirm/reject, part payments, transitions through `IJobStatusService`, `DirectReceiptAutoConfirmJob`, escalate to `Dispute` |
+| P13-04 | Ledger entry on `Completed`; `CancellationFee` and payout creation skipped for Direct jobs |
+| P13-05 | `fee_statements`, `FeeStatementJob`, statement + receipt endpoints, credit carry-over |
+| P13-06 | `FeeReminderJob`, `fees_overdue` / `no_payment_details` in `TradieEligibility`, staff alert, notification policy entries |
+| P13-07 | Admin web: fee statement queue + verify/reject, ledger view, mode-aware navigation, user page eligibility reasons |
+| P13-08 | Mobile: homeowner pay-to + receipt screen, tradie receipt confirm list, tradie Fees tab, mode-aware hiding of earnings/payouts, help card |
+| P13-09 | Tests: fee maths (labour only, waived, rounding), transitions and part payments, auto-confirm, statement assignment idempotence, freeze/lift, mode stamping and mismatch 409s; docs-sync QA cases |
+
 ## Open items
 
 Ordered by launch impact.
@@ -76,6 +92,7 @@ Ordered by launch impact.
 | 17 | **Ranking R2: why this tradie** ([13b](todos/13b_tradie_onboarding_tasks.md) R2): ✅ built and pushed; owner's local test runs are all green (2026-12-02). Migration `JobOfferMatchSnapshot`. The mobile card shows up to two lines (batch 8) and staff see each offer's saved factors on the admin job page (batch 9). Manual check left: expand "Why this tradie" on a quick-match job in the admin web, and look at the tradie card at 200% text | Owner |
 | 18 | **Ranking R3: hold the job open when nobody is eligible** ([13b](todos/13b_tradie_onboarding_tasks.md) R3): ✅ built and pushed; owner's local test runs are all green (2026-12-02). Migration `JobMatchingExhausted`. Manual check left: the held-open job flow end to end. Confirm the 24 h default for `Matching:ExhaustedHoldHours` | Owner |
 | 19 | **Small leftovers** ([13b](todos/13b_tradie_onboarding_tasks.md) batch 10): 🟡 pushed. The tradie home verification banner opens the setup checklist (needs `flutter analyze` and `flutter test`); web gets `vitest` and `npm test` with licence form tests (passing here). Not wired into CI yet | Owner |
+| 20 | **P13 direct payment mode** (specified, no code). Confirm before build: (a) fee portions are rounded to the cent per job (owner asked for no rounding, but the homeowner must transfer a real amount); (b) tradie's payout bank details double as pay-to details shown to the homeowner; (c) defaults `Fees.DueDays` 3, `Fees.AutoConfirmHours` 72, `Fees.TrialActive` true; (d) legal check of the "Need help?" wording; (e) update `CLAUDE.md` rule 6 to mention Direct mode | Owner |
 
 ## Conflicts found while consolidating
 
