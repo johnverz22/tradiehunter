@@ -19,6 +19,7 @@ import 'ui/design/th_tokens.dart' show THDurations, THTheme;
 import 'viewmodels/auth_viewmodel.dart'; // authRepositoryProvider
 import 'ui/shared/notification_center.dart'; // notificationCenterProvider (H20)
 import 'viewmodels/incoming_offer_coordinator.dart';
+import 'viewmodels/payment_config_viewmodel.dart';
 import 'viewmodels/jobs_viewmodel.dart'; // jobsViewModelProvider, quotesProvider
 import 'viewmodels/locale_viewmodel.dart'; // localeConfigProvider
 import 'viewmodels/profile_viewmodel.dart'; // profileViewModelProvider
@@ -283,6 +284,8 @@ class _ThAppState extends ConsumerState<ThApp> {
   @override
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
+    // P13: load the payment mode config on start and keep it current.
+    ref.listen(paymentConfigProvider, (_, _) {});
     // P10-24: read app name from brand config; fallback to 'TradieHunter'.
     // The /api/config/locale response nests brand under the 'brand' key.
     final localeData = ref.watch(localeConfigProvider).value;

@@ -41,7 +41,7 @@
 - GST-inclusive consumer pricing with `IsGstRegistered`
 
 **P13 additions (specified only, not built)**
-- Optional **direct payment mode** (`Payments.Mode = Direct`): homeowner pays the tradie directly and uploads a receipt the tradie confirms; the tradie remits a labour-only platform fee (default 1% + 1%) on a weekly statement that staff verify; overdue fees freeze new jobs; a free-period flag waives the fee. Platform-mediated payment stays the default. See [SPECS §15](SPECS.md#15-direct-payment-mode-p13-specified-only-no-code).
+- Optional **direct payment mode** (`Payments.Mode = Direct`): homeowner pays the tradie directly and uploads a receipt the tradie confirms; the tradie remits a labour-only platform fee (default 1% + 1%) on a weekly statement that staff verify; overdue fees freeze new jobs; a free-period flag waives the fee. Platform-mediated payment stays the default. See [SPECS §15](SPECS.md#15-direct-payment-mode-p13-partly-built).
 
 **Cross-cutting**
 - Brand: TradieHunter on every user-facing surface (config-driven `Brand:*`)

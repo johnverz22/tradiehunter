@@ -207,6 +207,30 @@ public class Job
     public string? CancelledByUserId { get; set; }
     public ReasonCode? CancelReasonCode { get; set; }
 
+    // ── P13: direct payment (SPECS §15) ──────────────────────────────────────
+
+    /// <summary>P13: stamped at creation; a later setting change never alters this job.</summary>
+    public PaymentMode PaymentMode { get; set; } = PaymentMode.Platform;
+
+    /// <summary>P13: homeowner share stamped at creation.</summary>
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal FeeHomeownerPercent { get; set; }
+
+    /// <summary>P13: tradie share stamped at creation.</summary>
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal FeeTradiePercent { get; set; }
+
+    /// <summary>P13: free-period flag stamped at creation; waives both portions.</summary>
+    public bool FeeWaived { get; set; }
+
+    /// <summary>P13: computed once when the homeowner approves. Direct jobs only.</summary>
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? FeeHomeownerAmount { get; set; }
+
+    /// <summary>P13: computed once when the homeowner approves. Direct jobs only.</summary>
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? FeeTradieAmount { get; set; }
+
     // ── Navigation ───────────────────────────────────────────────────────────
 
     public ICollection<JobPhoto> Photos { get; set; } = new List<JobPhoto>();

@@ -111,6 +111,8 @@ public class JobStatusService : IJobStatusService
         // schedule stays armed on both flow versions.
         if (newStatus == JobStatus.AwaitingPayment)
         {
+            // P13: fees are fixed here, from the percentages stamped at creation.
+            DirectJobFees.ApplyAtApproval(job);
             job.PaymentDueAtUtc = DateTime.UtcNow.AddHours(PaymentWindowHours());
             SchedulePaymentExpiry(jobId, job.PaymentDueAtUtc.Value);
         }
@@ -816,6 +818,10 @@ public class JobStatusService : IJobStatusService
             LabourAmount     = job.LabourAmount,
             AdjustmentsTotal = job.AdjustmentsTotal,
             FinalAmount      = job.FinalAmount,
+            PaymentMode      = job.PaymentMode.ToString(),
+            AmountDue        = DirectJobFees.AmountDue(job),
+            HomeownerFee     = job.PaymentMode == PaymentMode.Direct ? job.FeeHomeownerAmount : null,
+            FeeWaived        = job.PaymentMode == PaymentMode.Direct ? job.FeeWaived : null,
             CompletionSubmittedAtUtc = job.CompletionSubmittedAtUtc,
             JobType          = job.JobType.ToString(),
             AgreedPricingModel = job.AgreedPricingModel?.ToString(),

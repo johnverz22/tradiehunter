@@ -1,6 +1,6 @@
 # 14 — Implementation tasks: direct payment mode (P13)
 
-> **Source:** [SPECS §15](../SPECS.md#15-direct-payment-mode-p13-specified-only-no-code) · **Prepared:** 2026-12-16
+> **Source:** [SPECS §15](../SPECS.md#15-direct-payment-mode-p13-partly-built) · **Prepared:** 2026-12-16
 > **Convention:** `[ ]` todo, `[x]` done, `[~]` parked (say why). Testing is done by the owner.
 > Code identifiers stay `Fixo`. Update SPECS / MILESTONES (skill `docs-sync`) when behaviour lands.
 > **Rules for every task:** money is `decimal(18,2)`, time is UTC, every status change goes through `IJobStatusService`, enums stored as strings, backend `dotnet` runs in the `api` container. Platform mode must behave exactly as before at every step (`Payments.Mode = Platform` is the default).
@@ -17,16 +17,16 @@ Done when: an admin can change the keys, every change is audited, clients can re
 - [x] S1.2 Validation: percentages 0 to 20 with at most two decimals; `PeriodDay` a valid weekday; `DueDays` and `AutoConfirmHours` positive integers; saving `Direct` while `JobFlow:Version` is not 2 returns `409 flow_version_required`
 - [x] S1.3 `GET /api/admin/settings/payments` (Staff, Superadmin) and `PUT` (Staff, Superadmin), audited as `settings.payments.update` with old and new values
 - [x] S1.4 `GET /api/config/payments` for signed-in users: mode, trial flag, percentages only; never account details
-- [ ] S1.5 Web admin: Settings > Payments tab (mode, percentages, trial switch, period day, due days, auto-confirm hours, fee account name / number / reference format) with the existing Settings tab patterns
-- [ ] S1.6 Mobile: config client reads `GET /api/config/payments` on start and after sign-in; `PaymentModeConfig` exposed through the existing provider approach
+- [x] S1.5 Web admin: Settings > Payments tab (mode, percentages, trial switch, period day, due days, auto-confirm hours, fee account name / number / reference format) with the existing Settings tab patterns
+- [x] S1.6 Mobile: config client reads `GET /api/config/payments` on start and after sign-in; `PaymentModeConfig` exposed through the existing provider approach
 
 ## Phase 2 — job stamping and fee maths (P13-02)
 Done when: new jobs carry their mode and percentages, and the amounts are computed once at approval.
-- [ ] J2.1 Migration `P13DirectPaymentJobFields`: `Job.PaymentMode`, `FeeHomeownerPercent`, `FeeTradiePercent`, `FeeWaived`, `FeeHomeownerAmount`, `FeeTradieAmount`; existing rows default to `Platform`; reset the dev DB afterwards
-- [ ] J2.2 Stamp mode, percentages and trial flag at job creation (Direct only when the setting is Direct and the job's flow version is 2)
+- [x] J2.1 Migration `P13DirectPaymentJobFields`: `Job.PaymentMode`, `FeeHomeownerPercent`, `FeeTradiePercent`, `FeeWaived`, `FeeHomeownerAmount`, `FeeTradieAmount`; existing rows default to `Platform`; reset the dev DB afterwards (hand-written migration, not yet applied)
+- [x] J2.2 Stamp mode, percentages and trial flag at job creation (Direct only when the setting is Direct and the job's flow version is 2)
 - [x] J2.3 `PlatformFeeCalculator`: labour-only base, away-from-zero cent rounding per portion, zero when waived; pure and unit-tested (`PlatformFeeCalculator`, tests written, not yet run)
-- [ ] J2.4 Compute and store the two amounts when the homeowner approves (`AwaitingConfirmation → AwaitingPayment`); expose `amountDue`, `homeownerFee` and `feeWaived` on the job DTO for Direct jobs only
-- [ ] J2.5 Leave `FinalAmount`, `Payment.Amount`, the "higher than estimate" check and reviews untouched; assert it in tests
+- [x] J2.4 Compute and store the two amounts when the homeowner approves (`AwaitingConfirmation → AwaitingPayment`); expose `amountDue`, `homeownerFee` and `feeWaived` on the job DTO for Direct jobs only
+- [x] J2.5 Leave `FinalAmount`, `Payment.Amount`, the "higher than estimate" check and reviews untouched; assert it in tests
 
 ## Phase 3 — direct receipts and transitions (P13-03)
 Done when: a Direct job can go from approval to `Completed` with receipts confirmed by the tradie.

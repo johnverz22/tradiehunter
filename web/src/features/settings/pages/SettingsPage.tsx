@@ -11,6 +11,7 @@ import { useSettings, useUpdateSettings } from '../hooks/useSettings';
 import type { AdminSettings } from '../../../services/adminApi';
 import { QuoteSettingsCard } from '../components/QuoteSettingsCard';
 import { CancellationSettingsCard } from '../components/CancellationSettingsCard';
+import { PaymentSettingsCard } from '../components/PaymentSettingsCard';
 
 const schema = z.object({
   currency: z.string().min(1, 'Currency is required').max(10),
@@ -32,6 +33,7 @@ const TABS = [
   { id: 'general', label: 'General' },
   { id: 'quotes', label: 'Quotes' },
   { id: 'cancellation', label: 'Cancellation' },
+  { id: 'payments', label: 'Payments' },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -247,6 +249,16 @@ export const SettingsPage: React.FC = () => {
         hidden={tab !== 'cancellation'}
       >
         <CancellationSettingsCard />
+      </div>
+
+      {/* P13 (SPECS §15): payment mode and fees */}
+      <div
+        role="tabpanel"
+        id="settings-panel-payments"
+        aria-labelledby="settings-tab-payments"
+        hidden={tab !== 'payments'}
+      >
+        <PaymentSettingsCard />
       </div>
     </>
   );

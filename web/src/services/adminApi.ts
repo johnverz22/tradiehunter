@@ -1086,3 +1086,24 @@ export const waiveCancellationFee = (id: number, reason: string): Promise<AdminC
 
 export const markCancellationFeePaid = (id: number, note?: string): Promise<AdminCancellationFee> =>
   api.post(`/admin/cancellation-fees/${id}/mark-paid`, { note }).then((r) => r.data);
+
+// ── P13: Direct payment settings (SPECS §15) ─────────────────────────────────
+
+export interface PaymentSettings {
+  mode: 'Platform' | 'Direct';
+  homeownerPercent: number;
+  tradiePercent: number;
+  trialActive: boolean;
+  periodDay: string;
+  dueDays: number;
+  autoConfirmHours: number;
+  accountName?: string | null;
+  accountNumber?: string | null;
+  referenceFormat?: string | null;
+}
+
+export const fetchPaymentSettings = (): Promise<PaymentSettings> =>
+  api.get('/admin/settings/payments').then((r) => r.data);
+
+export const updatePaymentSettings = (dto: PaymentSettings): Promise<PaymentSettings> =>
+  api.put('/admin/settings/payments', dto).then((r) => r.data);

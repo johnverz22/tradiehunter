@@ -96,6 +96,7 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(j => j.CancelReasonCode).HasConversion<string>();
             entity.Property(j => j.TimingPreference).HasConversion<string>();
             entity.Property(j => j.JobType).HasConversion<string>();
+            entity.Property(j => j.PaymentMode).HasConversion<string>();
             entity.Property(j => j.MaterialsBy).HasConversion<string>();
             entity.Property(j => j.AgreedPricingModel).HasConversion<string>();
             entity.Property(j => j.HourlyRate).HasColumnType("decimal(18,2)");

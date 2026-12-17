@@ -152,6 +152,20 @@ public class JobDto
     /// <summary>What the homeowner pays: LabourAmount + AdjustmentsTotal.</summary>
     public decimal? FinalAmount { get; set; }
 
+    // ── P13 direct payment (SPECS §15) ────────────────────────────────────────
+
+    /// <summary>"Platform" | "Direct", stamped when the job was posted.</summary>
+    public string PaymentMode { get; set; } = "Platform";
+
+    /// <summary>Direct only, after approval: FinalAmount + HomeownerFee.</summary>
+    public decimal? AmountDue { get; set; }
+
+    /// <summary>Direct only, after approval. Zero when waived.</summary>
+    public decimal? HomeownerFee { get; set; }
+
+    /// <summary>Direct only: the job was posted in the free period.</summary>
+    public bool? FeeWaived { get; set; }
+
     public DateTime? CompletionSubmittedAtUtc { get; set; }
 
     /// <summary>

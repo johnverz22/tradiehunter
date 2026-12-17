@@ -217,7 +217,7 @@ Quote vs estimate (estimate should land within 10–15%; a quote can't rise with
 | `PayoutOptions` | `CommissionPercent` (12.5), `PayoutDay`, `MinimumPayoutAmount`, `PayoutBatchCron`, `CommissionAppliesTo` |
 | `OfferTimeoutMinutes`, `AutoCompleteWindowHours` | Legacy offer and confirm windows (v2 adds urgency-aware offer expiry, 48 h auto-approve, 15% tolerance, contract threshold 30,000, quote window 72 h, adjustment expiry 48 h) |
 | `JobFlow:Version` | 1 or 2 for newly created jobs |
-| `Payments.*`, `Fees.*` (PlatformSettings) | Direct payment mode and platform fee settings, **specified only**: see [§15](#15-direct-payment-mode-p13-specified-only-no-code) |
+| `Payments.*`, `Fees.*` (PlatformSettings) | Direct payment mode and platform fee settings, **partly built**: see [§15](#15-direct-payment-mode-p13-partly-built) |
 | `Locale` | `DefaultCurrency`, `CurrencySymbol`, `PhoneCountryCode`, `DefaultTimezone`, `DistanceUnit`, `PilotRegion`, `Max/DefaultSearchRadiusKm`, `LegalEntityName/Country`, Terms/Privacy URLs, `materialsDisclaimer` (served by `GET /api/config/locale`) |
 | `Brand` | `AppName`, `SupportEmail`, `SupportHoursDisplay`, `FrontendBaseUrl`, `EmailLogoUrl`, `PostalAddress` |
 | `Matching` | `LegacyLicenceFallback` (default true): unlinked credentials count for any service |
@@ -233,9 +233,11 @@ Quote vs estimate (estimate should land within 10–15%; a quote can't rise with
 
 ## 14. Deferred
 
-See [MVP §5](MVP.md#5-explicitly-out-of-scope). Spec'd but unbuilt: **P11 data lifecycle** (purge jobs for chat, photos, stale device tokens; anonymise inactive accounts; log purges; ToS/Privacy links in app) and **P13 direct payment mode** ([§15](#15-direct-payment-mode-p13-specified-only-no-code)).
+See [MVP §5](MVP.md#5-explicitly-out-of-scope). Spec'd but unbuilt: **P11 data lifecycle** (purge jobs for chat, photos, stale device tokens; anonymise inactive accounts; log purges; ToS/Privacy links in app) and the rest of **P13 direct payment mode** ([§15](#15-direct-payment-mode-p13-partly-built)).
 
-## 15. Direct payment mode (P13): specified only, no code
+## 15. Direct payment mode (P13): partly built
+
+**Built:** settings, config endpoint and admin Payments tab; job stamping and fee amounts at approval; mobile config client. **Not built:** receipts, ledger, fee statements, freeze and the Direct screens. Keep `Payments.Mode` on `Platform` until they are.
 
 First-stage mode for while the business is not yet registered: **homeowner and tradie settle the job directly, the platform collects only a small fee.** It is a second payment mode beside the platform-mediated flow (§4–§6), switched by config. It changes who verifies a receipt and what money the platform handles; it does not change matching, chat, adjustments, reviews or the job statuses.
 

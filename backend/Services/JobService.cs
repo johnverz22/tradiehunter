@@ -33,6 +33,7 @@ public class JobService : IJobService
     private readonly FixoDbContext _context;
     private readonly IOptions<JobFlowOptions> _jobFlowOptions;
     private readonly IPlatformSettings _settings;
+    private readonly IPaymentSettings _paymentSettings;
     private readonly IBackgroundJobClient? _hangfire;
     private readonly IPhotoUrlSigner _photoSigner; // §4: signed photo URLs
     private readonly ILogger<JobService> _logger;
@@ -46,6 +47,7 @@ public class JobService : IJobService
         FixoDbContext context,
         IOptions<JobFlowOptions> jobFlowOptions,
         IPlatformSettings settings,
+        IPaymentSettings paymentSettings,
         IPhotoUrlSigner photoSigner,
         ILogger<JobService> logger,
         IBackgroundJobClient? hangfire = null)
@@ -58,6 +60,7 @@ public class JobService : IJobService
         _context         = context;
         _jobFlowOptions  = jobFlowOptions;
         _settings        = settings;
+        _paymentSettings = paymentSettings;
         _hangfire        = hangfire;
         _photoSigner     = photoSigner;
         _logger          = logger;
@@ -146,6 +149,9 @@ public class JobService : IJobService
             CreatedAtUtc    = DateTime.UtcNow,
             UpdatedAtUtc    = DateTime.UtcNow,
         };
+
+        // P13 (J2.2): mode, percentages and trial flag are fixed for the life of the job.
+        DirectJobFees.Stamp(job, await _paymentSettings.GetAsync());
 
         var created = await _jobRepo.CreateAsync(job);
         _logger.LogInformation(
@@ -571,6 +577,10 @@ public class JobService : IJobService
             LabourAmount     = job.LabourAmount,
             AdjustmentsTotal = job.AdjustmentsTotal,
             FinalAmount      = job.FinalAmount,
+            PaymentMode      = job.PaymentMode.ToString(),
+            AmountDue        = DirectJobFees.AmountDue(job),
+            HomeownerFee     = job.PaymentMode == PaymentMode.Direct ? job.FeeHomeownerAmount : null,
+            FeeWaived        = job.PaymentMode == PaymentMode.Direct ? job.FeeWaived : null,
             CompletionSubmittedAtUtc = job.CompletionSubmittedAtUtc,
             JobType          = job.JobType.ToString(),
             AgreedPricingModel = job.AgreedPricingModel?.ToString(),

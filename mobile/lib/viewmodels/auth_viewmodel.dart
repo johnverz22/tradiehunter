@@ -146,7 +146,11 @@ class AuthState {
 class AuthNotifier extends StateNotifier<AuthState> {
   final AuthRepository _repository;
 
-  AuthNotifier(this._repository) : super(const AuthState());
+  final void Function()? _onSignedIn;
+
+  AuthNotifier(this._repository, {void Function()? onSignedIn})
+    : _onSignedIn = onSignedIn,
+      super(const AuthState());
 
   /// P1-03: returns [AuthSignedIn] for a verified account, or
   /// [AuthNeedsEmailVerification] when the backend withholds the JWT until
@@ -266,6 +270,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> _postLoginHook() async {
+    _onSignedIn?.call();
     const disablePush = bool.fromEnvironment(
       'FIXO_DISABLE_PUSH',
       defaultValue: false,
@@ -293,5 +298,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
 final authViewModelProvider = StateNotifierProvider<AuthNotifier, AuthState>((
   ref,
 ) {
-  return AuthNotifier(ref.watch(authRepositoryProvider));
+  return AuthNotifier(
+    ref.watch(authRepositoryProvider),
+    onSignedIn: () => ref.read(signInCountProvider.notifier).state++,
+  );
 });
+
+/// Goes up on every successful sign-in, so per-session reads can refetch.
+final signInCountProvider = StateProvider<int>((ref) => 0);

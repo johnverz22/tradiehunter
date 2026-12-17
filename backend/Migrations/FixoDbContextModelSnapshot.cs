@@ -544,6 +544,21 @@ namespace FixoApi.Migrations
                     b.Property<decimal?>("EstimatedTotal")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal?>("FeeHomeownerAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("FeeHomeownerPercent")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("FeeTradieAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("FeeTradiePercent")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("FeeWaived")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal?>("FinalAmount")
                         .HasColumnType("decimal(18,2)");
 
@@ -595,6 +610,10 @@ namespace FixoApi.Migrations
 
                     b.Property<DateTime?>("PaymentDueAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PaymentMode")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<DateTime?>("QuotesCloseAtUtc")
                         .HasColumnType("timestamp with time zone");
