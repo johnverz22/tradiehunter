@@ -8,15 +8,15 @@
 
 ## Phase 0 — decisions and prep (P13-00)
 - [ ] D0.1 Owner confirms the open items in MILESTONES #20: per-job cent rounding, reuse of the tradie's payout bank details as pay-to details, defaults (`Fees.DueDays` 3, `Fees.AutoConfirmHours` 72, `Fees.TrialActive` true), legal check of the "Need help?" wording
-- [ ] D0.2 Update `CLAUDE.md` rule 6 (and the mirrored agent files) to mention Direct mode, pointing at MVP §7
+- [x] D0.2 Update `CLAUDE.md` rule 6 (and the mirrored agent files) to mention Direct mode, pointing at MVP §7
 - [ ] D0.3 Commit the spec docs on `feat/direct-payment-mode` and open a PR against `main` (there is no `dev` branch)
 
 ## Phase 1 — settings and config (P13-01)
 Done when: an admin can change the keys, every change is audited, clients can read the public subset, and nothing else changes behaviour yet.
-- [ ] S1.1 Settings reader for `Payments.Mode` and `Fees.*` on top of `PlatformSettings` with the documented defaults and a safe fallback for a missing or unusable row
-- [ ] S1.2 Validation: percentages 0 to 20 with at most two decimals; `PeriodDay` a valid weekday; `DueDays` and `AutoConfirmHours` positive integers; saving `Direct` while `JobFlow:Version` is not 2 returns `409 flow_version_required`
-- [ ] S1.3 `GET /api/admin/settings/payments` (Staff, Superadmin) and `PUT` (Staff, Superadmin), audited as `settings.payments.update` with old and new values
-- [ ] S1.4 `GET /api/config/payments` for signed-in users: mode, trial flag, percentages only; never account details
+- [x] S1.1 Settings reader (`IPaymentSettings` / `PaymentSettings`) for `Payments.Mode` and `Fees.*` on top of `PlatformSettings` with the documented defaults and a safe fallback for a missing or unusable row
+- [x] S1.2 Validation: percentages 0 to 20 with at most two decimals; `PeriodDay` a valid weekday; `DueDays` and `AutoConfirmHours` positive integers; saving `Direct` while `JobFlow:Version` is not 2 returns `409 flow_version_required`
+- [x] S1.3 `GET /api/admin/settings/payments` (Staff, Superadmin) and `PUT` (Staff, Superadmin), audited as `settings.payments.update` with old and new values
+- [x] S1.4 `GET /api/config/payments` for signed-in users: mode, trial flag, percentages only; never account details
 - [ ] S1.5 Web admin: Settings > Payments tab (mode, percentages, trial switch, period day, due days, auto-confirm hours, fee account name / number / reference format) with the existing Settings tab patterns
 - [ ] S1.6 Mobile: config client reads `GET /api/config/payments` on start and after sign-in; `PaymentModeConfig` exposed through the existing provider approach
 
@@ -24,7 +24,7 @@ Done when: an admin can change the keys, every change is audited, clients can re
 Done when: new jobs carry their mode and percentages, and the amounts are computed once at approval.
 - [ ] J2.1 Migration `P13DirectPaymentJobFields`: `Job.PaymentMode`, `FeeHomeownerPercent`, `FeeTradiePercent`, `FeeWaived`, `FeeHomeownerAmount`, `FeeTradieAmount`; existing rows default to `Platform`; reset the dev DB afterwards
 - [ ] J2.2 Stamp mode, percentages and trial flag at job creation (Direct only when the setting is Direct and the job's flow version is 2)
-- [ ] J2.3 `PlatformFeeCalculator`: labour-only base, away-from-zero cent rounding per portion, zero when waived; pure and unit-tested
+- [x] J2.3 `PlatformFeeCalculator`: labour-only base, away-from-zero cent rounding per portion, zero when waived; pure and unit-tested (`PlatformFeeCalculator`, tests written, not yet run)
 - [ ] J2.4 Compute and store the two amounts when the homeowner approves (`AwaitingConfirmation → AwaitingPayment`); expose `amountDue`, `homeownerFee` and `feeWaived` on the job DTO for Direct jobs only
 - [ ] J2.5 Leave `FinalAmount`, `Payment.Amount`, the "higher than estimate" check and reviews untouched; assert it in tests
 

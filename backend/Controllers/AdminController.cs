@@ -22,6 +22,7 @@ public partial class AdminController : ControllerBase
 {
     private readonly IAdminService _admin;
     private readonly IPlatformSettings _platformSettings;
+    private readonly IPaymentSettings _paymentSettings;
     private readonly ICancellationFeeService _cancellationFees;
     private readonly IPaymentService _payments;
     private readonly FixoApi.Services.Payout.IPayoutService _payouts;
@@ -34,6 +35,7 @@ public partial class AdminController : ControllerBase
     public AdminController(
         IAdminService admin,
         IPlatformSettings platformSettings,
+        IPaymentSettings paymentSettings,
         ICancellationFeeService cancellationFees,
         IPaymentService payments,
         FixoApi.Services.Payout.IPayoutService payouts,
@@ -45,6 +47,7 @@ public partial class AdminController : ControllerBase
     {
         _admin = admin;
         _platformSettings = platformSettings;
+        _paymentSettings = paymentSettings;
         _cancellationFees = cancellationFees;
         _payments = payments;
         _payouts = payouts;
@@ -493,6 +496,59 @@ public partial class AdminController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    // ── P13 (SPECS §15): Payments mode and fee settings (Staff + Superadmin) ───
+
+    /// <summary>Effective payment mode and fee settings (stored values, defaults where missing).</summary>
+    [HttpGet("settings/payments")]
+    [ProducesResponseType<PaymentSettingsDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPaymentSettings(CancellationToken ct)
+        => Ok(ToDto(await _paymentSettings.GetAsync(ct)));
+
+    /// <summary>Update payment settings (Staff + Superadmin, audited). Applies to jobs created afterwards.</summary>
+    [HttpPut("settings/payments")]
+    [ProducesResponseType<PaymentSettingsDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdatePaymentSettings([FromBody] PaymentSettingsDto dto, CancellationToken ct)
+    {
+        if (!Enum.TryParse<FixoApi.Enums.PaymentMode>(dto.Mode, true, out var mode) || int.TryParse(dto.Mode, out _))
+            return BadRequest(new { code = PaymentSettings.Invalid, message = "Payments.Mode must be Platform or Direct." });
+        if (!Enum.TryParse<DayOfWeek>(dto.PeriodDay, true, out var day) || int.TryParse(dto.PeriodDay, out _))
+            return BadRequest(new { code = PaymentSettings.Invalid, message = "Fees.PeriodDay must be a weekday." });
+
+        var result = await _paymentSettings.SetAsync(new PaymentSettingsSnapshot
+        {
+            Mode = mode,
+            HomeownerPercent = dto.HomeownerPercent,
+            TradiePercent = dto.TradiePercent,
+            TrialActive = dto.TrialActive,
+            PeriodDay = day,
+            DueDays = dto.DueDays,
+            AutoConfirmHours = dto.AutoConfirmHours,
+            AccountName = dto.AccountName,
+            AccountNumber = dto.AccountNumber,
+            ReferenceFormat = dto.ReferenceFormat,
+        }, CurrentUserId, ct);
+
+        if (result.Succeeded) return Ok(ToDto(result.Settings!));
+        var body = new { code = result.ErrorCode, message = result.Error };
+        return result.IsConflict ? Conflict(body) : BadRequest(body);
+    }
+
+    private static PaymentSettingsDto ToDto(PaymentSettingsSnapshot s) => new()
+    {
+        Mode = s.Mode.ToString(),
+        HomeownerPercent = s.HomeownerPercent,
+        TradiePercent = s.TradiePercent,
+        TrialActive = s.TrialActive,
+        PeriodDay = s.PeriodDay.ToString(),
+        DueDays = s.DueDays,
+        AutoConfirmHours = s.AutoConfirmHours,
+        AccountName = s.AccountName,
+        AccountNumber = s.AccountNumber,
+        ReferenceFormat = s.ReferenceFormat,
+    };
 
     // ── P4 (§5): Cancellation policy settings (Staff + Superadmin) ────────────
 

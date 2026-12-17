@@ -270,6 +270,7 @@ builder.Services.AddScoped<ScheduleReminderService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IApplicationReviewService, ApplicationReviewService>();
 builder.Services.AddScoped<IPlatformSettings, PlatformSettings>();
+builder.Services.AddScoped<IPaymentSettings, PaymentSettings>();
 builder.Services.AddScoped<ICancellationFeeService, CancellationFeeService>();
 builder.Services.AddScoped<IDisputeService, DisputeService>();
 builder.Services.AddScoped<IAccountFlagService, AccountFlagService>();

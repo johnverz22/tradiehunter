@@ -637,3 +637,27 @@ public class CancellationSettingsDto
     public decimal TradieSharePercent    { get; set; } = 80m;
     public string? WaivedReasonCodes     { get; set; }
 }
+
+/// <summary>P13: admin DTO for GET/PUT /api/admin/settings/payments. Mode and PeriodDay are strings ("Direct", "Monday").</summary>
+public class PaymentSettingsDto
+{
+    public string Mode { get; set; } = "Platform";
+    public decimal HomeownerPercent { get; set; } = 1m;
+    public decimal TradiePercent { get; set; } = 1m;
+    public bool TrialActive { get; set; } = true;
+    public string PeriodDay { get; set; } = "Monday";
+    public int DueDays { get; set; } = 3;
+    public int AutoConfirmHours { get; set; } = 72;
+    public string? AccountName { get; set; }
+    public string? AccountNumber { get; set; }
+    public string? ReferenceFormat { get; set; }
+}
+
+/// <summary>P13: public subset for GET /api/config/payments. Never carries account details.</summary>
+public class PaymentConfigDto
+{
+    public string Mode { get; set; } = "Platform";
+    public bool TrialActive { get; set; }
+    public decimal HomeownerPercent { get; set; }
+    public decimal TradiePercent { get; set; }
+}
