@@ -146,11 +146,9 @@ class AuthState {
 class AuthNotifier extends StateNotifier<AuthState> {
   final AuthRepository _repository;
 
-  final void Function()? _onSignedIn;
+  final void Function()? onSignedIn;
 
-  AuthNotifier(this._repository, {void Function()? onSignedIn})
-    : _onSignedIn = onSignedIn,
-      super(const AuthState());
+  AuthNotifier(this._repository, {this.onSignedIn}) : super(const AuthState());
 
   /// P1-03: returns [AuthSignedIn] for a verified account, or
   /// [AuthNeedsEmailVerification] when the backend withholds the JWT until
@@ -270,7 +268,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> _postLoginHook() async {
-    _onSignedIn?.call();
+    onSignedIn?.call();
     const disablePush = bool.fromEnvironment(
       'FIXO_DISABLE_PUSH',
       defaultValue: false,
