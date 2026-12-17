@@ -237,7 +237,7 @@ See [MVP §5](MVP.md#5-explicitly-out-of-scope). Spec'd but unbuilt: **P11 data 
 
 ## 15. Direct payment mode (P13): partly built
 
-**Built:** settings, config endpoint and admin Payments tab; job stamping and fee amounts at approval; mobile config client. **Not built:** receipts, ledger, fee statements, freeze and the Direct screens. Keep `Payments.Mode` on `Platform` until they are.
+**Built (API):** settings, config endpoint and admin Payments tab; job stamping and fee amounts at approval; mobile config client; Direct receipts with tradie confirm or reject, auto-confirm and escalate; the fee ledger and the Direct exclusions (no payout, commission, cancellation fee or staff queue); weekly fee statements with tradie receipts, staff verify or reject, part and over payment, credit carry-over and the `Overdue` status. **Not built:** the reminders and the freeze itself (`fees_overdue` eligibility), the admin web fee pages and the Direct mobile screens. Keep `Payments.Mode` on `Platform` until they are.
 
 First-stage mode for while the business is not yet registered: **homeowner and tradie settle the job directly, the platform collects only a small fee.** It is a second payment mode beside the platform-mediated flow (§4–§6), switched by config. It changes who verifies a receipt and what money the platform handles; it does not change matching, chat, adjustments, reviews or the job statuses.
 

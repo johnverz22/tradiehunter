@@ -132,10 +132,10 @@ internal static class DirectTestDoubles
             => Task.FromResult(true);
     }
 
-    public sealed class FakeSettings(int autoConfirmHours = 72) : IPaymentSettings
+    public sealed class FakeSettings(int autoConfirmHours = 72, PaymentSettingsSnapshot? snapshot = null) : IPaymentSettings
     {
         public Task<PaymentSettingsSnapshot> GetAsync(CancellationToken ct = default) =>
-            Task.FromResult(new PaymentSettingsSnapshot { Mode = PaymentMode.Direct, AutoConfirmHours = autoConfirmHours });
+            Task.FromResult(snapshot ?? new PaymentSettingsSnapshot { Mode = PaymentMode.Direct, AutoConfirmHours = autoConfirmHours });
 
         public Task<PaymentSettingsResult> SetAsync(PaymentSettingsSnapshot settings, string? userId, CancellationToken ct = default)
             => throw new NotImplementedException();

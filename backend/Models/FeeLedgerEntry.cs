@@ -40,6 +40,9 @@ public class FeeLedgerEntry
 
     public DateTime CompletedAtUtc { get; set; } = DateTime.UtcNow;
 
-    /// <summary>Set by the weekly statement job (Phase 5). Null while unassigned. No FK until that table exists.</summary>
+    /// <summary>Set by the weekly statement job. Null while unassigned.</summary>
     public int? StatementId { get; set; }
+
+    [ForeignKey(nameof(StatementId))]
+    public FeeStatement? Statement { get; set; }
 }

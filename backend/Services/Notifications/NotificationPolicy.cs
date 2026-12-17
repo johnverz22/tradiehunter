@@ -113,6 +113,12 @@ public static class NotificationEvents
     public const string DirectReceiptAutoConfirmed = "direct_receipt_auto_confirmed";
     public const string DirectPaymentOverdue = "direct_payment_overdue";
 
+    // Direct payment mode fee statements (P13 F5.2 to F5.4): what the tradie owes TradieHunter.
+    public const string FeeStatementIssued = "fee_statement_issued";
+    public const string FeeReceiptVerified = "fee_receipt_verified";
+    public const string FeeReceiptRejected = "fee_receipt_rejected";
+    public const string FeeReceiptAwaitingVerification = "fee_receipt_awaiting_verification";
+
     // Reminders, reports, reviews (N3).
     public const string PreJobReminder = "pre_job_reminder";
     public const string NoShowReported = "no_show_reported";
@@ -183,6 +189,9 @@ public static class NotificationPolicy
         Def(NotificationEvents.DirectReceiptRejected, Home, true, EmailPolicy.Fallback, "Direct payment: the tradie rejected your receipt, with the reason."),
         Def(NotificationEvents.DirectReceiptAutoConfirmed, Both, true, EmailPolicy.Fallback, "Direct payment: a receipt was auto-confirmed after the tradie did not respond."),
         Def(NotificationEvents.DirectPaymentOverdue, Both, true, EmailPolicy.Fallback, "Direct payment: the homeowner has not paid within the window."),
+        Def(NotificationEvents.FeeStatementIssued, Trade, true, EmailPolicy.Fallback, "Fee statement: this week's platform fees are ready to pay."),
+        Def(NotificationEvents.FeeReceiptVerified, Trade, true, EmailPolicy.Fallback, "Fee statement: staff verified a fee payment."),
+        Def(NotificationEvents.FeeReceiptRejected, Trade, true, EmailPolicy.Fallback, "Fee statement: staff rejected a fee receipt, with the reason."),
         Def(NotificationEvents.OfferAccepted, Home, true, EmailPolicy.Fallback, "Tradie accepted the request."),
         Def(NotificationEvents.OfferDeclined, Home, true, EmailPolicy.Fallback, "Tradie declined the request."),
         Def(NotificationEvents.NoTradieAvailable, Home, true, EmailPolicy.Fallback, "No tradie is free yet; the job is held open."),
@@ -212,6 +221,7 @@ public static class NotificationPolicy
         Def(NotificationEvents.ReceiptAwaitingVerification, Staff, false, EmailPolicy.Always, "A payment receipt is waiting for verification."),
         Def(NotificationEvents.PaymentSlaBreach, Staff, false, EmailPolicy.Always, "A receipt has waited past the verification SLA."),
         Def(NotificationEvents.PaymentOverdueStaff, Staff, false, EmailPolicy.Always, "A homeowner payment is overdue."),
+        Def(NotificationEvents.FeeReceiptAwaitingVerification, Staff, false, EmailPolicy.Always, "A tradie fee receipt is waiting for verification."),
         Def(NotificationEvents.JobNeedsReview, Staff, false, EmailPolicy.Always, "Auto-complete escalated a job for staff review."),
         Def(NotificationEvents.PayoutBatchReady, Staff, false, EmailPolicy.Always, "A payout batch is ready to process."),
         Def(NotificationEvents.PayoutBatchCompleted, Staff, false, EmailPolicy.Always, "A payout batch was completed."),

@@ -568,9 +568,121 @@ namespace FixoApi.Migrations
                     b.HasIndex("JobId")
                         .IsUnique();
 
+                    b.HasIndex("StatementId");
+
                     b.HasIndex("TradieId", "StatementId");
 
                     b.ToTable("fee_ledger_entries");
+                });
+
+            modelBuilder.Entity("FixoApi.Models.FeeStatement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("AmountVerified")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("CreditApplied")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("DueAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("PeriodEndUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("PeriodStartUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SettledAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("TotalDue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("TradieId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status", "DueAtUtc");
+
+                    b.HasIndex("TradieId", "PeriodEndUtc")
+                        .IsUnique();
+
+                    b.ToTable("fee_statements");
+                });
+
+            modelBuilder.Entity("FixoApi.Models.FeeStatementReceipt", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("DeclaredAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ReceiptFileKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("ReceiptHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<int>("StatementId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("SubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TradieId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal?>("VerifiedAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReceiptHash")
+                        .IsUnique();
+
+                    b.HasIndex("StatementId", "Status");
+
+                    b.HasIndex("Status", "SubmittedAtUtc");
+
+                    b.ToTable("fee_statement_receipts");
                 });
 
             modelBuilder.Entity("FixoApi.Models.Job", b =>
@@ -2157,7 +2269,25 @@ namespace FixoApi.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("FixoApi.Models.FeeStatement", "Statement")
+                        .WithMany("Entries")
+                        .HasForeignKey("StatementId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Job");
+
+                    b.Navigation("Statement");
+                });
+
+            modelBuilder.Entity("FixoApi.Models.FeeStatementReceipt", b =>
+                {
+                    b.HasOne("FixoApi.Models.FeeStatement", "Statement")
+                        .WithMany("Receipts")
+                        .HasForeignKey("StatementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Statement");
                 });
 
             modelBuilder.Entity("FixoApi.Models.Job", b =>
@@ -2519,6 +2649,13 @@ namespace FixoApi.Migrations
             modelBuilder.Entity("FixoApi.Models.Dispute", b =>
                 {
                     b.Navigation("Evidence");
+                });
+
+            modelBuilder.Entity("FixoApi.Models.FeeStatement", b =>
+                {
+                    b.Navigation("Entries");
+
+                    b.Navigation("Receipts");
                 });
 
             modelBuilder.Entity("FixoApi.Models.Job", b =>

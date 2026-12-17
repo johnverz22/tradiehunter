@@ -51,11 +51,11 @@ Done when: every completed Direct job has exactly one ledger entry and none of t
 
 ## Phase 5 — fee statements (P13-05)
 Done when: each week an owing tradie gets one statement, pays it by receipt, and staff can settle it.
-- [ ] F5.1 Migration `P13FeeStatements`: `fee_statements` and `fee_statement_receipts` (unique SHA-256), tradie credit carry-over column or ledger row
-- [ ] F5.2 `FeeStatementJob` on `Fees.PeriodDay` at 02:00 UTC, idempotent per period: assign unassigned non-waived entries, set `DueAtUtc`, apply credit, no statement when nothing is owed, notify the tradie
-- [ ] F5.3 Tradie endpoints: `GET /api/tradie/fees`, `GET /api/tradie/fees/statements/{id}`, `POST …/receipts` (multipart: amount, image); fee payment details come from `Fees.Account*` and show a "contact support" state when blank
-- [ ] F5.4 Staff endpoints: `GET /api/admin/fee-statements` (filter by status), `GET …/{id}`, `POST …/receipts/{rid}/verify {amountReceived}`, `POST …/reject {reason}`; audited `fee_statement.verify` / `fee_statement.reject`
-- [ ] F5.5 Status handling: `Issued → Submitted → Settled`, `Overdue` after `DueAtUtc` with balance left; part payments reduce the balance; over-payments become credit on the next statement
+- [x] F5.1 Migration `P13FeeStatements`: `fee_statements` and `fee_statement_receipts` (unique SHA-256), tradie credit carry-over column or ledger row (hand-written, not yet applied; credit is derived, not stored: surplus on verified statements less `CreditApplied`; also adds the FK from `fee_ledger_entries.StatementId`)
+- [x] F5.2 `FeeStatementJob` on `Fees.PeriodDay` at 02:00 UTC, idempotent per period: assign unassigned non-waived entries, set `DueAtUtc`, apply credit, no statement when nothing is owed, notify the tradie (registered daily at 02:00 UTC and only closes a period when today is `Fees.PeriodDay`, so a settings change needs no reschedule; the same run sweeps overdue statements)
+- [x] F5.3 Tradie endpoints: `GET /api/tradie/fees`, `GET /api/tradie/fees/statements/{id}`, `POST …/receipts` (multipart: amount, image); fee payment details come from `Fees.Account*` and show a "contact support" state when blank (`{TradieCode}` is the first 8 letters or digits of the user id, upper case; a blank `Fees.ReferenceFormat` means `FEE-{TradieCode}-{PeriodEnd}`)
+- [x] F5.4 Staff endpoints: `GET /api/admin/fee-statements` (filter by status), `GET …/{id}`, `POST …/receipts/{rid}/verify {amountReceived}`, `POST …/reject {reason}`; audited `fee_statement.verify` / `fee_statement.reject` (reject is per receipt, `…/receipts/{rid}/reject`, as in SPECS §15 API; staff are alerted by email when a receipt is uploaded)
+- [x] F5.5 Status handling: `Issued → Submitted → Settled`, `Overdue` after `DueAtUtc` with balance left; part payments reduce the balance; over-payments become credit on the next statement
 
 ## Phase 6 — reminders and freeze (P13-06)
 Done when: an overdue tradie stops receiving new work and recovers automatically after paying.
@@ -87,7 +87,7 @@ Done when: the owner's test run is green and the docs describe what exists.
 - [ ] T9.2 Unit / integration: stamping at creation, setting changes never alter existing jobs, `payment_mode_mismatch` and `flow_version_required` conflicts
 - [x] T9.3 Integration: receipts (part payment, overpayment, duplicate hash, reject and resubmit), transitions and history rows, auto-confirm, escalate to dispute (`DirectPaymentServiceTests`, `DirectLedgerAndExclusionTests`, in-memory EF; written, not yet run)
 - [x] T9.4 Integration: ledger written once at `Completed`, no payout and no cancellation fee for Direct jobs, Platform jobs unchanged (`DirectLedgerAndExclusionTests`, written, not yet run; "Platform unchanged" rests on the existing Platform tests, plus the SLA test that a Platform receipt still alerts staff)
-- [ ] T9.5 Integration: `FeeStatementJob` idempotence and period assignment, part payment, credit carry-over, overdue, freeze and automatic lift
+- [x] T9.5 Integration: `FeeStatementJob` idempotence and period assignment, part payment, credit carry-over, overdue, freeze and automatic lift (`FeeStatementRulesTests`, `FeeStatementServiceTests`, in-memory EF; written, not yet run)
 - [ ] T9.6 Web `tsc`, lint and vitest; mobile `flutter analyze --fatal-infos` and `flutter test`
 - [ ] T9.7 Add QA.md cases (Direct happy path, part payment, rejection, auto-confirm, overdue freeze) and a `scripts/p13-smoke.sh`
 - [ ] T9.8 Docs sync: SPECS §15 changes from "specified only" to what exists, MILESTONES row and open items, TESTING and OPERATIONS if jobs or seeds change

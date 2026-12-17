@@ -22,6 +22,8 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Payment> Payments { get; set; } = null!;
     public DbSet<DirectPaymentReceipt> DirectPaymentReceipts { get; set; } = null!;
     public DbSet<FeeLedgerEntry> FeeLedgerEntries { get; set; } = null!;
+    public DbSet<FeeStatement> FeeStatements { get; set; } = null!;
+    public DbSet<FeeStatementReceipt> FeeStatementReceipts { get; set; } = null!;
     public DbSet<Review> Reviews { get; set; } = null!;
     public DbSet<EmailOtp> EmailOtps { get; set; } = null!;
     public DbSet<TradieCredential> TradieCredentials { get; set; } = null!;
@@ -332,6 +334,43 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
             entity.HasOne(e => e.Job)
                   .WithMany()
                   .HasForeignKey(e => e.JobId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            // A statement is a bill, not the source of truth: deleting one frees its entries.
+            entity.HasOne(e => e.Statement)
+                  .WithMany(s => s.Entries)
+                  .HasForeignKey(e => e.StatementId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<FeeStatement>(entity =>
+        {
+            entity.ToTable("fee_statements");
+            entity.Property(s => s.Status).HasConversion<string>();
+            entity.Property(s => s.TotalDue).HasColumnType("decimal(18,2)");
+            entity.Property(s => s.CreditApplied).HasColumnType("decimal(18,2)");
+            entity.Property(s => s.AmountVerified).HasColumnType("decimal(18,2)");
+
+            // The statement job is idempotent per period: a tradie gets at most one per period end.
+            entity.HasIndex(s => new { s.TradieId, s.PeriodEndUtc }).IsUnique();
+            entity.HasIndex(s => new { s.Status, s.DueAtUtc });
+        });
+
+        builder.Entity<FeeStatementReceipt>(entity =>
+        {
+            entity.ToTable("fee_statement_receipts");
+            entity.Property(r => r.Status).HasConversion<string>();
+            entity.Property(r => r.DeclaredAmount).HasColumnType("decimal(18,2)");
+            entity.Property(r => r.VerifiedAmount).HasColumnType("decimal(18,2)");
+
+            // Same rule as job payments and direct receipts: one bank screenshot backs one receipt.
+            entity.HasIndex(r => r.ReceiptHash).IsUnique();
+            entity.HasIndex(r => new { r.StatementId, r.Status });
+            entity.HasIndex(r => new { r.Status, r.SubmittedAtUtc });
+
+            entity.HasOne(r => r.Statement)
+                  .WithMany(s => s.Receipts)
+                  .HasForeignKey(r => r.StatementId)
                   .OnDelete(DeleteBehavior.Cascade);
         });
 

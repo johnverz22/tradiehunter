@@ -109,7 +109,11 @@ public class PaymentService : IPaymentService
             .Where(p => p.ReceiptHash == hash && p.Id != payment.Id)
             .Select(p => new { p.JobId })
             .FirstOrDefaultAsync(ct);
-        if (reused is not null)
+        // P13: the same screenshot must not also back a direct-payment or fee-statement receipt.
+        var reusedElsewhere = reused is not null
+            || await _db.DirectPaymentReceipts.AnyAsync(r => r.ReceiptHash == hash, ct)
+            || await _db.FeeStatementReceipts.AnyAsync(r => r.ReceiptHash == hash, ct);
+        if (reusedElsewhere)
             throw new InvalidOperationException(
                 "This receipt has already been uploaded for another payment. "
                 + "Upload the original bank receipt.");

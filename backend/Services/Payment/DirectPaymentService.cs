@@ -109,9 +109,10 @@ public class DirectPaymentService : IDirectPaymentService
         }
         var hash = Convert.ToHexString(SHA256.HashData(bytes));
 
-        // Same rule as job payments (P4-03): one bank screenshot backs exactly one receipt, across both tables.
+        // Same rule as job payments (P4-03): one bank screenshot backs exactly one receipt, across every receipt table.
         var duplicate = await _db.DirectPaymentReceipts.AnyAsync(r => r.ReceiptHash == hash, ct)
-                        || await _db.Payments.AnyAsync(p => p.ReceiptHash == hash, ct);
+                        || await _db.Payments.AnyAsync(p => p.ReceiptHash == hash, ct)
+                        || await _db.FeeStatementReceipts.AnyAsync(r => r.ReceiptHash == hash, ct);
         if (duplicate)
             throw new BusinessRuleException("duplicate_receipt",
                 "This receipt has already been uploaded. Upload the original bank receipt for this payment.");

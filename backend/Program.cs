@@ -304,6 +304,7 @@ builder.Services.AddSingleton<INotificationDeduplicator, InMemoryNotificationDed
 builder.Services.AddScoped<IPaymentProvider, ManualReceiptProvider>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IDirectPaymentService, DirectPaymentService>(); // P13 R3.2
+builder.Services.AddScoped<IFeeStatementService, FeeStatementService>(); // P13 F5.2 to F5.5
 
 builder.Services.Configure<FixoApi.Options.PayoutOptions>(builder.Configuration.GetSection("PayoutOptions"));
 builder.Services.Configure<FixoApi.Options.BrandOptions>(builder.Configuration.GetSection("Brand"));
@@ -327,6 +328,7 @@ builder.Services.AddScoped<FixoApi.Jobs.PayoutBatchJob>();
 builder.Services.AddScoped<FixoApi.Jobs.RevealReviewsJob>();
 builder.Services.AddScoped<FixoApi.Jobs.PaymentSlaJob>();
 builder.Services.AddScoped<FixoApi.Jobs.DirectReceiptAutoConfirmJob>(); // P13 R3.7
+builder.Services.AddScoped<FixoApi.Jobs.FeeStatementJob>(); // P13 F5.2
 builder.Services.AddScoped<FixoApi.Jobs.LicenceExpiryJob>(); // 13b A6
 
 // v1.7 (P12-18): expires stale pending price adjustments.
@@ -419,6 +421,11 @@ RecurringJob.AddOrUpdate<FixoApi.Jobs.DirectReceiptAutoConfirmJob>(
     "direct-receipt-auto-confirm-job",
     j => j.ExecuteAsync(),
     "*/15 * * * *"); // P13 R3.7: every 15 minutes; a no-op while no Direct receipts are waiting
+
+RecurringJob.AddOrUpdate<FixoApi.Jobs.FeeStatementJob>(
+    "fee-statement-job",
+    j => j.ExecuteAsync(),
+    "0 2 * * *"); // P13 F5.2: daily at 02:00 UTC; it only closes a period on Fees.PeriodDay, and always sweeps overdue
 
 RecurringJob.AddOrUpdate<FixoApi.Jobs.LicenceExpiryJob>(
     "licence-expiry-job",
