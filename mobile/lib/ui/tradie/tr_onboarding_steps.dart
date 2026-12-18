@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' show Consumer;
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show AsyncValueX, Consumer;
 
 import '../../models/tradie_onboarding.dart';
 import '../../viewmodels/payment_config_viewmodel.dart';

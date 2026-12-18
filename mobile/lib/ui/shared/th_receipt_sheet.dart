@@ -161,7 +161,9 @@ class _ThReceiptSheetState extends State<ThReceiptSheet> {
                 ),
               THButton(
                 key: const Key('receipt_pick_gallery'),
-                label: picked == null ? 'Choose a receipt photo' : 'Change photo',
+                label: picked == null
+                    ? 'Choose a receipt photo'
+                    : 'Change photo',
                 icon: Icons.photo_library_outlined,
                 kind: THButtonKind.secondary,
                 onPressed: () => _pick(ImageSource.gallery),

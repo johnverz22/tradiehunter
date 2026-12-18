@@ -41,7 +41,7 @@ class TrJobAwaitingConfirmationScreen extends ConsumerWidget {
     final commissionPercent = job.isDirect
         ? null
         : Decimal.tryParse(
-      '${ref.watch(localeConfigProvider).valueOrNull?['commissionPercent'] ?? ''}',
+            '${ref.watch(localeConfigProvider).valueOrNull?['commissionPercent'] ?? ''}',
           );
 
     return THScaffold(
@@ -196,7 +196,7 @@ class _TrJobCompletedScreenState extends ConsumerState<TrJobCompletedScreen> {
     final commissionPercent = job.isDirect
         ? null
         : Decimal.tryParse(
-      '${ref.watch(localeConfigProvider).valueOrNull?['commissionPercent'] ?? ''}',
+            '${ref.watch(localeConfigProvider).valueOrNull?['commissionPercent'] ?? ''}',
           );
 
     return THScaffold(

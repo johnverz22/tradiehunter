@@ -4,7 +4,8 @@
 // without importing them (lib/ui/** must not import v1). No Flutter widgets here,
 // so every rule is unit-testable.
 import 'package:decimal/decimal.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncValue;
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show AsyncValue, AsyncValueX;
 import 'package:intl/intl.dart';
 
 import '../../models/direct_payment.dart' show TradieFees;

@@ -185,9 +185,7 @@ class _TrJobDirectPaymentScreenState
         key: ValueKey('tradie_job_${job.id}'),
         appBar: THAppBar(title: job.title, subtitle: job.categoryLabel),
         scrollable: true,
-        body: summary == null
-            ? _unavailable(state)
-            : _content(summary, state),
+        body: summary == null ? _unavailable(state) : _content(summary, state),
       ),
     );
   }
@@ -268,7 +266,11 @@ class _TrJobDirectPaymentScreenState
         ),
         THCard(
           children: [
-            THKeyValue('Job total', formatMoney(summary.finalAmount), bold: true),
+            THKeyValue(
+              'Job total',
+              formatMoney(summary.finalAmount),
+              bold: true,
+            ),
             if (showFee)
               THKeyValue(
                 'Homeowner fee for TradieHunter',

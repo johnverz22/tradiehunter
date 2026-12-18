@@ -395,7 +395,8 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
     final notices = ref.watch(notificationCenterProvider).items;
     final rates = ref.watch(trProfileRatesProvider).valueOrNull;
     // P13 (M8.5): Direct mode shows fees owed, not payouts.
-    final direct = ref.watch(paymentConfigProvider).valueOrNull?.isDirect ?? false;
+    final direct =
+        ref.watch(paymentConfigProvider).valueOrNull?.isDirect ?? false;
     final fees = direct ? ref.watch(tradieFeesProvider) : null;
     final feesData = fees?.valueOrNull;
     final optional = readiness == null

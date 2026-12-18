@@ -105,7 +105,7 @@ class _TrCompletePageState extends ConsumerState<TrCompletePage> {
     final commissionPercent = widget.job.isDirect
         ? null
         : Decimal.tryParse(
-      '${ref.watch(localeConfigProvider).valueOrNull?['commissionPercent'] ?? ''}',
+            '${ref.watch(localeConfigProvider).valueOrNull?['commissionPercent'] ?? ''}',
           );
     final commission =
         (labour != null &&

@@ -40,7 +40,8 @@ String routeForMessage(Map<String, dynamic> data) {
   // Auto-confirm and overdue go to both parties, so they take the default.
   if (jobId != null && jobId.isNotEmpty) {
     if (type == 'direct_receipt_submitted') return '/tradie/jobs/$jobId';
-    if (type == 'direct_receipt_confirmed' || type == 'direct_receipt_rejected') {
+    if (type == 'direct_receipt_confirmed' ||
+        type == 'direct_receipt_rejected') {
       return '/jobs/$jobId/detail';
     }
   }

@@ -206,7 +206,7 @@ class _TrJobBookedScreenState extends ConsumerState<TrJobBookedScreen> {
     final commissionPercent = job.isDirect
         ? null
         : Decimal.tryParse(
-      '${ref.watch(localeConfigProvider).valueOrNull?['commissionPercent'] ?? ''}',
+            '${ref.watch(localeConfigProvider).valueOrNull?['commissionPercent'] ?? ''}',
           );
 
     return THScaffold(

@@ -122,8 +122,8 @@ TrJobView trSelectJobView(Job job) {
     'AwaitingConfirmation' => TrJobView.awaitingConfirmation,
     'InProgress' => TrJobView.inProgress,
     'Booked' => TrJobView.booked,
-    'AwaitingPayment' || 'PaymentReview' when job.isDirect =>
-      TrJobView.directPayment,
+    'AwaitingPayment' ||
+    'PaymentReview' when job.isDirect => TrJobView.directPayment,
     _ => TrJobView.fallback,
   };
 }

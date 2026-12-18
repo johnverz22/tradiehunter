@@ -94,8 +94,10 @@ final directPaymentProvider =
       DirectPaymentState,
       String
     >(
-      (ref, jobId) =>
-          DirectPaymentNotifier(ref.watch(directPaymentsRepositoryProvider), jobId),
+      (ref, jobId) => DirectPaymentNotifier(
+        ref.watch(directPaymentsRepositoryProvider),
+        jobId,
+      ),
     );
 
 /// `GET /api/tradie/fees`. Invalidate after a receipt is uploaded.
