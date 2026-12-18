@@ -101,9 +101,12 @@ class _TrCompletePageState extends ConsumerState<TrCompletePage> {
     final extras = widget.approvedAdjustmentsTotal;
     final homeownerPays = labour != null ? (labour + extras) : null;
 
-    final commissionPercent = Decimal.tryParse(
+    // P13: a Direct job has no platform commission, so no net figure.
+    final commissionPercent = widget.job.isDirect
+        ? null
+        : Decimal.tryParse(
       '${ref.watch(localeConfigProvider).valueOrNull?['commissionPercent'] ?? ''}',
-    );
+          );
     final commission =
         (labour != null &&
             commissionPercent != null &&

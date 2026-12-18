@@ -124,6 +124,22 @@ class Job {
   final bool openToBoard;
   final DateTime? quotesCloseAtUtc;
 
+  // ── P13 direct payment (SPECS §15) ────────────────────────────────────────
+
+  /// `Platform` or `Direct`, stamped when the job was posted. A job keeps its
+  /// mode whatever the setting becomes later.
+  final String paymentMode;
+
+  /// Direct only, after the homeowner approves: final amount plus the
+  /// homeowner fee. Null before approval and for Platform jobs, never zero.
+  final Decimal? amountDue;
+
+  /// Direct only, after approval. Zero when the fee is waived.
+  final Decimal? homeownerFee;
+
+  /// Direct only: the job was posted in the free period.
+  final bool? feeWaived;
+
   const Job({
     required this.id,
     required this.title,
@@ -172,7 +188,25 @@ class Job {
     this.quotesReceived,
     this.openToBoard = false,
     this.quotesCloseAtUtc,
+    this.paymentMode = Job.paymentModePlatform,
+    this.amountDue,
+    this.homeownerFee,
+    this.feeWaived,
   });
+
+  static const String paymentModePlatform = 'Platform';
+  static const String paymentModeDirect = 'Direct';
+
+  /// Homeowner pays the tradie directly and the tradie confirms the receipt.
+  bool get isDirect => paymentMode == Job.paymentModeDirect;
+
+  /// True when a fee line should be shown to the homeowner: Direct, not
+  /// waived, and the server has said how much it is.
+  bool get hasHomeownerFee =>
+      isDirect &&
+      feeWaived != true &&
+      homeownerFee != null &&
+      homeownerFee! > Decimal.zero;
 
   bool get isProject => jobType == Job.jobTypeProject;
 
@@ -291,6 +325,12 @@ class Job {
       quotesCloseAtUtc: json['quotesCloseAtUtc'] != null
           ? DateTime.parse(json['quotesCloseAtUtc'] as String).toUtc()
           : null,
+      paymentMode: json['paymentMode'] == Job.paymentModeDirect
+          ? Job.paymentModeDirect
+          : Job.paymentModePlatform,
+      amountDue: _decimalFromJson(json['amountDue']),
+      homeownerFee: _decimalFromJson(json['homeownerFee']),
+      feeWaived: json['feeWaived'] as bool?,
     );
   }
 
@@ -355,6 +395,10 @@ class Job {
     quotesReceived: quotesReceived,
     openToBoard: openToBoard,
     quotesCloseAtUtc: quotesCloseAtUtc,
+    paymentMode: paymentMode,
+    amountDue: amountDue,
+    homeownerFee: homeownerFee,
+    feeWaived: feeWaived,
   );
 
   Map<String, dynamic> toJson() => {

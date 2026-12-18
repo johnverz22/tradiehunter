@@ -7,6 +7,7 @@ import '../design/th_scope.dart';
 import '../feedback/th_state_view.dart';
 import '../shared/job_live_updates.dart';
 import 'ho_booked_screen.dart';
+import 'ho_direct_payment_screen.dart';
 import 'ho_extra_cost_screen.dart';
 import 'ho_job_detail_fallback_screen.dart';
 import 'ho_job_detail_providers.dart';
@@ -98,6 +99,10 @@ class _ThJobDetailRouterState extends ConsumerState<ThJobDetailRouter>
               job: job,
               tradie: detail.tradie,
               hasReview: detail.hasReview,
+            ),
+            HoJobDetailView.directPayment => HoDirectPaymentScreen(
+              key: ValueKey('direct_payment_${job.id}'),
+              jobId: job.id,
             ),
             HoJobDetailView.fallback =>
               (job.status == 'Requested' || job.status == 'Matching')

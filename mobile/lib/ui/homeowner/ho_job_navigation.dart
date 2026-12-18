@@ -48,6 +48,8 @@ String thHomeownerJobPath(Job job) {
       case 5:
         return '/jobs/${job.id}/detail';
       case 4:
+        // P13: a Direct job's payment lives on the job detail.
+        if (job.isDirect) return '/jobs/${job.id}/detail';
         return job.status == 'PaymentReview'
             ? '/jobs/${job.id}/payment/status'
             : '/jobs/${job.id}/payment';

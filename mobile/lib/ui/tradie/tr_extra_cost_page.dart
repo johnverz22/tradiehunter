@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/marketplace.dart';
+import '../../viewmodels/payment_config_viewmodel.dart';
 import '../../viewmodels/theme_mode_viewmodel.dart';
 import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
@@ -149,9 +150,13 @@ class _TrExtraCostPageState extends ConsumerState<TrExtraCostPage> {
                     size: Sizes.iconSm,
                     tone: THTone.brand,
                   ),
-                  const Expanded(
+                  Expanded(
                     child: THText(
-                      'Requests expire after 24 hours. Commission applies to labour only.',
+                      // P13: no commission copy in Direct mode.
+                      (ref.watch(paymentConfigProvider).valueOrNull?.isDirect ??
+                              false)
+                          ? 'Requests expire after 24 hours.'
+                          : 'Requests expire after 24 hours. Commission applies to labour only.',
                       style: THTextStyle.meta,
                     ),
                   ),

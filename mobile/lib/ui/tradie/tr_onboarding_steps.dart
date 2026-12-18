@@ -1,7 +1,9 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show Consumer;
 
 import '../../models/tradie_onboarding.dart';
+import '../../viewmodels/payment_config_viewmodel.dart';
 import '../../viewmodels/tradie_onboarding_viewmodel.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
@@ -543,6 +545,20 @@ class TrOnboardingStep3Payout extends StatelessWidget {
               controller: controllers.bankAccountNumber,
               errorText: errors['bankAccountNumber'],
               onChanged: notifier.setBankAccountNumber,
+            ),
+            // P13: in Direct mode the homeowner pays into this account.
+            Consumer(
+              builder: (context, ref, _) =>
+                  (ref.watch(paymentConfigProvider).valueOrNull?.isDirect ??
+                      false)
+                  ? const THText(
+                      'Homeowners see this account name and number so they '
+                      'can pay you directly.',
+                      key: Key('direct_bank_visibility_note'),
+                      style: THTextStyle.meta,
+                      tone: THTone.soft,
+                    )
+                  : const SizedBox.shrink(),
             ),
           ],
         ),

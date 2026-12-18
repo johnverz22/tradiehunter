@@ -202,9 +202,12 @@ class _TrJobBookedScreenState extends ConsumerState<TrJobBookedScreen> {
 
   Widget _page(BuildContext context) {
     final job = widget.job;
-    final commissionPercent = Decimal.tryParse(
+    // P13: a Direct job has no platform commission, so no net figure.
+    final commissionPercent = job.isDirect
+        ? null
+        : Decimal.tryParse(
       '${ref.watch(localeConfigProvider).valueOrNull?['commissionPercent'] ?? ''}',
-    );
+          );
 
     return THScaffold(
       key: ValueKey('tradie_job_${job.id}'),

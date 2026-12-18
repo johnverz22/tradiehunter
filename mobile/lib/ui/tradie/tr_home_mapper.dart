@@ -4,8 +4,10 @@
 // without importing them (lib/ui/** must not import v1). No Flutter widgets here,
 // so every rule is unit-testable.
 import 'package:decimal/decimal.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncValue;
 import 'package:intl/intl.dart';
 
+import '../../models/direct_payment.dart' show TradieFees;
 import '../../models/marketplace.dart';
 import '../../models/tradie_readiness.dart';
 import '../../models/tradie_onboarding.dart' show TradieRateEntry;
@@ -252,6 +254,20 @@ TrHeroNet trHeroNet(TradieEarningsState state) {
   if (earned == null) return const TrHeroNet(TrNetKind.unavailable);
   return TrHeroNet(TrNetKind.loaded, earned);
 }
+
+/// P13: the hero figure in Direct mode is the fees accrued towards the next
+/// statement, in the same four states as the earnings figure.
+TrHeroNet trFeesNet(AsyncValue<TradieFees> fees) => fees.when(
+  loading: () => const TrHeroNet(TrNetKind.loading),
+  error: (_, _) => const TrHeroNet(TrNetKind.error),
+  data: (data) => TrHeroNet(TrNetKind.loaded, data.accruedAmount),
+);
+
+/// P13 (M8.5): earnings and payout screens belong to Platform mode. In Direct
+/// mode they stay reachable only while a payout is still outstanding, so
+/// switching modes never strands money owed under the old one.
+bool trShowEarnings({required bool direct, Decimal? pendingNet}) =>
+    !direct || (pendingNet != null && pendingNet > Decimal.zero);
 
 /// Pending (all-time outstanding) payout, or null when the server sent none.
 /// Never added to the weekly figure (plan G-14 / G-15).

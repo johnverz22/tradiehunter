@@ -15,6 +15,7 @@ import '../design/th_scope.dart';
 import '../feedback/th_state_view.dart';
 import '../shared/job_live_updates.dart';
 import 'tr_job_booked_screen.dart';
+import 'tr_job_direct_payment_screen.dart';
 import 'tr_job_inprogress_screen.dart';
 import 'tr_job_providers.dart';
 import 'tr_job_review_states.dart';
@@ -91,6 +92,10 @@ class _TrJobRouterState extends ConsumerState<TrJobRouter>
               job: job,
               contact: detail.contact,
               adjustments: detail.adjustments,
+            ),
+            TrJobView.directPayment => TrJobDirectPaymentScreen(
+              key: ValueKey('direct_payment_${job.id}'),
+              job: job,
             ),
             TrJobView.cancelled => TrJobCancelledScreen(job: job),
             TrJobView.disputed => TrJobDisputedScreen(job: job),

@@ -14,6 +14,7 @@ import '../../models/tradie_onboarding.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 import '../../viewmodels/incoming_offer_coordinator.dart';
 import '../../viewmodels/jobs_viewmodel.dart';
+import '../../viewmodels/payment_config_viewmodel.dart';
 import '../../viewmodels/profile_viewmodel.dart';
 import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
@@ -21,7 +22,8 @@ import '../design/th_widgets.dart';
 import 'th_tab_app_bar.dart';
 import '../feedback/th_notice.dart';
 import '../feedback/th_state_view.dart';
-import '../tradie/tr_home_mapper.dart' show trNeedsOfflineConfirm;
+import '../tradie/tr_home_mapper.dart'
+    show trNeedsOfflineConfirm, trPendingNet, trShowEarnings;
 import '../tradie/tr_home_parts.dart' show showTrGoOfflineSheet;
 import '../tradie/tr_profile_summary.dart';
 import '../../viewmodels/theme_mode_viewmodel.dart';
@@ -233,6 +235,9 @@ class _ThProfileScreenState extends ConsumerState<ThProfileScreen> {
               profile['role'] ==
               1; // UserRole: Homeowner=0, Tradie=1, Staff=2, Superadmin=3
           final isAvailable = profile['isAvailable'] as bool? ?? true;
+          // P13: in Direct mode the homeowner pays the tradie's account.
+          final directMode =
+              ref.watch(paymentConfigProvider).valueOrNull?.isDirect ?? false;
           // Missing data reads as unavailable, never as a blank row.
           Widget valueRow(String label, String value, {bool divider = false}) {
             final missing = value.trim().isEmpty;
@@ -350,7 +355,25 @@ class _ThProfileScreenState extends ConsumerState<ThProfileScreen> {
                         title: 'Personal details',
                         onTap: () => setState(() => _showDetails = true),
                       ),
-                      if (isTradie)
+                      // P13 (M8.5): Fees replace Earnings in Direct mode; Earnings
+                      // stays only while a payout is still outstanding.
+                      if (isTradie && directMode)
+                        KeyedSubtree(
+                          key: const Key('profile_fees_row'),
+                          child: row(
+                            icon: Icons.receipt_long_rounded,
+                            title: 'Fees',
+                            subtitle: 'Weekly statements and payments',
+                            onTap: () => context.push('/tradie/fees'),
+                          ),
+                        ),
+                      if (isTradie &&
+                          trShowEarnings(
+                            direct: directMode,
+                            pendingNet: trPendingNet(
+                              ref.watch(tradieEarningsProvider),
+                            ),
+                          ))
                         KeyedSubtree(
                           key: const Key('profile_earnings_row'),
                           child: row(
@@ -675,13 +698,16 @@ class _ThProfileScreenState extends ConsumerState<ThProfileScreen> {
                         THCard(
                           key: const Key('details_payout_card'),
                           children: [
-                            const THText(
-                              'Payout Details',
+                            THText(
+                              directMode ? 'Payment details' : 'Payout Details',
                               style: THTextStyle.title,
                             ),
                             const SizedBox(height: Space.s1),
                             THText(
-                              _bankVerified
+                              directMode
+                                  ? 'Homeowners see your account name and '
+                                        'number so they can pay you directly.'
+                                  : _bankVerified
                                   ? 'Verified — used for your weekly payout.'
                                   : 'Used for your weekly payout. Only you can see this.',
                               style: THTextStyle.meta,
@@ -713,7 +739,7 @@ class _ThProfileScreenState extends ConsumerState<ThProfileScreen> {
                                 divider: true,
                               ),
                             ],
-                            if (_isEditing && _bankVerified) ...[
+                            if (_isEditing && _bankVerified && !directMode) ...[
                               const SizedBox(height: Space.s2),
                               THText(
                                 'If you change your bank account number, we will re-verify it before your next payout.',

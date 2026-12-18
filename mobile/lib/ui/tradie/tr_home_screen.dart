@@ -27,9 +27,11 @@ import 'package:go_router/go_router.dart';
 import '../../models/marketplace.dart';
 import '../../repositories/job_hub_client.dart';
 import '../../viewmodels/auth_viewmodel.dart' show resolveBaseUrl;
+import '../../viewmodels/direct_payment_viewmodel.dart';
 import '../../viewmodels/incoming_offer_coordinator.dart';
 import '../../viewmodels/jobs_viewmodel.dart';
 import '../../viewmodels/offer_responder.dart';
+import '../../viewmodels/payment_config_viewmodel.dart';
 import '../../viewmodels/profile_viewmodel.dart';
 import '../../viewmodels/theme_mode_viewmodel.dart';
 import '../../viewmodels/tradie_readiness_viewmodel.dart';
@@ -44,6 +46,7 @@ import '../shared/notification_center.dart';
 import 'tr_home_feed.dart';
 import 'tr_home_mapper.dart';
 import 'tr_home_parts.dart';
+import 'tr_fee_parts.dart' show TrFreezeBanner;
 import 'tr_home_providers.dart';
 import 'tr_profile_summary.dart' show trProfileRatesProvider;
 
@@ -391,6 +394,10 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
     final messages = ref.watch(trHomeMessagesProvider).valueOrNull;
     final notices = ref.watch(notificationCenterProvider).items;
     final rates = ref.watch(trProfileRatesProvider).valueOrNull;
+    // P13 (M8.5): Direct mode shows fees owed, not payouts.
+    final direct = ref.watch(paymentConfigProvider).valueOrNull?.isDirect ?? false;
+    final fees = direct ? ref.watch(tradieFeesProvider) : null;
+    final feesData = fees?.valueOrNull;
     final optional = readiness == null
         ? null
         : trOptionalSetupItems(readiness).firstOrNull;
@@ -418,13 +425,27 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
           onOpenNotifications: () => context.push('/notifications'),
         ),
         if (!online) const TrPausedBanner(),
+        if (direct && feesData != null && feesData.frozen)
+          TrFreezeBanner(
+            overdueCount: feesData.overdueStatementCount == 0
+                ? 1
+                : feesData.overdueStatementCount,
+            onTap: () => context.push('/tradie/fees'),
+          ),
         TrHomeHero(
-          net: trHeroNet(earningsState),
-          onRetryEarnings: () =>
-              unawaited(ref.read(tradieEarningsProvider.notifier).load()),
-          onOpenEarnings: () => context.push('/tradie/earnings'),
+          net: direct ? trFeesNet(fees!) : trHeroNet(earningsState),
+          netLabel: direct ? 'Fees to pay' : 'Net this week',
+          onRetryEarnings: () {
+            if (direct) {
+              ref.invalidate(tradieFeesProvider);
+            } else {
+              unawaited(ref.read(tradieEarningsProvider.notifier).load());
+            }
+          },
+          onOpenEarnings: () =>
+              context.push(direct ? '/tradie/fees' : '/tradie/earnings'),
           weekJobs: trWeekJobCount(jobsState.jobs, DateTime.now()),
-          pending: trPendingNet(earningsState),
+          pending: direct ? null : trPendingNet(earningsState),
           rating: rating,
           services: services.names,
           servicesMore: services.more,

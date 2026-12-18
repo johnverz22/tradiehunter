@@ -6,6 +6,9 @@ enum HoJobDetailView {
   extraCost,
   reviewCompletion,
   review,
+
+  /// P13: a Direct job waiting on, or reviewing, a payment to the tradie.
+  directPayment,
   fallback,
 }
 
@@ -56,6 +59,10 @@ HoJobDetailSelection thSelectJobDetailView(
           ? HoJobDetailView.inProgress
           : HoJobDetailView.booked,
     );
+  }
+  if (job.isDirect &&
+      (job.status == 'AwaitingPayment' || job.status == 'PaymentReview')) {
+    return const HoJobDetailSelection(HoJobDetailView.directPayment);
   }
   return const HoJobDetailSelection(
     HoJobDetailView.fallback,

@@ -133,3 +133,49 @@ class HoCompletionBreakdown extends StatelessWidget {
     );
   }
 }
+
+/// Direct mode (P13): the homeowner's fee as its own line, never inside the
+/// labour price. Hidden when the fee is waived. The amount is shown only when
+/// the server has stated it; until then the card says it is added, without a
+/// figure, so the app never states a fee that did not come from the server.
+class HoDirectFeeNotice extends StatelessWidget {
+  const HoDirectFeeNotice({super.key, required this.job});
+
+  final Job job;
+
+  @override
+  Widget build(BuildContext context) {
+    final fee = job.homeownerFee;
+    return THCard(
+      key: const Key('direct_fee_notice'),
+      children: [
+        if (job.hasHomeownerFee && job.finalAmount != null) ...[
+          THKeyValue('Job total', formatMoney(job.finalAmount!), bold: true),
+          THKeyValue(
+            'TradieHunter fee',
+            formatMoney(fee!),
+            bold: true,
+            divider: true,
+          ),
+          if (job.amountDue != null)
+            THKeyValue(
+              'Total to pay your tradie',
+              formatMoney(job.amountDue!),
+              bold: true,
+              strong: true,
+              divider: true,
+            ),
+        ] else ...[
+          const THText('TradieHunter fee', style: THTextStyle.title),
+          const SizedBox(height: Space.s1),
+          const THText(
+            'A TradieHunter fee is added to the job total. You will see the '
+            'exact amount before you pay.',
+            style: THTextStyle.body,
+            tone: THTone.soft,
+          ),
+        ],
+      ],
+    );
+  }
+}

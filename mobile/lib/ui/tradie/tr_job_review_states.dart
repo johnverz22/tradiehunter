@@ -37,9 +37,12 @@ class TrJobAwaitingConfirmationScreen extends ConsumerWidget {
   );
 
   Widget _body(BuildContext context, WidgetRef ref) {
-    final commissionPercent = Decimal.tryParse(
+    // P13: a Direct job has no platform commission, so no net figure.
+    final commissionPercent = job.isDirect
+        ? null
+        : Decimal.tryParse(
       '${ref.watch(localeConfigProvider).valueOrNull?['commissionPercent'] ?? ''}',
-    );
+          );
 
     return THScaffold(
       key: ValueKey('tradie_job_${job.id}'),
@@ -189,9 +192,12 @@ class _TrJobCompletedScreenState extends ConsumerState<TrJobCompletedScreen> {
   Widget _page(BuildContext context) {
     final job = widget.job;
     final homeownerId = job.homeownerId ?? '';
-    final commissionPercent = Decimal.tryParse(
+    // P13: a Direct job has no platform commission, so no net figure.
+    final commissionPercent = job.isDirect
+        ? null
+        : Decimal.tryParse(
       '${ref.watch(localeConfigProvider).valueOrNull?['commissionPercent'] ?? ''}',
-    );
+          );
 
     return THScaffold(
       key: ValueKey('tradie_job_${job.id}'),

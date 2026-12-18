@@ -6,11 +6,14 @@ import '../models/marketplace.dart' show AvailableJob;
 import '../ui/gallery/screen_gallery.dart' show ScreenGalleryPage;
 import '../ui/tradie/tr_available_jobs_screen.dart';
 import '../ui/tradie/tr_earnings_screen.dart';
+import '../ui/tradie/tr_fee_statement_screen.dart';
+import '../ui/tradie/tr_fees_screen.dart';
 import '../ui/tradie/tr_job_board_detail_screen.dart';
 import '../ui/tradie/tr_jobs_screen.dart';
 import '../ui/tradie/tr_onboarding_screen.dart';
 import '../ui/tradie/tr_setup_checklist_screen.dart';
 import '../ui/homeowner/ho_matching_screen.dart';
+import '../ui/homeowner/ho_direct_payment_screen.dart';
 import '../ui/homeowner/ho_payment_screen.dart';
 import '../ui/auth/splash_screen.dart';
 import '../ui/auth/onboarding_screen.dart';
@@ -265,6 +268,18 @@ final GoRouter appRouter = GoRouter(
         );
       },
     ),
+    // P13 (M8.1): Direct payment, where the homeowner pays the tradie.
+    //   context.push('/jobs/:jobId/direct-payment')
+    GoRoute(
+      path: '/jobs/:jobId/direct-payment',
+      builder: (context, state) {
+        final jobId = state.pathParameters['jobId']!;
+        return HoDirectPaymentScreen(
+          key: ValueKey('direct_payment_$jobId'),
+          jobId: jobId,
+        );
+      },
+    ),
     // P5-07: Homeowner job detail — confirm-completion, review prompt, stepper.
     //   context.push('/jobs/:jobId/detail')
     GoRoute(
@@ -318,6 +333,25 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/tradie/earnings',
       builder: (context, state) => const TrEarningsScreen(),
+    ),
+    // P13 (M8.4): tradie fee statements. Both before `/tradie/:id`, which
+    // would otherwise read "fees" as a profile id.
+    //   context.push('/tradie/fees')
+    //   context.push('/tradie/fees/:statementId')
+    GoRoute(
+      path: TrFeesScreen.route,
+      builder: (context, state) => const TrFeesScreen(),
+    ),
+    GoRoute(
+      path: '/tradie/fees/:statementId',
+      builder: (context, state) {
+        final id = int.tryParse(state.pathParameters['statementId'] ?? '');
+        if (id == null) return const TrFeesScreen();
+        return TrFeeStatementScreen(
+          key: ValueKey('fee_statement_$id'),
+          statementId: id,
+        );
+      },
     ),
     // 12-profile (tradie public/self). v1.7 P12-07: an optional `jobId`
     // query parameter switches the screen into job context — the tradie's

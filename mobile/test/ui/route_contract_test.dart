@@ -56,6 +56,35 @@ void main() {
     );
   });
 
+  test('Direct payment pushes open the right screen', () {
+    expect(
+      routeForMessage(<String, dynamic>{'type': 'fee_overdue'}),
+      '/tradie/fees',
+    );
+    expect(
+      routeForMessage(<String, dynamic>{
+        'type': 'direct_receipt_submitted',
+        'jobId': '12',
+      }),
+      '/tradie/jobs/12',
+    );
+    expect(
+      routeForMessage(<String, dynamic>{
+        'type': 'direct_receipt_rejected',
+        'jobId': '12',
+      }),
+      '/jobs/12/detail',
+    );
+    // Sent to both parties, so no role-specific route: the default applies.
+    expect(
+      routeForMessage(<String, dynamic>{
+        'type': 'direct_receipt_auto_confirmed',
+        'jobId': '12',
+      }),
+      '/messages',
+    );
+  });
+
   test('router path snapshot preserves the mobile route contract', () {
     expect(_paths(appRouter.configuration.routes).toList(), <String>[
       '/',
@@ -79,12 +108,15 @@ void main() {
       '/chat/:jobId',
       '/jobs/:jobId/payment',
       '/jobs/:jobId/payment/status',
+      '/jobs/:jobId/direct-payment',
       '/jobs/:jobId/detail',
       '/jobs/:jobId/dispute',
       '/tradie/jobs/:jobId',
       '/tradie/onboarding',
       '/tradie/setup',
       '/tradie/earnings',
+      '/tradie/fees',
+      '/tradie/fees/:statementId',
       '/tradie/:id',
       '/users/:id',
       '/home',

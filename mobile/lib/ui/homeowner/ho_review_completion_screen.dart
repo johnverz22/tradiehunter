@@ -11,6 +11,7 @@ import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import '../feedback/th_notice.dart';
+import 'ho_direct_payment_screen.dart' show HoDirectPaymentScreen;
 import 'ho_extra_cost_parts.dart' show HoAdjustmentDecisionSheet;
 import 'ho_job_detail_providers.dart';
 import 'ho_review_completion_parts.dart';
@@ -101,7 +102,12 @@ class _HoReviewCompletionScreenState
           .read(jobsViewModelProvider.notifier)
           .applyStatusUpdate(widget.job.id, 'AwaitingPayment');
       ref.invalidate(hoJobDetailProvider(widget.job.id));
-      await context.push('/jobs/${widget.job.id}/payment');
+      // Direct jobs (P13): the homeowner pays the tradie, not the platform.
+      await context.push(
+        widget.job.isDirect
+            ? HoDirectPaymentScreen.pathFor(widget.job.id)
+            : '/jobs/${widget.job.id}/payment',
+      );
     } on ProfileApiException catch (error) {
       if (mounted) THNotice.errorDynamic(context, error.message);
     } catch (_) {
@@ -138,7 +144,7 @@ class _HoReviewCompletionScreenState
           ),
           THButton(
             key: const Key('approve_pay_button'),
-            label: 'Approve & pay',
+            label: widget.job.isDirect ? 'Approve amount' : 'Approve & pay',
             loading: _busy,
             kind: THButtonKind.accent,
             onPressed:
@@ -171,8 +177,10 @@ class _HoReviewCompletionScreenState
                 style: THTextStyle.moneyLg,
                 tone: THTone.onHero,
               ),
-              const THText(
-                'Payment happens after you approve.',
+              THText(
+                widget.job.isDirect
+                    ? 'After you approve, you pay your tradie directly.'
+                    : 'Payment happens after you approve.',
                 style: THTextStyle.meta,
                 tone: THTone.onHeroSoft,
               ),
@@ -192,6 +200,8 @@ class _HoReviewCompletionScreenState
             job: widget.job,
             adjustments: widget.adjustments,
           ),
+          if (widget.job.isDirect && widget.job.feeWaived == false)
+            HoDirectFeeNotice(job: widget.job),
           if (_hasPendingAdjustment)
             HoPendingCompletionAdjustment(
               adjustment: _pendingAdjustment!,

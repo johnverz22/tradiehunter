@@ -160,6 +160,7 @@ class TrHomeHero extends StatelessWidget {
   const TrHomeHero({
     super.key,
     required this.net,
+    this.netLabel = 'Net this week',
     required this.onRetryEarnings,
     this.onOpenEarnings,
     required this.weekJobs,
@@ -170,6 +171,10 @@ class TrHomeHero extends StatelessWidget {
   });
 
   final TrHeroNet net;
+
+  /// Caption above the figure. Direct mode (P13) shows accrued fees instead
+  /// of the weekly net, so the caption changes with it.
+  final String netLabel;
   final VoidCallback onRetryEarnings;
 
   /// Opens the earnings page; null while `tr_earnings` is not enabled.
@@ -216,11 +221,7 @@ class TrHomeHero extends StatelessWidget {
     final netBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const THText(
-          'Net this week',
-          style: THTextStyle.meta,
-          tone: THTone.onHeroSoft,
-        ),
+        THText(netLabel, style: THTextStyle.meta, tone: THTone.onHeroSoft),
         InkWell(
           onTap: net.kind == TrNetKind.error ? onRetryEarnings : onOpenEarnings,
           // A long amount shrinks to its half of the hero instead of

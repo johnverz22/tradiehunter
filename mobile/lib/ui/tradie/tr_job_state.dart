@@ -18,6 +18,9 @@ enum TrJobView {
   cancelled,
   disputed,
 
+  /// P13: a Direct job waiting on, or checking, the homeowner's payment.
+  directPayment,
+
   /// Unknown / not-yet-designed status: a plain job detail with the status
   /// badge. Also what PR A injects the v1 screen for.
   fallback,
@@ -119,6 +122,8 @@ TrJobView trSelectJobView(Job job) {
     'AwaitingConfirmation' => TrJobView.awaitingConfirmation,
     'InProgress' => TrJobView.inProgress,
     'Booked' => TrJobView.booked,
+    'AwaitingPayment' || 'PaymentReview' when job.isDirect =>
+      TrJobView.directPayment,
     _ => TrJobView.fallback,
   };
 }

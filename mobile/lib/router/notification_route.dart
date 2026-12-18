@@ -28,5 +28,21 @@ String routeForMessage(Map<String, dynamic> data) {
   if (type == 'no_tradie_available' && jobId != null && jobId.isNotEmpty) {
     return '/jobs/$jobId/tradies';
   }
+  // P13 fee statements (tradie): open the Fees screen.
+  if (type == 'fee_statement_issued' ||
+      type == 'fee_receipt_verified' ||
+      type == 'fee_receipt_rejected' ||
+      type == 'fee_due_soon' ||
+      type == 'fee_overdue') {
+    return '/tradie/fees';
+  }
+  // P13 receipts: only the events with one recipient role are routed here.
+  // Auto-confirm and overdue go to both parties, so they take the default.
+  if (jobId != null && jobId.isNotEmpty) {
+    if (type == 'direct_receipt_submitted') return '/tradie/jobs/$jobId';
+    if (type == 'direct_receipt_confirmed' || type == 'direct_receipt_rejected') {
+      return '/jobs/$jobId/detail';
+    }
+  }
   return routeForMessageType(type is String ? type : null);
 }
