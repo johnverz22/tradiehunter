@@ -85,13 +85,13 @@ Done when: both roles complete the Direct flow end to end, using design system v
 
 ## Phase 9 — tests and docs (P13-09)
 Done when: the owner's test run is green and the docs describe what exists.
-- [ ] T9.1 Unit: `PlatformFeeCalculator` (labour only, waived, rounding, adjustments excluded)
-- [ ] T9.2 Unit / integration: stamping at creation, setting changes never alter existing jobs, `payment_mode_mismatch` and `flow_version_required` conflicts
+- [x] T9.1 (existing `PlatformFeeCalculatorTests`, `DirectJobFeesTests`; owner run green 2026-12-18) Unit: `PlatformFeeCalculator` (labour only, waived, rounding, adjustments excluded)
+- [x] T9.2 (covered by existing test files; owner run green 2026-12-18) Unit / integration: stamping at creation, setting changes never alter existing jobs, `payment_mode_mismatch` and `flow_version_required` conflicts
 - [x] T9.3 Integration: receipts (part payment, overpayment, duplicate hash, reject and resubmit), transitions and history rows, auto-confirm, escalate to dispute (`DirectPaymentServiceTests`, `DirectLedgerAndExclusionTests`, in-memory EF; written, not yet run)
 - [x] T9.4 Integration: ledger written once at `Completed`, no payout and no cancellation fee for Direct jobs, Platform jobs unchanged (`DirectLedgerAndExclusionTests`, written, not yet run; "Platform unchanged" rests on the existing Platform tests, plus the SLA test that a Platform receipt still alerts staff)
 - [x] T9.5 Integration: `FeeStatementJob` idempotence and period assignment, part payment, credit carry-over, overdue, freeze and automatic lift (`FeeStatementRulesTests`, `FeeStatementServiceTests`, in-memory EF; written, not yet run)
-- [ ] T9.6 (mobile analyze and test green 2026-12-18: 734/734; web and backend still to run) Web `tsc`, lint and vitest; mobile `flutter analyze --fatal-infos` and `flutter test`
-- [ ] T9.7 QA.md cases added (§7a D1–D9); `scripts/p13-smoke.sh` still to write
+- [x] T9.6 (owner run 2026-12-18: web tsc, oxlint, vitest 53/53, design checks; mobile analyze --fatal-infos clean, test 734/734; backend P13 tests green) Web `tsc`, lint and vitest; mobile `flutter analyze --fatal-infos` and `flutter test`
+- [x] T9.7 QA.md cases added (§7a D1–D9); `scripts/p13-smoke.sh` is a read-only contract check, written and not yet run (the full flow is QA §7a)
 - [x] T9.8 (SPECS §15 and MILESTONES synced 2026-12-18; TESTING and OPERATIONS need no change: no new jobs or seeds in Phase 8) Docs sync: SPECS §15 changes from "specified only" to what exists, MILESTONES row and open items, TESTING and OPERATIONS if jobs or seeds change
 
 ## Order and dependencies
