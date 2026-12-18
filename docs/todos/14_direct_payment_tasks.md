@@ -90,8 +90,8 @@ Done when: the owner's test run is green and the docs describe what exists.
 - [x] T9.3 Integration: receipts (part payment, overpayment, duplicate hash, reject and resubmit), transitions and history rows, auto-confirm, escalate to dispute (`DirectPaymentServiceTests`, `DirectLedgerAndExclusionTests`, in-memory EF; written, not yet run)
 - [x] T9.4 Integration: ledger written once at `Completed`, no payout and no cancellation fee for Direct jobs, Platform jobs unchanged (`DirectLedgerAndExclusionTests`, written, not yet run; "Platform unchanged" rests on the existing Platform tests, plus the SLA test that a Platform receipt still alerts staff)
 - [x] T9.5 Integration: `FeeStatementJob` idempotence and period assignment, part payment, credit carry-over, overdue, freeze and automatic lift (`FeeStatementRulesTests`, `FeeStatementServiceTests`, in-memory EF; written, not yet run)
-- [ ] T9.6 Web `tsc`, lint and vitest; mobile `flutter analyze --fatal-infos` and `flutter test`
-- [ ] T9.7 Add QA.md cases (Direct happy path, part payment, rejection, auto-confirm, overdue freeze) and a `scripts/p13-smoke.sh`
+- [ ] T9.6 (mobile analyze and test green 2026-12-18: 734/734; web and backend still to run) Web `tsc`, lint and vitest; mobile `flutter analyze --fatal-infos` and `flutter test`
+- [ ] T9.7 QA.md cases added (§7a D1–D9); `scripts/p13-smoke.sh` still to write
 - [ ] T9.8 Docs sync: SPECS §15 changes from "specified only" to what exists, MILESTONES row and open items, TESTING and OPERATIONS if jobs or seeds change
 
 ## Order and dependencies

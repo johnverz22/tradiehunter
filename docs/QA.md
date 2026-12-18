@@ -92,6 +92,20 @@ Access and RBAC (Staff vs Superadmin) · dashboard (pending verifications equals
 
 Every state change must update both devices and the admin tab without refresh. Cover: offer arrives and counts down on TR while HO waits · accept moves both to `Booked` · adjustment proposal pushes to HO and decision pushes to TR · check-out appears on HO · receipt upload appears in the admin queue within seconds · verify completes the job on both · adverse races: two Accept taps, accept at expiry, cancel while the other side acts, double-tap Verify/Process/Confirm → one transition.
 
+## 7a. Direct payment mode (P13; set `Payments.Mode = Direct` first)
+
+| # | Case | Expected |
+|---|---|---|
+| D1 | Happy path: post, match, complete, homeowner approves | Approval card shows a "TradieHunter fee" line (absent when the job is in the free period); next screen shows the tradie's account name, number and reference with copy buttons |
+| D2 | Homeowner uploads a receipt for the full amount | Tradie gets a push; job reads "Receipt to check"; tradie confirms after the "did the money arrive?" dialog; job becomes Completed |
+| D3 | Part payment | Receipt above the remaining balance is refused with a clear message; a smaller one leaves "Still to pay" correct after confirm |
+| D4 | Rejection | Tradie must give a reason; homeowner sees it and can resubmit; after two rejections "Escalate to staff" becomes the gold action |
+| D5 | Auto-confirm | An unanswered receipt shows its auto-confirm time to both parties and confirms itself at that time |
+| D6 | Escalate | Either party escalates; both see "Staff are looking at this payment"; staff can resolve |
+| D7 | Tradie Fees screen | Accrued amount and statements match admin; fee account and reference shown; "contact support" state when no fee account is set |
+| D8 | Overdue freeze | Overdue statement shows the freeze banner on Home and Fees with the reason; new work is blocked; verified payment lifts it |
+| D9 | Mode hiding | Direct mode: no commission copy on tradie jobs, Fees row replaces Earnings in Profile, hero says "Fees to pay"; switching back to Platform leaves existing jobs unchanged |
+
 ## 8. Cross-cutting invariants (every run)
 
 SignalR parity · UTC vs local across the NZST/NZDT boundary · exact cents in totals, refunds, payouts, commission · SAS URLs (15 min, no anonymous read) · RBAC (owner-only 404, admin-only 403, anonymous 401) · double-submit safe · "TradieHunter" on splash, app bar, push titles, admin sidebar/tab · every transition writes history with `ActorRole` · address privacy · accessibility spot-check at text-scale 2.0 and 320 px width (targets ≥ 48 px, no clipped CTAs).
