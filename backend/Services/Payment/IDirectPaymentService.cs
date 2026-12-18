@@ -2,6 +2,8 @@ using FixoApi.DTOs;
 using System.Threading;
 using System.Threading.Tasks;
 
+using FixoApi.Enums;
+
 namespace FixoApi.Services;
 
 /// <summary>
@@ -38,4 +40,12 @@ public interface IDirectPaymentService
     /// <summary>Either party opens a dispute with the receipts as evidence (R3.8). Pauses auto-confirm.</summary>
     Task<DirectPaymentSummaryDto> EscalateAsync(
         int jobId, string userId, string? note, CancellationToken ct = default);
+
+    /// <summary>
+    /// Applies the payment decision that resolves a disputed Direct job: settles the pending receipts and
+    /// moves the job to <c>Completed</c>, <c>AwaitingPayment</c> or <c>Cancelled</c>. Call it before the
+    /// dispute is stamped resolved, so a refusal leaves the dispute open.
+    /// </summary>
+    Task ApplyStaffDecisionAsync(
+        int jobId, DirectDisputeDecision decision, string staffUserId, string? note, CancellationToken ct = default);
 }

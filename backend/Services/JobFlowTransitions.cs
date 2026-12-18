@@ -26,6 +26,14 @@ public static class JobFlowTransitions
             && to is JobStatus.Completed or JobStatus.AwaitingPayment)
             return true;
 
+        // P13: staff resolving a disputed Direct payment may complete or close the job from the payment states.
+        if (flowVersion >= 2 && paymentMode == PaymentMode.Direct
+            && actorRole is UserRole.Staff or UserRole.Superadmin
+            && (from, to) is (JobStatus.AwaitingPayment, JobStatus.Completed)
+                or (JobStatus.AwaitingPayment, JobStatus.Cancelled)
+                or (JobStatus.PaymentReview, JobStatus.Cancelled))
+            return true;
+
         if (flowVersion >= 2)
             return IsValidV2(from, to, actorRole);
         return IsValidV1(from, to, actorRole);

@@ -340,6 +340,15 @@ public class AdminDisputeDetailDto : AdminDisputeListItemDto
     public List<AdminChatMessageDto> ChatTranscript { get; set; } = new();
     public AdminUserDetailDto? HomeownerDetail { get; set; }
     public AdminUserDetailDto? TradieDetail { get; set; }
+
+    /// <summary>P13: true when resolving must include <see cref="ResolveDisputeRequest.PaymentDecision"/>.</summary>
+    public bool NeedsPaymentDecision { get; set; }
+
+    /// <summary>P13: Direct jobs only.</summary>
+    public decimal? AmountDue { get; set; }
+
+    /// <summary>P13: confirmed plus still-pending receipts.</summary>
+    public decimal? ReceiptsTotal { get; set; }
 }
 
 public class ResolveDisputeRequest
@@ -350,6 +359,9 @@ public class ResolveDisputeRequest
     /// <summary>Web admin contract: "FullRefund", "PartialRefund", "NoRefund" or "None".</summary>
     public string? Outcome { get; set; }
     public string? Note { get; set; }
+
+    /// <summary>P13: "Paid", "NotPaid" or "CloseUnpaid". Required on a Direct job waiting for payment.</summary>
+    public string? PaymentDecision { get; set; }
 }
 
 // ── Settings ──────────────────────────────────────────────────────────────────

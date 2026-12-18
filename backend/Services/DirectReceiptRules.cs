@@ -55,6 +55,13 @@ public static class DirectReceiptRules
     public static DateTime AutoConfirmAt(DateTime submittedAtUtc, int autoConfirmHours) =>
         submittedAtUtc.AddHours(Math.Max(1, autoConfirmHours));
 
+    /// <summary>
+    /// A dispute on such a job cannot be closed without saying what happened to the money: the dispute
+    /// never changed the job's status, so closing it alone would let auto-confirm pick up where it left off.
+    /// </summary>
+    public static bool NeedsStaffDecision(PaymentMode paymentMode, JobStatus status) =>
+        paymentMode == PaymentMode.Direct && status is JobStatus.AwaitingPayment or JobStatus.PaymentReview;
+
     /// <summary>After two rejections on one job the app offers "Escalate to staff" prominently.</summary>
     public const int SuggestEscalationAfterRejections = 2;
 }

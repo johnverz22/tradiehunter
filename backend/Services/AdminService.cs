@@ -29,6 +29,7 @@ public partial class AdminService : IAdminService
     private readonly IOptions<LocaleOptions> _locale;
     private readonly INotificationService _notifications;
     private readonly IJobStatusService _jobStatusService;
+    private readonly IDirectPaymentService? _directPayments;
     private readonly IAuditLogService _audit;
     private readonly ILogger<AdminService> _logger;
     private readonly BrandOptions _brand;
@@ -48,7 +49,8 @@ public partial class AdminService : IAdminService
         IAuditLogService audit,
         ILogger<AdminService> logger,
         IOptions<BrandOptions>? brand = null,
-        ITradiePresenceService? presence = null)
+        ITradiePresenceService? presence = null,
+        IDirectPaymentService? directPayments = null)
     {
         _db = db;
         _userManager = userManager;
@@ -60,6 +62,7 @@ public partial class AdminService : IAdminService
         _locale = locale;
         _notifications = notifications;
         _jobStatusService = jobStatusService;
+        _directPayments = directPayments;
         _audit = audit;
         _logger = logger;
         _brand = brand?.Value ?? new BrandOptions();
@@ -1002,6 +1005,16 @@ public partial class AdminService : IAdminService
                 }).ToList(),
         };
 
+        if (job.PaymentMode == PaymentMode.Direct)
+        {
+            dto.NeedsPaymentDecision = DirectReceiptRules.NeedsStaffDecision(job.PaymentMode, job.Status);
+            dto.AmountDue = DirectJobFees.AmountDue(job);
+            dto.ReceiptsTotal = (await _db.DirectPaymentReceipts.AsNoTracking()
+                    .Where(r => r.JobId == jobId && r.Status != DirectReceiptStatus.Rejected)
+                    .Select(r => r.Amount).ToListAsync())
+                .Sum();
+        }
+
         dto.HomeownerDetail = await GetUserDetailAsync(job.HomeownerId);
         if (job.MatchedTradieId is not null)
             dto.TradieDetail = await GetUserDetailAsync(job.MatchedTradieId);
@@ -1032,6 +1045,8 @@ public partial class AdminService : IAdminService
                 outcome = parsed;
             }
 
+            await ApplyPaymentDecisionAsync(job, request.PaymentDecision, adminUserId, request.Note);
+
             job.DisputeStatus = "Resolved";
             job.DisputeNote = request.Note;
             job.UpdatedAtUtc = DateTime.UtcNow;
@@ -1043,12 +1058,25 @@ public partial class AdminService : IAdminService
             switch (request.Action)
             {
                 case "Resolved":
+                    await ApplyPaymentDecisionAsync(job, request.PaymentDecision, adminUserId, request.Note);
                     job.DisputeStatus = "Resolved";
                     break;
                 case "Escalated":
                     job.DisputeStatus = "Escalated";
                     break;
                 case "CancelJob":
+                    // A Direct job waiting for payment is cancelled by the "close unpaid" decision.
+                    if (DirectReceiptRules.NeedsStaffDecision(job.PaymentMode, job.Status))
+                    {
+                        await ApplyPaymentDecisionAsync(
+                            job, nameof(DirectDisputeDecision.CloseUnpaid), adminUserId, request.Note);
+                        job.DisputeStatus = "Resolved";
+                        job.DisputeNote = request.Note;
+                        job.UpdatedAtUtc = DateTime.UtcNow;
+                        await StampDisputeResolutionAsync(jobId, DisputeStatus.Resolved, null, adminUserId, request.Note);
+                        await _db.SaveChangesAsync();
+                        break;
+                    }
                     job.DisputeStatus = "Resolved";
                     job.DisputeNote = request.Note;
                     job.UpdatedAtUtc = DateTime.UtcNow;
@@ -1076,7 +1104,7 @@ public partial class AdminService : IAdminService
 
         var resolution = request.Action ?? request.Outcome;
         await _audit.LogAsync(adminUserId, "dispute.resolve", "Job", jobId.ToString(),
-            before, new { job.Id, Status = job.Status.ToString(), job.DisputeStatus, request.Action, request.Outcome, request.Note });
+            before, new { job.Id, Status = job.Status.ToString(), job.DisputeStatus, request.Action, request.Outcome, request.PaymentDecision, request.Note });
         _logger.LogInformation("Dispute for job {JobId} resolved with action {Action} by admin {AdminId}",
             jobId, resolution, adminUserId);
 
@@ -1104,6 +1132,21 @@ public partial class AdminService : IAdminService
         }
 
         return true;
+    }
+
+    /// <summary>P13: settles the money first, so a refused decision leaves the dispute open.</summary>
+    private async Task ApplyPaymentDecisionAsync(Job job, string? decision, string adminUserId, string? note)
+    {
+        if (!DirectReceiptRules.NeedsStaffDecision(job.PaymentMode, job.Status)) return;
+
+        if (!Enum.TryParse<DirectDisputeDecision>(decision, ignoreCase: true, out var parsed)
+            || !Enum.IsDefined(parsed))
+            throw new InvalidOperationException(
+                "Choose a payment decision (Paid, NotPaid or CloseUnpaid) to resolve this direct-payment dispute.");
+        if (_directPayments is null)
+            throw new InvalidOperationException("Direct payments are not available.");
+
+        await _directPayments.ApplyStaffDecisionAsync(job.Id, parsed, adminUserId, note);
     }
 
     /// <summary>

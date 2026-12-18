@@ -18,6 +18,7 @@ import { PageHeader } from '../../../components/PageHeader';
 import { StatusBadge } from '../../../components/StatusBadge';
 import { ConfirmModal } from '../../../components/ConfirmModal';
 import { useDisputeDetail, useResolveDispute } from '../hooks/useDisputes';
+import type { PaymentDecision } from '../../../services/adminApi';
 
 type DisputeAction = 'FullRefund' | 'PartialRefund' | 'NoRefund' | 'None';
 
@@ -29,6 +30,7 @@ export const DisputeDetailPage: React.FC = () => {
 
   const [pendingAction, setPendingAction] = useState<DisputeAction | null>(null);
   const [note, setNote] = useState('');
+  const [decision, setDecision] = useState<PaymentDecision | null>(null);
 
   if (isLoading)
     return (
@@ -55,6 +57,45 @@ export const DisputeDetailPage: React.FC = () => {
       request: { outcome: pendingAction, note: note || undefined },
     });
     navigate('/disputes');
+  };
+
+  const shortfall = (dispute.receiptsTotal ?? 0) < (dispute.amountDue ?? 0);
+  const noteMissing =
+    !note.trim() && (decision === 'NotPaid' || (decision === 'Paid' && shortfall));
+
+  const handleDecision = async () => {
+    if (!decision) return;
+    try {
+      await resolveMutation.mutateAsync({
+        jobId: Number(jobId),
+        request: { outcome: 'None', paymentDecision: decision, note: note.trim() || undefined },
+      });
+    } catch {
+      setDecision(null); // the banner below says it failed
+      return;
+    }
+    navigate('/disputes');
+  };
+
+  const decisionConfig: Record<
+    PaymentDecision,
+    { label: string; description: string; destructive: boolean }
+  > = {
+    Paid: {
+      label: 'Payment received',
+      description: 'Confirm pending receipts and complete the job. The platform fee is charged.',
+      destructive: false,
+    },
+    NotPaid: {
+      label: 'Not paid',
+      description: 'Reject pending receipts with your note. Payment is due from the homeowner again.',
+      destructive: false,
+    },
+    CloseUnpaid: {
+      label: 'Close unpaid',
+      description: 'Cancel the job. No platform fee is charged.',
+      destructive: true,
+    },
   };
 
   const actionConfig: Record<
@@ -224,7 +265,7 @@ export const DisputeDetailPage: React.FC = () => {
                 <>
                   <Field
                     label="Admin note"
-                    optional
+                    optional={!dispute.needsPaymentDecision}
                     help="All actions are final. The note is saved with the resolution."
                   >
                     {(a11y) => (
@@ -232,12 +273,47 @@ export const DisputeDetailPage: React.FC = () => {
                         {...a11y}
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
-                        placeholder="Admin note (optional)…"
+                        placeholder="Admin note…"
                         rows={3}
                         className="textarea"
                       />
                     )}
                   </Field>
+                  {resolveMutation.isError && (
+                    <Banner variant="error" title="The dispute was not resolved.">
+                      {(resolveMutation.error as { response?: { data?: { message?: string } } })?.response
+                        ?.data?.message ?? 'Try again.'}
+                    </Banner>
+                  )}
+                  {dispute.needsPaymentDecision ? (
+                    <>
+                      <p className="muted">
+                        Amount due {(dispute.amountDue ?? 0).toFixed(2)}. Receipts not rejected total{' '}
+                        {(dispute.receiptsTotal ?? 0).toFixed(2)}. A note is needed for “Not paid”, and for
+                        “Payment received” when receipts are short.
+                      </p>
+                      <div className="row">
+                        <ActionButton
+                          label="Payment received"
+                          icon={<CheckCircle size={16} />}
+                          kind="secondary"
+                          onClick={() => setDecision('Paid')}
+                        />
+                        <ActionButton
+                          label="Not paid"
+                          icon={<AlertTriangle size={16} />}
+                          kind="secondary"
+                          onClick={() => setDecision('NotPaid')}
+                        />
+                        <ActionButton
+                          label="Close unpaid"
+                          icon={<XCircle size={16} />}
+                          kind="danger-outline"
+                          onClick={() => setDecision('CloseUnpaid')}
+                        />
+                      </div>
+                    </>
+                  ) : (
                   <div className="row">
                     <ActionButton
                       label="Full Refund"
@@ -264,6 +340,7 @@ export const DisputeDetailPage: React.FC = () => {
                       onClick={() => setPendingAction('None')}
                     />
                   </div>
+                  )}
                 </>
               ) : (
                 <p className="muted">
@@ -287,6 +364,21 @@ export const DisputeDetailPage: React.FC = () => {
           onConfirm={handleResolve}
           onCancel={() => setPendingAction(null)}
         />
+      )}
+
+      {decision && (
+        <ConfirmModal
+          open
+          title={decisionConfig[decision].label}
+          message={decisionConfig[decision].description}
+          confirmLabel={decisionConfig[decision].label}
+          destructive={decisionConfig[decision].destructive}
+          confirmDisabled={noteMissing || resolveMutation.isPending}
+          onConfirm={handleDecision}
+          onCancel={() => setDecision(null)}
+        >
+          {noteMissing && <p className="muted">Close this dialog and add an admin note first.</p>}
+        </ConfirmModal>
       )}
     </div>
   );

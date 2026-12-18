@@ -476,11 +476,18 @@ export interface AdminDisputeDetail extends AdminDisputeListItem {
   chatTranscript: AdminChatMessage[];
   homeownerDetail?: AdminUserDetail;
   tradieDetail?: AdminUserDetail;
+  /** P13: resolving a Direct job waiting for payment needs a payment decision. */
+  needsPaymentDecision?: boolean;
+  amountDue?: number | null;
+  receiptsTotal?: number | null;
 }
+
+export type PaymentDecision = 'Paid' | 'NotPaid' | 'CloseUnpaid';
 
 export interface ResolveDisputeRequest {
   outcome: 'FullRefund' | 'PartialRefund' | 'NoRefund' | 'None';
   note?: string;
+  paymentDecision?: PaymentDecision;
 }
 
 export const fetchDisputes = (params: {

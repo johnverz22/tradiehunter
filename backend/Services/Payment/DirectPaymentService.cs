@@ -339,6 +339,67 @@ public class DirectPaymentService : IDirectPaymentService
         return string.Join("\n", lines);
     }
 
+    // ── Staff: resolve a disputed payment ────────────────────────────────────
+
+    public async Task ApplyStaffDecisionAsync(
+        int jobId, DirectDisputeDecision decision, string staffUserId, string? note, CancellationToken ct = default)
+    {
+        var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == jobId, ct)
+            ?? throw new KeyNotFoundException($"Job {jobId} not found.");
+        if (!DirectReceiptRules.NeedsStaffDecision(job.PaymentMode, job.Status))
+            throw new BusinessRuleException("payment_decision_not_applicable",
+                "This job is not waiting on a direct payment.");
+
+        var receipts = await _db.DirectPaymentReceipts.Where(r => r.JobId == jobId).ToListAsync(ct);
+        var pending = receipts.Where(r => r.Status == DirectReceiptStatus.Submitted).ToList();
+        note = note?.Trim();
+        var hasNote = !string.IsNullOrEmpty(note);
+
+        if (decision == DirectDisputeDecision.NotPaid && !hasNote)
+            throw new BusinessRuleException("reason_required", "Add a note saying why the payment is not accepted.");
+        if (decision == DirectDisputeDecision.Paid && !hasNote)
+        {
+            var covered = DirectReceiptRules.ConfirmedTotal(receipts) + DirectReceiptRules.SubmittedTotal(receipts);
+            if (covered < (DirectJobFees.AmountDue(job) ?? 0m))
+                throw new BusinessRuleException("reason_required",
+                    "The receipts total less than the amount due. Add a note saying why the job counts as paid.");
+        }
+
+        // The receipt changes are saved by the transition, in the same SaveChanges as the status.
+        var now = DateTime.UtcNow;
+        foreach (var r in pending)
+        {
+            r.ReviewedAtUtc = now;
+            if (decision == DirectDisputeDecision.Paid)
+            {
+                r.Status = DirectReceiptStatus.Confirmed;
+                continue;
+            }
+            r.Status = DirectReceiptStatus.Rejected;
+            var reason = hasNote ? note! : "Staff closed the job unpaid.";
+            r.RejectReason = reason.Length > 500 ? reason[..500] : reason;
+        }
+
+        var history = $"[Admin dispute resolution] {decision}" + (hasNote ? $": {note}" : string.Empty);
+        JobStatus? target = decision switch
+        {
+            DirectDisputeDecision.Paid => JobStatus.Completed,
+            DirectDisputeDecision.CloseUnpaid => JobStatus.Cancelled,
+            _ => job.Status == JobStatus.PaymentReview ? JobStatus.AwaitingPayment : null,
+        };
+
+        if (target is { } to)
+            await _jobStatus.TransitionAsync(jobId, to, staffUserId, UserRole.Staff, note: history);
+        else
+            await _db.SaveChangesAsync(ct);
+
+        if (decision != DirectDisputeDecision.NotPaid)
+            await _flags.ResolveOverdueFlagAsync(job.HomeownerId, staffUserId,
+                $"Direct payment dispute on job {jobId} resolved.");
+
+        foreach (var r in pending) await BroadcastAsync(jobId, r, ct);
+    }
+
     // ── Shared pieces ────────────────────────────────────────────────────────
 
     /// <summary>
