@@ -92,7 +92,7 @@ Done when: the owner's test run is green and the docs describe what exists.
 - [x] T9.5 Integration: `FeeStatementJob` idempotence and period assignment, part payment, credit carry-over, overdue, freeze and automatic lift (`FeeStatementRulesTests`, `FeeStatementServiceTests`, in-memory EF; written, not yet run)
 - [ ] T9.6 (mobile analyze and test green 2026-12-18: 734/734; web and backend still to run) Web `tsc`, lint and vitest; mobile `flutter analyze --fatal-infos` and `flutter test`
 - [ ] T9.7 QA.md cases added (§7a D1–D9); `scripts/p13-smoke.sh` still to write
-- [ ] T9.8 Docs sync: SPECS §15 changes from "specified only" to what exists, MILESTONES row and open items, TESTING and OPERATIONS if jobs or seeds change
+- [x] T9.8 (SPECS §15 and MILESTONES synced 2026-12-18; TESTING and OPERATIONS need no change: no new jobs or seeds in Phase 8) Docs sync: SPECS §15 changes from "specified only" to what exists, MILESTONES row and open items, TESTING and OPERATIONS if jobs or seeds change
 
 ## Order and dependencies
 P13-00 → 01 → 02 → 03 → 04 → 05 → 06. Phase 7 can start after 05 on the API contract; Phase 8 can start after 03 for the homeowner and tradie job screens and after 05 for the Fees tab. Ship every phase dark behind `Payments.Mode = Platform`.
