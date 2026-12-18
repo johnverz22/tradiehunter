@@ -13,7 +13,9 @@
 set -uo pipefail
 
 API=${API:-http://localhost:5000}
-PW='Demo1!Fixo'
+# seed-test-accounts.sh creates this tradie (verified, approved credential).
+TR_EMAIL=${TR_EMAIL:-tradie-verified@fixo.test}
+TR_PW=${TR_PW:-Test1234!}
 
 fail() { echo "P13 SMOKE FAILED: $*" >&2; exit 1; }
 json() { python3 -c "import sys,json;d=json.load(sys.stdin);print(d$1)"; }
@@ -25,11 +27,11 @@ login() {
 }
 get() { curl -s -w '\n%{http_code}' "$API$1" -H "Authorization: Bearer $2"; }
 
-TR=$(login tradie@fixo.nz "$PW")
+TR=$(login "$TR_EMAIL" "$TR_PW")
 AD=$(login admin@tradiehunter.nz 'Admin1!TH')
 [ -n "$TR" ] && [ -n "$AD" ] || fail "could not acquire demo tokens"
 
-MODE=$(curl -s "$API/api/config/payments" | json "['mode']") || fail "config/payments"
+MODE=$(curl -s "$API/api/config/payments" -H "Authorization: Bearer $TR" | json "['mode']") || fail "config/payments"
 echo "config mode: $MODE"
 case "$MODE" in Platform|Direct) ;; *) fail "unexpected mode '$MODE'" ;; esac
 
