@@ -18,6 +18,7 @@ namespace FixoApi.Controllers;
 ///   <item><c>GET  /api/admin/fee-statements?status=</c> and <c>/{id}</c></item>
 ///   <item><c>POST /api/admin/fee-statements/{id}/receipts/{rid}/verify</c> — body <c>{ amountReceived }</c>, audited <c>fee_statement.verify</c></item>
 ///   <item><c>POST /api/admin/fee-statements/{id}/receipts/{rid}/reject</c> — body <c>{ reason }</c>, audited <c>fee_statement.reject</c></item>
+///   <item><c>GET  /api/admin/fee-ledger</c> — ledger rows with totals</item>
 /// </list>
 /// Controller purity: no EF here; <see cref="IFeeStatementService"/> owns the rules.
 /// </summary>
@@ -49,6 +50,15 @@ public class AdminFeeStatementsController : ControllerBase
         }
         return Ok(await _statements.ListAsync(parsed, take, ct));
     }
+
+    /// <summary>W7.2: the fee ledger, filterable by tradie, completion period and waived state.</summary>
+    [HttpGet("~/api/admin/fee-ledger")]
+    [ProducesResponseType<FeeLedgerPageDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Ledger(
+        [FromQuery] string? tradieId, [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc,
+        [FromQuery] bool? waived, [FromQuery] int page = 1, [FromQuery] int pageSize = 50,
+        CancellationToken ct = default) =>
+        Ok(await _statements.GetLedgerAsync(tradieId, fromUtc, toUtc, waived, page, pageSize, ct));
 
     [HttpGet("{statementId:int}")]
     [ProducesResponseType<FeeStatementDetailDto>(StatusCodes.Status200OK)]

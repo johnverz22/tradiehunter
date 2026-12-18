@@ -113,3 +113,51 @@ public class RejectFeeReceiptRequest
     [MaxLength(500)]
     public string Reason { get; set; } = string.Empty;
 }
+
+/// <summary>W7.2: one fee ledger row for staff.</summary>
+public class FeeLedgerRowDto
+{
+    public int Id { get; set; }
+    public int JobId { get; set; }
+    public string JobTitle { get; set; } = string.Empty;
+    public string TradieId { get; set; } = string.Empty;
+    public string? TradieName { get; set; }
+    public DateTime CompletedAtUtc { get; set; }
+    public decimal LabourBase { get; set; }
+    public decimal HomeownerFee { get; set; }
+    public decimal TradieFee { get; set; }
+    /// <summary>What the entry adds to a statement: zero when waived.</summary>
+    public decimal PlatformOwed { get; set; }
+    public bool Waived { get; set; }
+    public int? StatementId { get; set; }
+}
+
+/// <summary>Totals over every row the filter matches, not only the page.</summary>
+public class FeeLedgerTotalsDto
+{
+    public int EntryCount { get; set; }
+    public int WaivedCount { get; set; }
+    public decimal LabourBase { get; set; }
+    public decimal PlatformOwed { get; set; }
+}
+
+/// <summary>GET /api/admin/fee-ledger.</summary>
+public class FeeLedgerPageDto
+{
+    public string Currency { get; set; } = "NZD";
+    public List<FeeLedgerRowDto> Items { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+    public FeeLedgerTotalsDto Totals { get; set; } = new();
+}
+
+/// <summary>Counts that decide which admin menu entries to show for the active payment mode.</summary>
+public class AdminOpenItemsDto
+{
+    public int PendingPayments { get; set; }
+    public int PendingRefunds { get; set; }
+    public int PendingPayouts { get; set; }
+    public int PendingFeeReceipts { get; set; }
+    public int OverdueFeeStatements { get; set; }
+}

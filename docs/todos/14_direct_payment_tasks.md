@@ -68,11 +68,11 @@ Done when: an overdue tradie stops receiving new work and recovers automatically
 
 ## Phase 7 — admin web (P13-07)
 Done when: staff can verify fee receipts and the navigation matches the active mode.
-- [ ] W7.1 Fee statements page: list with status and due-date colours (reuse the payment queue SLA styles), detail with receipt viewer, amount-received field, verify and reject dialogs
-- [ ] W7.2 Fee ledger view (per tradie and per period) and a waived-job filter
-- [ ] W7.3 Mode-aware navigation: hide payout, refund and job-payment queues in Direct unless they hold open items; hide fee pages in Platform
-- [ ] W7.4 Job detail page shows payment mode, fee amounts, direct receipts and dispute link for Direct jobs
-- [ ] W7.5 Vitest cases for the settings form validation and the verify dialog
+- [x] W7.1 Fee statements page: list (receipts to check first, overdue and due-soon badges with text, status filter), detail with receipt viewer, amount-received field, verify and reject dialogs; routes `/fee-statements`, `/fee-statements/:id` (the staff alert links to the list)
+- [x] W7.2 Fee ledger view (`GET /api/admin/fee-ledger`): filter by tradie, completion month and waived; totals cover every match
+- [x] W7.3 Mode-aware navigation (`GET /api/admin/open-items`): hide payout, refund and job-payment queues in Direct unless they hold open items; hide fee pages in Platform unless fee receipts or overdue statements are open (added so a switch back to Platform cannot strand a receipt)
+- [x] W7.4 Job detail page shows payment mode, fee amounts, direct receipts and dispute link for Direct jobs
+- [x] W7.5 Vitest cases for the settings form validation, the verify and reject dialog, due bands, amount parsing and the mode-aware menu (53 web tests pass; backend ledger and open-items tests written, not yet run)
 
 ## Phase 8 — mobile (P13-08)
 Done when: both roles complete the Direct flow end to end, using design system v2 tokens only.

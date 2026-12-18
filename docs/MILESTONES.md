@@ -63,7 +63,7 @@ Build order; each step ships dark behind `Payments.Mode = Platform`. Detailed ta
 | P13-04 | Ledger entry on `Completed`; `CancellationFee` and payout creation skipped for Direct jobs |
 | P13-05 | `fee_statements`, `FeeStatementJob`, statement + receipt endpoints, credit carry-over |
 | P13-06 | `FeeReminderJob`, `fees_overdue` / `no_payment_details` in `TradieEligibility`, staff alert, notification policy entries |
-| P13-07 | Admin web: fee statement queue + verify/reject, ledger view, mode-aware navigation, user page eligibility reasons |
+| P13-07 | Admin web: fee statement queue + verify/reject, ledger view, mode-aware navigation, job payment card ✅ built (user page eligibility reasons came with Phase 6) |
 | P13-08 | Mobile: homeowner pay-to + receipt screen, tradie receipt confirm list, tradie Fees tab, mode-aware hiding of earnings/payouts, help card |
 | P13-09 | Tests: fee maths (labour only, waived, rounding), transitions and part payments, auto-confirm, statement assignment idempotence, freeze/lift, mode stamping and mismatch 409s; docs-sync QA cases |
 

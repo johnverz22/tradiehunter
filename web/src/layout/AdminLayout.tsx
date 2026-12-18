@@ -4,7 +4,7 @@ import { useAppName } from "../features/branding/hooks/useBrandConfig";
 import React, { useCallback, useEffect, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { AppShell } from './AppShell';
-import { navItems } from './navItems';
+import { useNavItems } from './useNavItems';
 
 type ThemeMode = 'light' | 'dark';
 
@@ -22,6 +22,7 @@ const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const appName = useAppName();
+  const navItems = useNavItems();
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);

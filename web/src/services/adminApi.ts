@@ -421,6 +421,14 @@ export interface AdminJobDetail extends AdminJobSummary {
   cancellationFee?: AdminCancellationFee | null;
   /** Every offer made on the job, oldest first. Absent from an older API. */
   offers?: AdminJobOffer[];
+  /** P13: "Platform" or "Direct". Absent from an older API. */
+  paymentMode?: 'Platform' | 'Direct';
+  feeWaived?: boolean | null;
+  homeownerFee?: number | null;
+  tradieFee?: number | null;
+  amountDue?: number | null;
+  directReceipts?: DirectReceipt[];
+  hasDispute?: boolean;
 }
 
 export interface JobListParams {
@@ -1114,3 +1122,141 @@ export const fetchPaymentSettings = (): Promise<PaymentSettings> =>
 
 export const updatePaymentSettings = (dto: PaymentSettings): Promise<PaymentSettings> =>
   api.put('/admin/settings/payments', dto).then((r) => r.data);
+
+// ── P13 fee statements and ledger (W7.1, W7.2) ───────────────────────────────
+
+export type FeeStatementStatus = 'Issued' | 'Submitted' | 'Settled' | 'Overdue';
+
+export interface FeeStatementSummary {
+  id: number;
+  currency: string;
+  periodStartUtc: string;
+  periodEndUtc: string;
+  dueAtUtc: string;
+  status: FeeStatementStatus;
+  jobCount: number;
+  totalDue: number;
+  creditApplied: number;
+  netDue: number;
+  amountVerified: number;
+  balance: number;
+  pendingReceiptCount: number;
+  createdAtUtc: string;
+  settledAtUtc?: string | null;
+  tradieId?: string | null;
+  tradieName?: string | null;
+}
+
+export interface FeeStatementEntry {
+  jobId: number;
+  jobTitle: string;
+  completedAtUtc: string;
+  labourBase: number;
+  homeownerFee: number;
+  tradieFee: number;
+  platformOwed: number;
+}
+
+export interface FeeStatementReceipt {
+  id: number;
+  declaredAmount: number;
+  status: 'Submitted' | 'Verified' | 'Rejected';
+  verifiedAmount?: number | null;
+  rejectReason?: string | null;
+  submittedAtUtc: string;
+  reviewedAtUtc?: string | null;
+  receiptUrl?: string | null;
+}
+
+export interface FeeStatementDetail extends FeeStatementSummary {
+  payTo?: { accountName: string; accountNumber: string; reference: string } | null;
+  contactSupport: boolean;
+  entries: FeeStatementEntry[];
+  receipts: FeeStatementReceipt[];
+}
+
+export const fetchFeeStatements = (status?: FeeStatementStatus): Promise<FeeStatementSummary[]> =>
+  api.get('/admin/fee-statements', { params: { status, take: 200 } }).then((r) => r.data);
+
+export const fetchFeeStatement = (id: number): Promise<FeeStatementDetail> =>
+  api.get(`/admin/fee-statements/${id}`).then((r) => r.data);
+
+export const verifyFeeReceipt = (
+  statementId: number,
+  receiptId: number,
+  amountReceived: number,
+): Promise<FeeStatementDetail> =>
+  api
+    .post(`/admin/fee-statements/${statementId}/receipts/${receiptId}/verify`, { amountReceived })
+    .then((r) => r.data);
+
+export const rejectFeeReceipt = (
+  statementId: number,
+  receiptId: number,
+  reason: string,
+): Promise<FeeStatementDetail> =>
+  api
+    .post(`/admin/fee-statements/${statementId}/receipts/${receiptId}/reject`, { reason })
+    .then((r) => r.data);
+
+export interface FeeLedgerRow {
+  id: number;
+  jobId: number;
+  jobTitle: string;
+  tradieId: string;
+  tradieName?: string | null;
+  completedAtUtc: string;
+  labourBase: number;
+  homeownerFee: number;
+  tradieFee: number;
+  platformOwed: number;
+  waived: boolean;
+  statementId?: number | null;
+}
+
+export interface FeeLedgerPage {
+  currency: string;
+  items: FeeLedgerRow[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totals: { entryCount: number; waivedCount: number; labourBase: number; platformOwed: number };
+}
+
+export interface FeeLedgerParams {
+  tradieId?: string;
+  fromUtc?: string;
+  toUtc?: string;
+  waived?: boolean;
+  page?: number;
+  pageSize?: number;
+}
+
+export const fetchFeeLedger = (params: FeeLedgerParams): Promise<FeeLedgerPage> =>
+  api.get('/admin/fee-ledger', { params }).then((r) => r.data);
+
+// ── Open items behind the mode-aware menu (W7.3) ─────────────────────────────
+
+export interface AdminOpenItems {
+  pendingPayments: number;
+  pendingRefunds: number;
+  pendingPayouts: number;
+  pendingFeeReceipts: number;
+  overdueFeeStatements: number;
+}
+
+export const fetchOpenItems = (): Promise<AdminOpenItems> =>
+  api.get('/admin/open-items').then((r) => r.data);
+
+// ── Direct payment info on the job detail (W7.4) ─────────────────────────────
+
+export interface DirectReceipt {
+  id: number;
+  amount: number;
+  status: 'Submitted' | 'Confirmed' | 'Rejected';
+  rejectReason?: string | null;
+  autoConfirmed: boolean;
+  submittedAtUtc: string;
+  reviewedAtUtc?: string | null;
+  receiptUrl?: string | null;
+}

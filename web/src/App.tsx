@@ -55,6 +55,17 @@ const OverduePayments = React.lazy(() =>
     default: m.OverduePayments,
   })),
 );
+const FeeStatements = React.lazy(() =>
+  import('./features/fees/pages/FeeStatementsPage').then((m) => ({ default: m.FeeStatementsPage })),
+);
+const FeeStatementDetail = React.lazy(() =>
+  import('./features/fees/pages/FeeStatementDetailPage').then((m) => ({
+    default: m.FeeStatementDetailPage,
+  })),
+);
+const FeeLedger = React.lazy(() =>
+  import('./features/fees/pages/FeeLedgerPage').then((m) => ({ default: m.FeeLedgerPage })),
+);
 const Settings = React.lazy(() =>
   import('./features/settings/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
@@ -158,6 +169,9 @@ function App() {
           <Route path="disputes" element={<Disputes />} />
           <Route path="disputes/:jobId" element={<DisputeDetail />} />
           <Route path="refunds" element={<RefundQueue />} />
+          <Route path="fee-statements" element={<FeeStatements />} />
+          <Route path="fee-statements/:id" element={<FeeStatementDetail />} />
+          <Route path="fee-ledger" element={<FeeLedger />} />
           <Route path="audit-logs" element={<AuditLogs />} />
           <Route path="settings" element={<Settings />} />
           <Route path="settings/services" element={<Services />} />

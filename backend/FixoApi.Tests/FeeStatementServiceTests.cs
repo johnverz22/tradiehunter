@@ -494,6 +494,63 @@ public class FeeStatementServiceTests
         Assert.False(await TradieEligibility.HasOverdueFeesAsync(db, "tr2"));
     }
 
+    // ── Staff ledger (W7.2) ──────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Ledger_filters_by_period_and_waived_and_totals_cover_every_match()
+    {
+        using var db = NewDb();
+        await SeedDirectJobAsync(db, JobStatus.Completed);
+        await AddEntryAsync(db, 1, new DateTime(2026, 12, 3, 0, 0, 0, DateTimeKind.Utc));        // 2 + 4
+        await AddEntryAsync(db, 2, new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc), waived: true);
+        await AddEntryAsync(db, 3, new DateTime(2027, 1, 2, 0, 0, 0, DateTimeKind.Utc), 1m, 2m); // 1 + 2
+        var h = Make(db);
+
+        var all = await h.Sut.GetLedgerAsync(null, null, null, null, 1, 1);
+        Assert.Equal(3, all.TotalCount);
+        Assert.Single(all.Items);                          // paged
+        Assert.Equal(3, all.Items[0].JobId);               // newest first
+        Assert.Equal(9m, all.Totals.PlatformOwed);         // waived adds nothing; totals ignore paging
+        Assert.Equal(1, all.Totals.WaivedCount);
+
+        var december = await h.Sut.GetLedgerAsync(null,
+            new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            null, 1, 50);
+        Assert.Equal(2, december.TotalCount);
+        Assert.Equal(6m, december.Totals.PlatformOwed);
+
+        var waived = await h.Sut.GetLedgerAsync(null, null, null, true, 1, 50);
+        var row = Assert.Single(waived.Items);
+        Assert.True(row.Waived);
+        Assert.Equal(0m, row.PlatformOwed);
+        Assert.Equal("T R", row.TradieName);
+
+        Assert.Empty((await h.Sut.GetLedgerAsync("someone-else", null, null, null, 1, 50)).Items);
+    }
+
+    [Fact]
+    public async Task Open_items_count_each_queue_the_menu_depends_on()
+    {
+        using var db = NewDb();
+        await SeedDirectJobAsync(db, JobStatus.Completed);
+        var overdue = await AddStatementAsync(db, 10m, dueAt: DateTime.UtcNow.AddDays(-1));
+        await AddStatementAsync(db, 10m, dueAt: DateTime.UtcNow.AddDays(2), tradieId: "tr2");
+        db.FeeStatementReceipts.Add(new FeeStatementReceipt
+        {
+            StatementId = overdue.Id, TradieId = "tr", DeclaredAmount = 10m, ReceiptFileKey = "k", ReceiptHash = "h1",
+            Status = FeeReceiptStatus.Submitted, SubmittedAtUtc = DateTime.UtcNow,
+        });
+        await db.SaveChangesAsync();
+
+        var open = await new AdminOpenItemsService(db).GetAsync();
+
+        Assert.Equal(1, open.OverdueFeeStatements);
+        Assert.Equal(1, open.PendingFeeReceipts);
+        Assert.Equal(0, open.PendingPayments);
+        Assert.Equal(0, open.PendingRefunds);
+        Assert.Equal(0, open.PendingPayouts);
+    }
+
     // ── Reading ──────────────────────────────────────────────────────────────
 
     [Fact]

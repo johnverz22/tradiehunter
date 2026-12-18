@@ -172,6 +172,55 @@ public class FeeStatementService : IFeeStatementService
         return changed;
     }
 
+    // ── Staff: fee ledger (W7.2) ─────────────────────────────────────────────
+
+    public async Task<FeeLedgerPageDto> GetLedgerAsync(
+        string? tradieId, DateTime? fromUtc, DateTime? toUtc, bool? waived, int page, int pageSize,
+        CancellationToken ct = default)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 200);
+
+        var query = _db.FeeLedgerEntries.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(tradieId)) query = query.Where(e => e.TradieId == tradieId);
+        if (fromUtc.HasValue) query = query.Where(e => e.CompletedAtUtc >= fromUtc.Value);
+        if (toUtc.HasValue) query = query.Where(e => e.CompletedAtUtc < toUtc.Value);
+        if (waived.HasValue) query = query.Where(e => e.Waived == waived.Value);
+
+        var all = await query.Select(e => new { e.LabourBase, e.HomeownerFee, e.TradieFee, e.Waived }).ToListAsync(ct);
+        var totals = new FeeLedgerTotalsDto
+        {
+            EntryCount = all.Count,
+            WaivedCount = all.Count(e => e.Waived),
+            LabourBase = all.Sum(e => e.LabourBase),
+            PlatformOwed = all.Where(e => !e.Waived).Sum(e => e.HomeownerFee + e.TradieFee),
+        };
+
+        var rows = await query
+            .OrderByDescending(e => e.CompletedAtUtc).ThenByDescending(e => e.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(e => new FeeLedgerRowDto
+            {
+                Id = e.Id, JobId = e.JobId, JobTitle = e.Job.Title, TradieId = e.TradieId,
+                CompletedAtUtc = e.CompletedAtUtc, LabourBase = e.LabourBase,
+                HomeownerFee = e.HomeownerFee, TradieFee = e.TradieFee, Waived = e.Waived,
+                PlatformOwed = e.Waived ? 0m : e.HomeownerFee + e.TradieFee, StatementId = e.StatementId,
+            })
+            .ToListAsync(ct);
+
+        var ids = rows.Select(r => r.TradieId).Distinct().ToList();
+        var users = await _db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
+            .Select(u => new { u.Id, u.FirstName, u.LastName }).ToListAsync(ct);
+        var names = users.ToDictionary(u => u.Id, u => $"{u.FirstName} {u.LastName}".Trim());
+        foreach (var r in rows) r.TradieName = names.GetValueOrDefault(r.TradieId);
+
+        return new FeeLedgerPageDto
+        {
+            Currency = Currency, Items = rows, TotalCount = totals.EntryCount,
+            Page = page, PageSize = pageSize, Totals = totals,
+        };
+    }
+
     // ── Scheduled: reminders and freeze notices (Z6.1, Z6.3) ─────────────────
 
     // A little under a day, so an hourly run does not slip an hour later each day.

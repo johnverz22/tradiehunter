@@ -311,6 +311,7 @@ builder.Services.AddSingleton<INotificationDeduplicator, InMemoryNotificationDed
 builder.Services.AddScoped<IPaymentProvider, ManualReceiptProvider>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IDirectPaymentService, DirectPaymentService>(); // P13 R3.2
+builder.Services.AddScoped<IAdminOpenItemsService, AdminOpenItemsService>(); // P13 W7.3
 builder.Services.AddScoped<IFeeStatementService, FeeStatementService>(); // P13 F5.2 to F5.5
 
 builder.Services.Configure<FixoApi.Options.PayoutOptions>(builder.Configuration.GetSection("PayoutOptions"));

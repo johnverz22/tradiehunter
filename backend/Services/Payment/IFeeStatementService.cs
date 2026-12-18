@@ -52,6 +52,14 @@ public interface IFeeStatementService
         int statementId, int receiptId, string staffUserId, string reason, CancellationToken ct = default);
 
     /// <summary>
+    /// W7.2: the fee ledger, newest first. <paramref name="toUtc"/> is exclusive. Totals cover every row
+    /// that matches, so they stay put while paging.
+    /// </summary>
+    Task<FeeLedgerPageDto> GetLedgerAsync(
+        string? tradieId, DateTime? fromUtc, DateTime? toUtc, bool? waived, int page, int pageSize,
+        CancellationToken ct = default);
+
+    /// <summary>
     /// Z6.1 / Z6.3: the reminder due 24 hours before the due date, then the overdue notice at the due
     /// moment and daily after it, and one staff alert when a tradie becomes frozen. Safe to run often.
     /// </summary>

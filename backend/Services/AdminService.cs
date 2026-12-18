@@ -872,8 +872,20 @@ public partial class AdminService : IAdminService
             }
         }
 
+        var isDirect = job.PaymentMode == PaymentMode.Direct;
+        var directReceipts = isDirect && _directPayments is not null
+            ? await _directPayments.ListReceiptsForStaffAsync(job.Id)
+            : new List<DirectReceiptDto>();
+
         return new AdminJobDetailDto
         {
+            PaymentMode = job.PaymentMode.ToString(),
+            FeeWaived = isDirect ? job.FeeWaived : null,
+            HomeownerFee = isDirect ? job.FeeHomeownerAmount : null,
+            TradieFee = isDirect ? job.FeeTradieAmount : null,
+            AmountDue = isDirect ? DirectJobFees.AmountDue(job) : null,
+            DirectReceipts = directReceipts,
+            HasDispute = job.IsFlagged,
             Id = job.Id,
             Title = job.Title,
             Category = job.Category,

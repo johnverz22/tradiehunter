@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FixoApi.DTOs;
 using System.Threading;
 using System.Threading.Tasks;
@@ -48,4 +49,7 @@ public interface IDirectPaymentService
     /// </summary>
     Task ApplyStaffDecisionAsync(
         int jobId, DirectDisputeDecision decision, string staffUserId, string? note, CancellationToken ct = default);
+
+    /// <summary>Staff view of a Direct job's receipts, with short-lived image links.</summary>
+    Task<List<DirectReceiptDto>> ListReceiptsForStaffAsync(int jobId, CancellationToken ct = default);
 }

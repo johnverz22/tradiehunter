@@ -29,6 +29,18 @@ describe('paymentSettingsSchema', () => {
     expect(ok({ tradiePercent: 1.005 })).toBe(false);
   });
 
+  it('limits the fee account text fields to 200 characters', () => {
+    expect(ok({ accountName: 'a'.repeat(200), referenceFormat: 'FEE{TradieCode}' })).toBe(true);
+    expect(ok({ accountName: 'a'.repeat(201) })).toBe(false);
+    expect(ok({ referenceFormat: 'x'.repeat(201) })).toBe(false);
+  });
+
+  it('only allows Platform or Direct and a real weekday', () => {
+    expect(ok({ mode: 'Hybrid' })).toBe(false);
+    expect(ok({ mode: 'Direct', periodDay: 'Friday' })).toBe(true);
+    expect(ok({ periodDay: 'Funday' })).toBe(false);
+  });
+
   it('needs positive whole numbers for days and hours', () => {
     expect(ok({ dueDays: 0 })).toBe(false);
     expect(ok({ autoConfirmHours: 1.5 })).toBe(false);

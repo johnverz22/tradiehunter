@@ -237,7 +237,7 @@ See [MVP §5](MVP.md#5-explicitly-out-of-scope). Spec'd but unbuilt: **P11 data 
 
 ## 15. Direct payment mode (P13): partly built
 
-**Built (API):** settings, config endpoint and admin Payments tab; job stamping and fee amounts at approval; mobile config client; Direct receipts with tradie confirm or reject, auto-confirm and escalate; the fee ledger and the Direct exclusions (no payout, commission, cancellation fee or staff queue); weekly fee statements with tradie receipts, staff verify or reject, part and over payment, credit carry-over and the `Overdue` status. reminders, the freeze (`fees_overdue`) and staff resolution of a disputed Direct payment (all written, not yet run). **Not built:** the admin web fee pages and the Direct mobile screens. Keep `Payments.Mode` on `Platform` until they are.
+**Built (API):** settings, config endpoint and admin Payments tab; job stamping and fee amounts at approval; mobile config client; Direct receipts with tradie confirm or reject, auto-confirm and escalate; the fee ledger and the Direct exclusions (no payout, commission, cancellation fee or staff queue); weekly fee statements with tradie receipts, staff verify or reject, part and over payment, credit carry-over and the `Overdue` status. reminders, the freeze (`fees_overdue`) and staff resolution of a disputed Direct payment (all written, not yet run). The admin web is built too: fee statement list and detail with verify and reject, the fee ledger, a mode-aware menu, and payment info on the job detail (web checks run; backend parts written, not yet run). **Not built:** the Direct mobile screens. Keep `Payments.Mode` on `Platform` until they are.
 
 First-stage mode for while the business is not yet registered: **homeowner and tradie settle the job directly, the platform collects only a small fee.** It is a second payment mode beside the platform-mediated flow (§4–§6), switched by config. It changes who verifies a receipt and what money the platform handles; it does not change matching, chat, adjustments, reviews or the job statuses.
 
@@ -332,9 +332,13 @@ Percentages are 0 to 20 with at most two decimals. A missing row falls back to t
 | `GET /api/tradie/fees`, `GET /api/tradie/fees/statements/{id}` | Tradie: accrued, statements, freeze state |
 | `POST /api/tradie/fees/statements/{id}/receipts` (multipart) | Tradie |
 | `GET /api/admin/fee-statements`, `GET …/{id}` | Staff |
+| `GET /api/admin/fee-ledger?tradieId&fromUtc&toUtc&waived&page&pageSize` | Staff; rows newest first with totals over every match |
+| `GET /api/admin/open-items` | Staff; counts of pending payments, refunds, payouts and fee receipts and overdue statements, for the menu |
 | `POST /api/admin/fee-statements/{id}/receipts/{rid}/verify {amountReceived}`, `…/reject {reason}` | Staff; audited `fee_statement.verify`, `fee_statement.reject` |
 | `GET|PUT /api/admin/settings/payments` | Staff, Superadmin; audited `settings.payments.update` |
 | `GET /api/config/payments` | Any signed-in user |
+
+The admin menu follows the mode: in Direct the payments, payouts and refunds queues are hidden while empty and the fee pages shown; in Platform the fee pages are hidden unless fee receipts or overdue statements are still open (a queue that holds items is always shown, so a mode switch strands nothing). The admin job detail returns `paymentMode`, and for Direct jobs the stamped fees, `amountDue`, the receipts with image links and `hasDispute`.
 
 Using a Direct endpoint on a Platform job (or the reverse) returns `409 payment_mode_mismatch`. New jobs: `FeeStatementJob`, `FeeReminderJob`, `DirectReceiptAutoConfirmJob`.
 

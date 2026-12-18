@@ -400,6 +400,15 @@ public class DirectPaymentService : IDirectPaymentService
         foreach (var r in pending) await BroadcastAsync(jobId, r, ct);
     }
 
+    public async Task<List<DirectReceiptDto>> ListReceiptsForStaffAsync(int jobId, CancellationToken ct = default)
+    {
+        var job = await _db.Jobs.AsNoTracking().FirstOrDefaultAsync(j => j.Id == jobId, ct)
+            ?? throw new KeyNotFoundException($"Job {jobId} not found.");
+        RequireDirect(job);
+        // Not the homeowner, so the pay-to details stay out.
+        return (await BuildSummaryAsync(job, "staff", ct)).Receipts;
+    }
+
     // ── Shared pieces ────────────────────────────────────────────────────────
 
     /// <summary>

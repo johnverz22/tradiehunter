@@ -264,6 +264,19 @@ public class AdminJobDetailDto : AdminJobSummaryDto
 
     /// <summary>13b R2 follow-up: every offer made on the job, oldest first, with the saved match snapshot.</summary>
     public List<AdminJobOfferDto> Offers { get; set; } = new();
+
+    /// <summary>P13: "Platform" or "Direct".</summary>
+    public string PaymentMode { get; set; } = "Platform";
+
+    // Direct jobs only (null otherwise).
+    public bool? FeeWaived { get; set; }
+    public decimal? HomeownerFee { get; set; }
+    public decimal? TradieFee { get; set; }
+    public decimal? AmountDue { get; set; }
+    public List<DirectReceiptDto> DirectReceipts { get; set; } = new();
+
+    /// <summary>True when the job is flagged, so the page can link to <c>/disputes/{id}</c>.</summary>
+    public bool HasDispute { get; set; }
 }
 
 /// <summary>One offer on a job as staff see it (13b R2 follow-up).</summary>
