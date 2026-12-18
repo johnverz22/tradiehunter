@@ -81,7 +81,7 @@ Done when: both roles complete the Direct flow end to end, using design system v
 - [x] M8.3 Tradie: payments received list on the job, confirm / reject-with-reason actions, auto-confirm countdown, escalate
 - [x] M8.4 Tradie: Fees screen (profile row, home hero, push; not a dock tab) with accrued amount, statement list, statement detail with fee account details and receipt upload, freeze banner with a clear reason
 - [x] M8.5 Mode-aware hiding of earnings and payout screens and commission copy in Direct; copy never states fee figures that are not from config
-- [ ] M8.6 (open: no widget/golden tests yet; `test/direct_payment_test.dart` covers model parsing only) Accessibility and layout: 48 dp targets, text scale 200%, both themes, light-and-dark golden or widget checks as the repo already does
+- [x] M8.6 (widget tests in `test/ui/p13_direct_widgets_test.dart`: both themes, 200% text scale, 48 dp target, no overflow; no golden baselines; written, not yet run) Accessibility and layout: 48 dp targets, text scale 200%, both themes, light-and-dark golden or widget checks as the repo already does
 
 ## Phase 9 — tests and docs (P13-09)
 Done when: the owner's test run is green and the docs describe what exists.
