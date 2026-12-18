@@ -11,7 +11,7 @@
 - [x] D0.4 Direct dispute resolution: resolving a dispute on a Direct job in `AwaitingPayment` or `PaymentReview` needs a payment decision (Paid, NotPaid, CloseUnpaid); staff-only transitions added for Direct jobs; admin dispute page shows the three choices (SPECS §15)
 - [x] D0.5 Default `Fees.ReferenceFormat` is `FEE{TradieCode}` (11 characters, within the 12 NZ banks allow); `{TradieCode}` stays the first 8 letters or digits of the user id, upper case; reject stays per receipt
 - [x] D0.2 Update `CLAUDE.md` rule 6 (and the mirrored agent files) to mention Direct mode, pointing at MVP §7
-- [ ] D0.3 Commit the spec docs on `feat/direct-payment-mode` and open a PR against `main` (there is no `dev` branch)
+- [x] D0.3 Spec docs committed (done directly on `main` at the owner's direction; no `feat/direct-payment-mode` branch or PR was used, and there is no `dev` branch)
 
 ## Phase 1 — settings and config (P13-01)
 Done when: an admin can change the keys, every change is audited, clients can read the public subset, and nothing else changes behaviour yet.
