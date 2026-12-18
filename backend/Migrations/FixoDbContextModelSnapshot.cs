@@ -595,6 +595,12 @@ namespace FixoApi.Migrations
                     b.Property<DateTime>("DueAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DueSoonRemindedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("OverdueRemindedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("PeriodEndUtc")
                         .HasColumnType("timestamp with time zone");
 

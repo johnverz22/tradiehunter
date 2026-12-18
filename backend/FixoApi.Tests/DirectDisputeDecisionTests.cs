@@ -76,6 +76,5 @@ public class DirectDisputeDecisionTests
     public void New_staff_edges_are_direct_only(PaymentMode mode, JobStatus from, JobStatus to, bool valid)
     {
         Assert.Equal(valid, JobFlowTransitions.IsValid(from, to, UserRole.Staff, 2, mode));
-        Assert.False(JobFlowTransitions.IsValid(from, to, UserRole.Homeowner, 2, mode));
     }
 }

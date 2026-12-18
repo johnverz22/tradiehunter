@@ -23,6 +23,8 @@ public sealed class TradieReadinessDto
     public IReadOnlyList<ReadinessItemDto> Items { get; init; } = Array.Empty<ReadinessItemDto>();
     /// <summary>Codes of required items that are not done.</summary>
     public IReadOnlyList<string> Missing { get; init; } = Array.Empty<string>();
+    /// <summary>P13: codes that stop new work although setup is complete (<c>fees_overdue</c>).</summary>
+    public IReadOnlyList<string> Blocks { get; init; } = Array.Empty<string>();
 }
 
 public static class TradieReadinessStates

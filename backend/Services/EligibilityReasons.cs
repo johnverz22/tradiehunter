@@ -26,6 +26,11 @@ public static class EligibilityReasons
     /// <summary>P13: payout bank details missing; only blocks Direct-mode jobs.</summary>
     public const string NoPaymentDetails = "no_payment_details";
 
+    /// <summary>P13: unpaid platform fees past their due date; no new work until paid.</summary>
+    public const string FeesOverdue = "fees_overdue";
+
+    public const string FeesOverdueMessage = "Platform fees are overdue. New work is paused until they are paid.";
+
     // Profile-level only: there is no job location or homeowner to test against here.
     public const string NoLocation = "no_location";
     public const string Offline = "offline";
@@ -41,6 +46,7 @@ public static class EligibilityReasons
         IneligibilityReason.NoInsurance => NoInsurance,
         IneligibilityReason.MissingCredential => MissingCredential,
         IneligibilityReason.NoPaymentDetails => NoPaymentDetails,
+        IneligibilityReason.FeesOverdue => FeesOverdue,
         _ => reason.ToString(),
     };
 
@@ -52,11 +58,13 @@ public static class EligibilityReasons
         bool isActive, bool isVerified, bool isAvailable, bool online, bool hasLocation,
         IReadOnlyList<RateFact> rates, IReadOnlyList<TradieCredential> heldLicences,
         bool hasInsurance = true, IReadOnlyCollection<int?>? insuranceLinks = null,
-        bool requirePaymentDetails = false, bool hasPaymentDetails = true)
+        bool requirePaymentDetails = false, bool hasPaymentDetails = true, bool feesOverdue = false)
     {
         var reasons = new List<EligibilityReason>();
         if (!isActive)
             reasons.Add(new(AccountNotActive, "Account is deactivated."));
+        if (feesOverdue)
+            reasons.Add(new(FeesOverdue, FeesOverdueMessage));
         if (!isVerified)
             reasons.Add(new(AccountNotActive, "Not verified: no approved Identity document and not verified by staff."));
         if (!isAvailable)

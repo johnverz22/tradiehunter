@@ -434,6 +434,66 @@ public class FeeStatementServiceTests
         Assert.False((await h.Sut.GetTradieFeesAsync("tr")).Frozen); // the lift is automatic
     }
 
+    // ── Reminders and the freeze notice ─────────────────────────────────────
+
+    private static async Task<int> CountNotesAsync(Harness h, string eventKey) =>
+        await Task.FromResult(h.Notes.Sent.Count(n => n.EventKey == eventKey));
+
+    [Fact]
+    public async Task Due_soon_reminder_goes_once_inside_the_last_24_hours()
+    {
+        using var db = NewDb();
+        var now = DateTime.UtcNow;
+        await AddStatementAsync(db, 10m, dueAt: now.AddHours(30));
+        await AddStatementAsync(db, 10m, dueAt: now.AddHours(20), tradieId: "tr2");
+        var h = Make(db);
+
+        Assert.Equal(1, await h.Sut.SendRemindersAsync(now));
+        Assert.Equal(0, await h.Sut.SendRemindersAsync(now.AddHours(1)));
+
+        var sent = Assert.Single(h.Notes.Sent);
+        Assert.Equal((NotificationEvents.FeeDueSoon, "tr2"), sent);
+    }
+
+    [Fact]
+    public async Task Overdue_notice_alerts_staff_once_then_repeats_daily()
+    {
+        using var db = NewDb();
+        var now = DateTime.UtcNow;
+        await AddStatementAsync(db, 10m, dueAt: now.AddMinutes(-5));
+        var h = Make(db);
+
+        Assert.Equal(1, await h.Sut.SendRemindersAsync(now));
+        Assert.Equal(1, h.Notes.StaffAlerts);
+
+        Assert.Equal(0, await h.Sut.SendRemindersAsync(now.AddHours(1)));   // same day
+        Assert.Equal(1, await h.Sut.SendRemindersAsync(now.AddHours(24)));  // next day
+        Assert.Equal(2, await CountNotesAsync(h, NotificationEvents.FeeOverdue));
+        Assert.Equal(1, h.Notes.StaffAlerts); // the freeze is announced to staff only once
+    }
+
+    [Fact]
+    public async Task Paid_statements_get_no_reminders()
+    {
+        using var db = NewDb();
+        var now = DateTime.UtcNow;
+        await AddStatementAsync(db, 10m, verified: 10m, dueAt: now.AddHours(-2));
+        await AddStatementAsync(db, 10m, credit: 10m, dueAt: now.AddHours(5), tradieId: "tr2");
+        var h = Make(db);
+
+        Assert.Equal(0, await h.Sut.SendRemindersAsync(now));
+        Assert.Empty(h.Notes.Sent);
+    }
+
+    [Fact]
+    public async Task A_statement_past_due_freezes_before_the_sweep_marks_it()
+    {
+        using var db = NewDb();
+        await AddStatementAsync(db, 10m, dueAt: DateTime.UtcNow.AddSeconds(-5)); // still Issued
+        Assert.True(await TradieEligibility.HasOverdueFeesAsync(db, "tr"));
+        Assert.False(await TradieEligibility.HasOverdueFeesAsync(db, "tr2"));
+    }
+
     // ── Reading ──────────────────────────────────────────────────────────────
 
     [Fact]

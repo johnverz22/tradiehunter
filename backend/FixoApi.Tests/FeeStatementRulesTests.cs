@@ -141,19 +141,21 @@ public class FeeStatementRulesTests
     }
 
     [Fact]
-    public void Only_an_overdue_statement_freezes_a_tradie()
+    public void Only_an_unpaid_statement_past_its_due_date_freezes_a_tradie()
     {
+        var now = new DateTime(2026, 12, 24, 2, 0, 5, DateTimeKind.Utc);
+        FeeStatement S(DateTime due, decimal total = 10m, decimal verified = 0m) =>
+            new() { DueAtUtc = due, TotalDue = total, AmountVerified = verified };
+
         Assert.False(FeeStatementRules.IsFrozen(new[]
         {
-            new FeeStatement { Status = FeeStatementStatus.Issued },
-            new FeeStatement { Status = FeeStatementStatus.Submitted },
-            new FeeStatement { Status = FeeStatementStatus.Settled },
-        }));
-        Assert.True(FeeStatementRules.IsFrozen(new[]
-        {
-            new FeeStatement { Status = FeeStatementStatus.Settled },
-            new FeeStatement { Status = FeeStatementStatus.Overdue },
-        }));
+            S(now.AddHours(1)),                  // not due yet
+            S(now.AddDays(-1), verified: 10m),   // paid in full
+            S(now.AddDays(-1), total: 0m),       // nothing owed
+        }, now));
+        Assert.True(FeeStatementRules.IsFrozen(new[] { S(now.AddDays(-1), verified: 9.99m) }, now));
+        // Due at 02:00:00 and swept at 02:00:05 the same day: frozen at once, no wait for the sweep.
+        Assert.True(FeeStatementRules.IsFrozen(new[] { S(now.AddSeconds(-5)) }, now));
     }
 
     // ── Reference ────────────────────────────────────────────────────────────
@@ -166,8 +168,8 @@ public class FeeStatementRulesTests
 
         Assert.Equal("A1B2C3D4", FeeStatementRules.TradieCode(id));
         Assert.Equal("TH-A1B2C3D4-20261221", FeeStatementRules.BuildReference("TH-{TradieCode}-{PeriodEnd}", id, end));
-        Assert.Equal("FEE-A1B2C3D4-20261221", FeeStatementRules.BuildReference(null, id, end));
-        Assert.Equal("FEE-A1B2C3D4-20261221", FeeStatementRules.BuildReference("  ", id, end));
+        Assert.Equal("FEEA1B2C3D4", FeeStatementRules.BuildReference(null, id, end));
+        Assert.Equal("FEEA1B2C3D4", FeeStatementRules.BuildReference("  ", id, end));
         Assert.Equal("Fees", FeeStatementRules.BuildReference("Fees", id, end));
     }
 }

@@ -44,6 +44,12 @@ public class FeeStatement
 
     public DateTime? SettledAtUtc { get; set; }
 
+    /// <summary>When the "due in 24 hours" reminder went out.</summary>
+    public DateTime? DueSoonRemindedAtUtc { get; set; }
+
+    /// <summary>The latest overdue reminder. Null until the first one, which announces the freeze.</summary>
+    public DateTime? OverdueRemindedAtUtc { get; set; }
+
     public ICollection<FeeLedgerEntry> Entries { get; set; } = new List<FeeLedgerEntry>();
 
     public ICollection<FeeStatementReceipt> Receipts { get; set; } = new List<FeeStatementReceipt>();

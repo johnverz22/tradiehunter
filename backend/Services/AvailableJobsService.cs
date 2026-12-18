@@ -88,6 +88,13 @@ public class AvailableJobsService
         // 13b S8: the tradie's own service radius can only narrow the board, never widen it.
         var effectiveRadiusMetres = Geo.EffectiveRadiusMetres(radiusMetres, profile.ServiceRadiusKm);
 
+        // P13 (Z6.2): the board is closed while fees are overdue, and says why.
+        if (await TradieEligibility.HasOverdueFeesAsync(_context, tradieId))
+            return new AvailableJobsResponse
+            {
+                Page = page, PageSize = pageSize, BlockedReason = EligibilityReasons.FeesOverdue,
+            };
+
         // Service IDs this tradie has a rate for.
         var tradieServiceIds = await _context.TradieRates
             .AsNoTracking()

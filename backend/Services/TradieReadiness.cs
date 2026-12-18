@@ -20,7 +20,8 @@ public sealed record ReadinessFacts(
     bool IsActive,
     // 13b D3: an Identity document (pending or approved) is needed before review can start.
     // Defaults to true so callers that do not care (and verified legacy tradies) are unaffected.
-    bool IdentitySubmitted = true);
+    bool IdentitySubmitted = true,
+    bool FeesOverdue = false);
 
 /// <summary>
 /// 13b S1 — one answer to "where is this tradie in setup". The app checklist and the
@@ -69,7 +70,11 @@ public static class TradieReadiness
         else
             state = TradieReadinessStates.Incomplete;
 
-        return new TradieReadinessDto { State = state, Items = items, Missing = missing };
+        return new TradieReadinessDto
+        {
+            State = state, Items = items, Missing = missing,
+            Blocks = f.FeesOverdue ? [EligibilityReasons.FeesOverdue] : [],
+        };
     }
 
     public static async Task<TradieReadinessDto> LoadAsync(FixoDbContext db, string userId)
@@ -120,7 +125,8 @@ public static class TradieReadiness
             IsVerified: p.IsVerified,
             IsActive: p.IsActive,
             // A tradie who is already verified keeps access without re-uploading (13b D4).
-            IdentitySubmitted: hasIdentity || p.IsVerified));
+            IdentitySubmitted: hasIdentity || p.IsVerified,
+            FeesOverdue: await TradieEligibility.HasOverdueFeesAsync(db, userId)));
     }
 
     private static ReadinessItemDto Item(string code, bool done, bool required, string? detail) =>

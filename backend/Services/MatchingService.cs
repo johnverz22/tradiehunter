@@ -225,6 +225,13 @@ public class MatchingService : IMatchingService
             .OrderBy(rate => Geo.HaversineMetres(rate.TradieProfile.Location!, location))
             .ToList();
 
+        // P13 (Z6.2): tradies with overdue fees are not offered to homeowners.
+        var frozenIds = (await _context.FeeStatements
+                .Where(FeeStatementRules.PastDue(DateTime.UtcNow))
+                .Select(s => s.TradieId).Distinct().ToListAsync())
+            .ToHashSet();
+        withinRadius = withinRadius.Where(r => !frozenIds.Contains(r.TradieProfile.UserId)).ToList();
+
         // Extra required credential types: same rule as quoting, so nobody is suggested then refused.
         var requiredTypes = await _context.Services
             .Where(s => s.Id == serviceId)

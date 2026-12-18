@@ -7,7 +7,9 @@
 > The dev database is non-prod: reset it instead of writing data migrations for existing rows.
 
 ## Phase 0 — decisions and prep (P13-00)
-- [ ] D0.1 Owner confirms the open items in MILESTONES #20: per-job cent rounding, reuse of the tradie's payout bank details as pay-to details, defaults (`Fees.DueDays` 3, `Fees.AutoConfirmHours` 72, `Fees.TrialActive` true), legal check of the "Need help?" wording
+- [x] D0.1 Owner confirmed (2026-12-18): per-job cent rounding; payout bank details reused as pay-to details (the tradie is told the homeowner sees the account name and number, Phase 8); defaults `Fees.DueDays` 3, `Fees.AutoConfirmHours` 72, `Fees.TrialActive` true; draft "Need help?" wording (SPECS §15). Still open: a legal read of that wording before launch (MILESTONES open items)
+- [x] D0.4 Direct dispute resolution: resolving a dispute on a Direct job in `AwaitingPayment` or `PaymentReview` needs a payment decision (Paid, NotPaid, CloseUnpaid); staff-only transitions added for Direct jobs; admin dispute page shows the three choices (SPECS §15)
+- [x] D0.5 Default `Fees.ReferenceFormat` is `FEE{TradieCode}` (11 characters, within the 12 NZ banks allow); `{TradieCode}` stays the first 8 letters or digits of the user id, upper case; reject stays per receipt
 - [x] D0.2 Update `CLAUDE.md` rule 6 (and the mirrored agent files) to mention Direct mode, pointing at MVP §7
 - [ ] D0.3 Commit the spec docs on `feat/direct-payment-mode` and open a PR against `main` (there is no `dev` branch)
 
@@ -53,16 +55,16 @@ Done when: every completed Direct job has exactly one ledger entry and none of t
 Done when: each week an owing tradie gets one statement, pays it by receipt, and staff can settle it.
 - [x] F5.1 Migration `P13FeeStatements`: `fee_statements` and `fee_statement_receipts` (unique SHA-256), tradie credit carry-over column or ledger row (hand-written, not yet applied; credit is derived, not stored: surplus on verified statements less `CreditApplied`; also adds the FK from `fee_ledger_entries.StatementId`)
 - [x] F5.2 `FeeStatementJob` on `Fees.PeriodDay` at 02:00 UTC, idempotent per period: assign unassigned non-waived entries, set `DueAtUtc`, apply credit, no statement when nothing is owed, notify the tradie (registered daily at 02:00 UTC and only closes a period when today is `Fees.PeriodDay`, so a settings change needs no reschedule; the same run sweeps overdue statements)
-- [x] F5.3 Tradie endpoints: `GET /api/tradie/fees`, `GET /api/tradie/fees/statements/{id}`, `POST …/receipts` (multipart: amount, image); fee payment details come from `Fees.Account*` and show a "contact support" state when blank (`{TradieCode}` is the first 8 letters or digits of the user id, upper case; a blank `Fees.ReferenceFormat` means `FEE-{TradieCode}-{PeriodEnd}`)
+- [x] F5.3 Tradie endpoints: `GET /api/tradie/fees`, `GET /api/tradie/fees/statements/{id}`, `POST …/receipts` (multipart: amount, image); fee payment details come from `Fees.Account*` and show a "contact support" state when blank (`{TradieCode}` is the first 8 letters or digits of the user id, upper case; a blank `Fees.ReferenceFormat` means `FEE{TradieCode}`)
 - [x] F5.4 Staff endpoints: `GET /api/admin/fee-statements` (filter by status), `GET …/{id}`, `POST …/receipts/{rid}/verify {amountReceived}`, `POST …/reject {reason}`; audited `fee_statement.verify` / `fee_statement.reject` (reject is per receipt, `…/receipts/{rid}/reject`, as in SPECS §15 API; staff are alerted by email when a receipt is uploaded)
 - [x] F5.5 Status handling: `Issued → Submitted → Settled`, `Overdue` after `DueAtUtc` with balance left; part payments reduce the balance; over-payments become credit on the next statement
 
 ## Phase 6 — reminders and freeze (P13-06)
 Done when: an overdue tradie stops receiving new work and recovers automatically after paying.
-- [ ] Z6.1 `FeeReminderJob`: at issue, 24 h before due, at due, then daily while overdue (push, email fallback; overdue and freeze notices are critical)
-- [ ] Z6.2 `fees_overdue` reason in `EligibilityReasons`; `TradieEligibility` applies it to offers, suggestions, find-a-tradie, board listing, quotes and the notification fan-out; active jobs continue
-- [ ] Z6.3 Staff email / bell alert when a tradie becomes frozen (`StaffNotification`)
-- [ ] Z6.4 Show the freeze reason on the admin user page and the tradie readiness response
+- [x] Z6.1 `FeeReminderJob` (hourly): at issue (`FeeStatementJob`), 24 h before due, at due (the overdue notice that announces the freeze), then daily while overdue (push, email fallback); columns `DueSoonRemindedAtUtc` / `OverdueRemindedAtUtc` on `fee_statements` keep it to one notice each
+- [x] Z6.2 `fees_overdue` reason in `EligibilityReasons`; `TradieEligibility` applies it to offers, suggestions, find-a-tradie, board listing (`blockedReason`), quotes, accepting a booking and the notification fan-out; active jobs continue. Worked out from `DueAtUtc` and the balance, not the stored status, so it does not wait for a sweep (tests written, not yet run)
+- [x] Z6.3 Staff email / bell alert when a tradie becomes frozen (`StaffNotification`)
+- [x] Z6.4 Show the freeze reason on the admin user page and the tradie readiness response (`blocks: ["fees_overdue"]`)
 
 ## Phase 7 — admin web (P13-07)
 Done when: staff can verify fee receipts and the navigation matches the active mode.

@@ -446,10 +446,13 @@ public partial class AdminService : IAdminService
             masked = digits.Length >= 4 ? $"••••{digits[^4..]}" : "••••";
         }
 
+        var feesOverdue = await TradieEligibility.HasOverdueFeesAsync(_db, user.Id);
+        if (feesOverdue) issues.Add(EligibilityReasons.FeesOverdueMessage);
+
         var eligibilityReasons = EligibilityReasons.ForProfile(
                 user.IsActive, tp.IsVerified, tp.IsAvailable, presenceStatus.Online, tp.Location != null,
                 rates.Select(r => new RateFact(r.ServiceId, r.Service.Name, r.Service.RequiresLicence, r.Service.LicenceBoard, r.Service.RequiresInsurance)).ToList(),
-                heldLicences, tp.HasInsurance, insuranceLinks).ToList();
+                heldLicences, tp.HasInsurance, insuranceLinks, feesOverdue: feesOverdue).ToList();
         var (profileBlocked, offerableCount) = EligibilityReasons.Offerability(
             eligibilityReasons, rates.Select(r => r.ServiceId));
 

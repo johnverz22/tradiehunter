@@ -111,6 +111,9 @@ public class QuoteService
             if (!offersService)
                 throw new InvalidOperationException("Your profile does not list this job's service.");
 
+            if (await TradieEligibility.HasOverdueFeesAsync(_context, tradieId))
+                throw new InvalidOperationException(QuoteRefusal(IneligibilityReason.FeesOverdue));
+
             // Radius check: same radius as AvailableJobsService.
             var radiusMetres = _config.GetValue<double>("Matching:RadiusKm", 25.0) * 1000.0;
             if (profile.Location == null || job.Location == null ||
@@ -265,6 +268,8 @@ public class QuoteService
         IneligibilityReason.OutOfArea => "This job is outside your service area.",
         IneligibilityReason.NoPaymentDetails =>
             "Add your bank account details to your profile to quote on direct-payment jobs.",
+        IneligibilityReason.FeesOverdue =>
+            "Your platform fees are overdue. Pay them to send new quotes.",
         _ => "You cannot quote on this job.",
     };
 

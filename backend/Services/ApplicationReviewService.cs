@@ -121,10 +121,12 @@ public class ApplicationReviewService : IApplicationReviewService
         var names = await StaffNamesAsync(new[] { p.ReviewClaimedById, p.VerifiedOverrideById });
 
         // An applicant is not "online" yet, so offline is not a useful reason here.
+        var feesOverdue = await TradieEligibility.HasOverdueFeesAsync(_db, p.UserId);
         var eligibilityReasons = EligibilityReasons.ForProfile(
                 p.User.IsActive, p.IsVerified, p.IsAvailable, online: true, p.Location != null,
                 rates.Select(r => new RateFact(r.ServiceId, r.Service.Name, r.Service.RequiresLicence, r.Service.LicenceBoard, r.Service.RequiresInsurance)).ToList(),
-                held, p.HasInsurance, InsuranceRules.CurrentLinks(creds, now)).ToList();
+                held, p.HasInsurance, InsuranceRules.CurrentLinks(creds, now),
+                feesOverdue: feesOverdue).ToList();
         var (profileBlocked, offerableCount) = EligibilityReasons.Offerability(
             eligibilityReasons, rates.Select(r => r.ServiceId));
 

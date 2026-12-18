@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using FixoApi.Enums;
 using FixoApi.Models;
 
@@ -73,9 +74,19 @@ public static class FeeStatementRules
         StatusFor(NetDue(s), VerifiedTotal(receipts), s.DueAtUtc,
             receipts.Any(r => r.Status == FeeReceiptStatus.Submitted), nowUtc);
 
-    /// <summary>A tradie is frozen (SPECS P13-D7) while any statement is Overdue.</summary>
-    public static bool IsFrozen(IEnumerable<FeeStatement> statements) =>
-        statements.Any(s => s.Status == FeeStatementStatus.Overdue);
+    /// <summary>
+    /// Due date passed with money still owing. Worked out from the figures rather than the stored status,
+    /// so the freeze does not wait for the next overdue sweep.
+    /// </summary>
+    public static bool IsPastDue(FeeStatement s, DateTime nowUtc) => nowUtc > s.DueAtUtc && Balance(s) > 0m;
+
+    /// <summary><see cref="IsPastDue"/> as a query filter.</summary>
+    public static Expression<Func<FeeStatement, bool>> PastDue(DateTime nowUtc) =>
+        s => s.DueAtUtc < nowUtc && s.TotalDue - s.CreditApplied > s.AmountVerified;
+
+    /// <summary>A tradie is frozen (SPECS P13-D7) while any statement is past due and unpaid.</summary>
+    public static bool IsFrozen(IEnumerable<FeeStatement> statements, DateTime nowUtc) =>
+        statements.Any(s => IsPastDue(s, nowUtc));
 
     /// <summary>
     /// A short stable code to quote on a transfer. Derived from the user id, so no new column is needed:
@@ -87,7 +98,7 @@ public static class FeeStatementRules
         return new string(chars).ToUpperInvariant();
     }
 
-    public const string DefaultReferenceFormat = "FEE-{TradieCode}-{PeriodEnd}";
+    public const string DefaultReferenceFormat = "FEE{TradieCode}"; // 11 characters: NZ bank reference fields hold 12
 
     /// <summary>
     /// Renders <c>Fees.ReferenceFormat</c> (blank means the default). <c>{TradieCode}</c> and

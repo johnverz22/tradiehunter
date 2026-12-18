@@ -102,6 +102,7 @@ Escalation triggers recorded earlier: fixed-quote pricing was to be fast-tracked
 | **P4** upfront payment before booking | Pay at completion (payment is the last step) |
 | Monetary cancellation penalties and partial refunds | Formula-driven v2 cancellation fees for Booked / InProgress (configurable in admin, stamped at booking; D4 reversed 2026-11-28) |
 | Aha moment measured at `Booked` after payment | Measured at `Booked` on acceptance |
+| P13 fee reference `FEE-{TradieCode}-{PeriodEnd}` (21 characters) | `FEE{TradieCode}` (11), because NZ bank reference fields hold 12 (2026-12-18) |
 | v1.1 "Won't have: quotes/bidding" | Quotes for Project jobs only |
 | Every receipt is verified by staff; commission and weekly payouts are the only money model | **P13 (2026-12-15, owner):** optional `Direct` mode where the tradie verifies the homeowner's receipt, staff verify only the tradie's weekly fee receipt, and a flat labour-only fee replaces commission and payouts for those jobs. Platform mode is unchanged and remains the default. This is the explicit scope decision `CLAUDE.md` rule 6 requires. |
 

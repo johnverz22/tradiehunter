@@ -118,6 +118,9 @@ public static class NotificationEvents
     public const string FeeReceiptVerified = "fee_receipt_verified";
     public const string FeeReceiptRejected = "fee_receipt_rejected";
     public const string FeeReceiptAwaitingVerification = "fee_receipt_awaiting_verification";
+    public const string FeeDueSoon = "fee_due_soon";
+    public const string FeeOverdue = "fee_overdue";
+    public const string FeeTradieFrozenStaff = "fee_tradie_frozen_staff";
 
     // Reminders, reports, reviews (N3).
     public const string PreJobReminder = "pre_job_reminder";
@@ -192,6 +195,8 @@ public static class NotificationPolicy
         Def(NotificationEvents.FeeStatementIssued, Trade, true, EmailPolicy.Fallback, "Fee statement: this week's platform fees are ready to pay."),
         Def(NotificationEvents.FeeReceiptVerified, Trade, true, EmailPolicy.Fallback, "Fee statement: staff verified a fee payment."),
         Def(NotificationEvents.FeeReceiptRejected, Trade, true, EmailPolicy.Fallback, "Fee statement: staff rejected a fee receipt, with the reason."),
+        Def(NotificationEvents.FeeDueSoon, Trade, true, EmailPolicy.Fallback, "Fee statement: due within 24 hours."),
+        Def(NotificationEvents.FeeOverdue, Trade, true, EmailPolicy.Fallback, "Fee statement: overdue, new work is paused."),
         Def(NotificationEvents.OfferAccepted, Home, true, EmailPolicy.Fallback, "Tradie accepted the request."),
         Def(NotificationEvents.OfferDeclined, Home, true, EmailPolicy.Fallback, "Tradie declined the request."),
         Def(NotificationEvents.NoTradieAvailable, Home, true, EmailPolicy.Fallback, "No tradie is free yet; the job is held open."),
@@ -222,6 +227,7 @@ public static class NotificationPolicy
         Def(NotificationEvents.PaymentSlaBreach, Staff, false, EmailPolicy.Always, "A receipt has waited past the verification SLA."),
         Def(NotificationEvents.PaymentOverdueStaff, Staff, false, EmailPolicy.Always, "A homeowner payment is overdue."),
         Def(NotificationEvents.FeeReceiptAwaitingVerification, Staff, false, EmailPolicy.Always, "A tradie fee receipt is waiting for verification."),
+        Def(NotificationEvents.FeeTradieFrozenStaff, Staff, false, EmailPolicy.Always, "A tradie was frozen for overdue fees."),
         Def(NotificationEvents.JobNeedsReview, Staff, false, EmailPolicy.Always, "Auto-complete escalated a job for staff review."),
         Def(NotificationEvents.PayoutBatchReady, Staff, false, EmailPolicy.Always, "A payout batch is ready to process."),
         Def(NotificationEvents.PayoutBatchCompleted, Staff, false, EmailPolicy.Always, "A payout batch was completed."),

@@ -50,4 +50,10 @@ public interface IFeeStatementService
     /// <summary>Staff refuse a receipt with a reason; the tradie uploads another. Audited <c>fee_statement.reject</c>.</summary>
     Task<FeeStatementDetailDto> RejectReceiptAsync(
         int statementId, int receiptId, string staffUserId, string reason, CancellationToken ct = default);
+
+    /// <summary>
+    /// Z6.1 / Z6.3: the reminder due 24 hours before the due date, then the overdue notice at the due
+    /// moment and daily after it, and one staff alert when a tradie becomes frozen. Safe to run often.
+    /// </summary>
+    Task<int> SendRemindersAsync(DateTime nowUtc, CancellationToken ct = default);
 }

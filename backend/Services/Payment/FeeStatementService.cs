@@ -172,6 +172,63 @@ public class FeeStatementService : IFeeStatementService
         return changed;
     }
 
+    // ── Scheduled: reminders and freeze notices (Z6.1, Z6.3) ─────────────────
+
+    // A little under a day, so an hourly run does not slip an hour later each day.
+    private static readonly TimeSpan OverdueRepeat = TimeSpan.FromHours(23.5);
+
+    public async Task<int> SendRemindersAsync(DateTime nowUtc, CancellationToken ct = default)
+    {
+        var soon = nowUtc.AddHours(24);
+        var owing = await _db.FeeStatements
+            .Where(s => s.DueAtUtc <= soon && s.TotalDue - s.CreditApplied > s.AmountVerified)
+            .ToListAsync(ct);
+
+        var sent = 0;
+        foreach (var group in owing.GroupBy(s => s.TradieId))
+        {
+            // One overdue notice per tradie, however many statements are behind.
+            var pastDue = group.Where(s => FeeStatementRules.IsPastDue(s, nowUtc))
+                .OrderBy(s => s.DueAtUtc).ToList();
+            if (pastDue.Count > 0)
+            {
+                var last = pastDue.Max(s => s.OverdueRemindedAtUtc);
+                if (last == null || nowUtc - last.Value >= OverdueRepeat)
+                {
+                    var balance = pastDue.Sum(s => FeeStatementRules.Balance(s));
+                    var oldest = pastDue[0];
+                    await NotifyTradieAsync(NotificationEvents.FeeOverdue, group.Key, "Platform fees overdue",
+                        $"{Format(balance)} in platform fees is overdue, so new work is paused. "
+                        + "Pay and upload the receipt. Work resumes once we have checked it.", oldest.Id, ct);
+                    sent++;
+
+                    if (last == null)
+                        await _notifications.SendToStaffAsync(new StaffAlert(
+                            EventKey: NotificationEvents.FeeTradieFrozenStaff,
+                            EntityKey: $"fee-freeze:{oldest.Id}",
+                            Heading: $"Tradie frozen for overdue fees — statement #{oldest.Id}",
+                            Body: $"{Format(balance)} is past due. New offers and quotes are paused until it is paid.",
+                            AdminPath: $"/users/{group.Key}"), ct);
+
+                    foreach (var s in pastDue) s.OverdueRemindedAtUtc = nowUtc;
+                }
+            }
+
+            foreach (var s in group.Where(s => !FeeStatementRules.IsPastDue(s, nowUtc) && s.DueSoonRemindedAtUtc == null))
+            {
+                await NotifyTradieAsync(NotificationEvents.FeeDueSoon, group.Key, "Platform fees due soon",
+                    $"{Format(FeeStatementRules.Balance(s))} is due on {s.DueAtUtc:d MMM yyyy}. "
+                    + "Pay and upload the receipt to keep getting new work.", s.Id, ct);
+                s.DueSoonRemindedAtUtc = nowUtc;
+                sent++;
+            }
+
+            // Saved per tradie, so a failure later in the run does not resend these.
+            await _db.SaveChangesAsync(ct);
+        }
+        return sent;
+    }
+
     // ── Tradie ───────────────────────────────────────────────────────────────
 
     public async Task<TradieFeesDto> GetTradieFeesAsync(string tradieId, CancellationToken ct = default)
@@ -193,8 +250,8 @@ public class FeeStatementService : IFeeStatementService
             AccruedAmount = accrued.Sum(e => e.HomeownerFee + e.TradieFee),
             AccruedJobCount = accrued.Count,
             CreditAvailable = FeeStatementRules.AvailableCredit(statements),
-            Frozen = FeeStatementRules.IsFrozen(statements),
-            OverdueStatementCount = statements.Count(s => s.Status == FeeStatementStatus.Overdue),
+            Frozen = FeeStatementRules.IsFrozen(statements, DateTime.UtcNow),
+            OverdueStatementCount = statements.Count(s => FeeStatementRules.IsPastDue(s, DateTime.UtcNow)),
             Statements = await SummariesAsync(statements, withTradie: false, ct),
         };
 

@@ -98,7 +98,7 @@ Statuses (unchanged enum): `Requested`, `AwaitingPayment`, `PaymentReview`, `Boo
 | PaymentReview → AwaitingPayment | Staff/Superadmin | Receipt rejected with reason |
 | Any pre-Completed → Cancelled | Homeowner / Tradie / Admin / System | Reason code; no refund (nothing paid); v2 homeowner cancel in `Booked`/`InProgress` assesses `CancellationFee` |
 | Any active → Disputed | Either party | Evidence opens |
-| Disputed → Completed / Cancelled | Admin | Outcome recorded |
+| Disputed → Completed / Cancelled | Admin | Outcome recorded (a dispute does not move the job to `Disputed`; Direct jobs waiting for payment follow §15) |
 
 Removed in v2: `Requested→AwaitingPayment`, `PaymentReview→Booked`, `AwaitingConfirmation→Completed`, and expiry of `AwaitingPayment`/`PaymentReview`. `Completed` now means *work approved and paid*.
 
@@ -237,7 +237,7 @@ See [MVP §5](MVP.md#5-explicitly-out-of-scope). Spec'd but unbuilt: **P11 data 
 
 ## 15. Direct payment mode (P13): partly built
 
-**Built (API):** settings, config endpoint and admin Payments tab; job stamping and fee amounts at approval; mobile config client; Direct receipts with tradie confirm or reject, auto-confirm and escalate; the fee ledger and the Direct exclusions (no payout, commission, cancellation fee or staff queue); weekly fee statements with tradie receipts, staff verify or reject, part and over payment, credit carry-over and the `Overdue` status. **Not built:** the reminders and the freeze itself (`fees_overdue` eligibility), the admin web fee pages and the Direct mobile screens. Keep `Payments.Mode` on `Platform` until they are.
+**Built (API):** settings, config endpoint and admin Payments tab; job stamping and fee amounts at approval; mobile config client; Direct receipts with tradie confirm or reject, auto-confirm and escalate; the fee ledger and the Direct exclusions (no payout, commission, cancellation fee or staff queue); weekly fee statements with tradie receipts, staff verify or reject, part and over payment, credit carry-over and the `Overdue` status. reminders, the freeze (`fees_overdue`) and staff resolution of a disputed Direct payment (all written, not yet run). **Not built:** the admin web fee pages and the Direct mobile screens. Keep `Payments.Mode` on `Platform` until they are.
 
 First-stage mode for while the business is not yet registered: **homeowner and tradie settle the job directly, the platform collects only a small fee.** It is a second payment mode beside the platform-mediated flow (§4–§6), switched by config. It changes who verifies a receipt and what money the platform handles; it does not change matching, chat, adjustments, reviews or the job statuses.
 
@@ -279,6 +279,7 @@ PlatformOwed = HomeownerFee + TradieFee                              // what the
 | Any active → Disputed | Either party | Existing dispute; staff decide only when asked |
 
 - **Auto-confirm:** a Submitted receipt with no tradie action after `Fees.AutoConfirmHours` (default 72) is confirmed by the system (`AutoConfirmed = true`) and both users are told. A tradie who disagrees must reject or escalate. Auto-confirm is paused while a dispute is open.
+- **Staff resolving a disputed payment.** A dispute never changes the job's status, so a job in `AwaitingPayment` or `PaymentReview` would carry on once the dispute closed (auto-confirm would pick up an old receipt). Staff therefore choose a payment decision with the resolution: **Paid** (pending receipts confirmed, job `Completed`, fee charged; a note is required when receipts are short of the amount due), **NotPaid** (pending receipts rejected with the note, job back to `AwaitingPayment`, payment due again), or **CloseUnpaid** (pending receipts rejected, job `Cancelled`, no fee). `POST /api/admin/disputes/{jobId}/resolve` takes `paymentDecision` and refuses without it; the settlement and status change commit together before the dispute is marked resolved. For this the staff actor may move a Direct job `AwaitingPayment → Completed` and `AwaitingPayment` or `PaymentReview → Cancelled`; Platform jobs are unchanged.
 - **Resubmit:** the homeowner can submit a new receipt after a rejection. After two rejections on one job, the app offers "Escalate to staff" prominently; it is available at any time.
 - **Overdue homeowner:** the 24 h and 72 h reminders and the `OverduePayment` flag apply as in §6, but the notified party is the tradie (who may escalate), not staff.
 - Every transition still goes through `IJobStatusService` (history + SignalR). Statuses, reason codes and the Platform path are untouched.
@@ -290,7 +291,7 @@ PlatformOwed = HomeownerFee + TradieFee                              // what the
 3. **Pay.** The tradie pays the platform account from the editable payment details (`Fees.AccountName`, `Fees.AccountNumber`, `Fees.ReferenceFormat`; missing details show a "contact support" state, never a placeholder) and uploads a receipt with the amount sent. One receipt can cover a whole statement; several are allowed.
 4. **Verify.** Staff see the statement beside the receipt, enter the amount actually received and verify, or reject with a reason (the tradie resubmits). Receipt SHA-256 is unique, as for job payments. Statement status: `Issued` → `Submitted` → `Settled`; `Overdue` when `DueAtUtc` passes with balance left.
 5. **Part and over payment.** A verified part payment reduces the balance but the statement stays `Overdue` until the balance is zero. An over-payment becomes credit applied to the tradie's next statement.
-6. **Freeze.** A tradie with any `Overdue` statement is ineligible: `TradieEligibility` returns `fees_overdue` for offers, suggestions, board, quotes and the notification fan-out. The reason code also appears on the admin user page. Eligibility is derived from statements, so the lift is automatic when the last overdue balance reaches zero. Reminders (push, with email fallback; the overdue and freeze notices are critical): at issue, 24 h before due, at due, then daily while overdue; staff get an alert when a tradie becomes frozen.
+6. **Freeze.** A tradie with any `Overdue` statement is ineligible: `TradieEligibility` returns `fees_overdue` for offers, suggestions, board, quotes and the notification fan-out. The reason code also appears on the admin user page. Eligibility is derived from statements (due date passed and balance above zero), not from the stored status, so the freeze starts at the due moment and the lift is automatic when the last overdue balance reaches zero. It also covers accepting a quote or offer already received, and the board response carries `blockedReason: fees_overdue`; the tradie readiness response lists `fees_overdue` under `blocks`. Homeowners are never told why a tradie is unavailable. `FeeReminderJob` runs hourly (past-due statements are marked `Overdue`, then reminders go out; push with email fallback): at issue, 24 h before due, at due (the notice that says new work is paused), then daily while overdue, one overdue notice per tradie however many statements are behind. Staff get one alert (`fee_tradie_frozen_staff`) when a tradie becomes frozen.
 
 ### Data (new or changed)
 
@@ -299,7 +300,7 @@ PlatformOwed = HomeownerFee + TradieFee                              // what the
 | `jobs` (new columns) | `PaymentMode`, `FeeHomeownerPercent`, `FeeTradiePercent`, `FeeWaived` (stamped at creation); `FeeHomeownerAmount`, `FeeTradieAmount` (stored at approval) |
 | `direct_payment_receipts` | job, submitting homeowner, declared amount, receipt key, unique receipt SHA-256, status (Submitted/Confirmed/Rejected), reject reason, `AutoConfirmed`, submitted/reviewed UTC, reviewing tradie |
 | `fee_ledger_entries` | job (unique), tradie, labour base, homeowner fee, tradie fee, `Waived`, completed UTC, statement id? |
-| `fee_statements` | tradie, period start/end UTC, total due, credit applied, amount verified, due UTC, status (Issued/Submitted/Settled/Overdue) |
+| `fee_statements` | tradie, period start/end UTC, total due, credit applied, amount verified, due UTC, status (Issued/Submitted/Settled/Overdue), when the due-soon and overdue reminders last went out |
 | `fee_statement_receipts` | statement, declared amount, receipt key, unique SHA-256, status (Submitted/Verified/Rejected), verified amount, verifier, reject reason |
 | `PlatformSettings` keys | see config below |
 
@@ -316,7 +317,7 @@ Decimals are `(18,2)`, timestamps UTC. The tradie's existing bank details (name 
 | `Fees.PeriodDay` | Monday | Weekday the statement period closes |
 | `Fees.DueDays` | 3 | Days from issue to due date |
 | `Fees.AutoConfirmHours` | 72 | Tradie confirmation window |
-| `Fees.AccountName`, `Fees.AccountNumber`, `Fees.ReferenceFormat` | blank | Where tradies send fees; `{TradieCode}` and `{PeriodEnd}` placeholders |
+| `Fees.AccountName`, `Fees.AccountNumber`, `Fees.ReferenceFormat` | blank | Where tradies send fees; `{TradieCode}` (first 8 letters or digits of the user id, upper case) and `{PeriodEnd}` placeholders. A blank format means `FEE{TradieCode}`: NZ bank reference fields hold 12 characters, so the default stays short |
 
 Percentages are 0 to 20 with at most two decimals. A missing row falls back to the default. Clients read `GET /api/config/payments` (mode, trial flag, percentages, no account numbers). Pages that do not belong to the active mode are hidden: in Direct, tradie earnings/payout screens and the admin payout, refund and job-payment queues are hidden unless they still hold open items from Platform jobs; in Platform, the fee screens and queue are hidden.
 
@@ -339,7 +340,7 @@ Using a Direct endpoint on a Platform job (or the reverse) returns `409 payment_
 
 ### Help for disputes
 
-The escalate sheet and the job's payment screen carry a static "Need help?" card that names NZ options for unpaid-work disputes (Disputes Tribunal, Citizens Advice). Tradies on a marketplace are normally independent contractors, so employment-law bodies usually do not apply. 🟡 Wording and limits need a legal check before launch; no legal-entity wording appears in the app in this stage.
+The escalate sheet and the job's payment screen carry a static "Need help?" card that names NZ options for unpaid-work disputes (Disputes Tribunal, Citizens Advice). Agreed draft wording: "Can't agree on payment? Citizens Advice Bureau can explain your options. You may also be able to take a claim to the Disputes Tribunal." It carries no dollar limit, so it does not go stale when the Tribunal limit changes. The tradie's bank details screen says homeowners will see the account name and number. Tradies on a marketplace are normally independent contractors, so employment-law bodies usually do not apply. 🟡 Wording and limits need a legal check before launch; no legal-entity wording appears in the app in this stage.
 
 ### Known limits
 

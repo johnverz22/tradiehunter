@@ -19,6 +19,8 @@ public enum IneligibilityReason
     MissingCredential,
     /// <summary>P13: a Direct-mode job pays the tradie straight into their account, so payout details must be on file.</summary>
     NoPaymentDetails,
+    /// <summary>P13: a platform fee statement is past due and unpaid. Stops new work only.</summary>
+    FeesOverdue,
 }
 
 /// <summary>
@@ -48,6 +50,8 @@ public static class TradieEligibility
 
         if (profile is null || !profile.IsVerified || !profile.IsActive)
             return IneligibilityReason.AccountNotActive;
+        if (await HasOverdueFeesAsync(db, tradieId))
+            return IneligibilityReason.FeesOverdue;
         if (requireAvailability && !profile.IsAvailable)
             return IneligibilityReason.Unavailable;
 
@@ -84,6 +88,8 @@ public static class TradieEligibility
             .AnyAsync(p => p.UserId == tradieId && p.IsVerified && p.User.IsActive);
         if (!active)
             return IneligibilityReason.AccountNotActive;
+        if (await HasOverdueFeesAsync(db, tradieId))
+            return IneligibilityReason.FeesOverdue;
 
         var trust = await CheckLicenceAndBlockAsync(db, tradieId, homeownerId, serviceId);
         if (trust != null)
@@ -93,6 +99,13 @@ public static class TradieEligibility
             ? IneligibilityReason.NoPaymentDetails
             : null;
     }
+
+    /// <summary>
+    /// P13 (Z6.2): the freeze. Applies to every new job, whichever way it is paid, and lifts by itself
+    /// once nothing past due is left unpaid.
+    /// </summary>
+    public static Task<bool> HasOverdueFeesAsync(FixoDbContext db, string tradieId) =>
+        db.FeeStatements.Where(FeeStatementRules.PastDue(DateTime.UtcNow)).AnyAsync(s => s.TradieId == tradieId);
 
     /// <summary>
     /// P13 (R3.6): the tradie's payout account (name and number) doubles as the pay-to account on a

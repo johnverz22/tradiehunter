@@ -298,6 +298,9 @@ public class AvailableJobDto
 /// <summary>Paged response for GET /api/tradie/available-jobs.</summary>
 public class AvailableJobsResponse
 {
+    /// <summary>P13: why the board is empty for this tradie (<c>fees_overdue</c>), otherwise null.</summary>
+    public string? BlockedReason { get; set; }
+
     public List<AvailableJobDto> Items { get; set; } = new();
     public int TotalCount { get; set; }
     public int Page { get; set; }

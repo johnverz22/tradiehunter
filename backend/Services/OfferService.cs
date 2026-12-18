@@ -268,6 +268,9 @@ public class OfferService
         IneligibilityReason.NoPaymentDetails => new BusinessRuleException(
             "no_payment_details",
             "Add your bank account details to your profile to take this job."),
+        IneligibilityReason.FeesOverdue => new BusinessRuleException(
+            "fees_overdue",
+            "Your platform fees are overdue. Pay them to take new jobs."),
         IneligibilityReason.MissingCredential => new BusinessRuleException(
             "tradie_missing_credential",
             "This job needs a credential we don't have approved for you yet. Check your documents."),

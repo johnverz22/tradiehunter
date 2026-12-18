@@ -329,6 +329,7 @@ builder.Services.AddScoped<FixoApi.Jobs.RevealReviewsJob>();
 builder.Services.AddScoped<FixoApi.Jobs.PaymentSlaJob>();
 builder.Services.AddScoped<FixoApi.Jobs.DirectReceiptAutoConfirmJob>(); // P13 R3.7
 builder.Services.AddScoped<FixoApi.Jobs.FeeStatementJob>(); // P13 F5.2
+builder.Services.AddScoped<FixoApi.Jobs.FeeReminderJob>(); // P13 Z6.1
 builder.Services.AddScoped<FixoApi.Jobs.LicenceExpiryJob>(); // 13b A6
 
 // v1.7 (P12-18): expires stale pending price adjustments.
@@ -426,6 +427,11 @@ RecurringJob.AddOrUpdate<FixoApi.Jobs.FeeStatementJob>(
     "fee-statement-job",
     j => j.ExecuteAsync(),
     "0 2 * * *"); // P13 F5.2: daily at 02:00 UTC; it only closes a period on Fees.PeriodDay, and always sweeps overdue
+
+RecurringJob.AddOrUpdate<FixoApi.Jobs.FeeReminderJob>(
+    "fee-reminder-job",
+    j => j.ExecuteAsync(),
+    "30 * * * *"); // P13 Z6.1: hourly; a no-op while nothing is due
 
 RecurringJob.AddOrUpdate<FixoApi.Jobs.LicenceExpiryJob>(
     "licence-expiry-job",
