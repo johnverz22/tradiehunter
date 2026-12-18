@@ -30,6 +30,14 @@ public class EmailSenderOptions
     /// </summary>
     public bool UseTemplates { get; set; } = true;
 
+    /// <summary>
+    /// Trial-launch gate: when true, only <see cref="Services.IEmailSender.SendOtpAsync"/>
+    /// sends — every other email is suppressed (logged) and users rely on
+    /// in-app + push. Default false; set EmailSender__OtpOnly=true in the
+    /// trial environment's config/.env.
+    /// </summary>
+    public bool OtpOnly { get; set; } = false;
+
     /// <summary>Domain all From identities live on — one SPF/DKIM domain, no subdomain splitting in v1 (§4).</summary>
     public string MailDomain { get; set; } = "tradiehunter.nz";
 

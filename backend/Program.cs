@@ -11,6 +11,7 @@ using Hangfire.Redis.StackExchange;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using StackExchange.Redis;
 using System.Text;
@@ -293,7 +294,13 @@ builder.Services.AddScoped<FixoApi.Services.AvailableJobsService>();
 builder.Services.Configure<FixoApi.Options.EmailSenderOptions>(builder.Configuration.GetSection("EmailSender"));
 builder.Services.AddSingleton<FixoApi.Email.EmailTemplateRenderer>();
 builder.Services.AddSingleton<FixoApi.Email.IEmailMetrics, FixoApi.Email.EmailMetrics>();
-builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+builder.Services.AddScoped<SmtpEmailSender>();
+builder.Services.AddScoped<IEmailSender>(sp =>
+    sp.GetRequiredService<IOptions<FixoApi.Options.EmailSenderOptions>>().Value.OtpOnly
+        ? new OtpOnlyEmailSender(
+            sp.GetRequiredService<SmtpEmailSender>(),
+            sp.GetRequiredService<ILogger<OtpOnlyEmailSender>>())
+        : sp.GetRequiredService<SmtpEmailSender>());
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IStaffRecipientResolver, StaffRecipientResolver>();
 builder.Services.AddSingleton<INotificationDeduplicator, InMemoryNotificationDeduplicator>();

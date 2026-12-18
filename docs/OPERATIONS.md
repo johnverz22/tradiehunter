@@ -26,6 +26,7 @@ Runbooks for email delivery and Firebase/Google sign-in. Secrets never go in the
 | `TlsMode` | `None` | `StartTls` |
 | `SandboxMode` | `true` | `false` |
 | `UseTemplates` | `true` | `true` after the client matrix passes |
+| `OtpOnly` | `false` | `true` for the soft trial — only `SendOtpAsync` reaches the relay; all other sends are logged and dropped (`OtpOnlyEmailSender`). User-facing comms are in-app + push. Flip to `false` to restore full email without a redeploy |
 | `MailDomain`, `BounceAddress` | `tradiehunter.nz`, `bounces@…` | authenticated domain; relay Return-Path |
 | `Brand:EmailLogoUrl` | `http://localhost:5000/email-assets/th-mark.png` (compose) | empty → `cid:th-mark` attachment. Dev uses the URL form because MailHog cannot parse the nested `multipart/related` that CID images require — its HTML preview only works without it |
 

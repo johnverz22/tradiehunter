@@ -1,8 +1,34 @@
-# TradieHunter — Azure Deployment Guide (Student Credit)
+# TradieHunter — Azure Deployment Guide
 
 Deploys the .NET 10 API, React admin web app, PostgreSQL+PostGIS and Redis on a single Azure VM using Docker Compose, with Caddy for automatic TLS and GoDaddy custom domains (`api.tradiehunter.com` + `admin.tradiehunter.com`).
 
+> **Soft trial launch:** see §0 for the minimal service set. Goal is Azure free tier / pay-as-you-go with near-zero spend; **Google sign-in is out of scope** — leave `GOOGLE_CLIENT_ID` unset and `/api/auth/google` returns a clean 503 ("use email instead"). Everything below still applies; §0 lists the deltas.
+
 > Written for **Azure for Students** ($100 credit / 12 months, no card). Estimated burn for a `Standard_B2s` VM is ~$30/month, so the credit covers ~3 months — well past a 30-day tester window. Verify current prices in the Azure pricing calculator before provisioning.
+
+## 0. Soft trial launch — services needed (free tier / pay-as-you-go)
+
+| Need | Where it runs | Cost at trial scale |
+|---|---|---|
+| API + SignalR + Hangfire | **Azure VM** (Ubuntu 24.04, Docker) — the only real compute cost | `Standard_B1s` ~$8/mo on PAYG, `Standard_B2s` ~$30/mo. No always-free VM on pay-as-you-go; **deallocate when idle** (portal → Deallocate) to stretch budget. B1s is the 12-month-free size only on new/free-tier subscriptions. |
+| PostgreSQL + PostGIS | **container on the VM** (dev compose image `sogis/postgis:16-3.4`) | $0 — beats Azure Database for PostgreSQL Flexible Server (~$15+/mo; its free offer is for new subscriptions only) |
+| Redis (SignalR backplane + Hangfire) | **container on the VM** | $0 — Azure Cache for Redis has no free tier (~$16/mo Basic) |
+| Blob storage (photos, credentials, payments, disputes) | **Azure Storage account** (hot LRS) | Free amounts cover a trial easily: 5 GB storage + ops/egress free tier. Create account + the four `th-*` containers once; API creates them lazily but the account/key must be real. |
+| React admin web | Same VM, nginx/Caddy serves `dist/` (§3) | $0 — or Azure Static Web Apps **free tier** if you'd rather split it off (managed TLS + custom domain, but adds its own config) |
+| Email | **External SMTP relay** — no free Azure SMTP exists | Brevo (~300/day free), SendGrid (~100/day), or Amazon SES (~$0.10/1000). MailHog is dev-only; trial users need real delivery. For the trial set `EmailSender__OtpOnly=true` (`EMAIL_OTP_ONLY=true` in `.env`) so **only the sign-up/login OTP sends** — all other comms are in-app + push. |
+| Push notifications (FCM) | **Firebase Spark plan** — free | $0, but **required**: `Program.cs` calls `FirebaseApp.Create` at startup and the API will not boot without `GOOGLE_APPLICATION_CREDENTIALS` + `Firebase:ProjectId`. Keep the service-account JSON secret. |
+| Google sign-in | **Skip** | Leave `Authentication__Google__ClientId` unset; endpoint returns 503 by design. Mobile app must hide/disable the Google button for the trial build. |
+| Address autocomplete | **LINZ API key** (data.linz.govt.nz) | Free |
+| TLS + DNS | Caddy (Let's Encrypt) + existing GoDaddy `tradiehunter.com` | $0 |
+| Secrets | `.env` on the VM: `JWT_SECRET`, `POSTGRES_PASSWORD`, `AZUREBLOB_*`, `SMTP_*`, `LINZ_API_KEY`, `FIREBASE_PROJECT_ID` + service-account file | $0 |
+
+**Not needed for the trial:** Google OAuth client, Azurite, MailHog, Azure SQL, CDN, Azure Front Door, Container Apps/App Service, managed Postgres/Redis. Total steady-state burn on PAYG is essentially the VM: ~$8–30/mo depending on size, $0 on nights/weekends if deallocated. First 100 GB/mo egress is free, ample for a trial.
+
+**Trial caveats:**
+- Hangfire jobs (offer timeouts, reminders, payout batches) only run while the VM is on.
+- Firebase Spark is free but still Google — acceptable since push isn't "Google sign-in". If even that must go, `FirebaseApp.Create` in `Program.cs` needs a config-gated skip first.
+- `AdminSeed`/`DemoSeed` passwords in `appsettings.json` are dev defaults — override `AdminSeed__Password` in `.env` for the trial.
+- Take a nightly `pg_dump` off-box (cron → Blob storage) before real users.
 
 ## Architecture
 
@@ -23,7 +49,7 @@ Mobile (Flutter) is **not** deployed — it runs on devices and points at `API_B
 
 - Azure for Students subscription active ($100 credit).
 - GoDaddy access to `tradiehunter.com` DNS.
-- Secrets ready: `JWT_SECRET` (generate new — never reuse dev values), Firebase service-account JSON, Google OAuth web client ID, LINZ API key, SMTP credentials, **real Azure Blob Storage account + key** (Azurite is dev-only).
+- Secrets ready: `JWT_SECRET` (generate new — never reuse dev values), Firebase service-account JSON, LINZ API key, SMTP credentials, **real Azure Blob Storage account + key** (Azurite is dev-only). Google OAuth web client ID is **optional** — omit it for the soft trial (§0).
 - Git access to the repo from the VM (deploy key or `git clone` over HTTPS).
 
 ## Known repo constraints
@@ -145,6 +171,8 @@ services:
       Cors__AllowedOrigins__0: https://admin.tradiehunter.com
       Brand__FrontendBaseUrl: https://admin.tradiehunter.com
       DemoSeed__Enabled: "false"
+      AdminSeed__Password: ${ADMIN_SEED_PASSWORD:?set a strong password in .env}
+      DemoSeed__Password: ${DEMO_SEED_PASSWORD:-Demo1!TH}
       EmailSender__Host: ${SMTP_HOST}
       EmailSender__Port: ${SMTP_PORT:-587}
       EmailSender__Username: ${SMTP_USER}
@@ -152,6 +180,9 @@ services:
       EmailSender__TlsMode: StartTls
       EmailSender__SandboxMode: "false"
       EmailSender__UseTemplates: "true"
+      # Trial: set EMAIL_OTP_ONLY=true in .env — only sign-up/login OTP emails send;
+      # everything else is in-app + push (backend/Services/OtpOnlyEmailSender.cs).
+      EmailSender__OtpOnly: ${EMAIL_OTP_ONLY:-false}
       EmailSender__FromEmail: noreply@tradiehunter.com
       EmailSender__MailDomain: tradiehunter.com
       EmailSender__BounceAddress: bounces@tradiehunter.com
@@ -223,7 +254,8 @@ POSTGRES_USER=fixo
 POSTGRES_PASSWORD=<strong random>
 POSTGRES_DB=fixo
 JWT_SECRET=<strong random, 64+ chars>
-GOOGLE_CLIENT_ID=<web OAuth client id>
+# Optional — omit entirely to disable Google sign-in (trial):
+# GOOGLE_CLIENT_ID=<web OAuth client id>
 FIREBASE_PROJECT_ID=<project id>
 LINZ_API_KEY=<key>
 AZUREBLOB_SERVICEURL=https://<account>.blob.core.windows.net
@@ -233,6 +265,8 @@ SMTP_HOST=<relay host>
 SMTP_PORT=587
 SMTP_USER=<user>
 SMTP_PASS=<pass>
+EMAIL_OTP_ONLY=true
+ADMIN_SEED_PASSWORD=<strong random — appsettings.json ships a dev default>
 ```
 
 Put the Firebase service-account JSON at a path mounted to `/run/secrets/firebase-sa.json` (e.g. `./secrets/firebase-sa.json` via a bind mount — adjust the volume in the override to match).
