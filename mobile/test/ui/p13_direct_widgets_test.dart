@@ -26,9 +26,8 @@ Future<void> _pump(
   await tester.pumpWidget(
     MaterialApp(
       builder: (context, app) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          textScaler: TextScaler.linear(scale),
-        ),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(scale)),
         child: app!,
       ),
       home: ThScope(
@@ -73,14 +72,18 @@ void main() {
               children: [
                 ThDirectReceiptTile(
                   receipt: _receipt(DirectReceiptStage.submitted),
-                  footer: 'If the tradie does not respond, it is confirmed '
+                  footer:
+                      'If the tradie does not respond, it is confirmed '
                       'automatically.',
                 ),
                 ThDirectReceiptTile(
                   receipt: _receipt(DirectReceiptStage.confirmed, auto: true),
                 ),
                 ThDirectReceiptTile(
-                  receipt: _receipt(DirectReceiptStage.rejected, reason: reason),
+                  receipt: _receipt(
+                    DirectReceiptStage.rejected,
+                    reason: reason,
+                  ),
                 ),
               ],
             ),
@@ -88,7 +91,10 @@ void main() {
             scale: scale,
           );
           expect(tester.takeException(), isNull);
-          expect(find.text(formatMoney(Decimal.parse('115.50'))), findsNWidgets(3));
+          expect(
+            find.text(formatMoney(Decimal.parse('115.50'))),
+            findsNWidgets(3),
+          );
           expect(find.text('Waiting for tradie'), findsOneWidget);
           expect(find.text('Confirmed automatically'), findsOneWidget);
           expect(find.text('Not accepted'), findsOneWidget);
@@ -129,12 +135,14 @@ void main() {
     test('countdown line only for a Submitted receipt with a time', () {
       final at = DateTime.utc(2026, 12, 21, 3);
       final submitted = _receipt(DirectReceiptStage.submitted, autoAt: at);
-      expect(thAutoConfirmLine(submitted, forTradie: true), startsWith(
-        'If you do not respond',
-      ));
-      expect(thAutoConfirmLine(submitted, forTradie: false), startsWith(
-        'If the tradie does not respond',
-      ));
+      expect(
+        thAutoConfirmLine(submitted, forTradie: true),
+        startsWith('If you do not respond'),
+      );
+      expect(
+        thAutoConfirmLine(submitted, forTradie: false),
+        startsWith('If the tradie does not respond'),
+      );
       expect(
         thAutoConfirmLine(
           _receipt(DirectReceiptStage.confirmed, autoAt: at),
@@ -143,7 +151,10 @@ void main() {
         isNull,
       );
       expect(
-        thAutoConfirmLine(_receipt(DirectReceiptStage.submitted), forTradie: true),
+        thAutoConfirmLine(
+          _receipt(DirectReceiptStage.submitted),
+          forTradie: true,
+        ),
         isNull,
       );
     });
@@ -177,8 +188,13 @@ void main() {
           );
           expect(tester.takeException(), isNull);
           expect(find.text('New work is paused'), findsOneWidget);
-          expect(find.textContaining('A fee statement is overdue'), findsOneWidget);
-          final size = tester.getSize(find.byKey(const Key('fees_freeze_banner')));
+          expect(
+            find.textContaining('A fee statement is overdue'),
+            findsOneWidget,
+          );
+          final size = tester.getSize(
+            find.byKey(const Key('fees_freeze_banner')),
+          );
           expect(size.height, greaterThanOrEqualTo(Sizes.tapMin));
           await tester.tap(find.byKey(const Key('fees_freeze_banner')));
           expect(taps, 1);
@@ -188,7 +204,10 @@ void main() {
 
     testWidgets('names the count when several are overdue', (tester) async {
       await _pump(tester, const TrFreezeBanner(overdueCount: 3));
-      expect(find.textContaining('3 fee statements are overdue'), findsOneWidget);
+      expect(
+        find.textContaining('3 fee statements are overdue'),
+        findsOneWidget,
+      );
     });
   });
 
@@ -208,7 +227,10 @@ void main() {
     test('maps each status', () {
       final early = DateTime.utc(2026, 12, 9);
       expect(trFeeStatementBadge(statement('Issued'), early).$1, 'To pay');
-      expect(trFeeStatementBadge(statement('Submitted'), early).$1, 'Receipt sent');
+      expect(
+        trFeeStatementBadge(statement('Submitted'), early).$1,
+        'Receipt sent',
+      );
       expect(
         trFeeStatementBadge(statement('Settled', balance: '0'), early).$1,
         'Paid',
@@ -216,13 +238,16 @@ void main() {
       expect(trFeeStatementBadge(statement('Overdue'), early).$1, 'Overdue');
     });
 
-    test('an Issued statement past its due date with a balance reads Overdue', () {
-      final late = DateTime.utc(2026, 12, 12);
-      expect(trFeeStatementBadge(statement('Issued'), late).$1, 'Overdue');
-      expect(
-        trFeeStatementBadge(statement('Issued', balance: '0'), late).$1,
-        'To pay',
-      );
-    });
+    test(
+      'an Issued statement past its due date with a balance reads Overdue',
+      () {
+        final late = DateTime.utc(2026, 12, 12);
+        expect(trFeeStatementBadge(statement('Issued'), late).$1, 'Overdue');
+        expect(
+          trFeeStatementBadge(statement('Issued', balance: '0'), late).$1,
+          'To pay',
+        );
+      },
+    );
   });
 }
