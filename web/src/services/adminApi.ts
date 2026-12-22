@@ -1123,6 +1123,22 @@ export const fetchPaymentSettings = (): Promise<PaymentSettings> =>
 export const updatePaymentSettings = (dto: PaymentSettings): Promise<PaymentSettings> =>
   api.put('/admin/settings/payments', dto).then((r) => r.data);
 
+// ── P14: Verification settings (SPECS §16) ───────────────────────────────────
+
+export interface VerificationSettings {
+  adminEnabled: boolean;
+  disputeWindowDays: number;
+  checkReminderHours: number;
+}
+
+export const fetchVerificationSettings = (): Promise<VerificationSettings> =>
+  api.get('/admin/settings/verification').then((r) => r.data);
+
+export const updateVerificationSettings = (
+  dto: VerificationSettings,
+): Promise<VerificationSettings> =>
+  api.put('/admin/settings/verification', dto).then((r) => r.data);
+
 // ── P13 fee statements and ledger (W7.1, W7.2) ───────────────────────────────
 
 export type FeeStatementStatus = 'Issued' | 'Submitted' | 'Settled' | 'Overdue';

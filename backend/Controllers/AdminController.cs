@@ -536,6 +536,42 @@ public partial class AdminController : ControllerBase
         return result.IsConflict ? Conflict(body) : BadRequest(body);
     }
 
+    // ── P14 (SPECS §16): Verification settings (Staff + Superadmin) ───────────
+
+    /// <summary>Effective verification settings (stored values, defaults where missing).</summary>
+    [HttpGet("settings/verification")]
+    [ProducesResponseType<VerificationSettingsDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetVerificationSettings(
+        [FromServices] IVerificationSettings settings, CancellationToken ct)
+        => Ok(ToDto(await settings.GetAsync(ct)));
+
+    /// <summary>Update verification settings (Staff + Superadmin, audited).</summary>
+    [HttpPut("settings/verification")]
+    [ProducesResponseType<VerificationSettingsDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> UpdateVerificationSettings(
+        [FromBody] VerificationSettingsDto dto,
+        [FromServices] IVerificationSettings settings, CancellationToken ct)
+    {
+        var result = await settings.SetAsync(new VerificationSettingsSnapshot
+        {
+            AdminEnabled = dto.AdminEnabled,
+            DisputeWindowDays = dto.DisputeWindowDays,
+            CheckReminderHours = dto.CheckReminderHours,
+        }, CurrentUserId, ct);
+
+        return result.Succeeded
+            ? Ok(ToDto(result.Settings!))
+            : BadRequest(new { code = VerificationSettings.Invalid, message = result.Error });
+    }
+
+    private static VerificationSettingsDto ToDto(VerificationSettingsSnapshot s) => new()
+    {
+        AdminEnabled = s.AdminEnabled,
+        DisputeWindowDays = s.DisputeWindowDays,
+        CheckReminderHours = s.CheckReminderHours,
+    };
+
     private static PaymentSettingsDto ToDto(PaymentSettingsSnapshot s) => new()
     {
         Mode = s.Mode.ToString(),

@@ -349,3 +349,124 @@ The escalate sheet and the job's payment screen carry a static "Need help?" card
 ### Known limits
 
 The platform does not see the transfer between homeowner and tradie, only receipts and confirmations. Fee collection relies on the weekly statement, reminders and the freeze. Off-platform dealing after an introduction cannot be detected. Reconsider commission vs subscription if diversion appears ([MVP §5](MVP.md#5-explicitly-out-of-scope)).
+
+## 16. Community verification (P14): planned, not built
+
+For the initial stage staff do not check tradie credentials before they work. Tradies declare them, the homeowner checks them on the job, and staff act on reports. The existing staff review (§3, §8, §9) stays in the code and is turned on or off by one setting.
+
+### Decisions of record (owner, 2026-12-22)
+
+| ID | Decision |
+|---|---|
+| P14-D1 | `Verification.AdminEnabled` turns staff credential verification on or off. It starts **off**. No existing feature is deleted. |
+| P14-D2 | The setting is **not stamped** on jobs or profiles. A change applies at once, to jobs already in progress too. |
+| P14-D3 | Identity is auto-approved. The homeowner confirms it on the job. |
+| P14-D4 | Licensed work: the tradie declares the licence, and the homeowner checks it before work starts. |
+| P14-D5 | A homeowner who rejects the credential cancels the job with no fee and no strike. A report goes to staff. |
+| P14-D6 | Reports are handled by hand. Staff are notified in the app, and reports are collected on the tradie's admin profile. No automatic penalty or threshold. |
+| P14-D7 | Staff warn first and the tradie can dispute. Suspension stays as it is today. |
+| P14-D8 | The homeowner is asked to confirm identity on every job. It blocks the start only on licensed work. |
+| P14-D9 | On licensed work the job stays `Booked` until the homeowner answers. Reminders only: no auto-confirm and no auto-cancel. |
+| P14-D10 | An insurance answer of "No" creates a report only if the tradie declared insurance. |
+| P14-D11 | A warning is not required before suspension, so staff can act on urgent cases. |
+| P14-D12 | Staff alerts go to the admin bell and email, as existing staff alerts do. |
+| P14-D13 | Flow version 1 jobs have no homeowner check. |
+| P14-D14 | Time limits and reminder intervals are settings. |
+
+### Settings (admin web: Settings > Verification; Staff and Superadmin; every change audited with old and new value)
+
+| Key | Default | Notes |
+|---|---|---|
+| `Verification.AdminEnabled` | `false` | Off: the rules in this section apply |
+| `Verification.DisputeWindowDays` | 7 | 1 to 90. Fixed on each warning when it is issued, so later changes do not move an existing deadline |
+| `Verification.CheckReminderHours` | 24 | 1 to 168. How often the homeowner is reminded while a licensed job waits for their check |
+
+Stored in `PlatformSettings`; a missing row means the default.
+
+### Declared credentials (setting off)
+
+- **Identity.** A new tradie is `IsVerified` at registration with no ID upload (upload stays optional). Switching the setting off also approves existing unverified tradies, except those whose Identity document was rejected.
+- **How approval happened.** `tradie_profiles.VerificationSource` = `Auto` or `Staff`.
+- **Licence.** For a `RequiresLicence` service the tradie enters board, licence number and expiry date; all three are required and the file is optional. Saved as a credential with new status `Declared`.
+- **Insurance and required certificates.** A `Declared` credential is enough to be matched. Insurance takes an expiry date and sets `HasInsurance`.
+- **Gates.** `TradieEligibility`, matching, the tradie list, the board, quotes and notifications accept `Approved` or `Declared`. Board, service link and expiry rules are unchanged, and the expiry job covers declared items.
+- **Existing items.** Pending licence, insurance and certificate uploads become `Declared` if they have the fields above; otherwise the tradie is asked to complete them. `Rejected` items stay rejected.
+- **Staff queue.** Credential and application queues are hidden unless they hold open items. Bank account checks, payment checks and disputes are unchanged.
+
+### Switching the setting back on
+
+Auto-approved tradies and `Declared` credentials keep counting while staff review them. They appear in the queues, oldest first. Approving sets `Approved` or `Staff`; rejecting removes eligibility as today. New registrations and new uploads need staff approval. The homeowner check stops being asked, including on booked jobs.
+
+### Labels
+
+A badge follows how the item was checked, not the current setting.
+
+| State | Shown as |
+|---|---|
+| Staff-approved identity | Verified |
+| Auto-approved identity | Not yet checked |
+| Declared licence or insurance | Licence (self-declared), Insurance (self-declared) |
+
+The landing page and app copy must stop saying tradies are "licence-checked" or that the admin team verifies them. The Terms of Service must say the homeowner does the check.
+
+### Homeowner check before work starts (setting off, flow version 2)
+
+- Offered from `Booked`, at any time before start. Shows the tradie's name and, for licensed services, board, licence number, expiry and a link to that board's public register.
+- **Licensed service:** `POST /api/jobs/{id}/check-in` and `/start` return `409 credential_check_required` until the homeowner confirms. Both sides are told, and the homeowner is reminded every `CheckReminderHours` until they answer.
+- **Other services:** an identity confirmation is offered but does not block the start.
+- **Confirm** stores who, when and what was shown, on the job.
+- **Reject** (reason required) moves the job `Booked → Cancelled` through `IJobStatusService`, with `cancelled_by = homeowner` and reason code `credential_not_verified`. No cancellation fee in either payment mode, no strike or counter for the homeowner, no automatic flag on the tradie. It creates a report. The tradie is told why the job was cancelled.
+
+### After completion
+
+- On `Completed` the homeowner is asked "Did you see proof of insurance?": Yes, No or Didn't ask. It is separate from the blind review and optional to answer.
+- The homeowner can also add a credential concern in their own words. The answer and the concern are sent together, once per job.
+- "No" for a tradie who declared insurance, or any written concern, creates a report. Other answers are only recorded.
+
+### Reports
+
+- Only the homeowner of a job booked with that tradie can file one, at most one per job.
+- Each report notifies staff (existing staff alert: admin bell and email).
+- The admin user page lists all of a tradie's reports with job, type, text, date and resulting warning. Staff can mark a report reviewed with no action, or warn from it.
+- Homeowners and the public never see reports.
+
+### Warnings and disputes
+
+- The existing warn action also creates a `user_warnings` row, sends an in-app and push notice besides the email, and sets the dispute deadline.
+- The tradie sees the reason, the related report text and the job, with nothing about the homeowner beyond what the job already showed.
+- Before the deadline the tradie can dispute once, with text and attachments (private storage). Staff are notified.
+- Staff **uphold** or **withdraw**, with a note. Withdrawing lowers the `Manual` flag counter and clears `ThresholdHit` below 3.
+- An unanswered deadline changes nothing. The system does not require a warning before suspension.
+
+### Data (new or changed)
+
+| Table / column | Fields |
+|---|---|
+| `tradie_profiles` | `VerificationSource` (existing verified rows become `Staff`) |
+| `tradie_credentials` | status `Declared`; file key optional for it |
+| `job_credential_checks` | job (unique), homeowner, result (Confirmed/Rejected), licence details shown, reason, checked UTC, insurance answer, answered UTC |
+| `tradie_reports` | job (unique), tradie, homeowner, type (CredentialRejected, InsuranceNotShown, CredentialConcern), text, created UTC, reviewed by/at |
+| `user_warnings` | user, report id?, reason, issued by/at, dispute deadline, dispute text and files, disputed UTC, outcome (Upheld/Withdrawn), decided by/at, note |
+
+### API (new)
+
+| Endpoint | Who |
+|---|---|
+| `GET`/`PUT /api/admin/settings/verification` | Staff, Superadmin |
+| `GET`/`POST /api/jobs/{id}/credential-check` | Booking homeowner |
+| `POST /api/jobs/{id}/completion-feedback {insurance?, concern?}` | Booking homeowner, after `Completed` |
+| `GET /api/admin/users/{id}/reports`, `POST /api/admin/reports/{id}/reviewed` | Staff, Superadmin |
+| Job detail gains `credentialCheck` (required, state) | Both sides of the job |
+| `GET /api/tradie/warnings`, `POST /api/tradie/warnings/{id}/dispute` | The warned tradie |
+| `POST /api/admin/warnings/{id}/decide` | Staff, Superadmin |
+
+### Tests
+
+Setting on behaves as today. Setting off: eligibility with declared items, start blocked until confirmed, reject path (no fee, no strike, one report), dispute window edges, switching in both directions, expiry of a declared licence.
+
+### Known limits
+
+- Nobody at TradieHunter confirms a licence before work. Legal review is needed before launch.
+- A homeowner can confirm without really checking.
+- Suspending a tradie does not change their booked jobs.
+- Flow version 1 jobs have no homeowner check.

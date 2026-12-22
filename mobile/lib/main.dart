@@ -24,6 +24,7 @@ import 'viewmodels/jobs_viewmodel.dart'; // jobsViewModelProvider, quotesProvide
 import 'viewmodels/locale_viewmodel.dart'; // localeConfigProvider
 import 'viewmodels/profile_viewmodel.dart'; // profileViewModelProvider
 import 'viewmodels/theme_mode_viewmodel.dart'; // themeModeProvider
+import 'viewmodels/verification_config_viewmodel.dart';
 
 // ─── FCM background handler ─────────────────────────────────────────────────
 // Must be a top-level function — it runs in a separate Dart isolate when the
@@ -286,6 +287,7 @@ class _ThAppState extends ConsumerState<ThApp> {
     final themeMode = ref.watch(themeModeProvider);
     // P13: load the payment mode config on start and keep it current.
     ref.listen(paymentConfigProvider, (_, _) {});
+    ref.listen(verificationConfigProvider, (_, _) {});
     // P10-24: read app name from brand config; fallback to 'TradieHunter'.
     // The /api/config/locale response nests brand under the 'brand' key.
     final localeData = ref.watch(localeConfigProvider).value;

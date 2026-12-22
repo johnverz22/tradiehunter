@@ -105,5 +105,6 @@ Escalation triggers recorded earlier: fixed-quote pricing was to be fast-tracked
 | P13 fee reference `FEE-{TradieCode}-{PeriodEnd}` (21 characters) | `FEE{TradieCode}` (11), because NZ bank reference fields hold 12 (2026-12-18) |
 | v1.1 "Won't have: quotes/bidding" | Quotes for Project jobs only |
 | Every receipt is verified by staff; commission and weekly payouts are the only money model | **P13 (2026-12-15, owner):** optional `Direct` mode where the tradie verifies the homeowner's receipt, staff verify only the tradie's weekly fee receipt, and a flat labour-only fee replaces commission and payouts for those jobs. Platform mode is unchanged and remains the default. This is the explicit scope decision `CLAUDE.md` rule 6 requires. |
+| Staff verify tradie credentials before they can work | **P14 (2026-12-22, owner):** for the initial stage staff verification is off by setting; tradies declare credentials, the homeowner checks them and staff act on reports. Planned, not built. See [SPECS §16](SPECS.md#16-community-verification-p14-planned-not-built). |
 
 Everything else in v1.1–v1.3 stands.

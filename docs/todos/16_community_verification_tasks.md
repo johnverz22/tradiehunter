@@ -1,0 +1,74 @@
+# 16 — Implementation tasks: community verification (P14)
+
+> **Source:** [SPECS §16](../SPECS.md#16-community-verification-p14-planned-not-built) · **Prepared:** 2026-12-22
+> **Convention:** `[ ]` todo, `[x]` done, `[~]` parked (say why).
+> Code identifiers stay `Fixo`. Update SPECS / MILESTONES (skill `docs-sync`) when behaviour lands.
+> **Rules for every task:** time is UTC, every status change goes through `IJobStatusService`, enums stored as strings, backend `dotnet` runs in the `api` container, mobile and web use design tokens only. With `Verification.AdminEnabled = true` the app must behave as it did before P14.
+
+## Phase 0 — decisions
+- [x] D0.1 Owner decisions recorded (SPECS §16, P14-D1 to D14; MVP §7)
+- [ ] D0.2 Legal review of the homeowner-check wording, labels, landing copy and Terms of Service (blocks launch, not the build)
+
+## Phase 1 — settings
+Done when: staff can change the three keys, changes are audited, and nothing else behaves differently yet.
+Written 2026-12-22; build and tests are run by the owner. The Settings card says the values change nothing yet: remove that banner when Phase 2 lands.
+- [x] S1.1 Settings reader for `Verification.AdminEnabled`, `DisputeWindowDays`, `CheckReminderHours` on `PlatformSettings`, with defaults and a safe fallback
+- [x] S1.2 `GET`/`PUT /api/admin/settings/verification` (Staff, Superadmin), range checks, audited `settings.verification.update`
+- [x] S1.3 Web: Settings > Verification card (follow `PaymentSettingsCard` and its schema test)
+- [x] S1.4 Expose the on/off value to signed-in clients through a config endpoint; mobile reads it
+
+## Phase 2 — declared credentials and eligibility
+Done when: with the setting off, a new tradie with declared details can be matched without staff.
+- [ ] E2.1 Migration: `TradieProfile.VerificationSource` (existing verified rows `Staff`), `CredentialStatus.Declared`, optional file key
+- [ ] E2.2 One shared rule for "which credential statuses count", used by `TradieEligibility`, `LicenceRules`, `InsuranceRules`, `MatchingService`, `AvailableJobsService`, `QuoteService`, `BoardJobNotifyJob`, `TradieReadiness`, `AdminService`
+- [ ] E2.3 Auto-approve identity at registration (`AuthController`, both paths, and `ProfileService`)
+- [ ] E2.4 Idempotent backfill: approve unverified tradies (not rejected ones) and convert complete pending uploads to `Declared`. Run on switch-off **and** at startup while off, because the setting starts off and is never "switched" on first deploy
+- [ ] E2.5 Declare licence (board, number, expiry required), insurance (expiry) and required certificates without a file
+- [ ] E2.6 `LicenceExpiryJob` covers `Declared`; `HasInsurance` recalculation counts it
+- [ ] E2.7 Switching on: `Declared` and `Auto` items enter the staff queues, oldest first, and keep counting until reviewed
+- [ ] E2.8 Tests: eligibility both ways, switching both ways, backfill run twice, rejected stays rejected, declared licence expiry
+
+## Phase 3 — homeowner check
+Done when: a licensed job cannot start until the homeowner confirms, and a rejection closes it cleanly.
+- [ ] C3.1 Migration: `job_credential_checks` (job unique)
+- [ ] C3.2 `GET`/`POST /api/jobs/{id}/credential-check`; register links per licence board; `credentialCheck` on job detail
+- [ ] C3.3 Block `check-in` and `start` with `409 credential_check_required` (licensed service, flow v2, setting off)
+- [ ] C3.4 Reject: `Booked → Cancelled`, reason `credential_not_verified`, no cancellation fee in both payment modes, no strike or counter, report created, tradie told
+- [ ] C3.5 Notifications and reminder job every `CheckReminderHours`; add to `NotificationPolicy`
+- [ ] C3.6 Tests: block and release, unlicensed job not blocked, reject in Platform and Direct, v1 job unaffected, non-owner refused
+
+## Phase 4 — feedback and reports
+Done when: every report reaches staff once and is listed on the tradie's profile.
+- [ ] R4.1 Migration: `tradie_reports` (job unique)
+- [ ] R4.2 `POST /api/jobs/{id}/completion-feedback`; report only for a written concern, or "No" with declared insurance
+- [ ] R4.3 Staff alert (bell and email); `GET /api/admin/users/{id}/reports`; mark reviewed
+- [ ] R4.4 Tests: one per job, only the booking homeowner, "No" without declared insurance makes no report
+
+## Phase 5 — warnings and disputes
+Done when: a warned tradie can dispute in the app and staff can decide it.
+- [ ] W5.1 Migration: `user_warnings`
+- [ ] W5.2 Extend the warn action: create the row (optionally from a report), set the deadline, send in-app and push besides email
+- [ ] W5.3 `GET /api/tradie/warnings`, `POST …/{id}/dispute` (once, before the deadline, private attachments with the existing evidence limits), staff alert
+- [ ] W5.4 `POST /api/admin/warnings/{id}/decide` (uphold or withdraw with note); withdrawing lowers the `Manual` flag counter
+- [ ] W5.5 Tests: deadline edges, second dispute refused, another user's warning refused, counter after withdraw
+
+## Phase 6 — admin web
+- [ ] A6.1 User page: reports list with "no action" and "warn" actions, warnings with dispute and decision
+- [ ] A6.2 Hide credential and application queues while off unless they hold open items
+- [ ] A6.3 Labels for Auto and Declared on user and application pages
+- [ ] A6.4 Vitest cases for the settings card, report actions and dispute decision
+
+## Phase 7 — mobile
+- [ ] M7.1 Tradie onboarding: declare licence, insurance and certificates; upload optional
+- [ ] M7.2 Labels: "Not yet checked" and "(self-declared)" wherever "Verified" or "Insured" shows
+- [ ] M7.3 Homeowner check card and screen on the booked job: confirm, reject with reason, register link
+- [ ] M7.4 Tradie booked job: waiting state and clear message when start is blocked
+- [ ] M7.5 Homeowner completion feedback (insurance answer and concern)
+- [ ] M7.6 Tradie warnings list and dispute form
+- [ ] M7.7 Widget tests; light and dark, 320 px, text scale 2.0
+
+## Phase 8 — copy, end-to-end and close
+- [ ] X8.1 Landing page and user manuals: remove "licence-checked" and admin-verification claims while off
+- [ ] X8.2 E2E: flows that rely on staff verification (`tradie_verification`, `eligibility_gates`, `signup_tradie`) set the flag on; new flows for confirm, reject and dispute
+- [ ] X8.3 `QA.md` cases; SPECS §2, §3, §8, §9, §12 updated to match; MILESTONES entry
+- [ ] X8.4 `dart format`, `flutter analyze`, `flutter test`, `dotnet build`, `dotnet test`, web tests and design checks pass

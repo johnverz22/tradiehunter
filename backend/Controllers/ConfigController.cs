@@ -56,4 +56,15 @@ public class ConfigController : ControllerBase
             TradiePercent = s.TradiePercent,
         });
     }
+
+    /// <summary>P14: whether staff verify tradie credentials, for signed-in users.</summary>
+    [HttpGet("verification")]
+    [Authorize]
+    [ProducesResponseType<VerificationConfigDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetVerification(
+        [FromServices] IVerificationSettings settings, CancellationToken ct)
+    {
+        var s = await settings.GetAsync(ct);
+        return Ok(new VerificationConfigDto { AdminEnabled = s.AdminEnabled });
+    }
 }

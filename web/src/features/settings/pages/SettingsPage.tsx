@@ -12,6 +12,7 @@ import type { AdminSettings } from '../../../services/adminApi';
 import { QuoteSettingsCard } from '../components/QuoteSettingsCard';
 import { CancellationSettingsCard } from '../components/CancellationSettingsCard';
 import { PaymentSettingsCard } from '../components/PaymentSettingsCard';
+import { VerificationSettingsCard } from '../components/VerificationSettingsCard';
 
 const schema = z.object({
   currency: z.string().min(1, 'Currency is required').max(10),
@@ -34,6 +35,7 @@ const TABS = [
   { id: 'quotes', label: 'Quotes' },
   { id: 'cancellation', label: 'Cancellation' },
   { id: 'payments', label: 'Payments' },
+  { id: 'verification', label: 'Verification' },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -259,6 +261,16 @@ export const SettingsPage: React.FC = () => {
         hidden={tab !== 'payments'}
       >
         <PaymentSettingsCard />
+      </div>
+
+      {/* P14 (SPECS §16): who verifies tradies */}
+      <div
+        role="tabpanel"
+        id="settings-panel-verification"
+        aria-labelledby="settings-tab-verification"
+        hidden={tab !== 'verification'}
+      >
+        <VerificationSettingsCard />
       </div>
     </>
   );
