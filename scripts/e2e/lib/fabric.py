@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 
 from . import REPO, SCRIPTS
-from .api import API, http, try_login as login
+from .api import API, http, superadmin_creds, try_login as login
 from .stage import die, log
 
 
@@ -73,6 +73,7 @@ def persona_of(manifest: dict, role: str) -> dict | None:
 def check_fabric(
     manifest: dict,
     required_roles: tuple[str, ...] = ("homeowner", "tradie", "staff"),
+    direct_mode: bool = False,
 ) -> list[str]:
     """Read-only: every required persona must log in and the tradie must be verified. Returns warnings."""
     warnings: list[str] = []
@@ -98,10 +99,35 @@ def check_fabric(
                         "until checked — re-provision, or flows that pay out will hold the payout")
     if prof.get("isAvailable") is False:
         warnings.append("manifest tradie is unavailable; the demo will set availability through the API")
-    if not prof.get("bankAccountNumber"):
-        warnings.append("manifest tradie has no payout bank details; the demo will add them through the API "
-                        "(e2e-personas.py ensure_payout_details) so the admin payout scene can run")
+    if not prof.get("bankAccountNumber") or not prof.get("bankAccountName"):
+        warnings.append("manifest tradie has no payout/pay-to bank details; the demo will add them through the API "
+                        "(e2e-personas.py ensure_payout_details) so payout and Direct pay-to scenes can run")
+    if direct_mode:
+        tok = tokens.get("staff") or login(*superadmin_creds())
+        if tok:
+            st, body = http("GET", f"{API}/admin/settings/payments", token=tok)
+            if st == 200 and isinstance(body, dict):
+                if not str(body.get("accountName") or "").strip() or not str(body.get("accountNumber") or "").strip():
+                    warnings.append("platform fee account (Fees.AccountName / Fees.AccountNumber) is not set; "
+                                    "Direct fee statement flows need a configured fee account")
     return warnings
+
+
+def ensure_fee_account(token: str | None = None) -> None:
+    """Ensure Fees.AccountName / AccountNumber are populated when Direct flows run."""
+    from .settings import get_payment_settings, set_payment_settings
+
+    cur = get_payment_settings(token)
+    updates: dict[str, object] = {}
+    if not str(cur.get("accountName") or "").strip():
+        updates["accountName"] = "TradieHunter Fees Ltd"
+    if not str(cur.get("accountNumber") or "").strip():
+        updates["accountNumber"] = "01-0101-0101010-00"
+    if not str(cur.get("referenceFormat") or "").strip():
+        updates["referenceFormat"] = "TH-FEE-{statementId}"
+    if updates:
+        set_payment_settings(token=token, **updates)
+        log("demo", "configured default test fee account in payment settings for Direct flows")
 
 
 def provision_fabric(run_dir: Path, run_prefix: str = "demo", homeowners: int = 1, tradies: int = 1,

@@ -14,6 +14,7 @@ from e2e.flows import register
 from e2e.lib.api import expect_http_error, get, poll, post, status_of
 from e2e.lib.asserts import need
 from e2e.lib.flow import Flow, FlowContext, PersonaNeeds
+from e2e.lib.settings import pin_platform, restore_mode
 
 DEMO_ADDRESS = "1 Queen Street, Auckland Central, Auckland"
 
@@ -42,6 +43,7 @@ def _create_and_book(ho: str, tr: str, tr_id: str, prefix: str) -> int:
 
 
 def _pre_roll(ctx: FlowContext) -> dict[str, str]:
+    pin_platform(ctx)
     ho = ctx.token("homeowner")
     tr1 = ctx.token("tradie", 0)
     tr2 = ctx.token("tradie", 1)
@@ -96,6 +98,8 @@ FLOW = register(
         scenes=("tradie_cancel_booked", "homeowner_dismiss_then_cancel_booked", "homeowner_cancel_inprogress"),
         pre_roll=_pre_roll,
         post_asserts=_post_asserts,
+        cleanup=restore_mode,
+        payment_mode="Platform",
         job_scenarios={"job_ho_booked": "booking_cancel"},
     )
 )

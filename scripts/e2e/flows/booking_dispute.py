@@ -27,6 +27,7 @@ from e2e.flows import register
 from e2e.lib.api import StepFailed, expect_http_error, get, poll, post, status_of, upload_photo
 from e2e.lib.asserts import assert_audit_trail, need
 from e2e.lib.flow import Flow, FlowContext, PersonaNeeds
+from e2e.lib.settings import pin_platform, restore_mode
 
 DEMO_ADDRESS = "1 Queen Street, Auckland Central, Auckland"
 
@@ -36,6 +37,7 @@ def _mailhog_base() -> str:
 
 
 def _pre_roll(ctx: FlowContext) -> dict[str, str]:
+    pin_platform(ctx)
     ho = ctx.token("homeowner")
     tr = ctx.token("tradie")
 
@@ -156,6 +158,8 @@ FLOW = register(
         scenes=("open_dispute", "admin_resolve_dispute", "complete_and_review"),
         pre_roll=_pre_roll,
         post_asserts=_post_asserts,
+        cleanup=restore_mode,
+        payment_mode="Platform",
         job_scenarios={"job": "booking_dispute"},
     )
 )

@@ -111,10 +111,14 @@ class Flow:
     native_gaps: tuple[str, ...] = ()
     # The flow types a LINZ address on screen; without LINZ_API_KEY it falls back to the API and the report says so.
     uses_linz: bool = False
+    # Payment mode this flow requires ("Platform", "Direct", or None when mode-agnostic).
+    payment_mode: str | None = None
 
     def __post_init__(self) -> None:
         if not self.id or not self.id.replace("_", "").isalnum():
             raise ValueError(f"invalid flow id: {self.id!r}")
+        if self.payment_mode not in (None, "Platform", "Direct"):
+            raise ValueError(f"flow {self.id!r} has invalid payment_mode: {self.payment_mode!r}")
         if not self.actors:
             raise ValueError(f"flow {self.id!r} must declare at least one actor")
         invalid = [a for a in self.actors if a not in VALID_ACTORS]

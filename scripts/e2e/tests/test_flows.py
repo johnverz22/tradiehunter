@@ -226,7 +226,8 @@ class BookingDisputeFlowTests(unittest.TestCase):
             None,           # chat tr->ho
             None,           # check-in
         ]
-        with mock.patch.object(mod, "get", side_effect=get_side_effects), \
+        with mock.patch.object(mod, "pin_platform"), \
+             mock.patch.object(mod, "get", side_effect=get_side_effects), \
              mock.patch.object(mod, "post", side_effect=post_side_effects), \
              mock.patch.object(mod, "upload_photo", return_value=[{"id": 1}]), \
              mock.patch.object(mod, "poll", return_value=True), \
@@ -372,6 +373,11 @@ class TourCompositionTests(unittest.TestCase):
                 "admin_payouts_refunds",
                 "admin_staff_invite",
                 "admin_ops",
+                "direct_payment_happy",
+                "direct_payment_part_and_reject",
+                "direct_payment_waived",
+                "direct_mode_stamping",
+                "admin_direct_ops",
             ],
         )
 
@@ -658,3 +664,51 @@ class SafetyFlowTests(unittest.TestCase):
         with self.assertRaises(Exception) as caught:
             self._run(api, mod._post_asserts, mod, ctx)
         self.assertIn("resolved", str(caught.exception))
+
+
+class PaymentModeContractTests(unittest.TestCase):
+    """E2.2: every registered money flow must declare payment_mode and restore in cleanup."""
+
+    MONEY_MARKERS = (
+        "/payment",
+        "/admin/payments",
+        "/direct-payment",
+        "/direct-receipts",
+        "/tradie/fees",
+        "/admin/fee-statements",
+        "/admin/fee-ledger",
+        "upload_receipt",
+        "submit_direct_receipt",
+        "submit_fee_receipt",
+    )
+
+    def test_every_money_flow_declares_mode_and_cleanup(self):
+        import importlib
+        import inspect
+        from e2e import flows as flow_registry
+
+        for flow in flow_registry.list_flows():
+            mod = importlib.import_module(f"e2e.flows.{flow.id}")
+            src = inspect.getsource(mod)
+            if any(marker in src for marker in self.MONEY_MARKERS):
+                self.assertIn(
+                    flow.payment_mode,
+                    ("Platform", "Direct"),
+                    f"flow {flow.id!r} touches payment/fee routes but does not declare payment_mode",
+                )
+                self.assertIsNotNone(
+                    flow.cleanup,
+                    f"flow {flow.id!r} declares payment_mode={flow.payment_mode!r} but has no cleanup hook",
+                )
+                self.assertTrue(
+                    any(
+                        fn in src
+                        for fn in (
+                            "pin_platform",
+                            "pin_mode",
+                            "payment_mode(",
+                            "create_direct_job_to_awaiting_confirmation",
+                        )
+                    ),
+                    f"flow {flow.id!r} does not pin its payment mode in pre_roll",
+                )

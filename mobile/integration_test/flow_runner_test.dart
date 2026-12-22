@@ -24,6 +24,7 @@ import 'helpers/manifest_helper.dart';
 import 'scenes/api_scenes.dart';
 import 'scenes/auth_scenes.dart';
 import 'scenes/chat_scenes.dart';
+import 'scenes/direct_payment_scenes.dart';
 import 'scenes/dispute_scenes.dart';
 import 'scenes/job_scenes.dart';
 import 'scenes/payment_scenes.dart';
@@ -128,6 +129,25 @@ final Map<String, Map<String, FlowSceneFn>> _flows = {
     'homeowner': _safetyHomeowner,
     'tradie': _safetyTradie,
   },
+  'direct_payment_happy': {
+    'homeowner': _directPaymentHappyHomeowner,
+    'tradie': _directPaymentHappyTradie,
+  },
+  'direct_payment_part_and_reject': {
+    'homeowner': _directPaymentPartHomeowner,
+    'tradie': _directPaymentPartTradie,
+  },
+  'direct_payment_waived': {
+    'homeowner': _directPaymentWaivedHomeowner,
+    'tradie': _directPaymentHappyTradie,
+  },
+  'direct_payment_auto_confirm': {
+    'homeowner': _directAutoConfirmHomeowner,
+    'tradie': _directAutoConfirmTradie,
+  },
+  'direct_fee_statement': {'tradie': _directFeeStatementTradie},
+  'direct_fee_freeze': {'tradie': _directFeeFreezeTradie},
+  'direct_mode_stamping': {'homeowner': _directModeStampingHomeowner},
 };
 
 void main() {
@@ -1357,4 +1377,123 @@ Future<void> _safetyTradie(WidgetTester tester, ManifestData manifest) async {
   await safetyTradieUi(tester, boardJobId: boardJob);
   appRouter.go('/tradie');
   await Demo.beat(tester, 2);
+}
+
+Future<void> _directPaymentHappyHomeowner(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  await gotoLogin(tester);
+  await Demo.signal('homeowner_ready');
+  await Demo.waitSignal(tester, 'go');
+  await signInAs(tester, manifest.homeownerEmail, manifest.homeownerPassword);
+  await pumpFor(tester, const Duration(seconds: 2));
+  await directPaymentHomeownerHappy(tester, manifest, waived: false);
+}
+
+Future<void> _directPaymentWaivedHomeowner(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  await gotoLogin(tester);
+  await Demo.signal('homeowner_ready');
+  await Demo.waitSignal(tester, 'go');
+  await signInAs(tester, manifest.homeownerEmail, manifest.homeownerPassword);
+  await pumpFor(tester, const Duration(seconds: 2));
+  await directPaymentHomeownerHappy(tester, manifest, waived: true);
+}
+
+Future<void> _directPaymentHappyTradie(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  await gotoLogin(tester);
+  await Demo.signal('tradie_ready');
+  await Demo.waitSignal(tester, 'go');
+  await signInAs(tester, manifest.tradieEmail, manifest.tradiePassword);
+  await pumpFor(tester, const Duration(seconds: 2));
+  await directPaymentTradieConfirm(tester, manifest);
+}
+
+Future<void> _directPaymentPartHomeowner(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  await gotoLogin(tester);
+  await Demo.signal('homeowner_ready');
+  await Demo.waitSignal(tester, 'go');
+  await signInAs(tester, manifest.homeownerEmail, manifest.homeownerPassword);
+  await pumpFor(tester, const Duration(seconds: 2));
+  await directPaymentHomeownerEscalate(tester, manifest);
+}
+
+Future<void> _directPaymentPartTradie(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  await gotoLogin(tester);
+  await Demo.signal('tradie_ready');
+  await Demo.waitSignal(tester, 'go');
+  await signInAs(tester, manifest.tradieEmail, manifest.tradiePassword);
+  await pumpFor(tester, const Duration(seconds: 2));
+  await directPaymentTradieRejectTwice(tester, manifest);
+}
+
+Future<void> _directAutoConfirmHomeowner(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  await gotoLogin(tester);
+  await Demo.signal('homeowner_ready');
+  await Demo.waitSignal(tester, 'go');
+  await signInAs(tester, manifest.homeownerEmail, manifest.homeownerPassword);
+  await pumpFor(tester, const Duration(seconds: 2));
+  await directAutoConfirmWaiting(tester, manifest);
+}
+
+Future<void> _directAutoConfirmTradie(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  await gotoLogin(tester);
+  await Demo.signal('tradie_ready');
+  await Demo.waitSignal(tester, 'go');
+  await signInAs(tester, manifest.tradieEmail, manifest.tradiePassword);
+  await pumpFor(tester, const Duration(seconds: 2));
+}
+
+Future<void> _directFeeStatementTradie(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  await gotoLogin(tester);
+  await Demo.signal('tradie_ready');
+  await Demo.waitSignal(tester, 'go');
+  await signInAs(tester, manifest.tradieEmail, manifest.tradiePassword);
+  await pumpFor(tester, const Duration(seconds: 2));
+  await tradieFeesAndStatement(tester, manifest);
+}
+
+Future<void> _directFeeFreezeTradie(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  await gotoLogin(tester);
+  await Demo.signal('tradie_ready');
+  await Demo.waitSignal(tester, 'go');
+  await signInAs(tester, manifest.tradieEmail, manifest.tradiePassword);
+  await pumpFor(tester, const Duration(seconds: 2));
+  await tradieFreezeBannerScene(tester, manifest);
+}
+
+Future<void> _directModeStampingHomeowner(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  await gotoLogin(tester);
+  await Demo.signal('homeowner_ready');
+  await Demo.waitSignal(tester, 'go');
+  await signInAs(tester, manifest.homeownerEmail, manifest.homeownerPassword);
+  await pumpFor(tester, const Duration(seconds: 2));
+  await homeownerModeStampingCheck(tester, manifest);
 }

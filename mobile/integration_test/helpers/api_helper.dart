@@ -263,6 +263,60 @@ class ApiHelper {
   static Future<void> verifyPayment(int paymentId, String staffToken) =>
       _post('/admin/payments/$paymentId/verify', const {}, token: staffToken);
 
+  // ── P13 Direct payment & fee statements (plan 15 E4) ───────────────────────
+
+  static Future<Map<String, dynamic>> getDirectSummary(
+    int jobId,
+    String token,
+  ) => _get('/jobs/$jobId/direct-payment', token: token);
+
+  static Future<Map<String, dynamic>> submitDirectReceipt(
+    int jobId,
+    num amount,
+    String homeownerToken,
+  ) async {
+    final png = [
+      ...base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      ),
+      ...utf8.encode('|fixo-direct-${DateTime.now().microsecondsSinceEpoch}'),
+    ];
+    return _postMultipart(
+      '/jobs/$jobId/direct-receipts',
+      'receipt',
+      png,
+      'receipt.png',
+      'image/png',
+      token: homeownerToken,
+      fields: {'amount': amount.toString()},
+    );
+  }
+
+  static Future<Map<String, dynamic>> getTradieFees(String tradieToken) =>
+      _get('/tradie/fees', token: tradieToken);
+
+  static Future<Map<String, dynamic>> submitFeeReceipt(
+    int statementId,
+    num amount,
+    String tradieToken,
+  ) async {
+    final png = [
+      ...base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      ),
+      ...utf8.encode('|fixo-fee-${DateTime.now().microsecondsSinceEpoch}'),
+    ];
+    return _postMultipart(
+      '/tradie/fees/statements/$statementId/receipts',
+      'receipt',
+      png,
+      'fee-receipt.png',
+      'image/png',
+      token: tradieToken,
+      fields: {'amount': amount.toString()},
+    );
+  }
+
   // ── Profile ────────────────────────────────────────────────────────────────
 
   /// Sets a tradie's IsAvailable flag (used to park competing tradies so the

@@ -38,7 +38,7 @@ def over_budget(flow, seconds: float, budget: int = RUNTIME_BUDGET_S) -> bool:
 
 def write_report(show: Show, run_dir: Path, ok: bool, manifest_path: Path | None = None,
                  provisioned: bool = False, native_gaps: list[str] | None = None,
-                 runtime_s: float | None = None) -> None:
+                 runtime_s: float | None = None, payment_settings: dict | None = None) -> None:
     jobs: list = []
     run_id = None
     if manifest_path and manifest_path.is_file():
@@ -51,8 +51,12 @@ def write_report(show: Show, run_dir: Path, ok: bool, manifest_path: Path | None
     (run_dir / "timeline.json").write_text(json.dumps(
         {"ok": ok, "manifest": str(manifest_path) if manifest_path else None, "runId": run_id,
          "provisionedByDemo": provisioned, "demoJobs": jobs, "steps": show.steps, "notes": show.notes,
-         "nativeGaps": native_gaps or [], "runtimeSeconds": None if runtime_s is None else round(runtime_s, 1)}, indent=2))
+         "nativeGaps": native_gaps or [], "runtimeSeconds": None if runtime_s is None else round(runtime_s, 1),
+         "paymentSettings": payment_settings}, indent=2))
     lines = ["# e2e demo timeline", ""]
+    if payment_settings:
+        lines += [f"Payment settings: `Payments.Mode={payment_settings.get('mode')}`, "
+                  f"`Fees.TrialActive={payment_settings.get('trialActive')}`", ""]
     if manifest_path:
         lines += [f"Persona fabric run `{run_id}` — manifest `{manifest_path}`"
                   + (" (provisioned by this demo)" if provisioned else " (reused)"),
@@ -87,14 +91,20 @@ def write_junit(path, rows, total):
         f.write("\n".join(lines) + "\n")
 
 
-def write_summary(run_dir: Path, results: list[dict], budget: int = RUNTIME_BUDGET_S) -> None:
+def write_summary(run_dir: Path, results: list[dict], budget: int = RUNTIME_BUDGET_S,
+                  payment_settings: dict | None = None) -> None:
     """Run-level summary (plan 12 U8.3, U8.4): one row per flow run with runtime, over-budget marker and native gaps.
 
     Each result: {flow, run, ok, seconds, overBudget, optIn, nativeGaps}.
     """
-    (run_dir / "summary.json").write_text(json.dumps({"budgetSeconds": budget, "results": results}, indent=2))
-    lines = ["# e2e run summary", "", f"Runtime budget per flow: {budget // 60} min (opt-in flows exempt).", "",
-             "| flow | run | result | runtime | note |", "|---|---|---|---|---|"]
+    (run_dir / "summary.json").write_text(json.dumps(
+        {"budgetSeconds": budget, "paymentSettings": payment_settings, "results": results}, indent=2))
+    lines = ["# e2e run summary", ""]
+    if payment_settings:
+        lines += [f"Payment settings: `Payments.Mode={payment_settings.get('mode')}`, "
+                  f"`Fees.TrialActive={payment_settings.get('trialActive')}`", ""]
+    lines += [f"Runtime budget per flow: {budget // 60} min (opt-in flows exempt).", "",
+              "| flow | run | result | runtime | note |", "|---|---|---|---|---|"]
     for r in results:
         m, sec = divmod(int(r["seconds"]), 60)
         note = "OVER BUDGET: split this flow" if r.get("overBudget") else ("opt-in, exempt" if r.get("optIn") else "")

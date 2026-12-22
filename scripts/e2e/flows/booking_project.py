@@ -21,6 +21,7 @@ from e2e.flows import register
 from e2e.lib.api import API, expect_http_error, get, http, poll, post, status_of, superadmin_token
 from e2e.lib.asserts import dec, need, other_than, quote_validity_hours
 from e2e.lib.flow import Flow, FlowContext, PersonaNeeds
+from e2e.lib.settings import pin_platform, restore_mode
 
 DEMO_ADDRESS = "1 Queen Street, Auckland Central, Auckland"
 
@@ -156,6 +157,7 @@ def _assert_validity_unchanged(before: dict, after: dict) -> None:
 
 
 def _pre_roll(ctx: FlowContext) -> dict[str, str]:
+    pin_platform(ctx)
     sa = superadmin_token()  # fails by name (FIXO_ADMIN_EMAIL / FIXO_ADMIN_PASSWORD) before anything changes
     st = ctx.token("staff")
     original = _windows(st)
@@ -167,6 +169,7 @@ def _pre_roll(ctx: FlowContext) -> dict[str, str]:
         data = _prepare_jobs(ctx)
     except BaseException:
         _restore_windows(st, board, validity)
+        restore_mode(ctx)
         raise
     return {**data, "orig_board": str(board), "orig_validity": str(validity), "validity_during": str(during)}
 
@@ -174,6 +177,7 @@ def _pre_roll(ctx: FlowContext) -> dict[str, str]:
 def _cleanup(ctx: FlowContext) -> None:
     if "orig_board" in ctx.data and "orig_validity" in ctx.data:
         _restore_windows(ctx.token("staff"), int(ctx.data["orig_board"]), int(ctx.data["orig_validity"]))
+    restore_mode(ctx)
 
 
 def _s362f_case(ho: str, tr1: str, id1: str, label: str, amount: Decimal, expect_gate: bool) -> dict:
@@ -278,6 +282,7 @@ FLOW = register(
         pre_roll=_pre_roll,
         post_asserts=_post_asserts,
         cleanup=_cleanup,
+        payment_mode="Platform",
         job_scenarios={"job": "booking_project"},
     )
 )

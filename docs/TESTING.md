@@ -102,6 +102,12 @@ python3 scripts/e2e/run.py --list                      # flows run through run.p
 
 **Persona fabric:** `scripts/e2e-personas.py` provisions fresh `qa+<runid>-<role>-<n>@fixo.test` accounts via real signup + MailHog OTP + staff-approved credentials and writes `manifest.json` (`personas[]`, `jobs[]`). `run.py` uses it through `scripts/e2e/lib/fabric.py`; `scripts/e2e/run.py` supports `--fail-fast`, `--retry N`, `--timeout S`, `--cleanup`, `--repeat N` (the same flows N times on one fabric with no cleanup between, to prove they do not collide) and `--runtime-budget S` (default 480; flows over it are flagged, opt-in flows exempt). Each run writes `summary.md` / `summary.json` (runtime per flow, native gaps once per flow) next to the per-flow `timeline.md`.
 
+**Payment mode pinning & Direct flows (plan 15):** Every money flow declares `payment_mode` (`"Platform"` or `"Direct"`), pins `Payments.Mode` in `pre_roll` via `scripts/e2e/lib/settings.py`, and restores the original settings in `cleanup` even on failure. Preflight and report headers print `Payments.Mode` and `Fees.TrialActive`. The Direct block (`direct_payment_happy`, `direct_payment_part_and_reject`, `direct_payment_waived`, `direct_mode_stamping`, `admin_direct_ops`) sits at the end of `--tour`, or can be run directly:
+```sh
+python3 scripts/e2e/run.py direct_payment_happy direct_payment_part_and_reject direct_payment_waived direct_mode_stamping admin_direct_ops
+```
+Time-gated Direct flows (`direct_payment_auto_confirm` — 1h `Fees.AutoConfirmHours` minimum; `direct_fee_statement` — weekly `Fees.PeriodDay` job; `direct_fee_freeze` — 1d `Fees.DueDays` overdue sweep) are `opt_in` because no dev-only Hangfire trigger exists; pass `--all --only <id>` or name them explicitly.
+
 Helpers: `test_config.dart` (URL, accounts, timeouts), `auth_helper.dart`, `api_helper.dart`, `fixture_helper.dart` (used by `api_helper`), `manifest_helper.dart`, `demo_helper.dart`, plus `exception_log.dart` and `shot_env.dart` for the capture suites.
 
 **Other device drivers:** `.maestro/` was retired with `signin_session` (plan 12, U7.3). `scripts/run-device-sweep.sh` and `scripts/run-shots.sh` are screenshot sweeps, not pass/fail gates. The old `run-live-chat.sh` is replaced by the `chat` flow.

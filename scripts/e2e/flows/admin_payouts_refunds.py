@@ -54,6 +54,7 @@ from e2e.flows.tradie_daily import _book_with_tradie, _complete_job
 from e2e.lib.api import API, get, http, http_form, poll, post
 from e2e.lib.asserts import dec, need
 from e2e.lib.flow import Flow, FlowContext, PersonaNeeds
+from e2e.lib.settings import pin_platform, restore_mode
 
 RESTORE_NOTE = "e2e admin_payouts_refunds: restore the payout account check"
 PAGE_SIZE = 100
@@ -128,6 +129,7 @@ def _restore_bank(tr: str, st: str, tradie_id: str, orig_number: str) -> None:
 
 
 def _pre_roll(ctx: FlowContext) -> dict[str, str]:
+    pin_platform(ctx)
     ho = ctx.token("homeowner")
     tr = ctx.token("tradie")
     st = ctx.token("staff")
@@ -279,6 +281,8 @@ FLOW = register(
         ),
         pre_roll=_pre_roll,
         post_asserts=_post_asserts,
+        cleanup=restore_mode,
+        payment_mode="Platform",
         job_scenarios={"job_id": "admin_payouts_refunds_completed"},
     )
 )

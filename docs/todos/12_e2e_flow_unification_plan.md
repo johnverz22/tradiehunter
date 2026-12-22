@@ -7,6 +7,7 @@
 > **Convention:** `[ ]` todo, `[x]` done, `[~]` parked (add why). Size: S <= 1h, M <= half a day, L >= 1 day.
 > **Relationship to other plans:** supersedes the runner and layout parts of `03_e2e_realignment_plan.md` and builds on `08_e2e_persona_fabric_plan.md` (persona fabric + manifest stay as the foundation). Update both files' status headers when this lands. Quote scenarios come from `10_homeowner_quotes_visibility_plan.md`.
 > **13b sync (2026-12-02):** `13b_tradie_onboarding_tasks.md` changed tradie onboarding, approval gates, matching and payouts after this plan was written, and no 13b batch touched any E2E file. This file now carries those changes: blocker U0.5, flows `eligibility_gates` and `booking_hourly_no_match_hold`, section 4.5, amended tasks, Appendix B rows and risks R9-R11.
+> **P13 Direct payment extension (2026-12-18):** See [`15_e2e_direct_payment_plan.md`](15_e2e_direct_payment_plan.md) for mode-pinning (`Platform` vs `Direct`) and the 8 Direct flows added to `TOUR_ORDER` (bringing registered flows to 38).
 
 ---
 

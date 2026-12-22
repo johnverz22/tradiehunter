@@ -24,9 +24,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # scripts/ -> `e2e
 
 from e2e.flows import list_flows, resolve_flows  # noqa: E402
 from e2e.lib import MOBILE, REPO, WEB  # noqa: E402
-from e2e.lib.api import API, http, set_poll_timeout  # noqa: E402
+from e2e.lib.api import API, http, set_poll_timeout, superadmin_creds, try_login  # noqa: E402
 from e2e.lib.fabric import (  # noqa: E402
-    PERSONAS, check_fabric, cleanup_fabric, load_manifest, make_job_recorder,
+    PERSONAS, check_fabric, cleanup_fabric, ensure_fee_account, load_manifest, make_job_recorder,
     provision_fabric, require_local_stack,
 )
 from e2e.lib.flow import Flow, FlowContext, PersonaNeeds  # noqa: E402
@@ -101,12 +101,31 @@ def print_flow_list() -> int:
     return 0
 
 
+def read_payment_header() -> dict | None:
+    """Best-effort read of Payments.Mode and Fees.TrialActive for preflight & report headers (E1.5)."""
+    email, password = superadmin_creds()
+    tok = try_login(email, password)
+    if not tok:
+        return None
+    status, body = http("GET", f"{API}/admin/settings/payments", token=tok)
+    if status == 200 and isinstance(body, dict):
+        return {"mode": body.get("mode"), "trialActive": body.get("trialActive")}
+    return None
+
+
+def _has_direct_flows(flows: list[Flow]) -> bool:
+    return any(f.id.startswith("direct_") or f.id == "admin_direct_ops" for f in flows)
+
+
 def preflight(args, flows: list[Flow]) -> tuple[dict[str, str], PersonaNeeds]:
     log("demo", "preflight")
     require_local_stack()
     status, _ = http("POST", f"{API}/auth/login", {})
     if status == 0:
         die(f"API not reachable at {API} — start the stack: `docker compose up -d`")
+    pay_hdr = read_payment_header()
+    if pay_hdr:
+        log("demo", f"payment settings: Payments.Mode={pay_hdr.get('mode')} Fees.TrialActive={pay_hdr.get('trialActive')}")
 
     all_actors = tuple(dict.fromkeys(a for f in flows for a in f.actors))
     needs = PersonaNeeds.merge(f.personas for f in flows)
@@ -129,7 +148,7 @@ def preflight(args, flows: list[Flow]) -> tuple[dict[str, str], PersonaNeeds]:
             required_roles=needs.required_roles(),
             min_counts=needs.as_counts(),
         )
-        for w in check_fabric(manifest, required_roles=needs.required_roles()):
+        for w in check_fabric(manifest, required_roles=needs.required_roles(), direct_mode=_has_direct_flows(flows)):
             log("demo", f"note: {w}")
         log("demo", f"manifest OK: run {manifest.get('runId')} ({args.manifest})")
     else:
@@ -320,7 +339,8 @@ def run_single_flow(
                 log("warn", f"[{flow.id}] cleanup failed: {cleanup_err}")
         write_report(show, flow_dir, ok, manifest_path, provisioned,
                      native_gaps=native_gap_lines(flow, linz_key_present(REPO / ".env")),
-                     runtime_s=time.time() - t_flow)
+                     runtime_s=time.time() - t_flow,
+                     payment_settings=read_payment_header())
 
     return ok, err_msg
 
@@ -368,6 +388,7 @@ def main(argv: list[str] | None = None) -> int:
     vite: subprocess.Popen | None = None
     manifest_path: Path | None = None
     provisioned = False
+    pay_hdr: dict | None = None
     rows: list[tuple[str, float, str | None]] = []
     results: list[dict] = []
     t_start = time.time()
@@ -397,6 +418,9 @@ def main(argv: list[str] | None = None) -> int:
         log("demo", f"persona fabric run {manifest.get('runId')} -> {manifest_path}")
 
         linz = linz_key_present(REPO / ".env")
+        pay_hdr = read_payment_header()
+        if _has_direct_flows(selected):
+            ensure_fee_account()
         stop = False
         for run_no in range(1, args.repeat + 1):
             if args.repeat > 1:
@@ -441,7 +465,7 @@ def main(argv: list[str] | None = None) -> int:
             vite.terminate()
         if rows:
             write_junit(run_dir / "junit.xml", rows, time.time() - t_start)
-            write_summary(run_dir, results, args.runtime_budget)
+            write_summary(run_dir, results, args.runtime_budget, payment_settings=pay_hdr)
         if provisioned and manifest_path and not args.keep_accounts:
             cleanup_fabric(manifest_path)
 

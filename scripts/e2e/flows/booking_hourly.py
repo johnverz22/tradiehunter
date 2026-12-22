@@ -26,6 +26,7 @@ from e2e.lib.asserts import (
     need,
 )
 from e2e.lib.flow import Flow, FlowContext, PersonaNeeds
+from e2e.lib.settings import pin_platform, restore_mode
 
 DEMO_TRADIE = (
     os.environ.get("E2E_DEMO_TRADIE_EMAIL", "demo.tradie@fixo.nz"),
@@ -47,6 +48,7 @@ def _set_demo_tradie(available: bool) -> bool:
 
 
 def _pre_roll(ctx: FlowContext) -> dict[str, str]:
+    pin_platform(ctx)
     tr = ctx.token("tradie")
     parked = _set_demo_tradie(False)
     post("/profile/availability", tr, {"available": True})
@@ -129,6 +131,8 @@ FLOW = register(
         ),
         pre_roll=_pre_roll,
         post_asserts=_post_asserts,
+        cleanup=restore_mode,
+        payment_mode="Platform",
         job_scenarios={"job": "booking_hourly"},
     )
 )

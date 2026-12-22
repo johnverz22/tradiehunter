@@ -100,13 +100,22 @@ def post(path, token=None, body=None):
     return _request("POST", path, token, body if body is not None else {})
 
 
+def put(path, token=None, body=None):
+    return _request("PUT", path, token, body if body is not None else {})
+
+
 def delete(path, token=None):
     return _request("DELETE", path, token)
 
 
-def _upload_png(path, field_name, filename, token):
+def _upload_png(path, field_name, filename, token, fields=None):
     boundary = "fixojourney%d" % int(time.time() * 1000)
     payload = _PNG + ("|fixo-journey-%d" % time.time_ns()).encode()
+    parts = []
+    for k, v in (fields or {}).items():
+        if v is None:
+            continue
+        parts.append(('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n' % (boundary, k, v)).encode())
     head = (
         '--%s\r\nContent-Disposition: form-data; name="%s"; '
         'filename="%s"\r\nContent-Type: image/png\r\n\r\n' % (boundary, field_name, filename)
@@ -116,7 +125,7 @@ def _upload_png(path, field_name, filename, token):
         "POST",
         path,
         token,
-        raw=head + payload + tail,
+        raw=b"".join(parts) + head + payload + tail,
         content_type="multipart/form-data; boundary=" + boundary,
     )
 
@@ -127,6 +136,92 @@ def upload_receipt(job_id, token):
 
 def upload_photo(job_id, token):
     return _upload_png("/jobs/%d/photos" % job_id, "files", "issue.png", token)
+
+
+# ── P13 Direct payment & fee statement helpers (plan 15 E1.1) ────────────────
+
+
+def direct_summary(job_id: int, token: str):
+    return get("/jobs/%d/direct-payment" % int(job_id), token)
+
+
+def submit_direct_receipt(job_id: int, amount, token: str):
+    return _upload_png(
+        "/jobs/%d/direct-receipts" % int(job_id),
+        "receipt",
+        "receipt.png",
+        token,
+        fields={"amount": str(amount)},
+    )
+
+
+def confirm_direct_receipt(job_id: int, receipt_id: int, token: str):
+    return post("/jobs/%d/direct-receipts/%d/confirm" % (int(job_id), int(receipt_id)), token)
+
+
+def reject_direct_receipt(job_id: int, receipt_id: int, reason: str, token: str):
+    return post(
+        "/jobs/%d/direct-receipts/%d/reject" % (int(job_id), int(receipt_id)),
+        token,
+        {"reason": reason},
+    )
+
+
+def escalate_direct(job_id: int, token: str, note: str | None = None):
+    body = {"note": note} if note is not None else {}
+    return post("/jobs/%d/direct-payment/escalate" % int(job_id), token, body)
+
+
+def tradie_fees(token: str):
+    return get("/tradie/fees", token)
+
+
+def fee_statement(statement_id: int, token: str):
+    return get("/tradie/fees/statements/%d" % int(statement_id), token)
+
+
+def submit_fee_receipt(statement_id: int, amount, token: str):
+    return _upload_png(
+        "/tradie/fees/statements/%d/receipts" % int(statement_id),
+        "receipt",
+        "fee-receipt.png",
+        token,
+        fields={"amount": str(amount)},
+    )
+
+
+def admin_fee_statements(token: str, status: str | None = None, take: int = 100):
+    params = {"take": take}
+    if status is not None:
+        params["status"] = status
+    qs = urllib.parse.urlencode(params)
+    return get(f"/admin/fee-statements?{qs}", token)
+
+
+def admin_fee_statement(statement_id: int, token: str):
+    return get("/admin/fee-statements/%d" % int(statement_id), token)
+
+
+def admin_fee_ledger(token: str, **params):
+    clean = {k: v for k, v in params.items() if v is not None}
+    qs = urllib.parse.urlencode(clean)
+    return get(f"/admin/fee-ledger?{qs}" if qs else "/admin/fee-ledger", token)
+
+
+def verify_fee_receipt(statement_id: int, receipt_id: int, amount_received, token: str):
+    return post(
+        "/admin/fee-statements/%d/receipts/%d/verify" % (int(statement_id), int(receipt_id)),
+        token,
+        {"amountReceived": amount_received},
+    )
+
+
+def reject_fee_receipt(statement_id: int, receipt_id: int, reason: str, token: str):
+    return post(
+        "/admin/fee-statements/%d/receipts/%d/reject" % (int(statement_id), int(receipt_id)),
+        token,
+        {"reason": reason},
+    )
 
 
 def upload_credential(token: str, filename: str, cred_type: str) -> int:

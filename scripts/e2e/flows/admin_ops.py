@@ -39,6 +39,7 @@ from e2e.flows import register
 from e2e.lib.api import API, get, http, superadmin_token
 from e2e.lib.asserts import need
 from e2e.lib.flow import Flow, FlowContext, PersonaNeeds
+from e2e.lib.settings import pin_platform, restore_mode
 
 QUOTE_AUDIT_ACTION = "settings.quotes.update"
 SERVICE_AUDIT_ACTION = "service.update"
@@ -60,6 +61,7 @@ def _quote_settings(token: str) -> dict:
 
 
 def _pre_roll(ctx: FlowContext) -> dict[str, str]:
+    pin_platform(ctx)
     st = ctx.token("staff")
     superadmin_token()  # fails by name (FIXO_ADMIN_EMAIL / FIXO_ADMIN_PASSWORD) before any scene runs
     original = _quote_settings(st)
@@ -154,5 +156,7 @@ FLOW = register(
         ),
         pre_roll=_pre_roll,
         post_asserts=_post_asserts,
+        cleanup=restore_mode,
+        payment_mode="Platform",
     )
 )

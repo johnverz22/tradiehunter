@@ -13,11 +13,13 @@ from e2e.flows import register
 from e2e.lib.api import get, poll, post, status_of, upload_receipt
 from e2e.lib.asserts import need
 from e2e.lib.flow import Flow, FlowContext, PersonaNeeds
+from e2e.lib.settings import pin_platform, restore_mode
 
 DEMO_ADDRESS = "1 Queen Street, Auckland Central, Auckland"
 
 
 def _pre_roll(ctx: FlowContext) -> dict[str, str]:
+    pin_platform(ctx)
     ho = ctx.token("homeowner")
     tr = ctx.token("tradie")
     st = ctx.token("staff")
@@ -105,6 +107,8 @@ FLOW = register(
         scenes=("admin_reject_receipt", "homeowner_resubmit_receipt", "admin_verify_receipt"),
         pre_roll=_pre_roll,
         post_asserts=_post_asserts,
+        cleanup=restore_mode,
+        payment_mode="Platform",
         job_scenarios={"job": "payment_receipt_resubmit"},
     )
 )

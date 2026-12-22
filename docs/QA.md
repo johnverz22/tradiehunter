@@ -94,6 +94,8 @@ Every state change must update both devices and the admin tab without refresh. C
 
 ## 7a. Direct payment mode (P13; set `Payments.Mode = Direct` first)
 
+Automated E2E coverage (plan 15): `direct_payment_happy` (D1, D2), `direct_payment_part_and_reject` (D3, D4, D6), `direct_payment_waived` (D1 free period), `direct_payment_auto_confirm` (`opt_in`, D5 contract), `direct_fee_statement` (`opt_in`, D7), `direct_fee_freeze` (`opt_in`, D8), `direct_mode_stamping` (D9), `admin_direct_ops` (admin fee queue, ledger & job card). Manual QA is only needed for time-triggered Hangfire transitions (`D5`, `D7` statement issue, `D8` overdue sweep) and native photo-picker UX.
+
 | # | Case | Expected |
 |---|---|---|
 | D1 | Happy path: post, match, complete, homeowner approves | Approval card shows a "TradieHunter fee" line (absent when the job is in the free period); next screen shows the tradie's account name, number and reference with copy buttons |
