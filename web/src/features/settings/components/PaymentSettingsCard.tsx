@@ -80,94 +80,103 @@ export const PaymentSettingsCard: React.FC = () => {
                 </span>
               )}
             </Field>
-            {mode === 'Direct' && (
-              <Banner variant="error">
-                Direct payment screens are not finished yet. Do not use this mode for real jobs.
+            {mode === 'Direct' ? (
+              <Banner variant="info">
+                Direct mode: homeowners pay tradies directly and the platform collects the fees below
+                on weekly statements. Fee settings are hidden while Platform mode is on.
               </Banner>
+            ) : (
+              <p className="t-meta muted">
+                Fee settings apply only while Direct payment mode is on.
+              </p>
             )}
 
-            <label className="choice">
-              <input type="checkbox" role="switch" className="switch" {...register('trialActive')} />
-              <span className="stack" style={{ gap: 'var(--sp-1)' }}>
-                <span className="t-title">Free period</span>
-                <span className="t-meta c-soft">No fees for jobs posted while this is on.</span>
-              </span>
-            </label>
-
-            <div className="grid c2">
-              <Field label="Homeowner fee (%)" error={errors.homeownerPercent?.message}>
-                {(a11y) => (
-                  <input
-                    {...a11y}
-                    className="field"
-                    type="number"
-                    step="0.01"
-                    {...register('homeownerPercent', { valueAsNumber: true })}
-                  />
-                )}
-              </Field>
-              <Field label="Tradie fee (%)" error={errors.tradiePercent?.message}>
-                {(a11y) => (
-                  <input
-                    {...a11y}
-                    className="field"
-                    type="number"
-                    step="0.01"
-                    {...register('tradiePercent', { valueAsNumber: true })}
-                  />
-                )}
-              </Field>
-              <Field label="Statement closes on" error={errors.periodDay?.message}>
-                {(a11y) => (
-                  <span className="select-wrap">
-                    <select {...a11y} className="select" {...register('periodDay')}>
-                      {WEEKDAYS.map((d) => (
-                        <option key={d} value={d}>
-                          {d}
-                        </option>
-                      ))}
-                    </select>
+            {mode === 'Direct' && (
+              <>
+                <label className="choice">
+                  <input type="checkbox" role="switch" className="switch" {...register('trialActive')} />
+                  <span className="stack" style={{ gap: 'var(--sp-1)' }}>
+                    <span className="t-title">Free period</span>
+                    <span className="t-meta c-soft">No fees for jobs posted while this is on.</span>
                   </span>
-                )}
-              </Field>
-              <Field label="Days to pay a statement" error={errors.dueDays?.message}>
-                {(a11y) => (
-                  <input
-                    {...a11y}
-                    className="field"
-                    type="number"
-                    {...register('dueDays', { valueAsNumber: true })}
-                  />
-                )}
-              </Field>
-              <Field
-                label="Auto-confirm receipts after (hours)"
-                error={errors.autoConfirmHours?.message}
-              >
-                {(a11y) => (
-                  <input
-                    {...a11y}
-                    className="field"
-                    type="number"
-                    {...register('autoConfirmHours', { valueAsNumber: true })}
-                  />
-                )}
-              </Field>
-              <Field label="Fee account name" optional error={errors.accountName?.message}>
-                {(a11y) => <input {...a11y} className="field" {...register('accountName')} />}
-              </Field>
-              <Field label="Fee account number" optional error={errors.accountNumber?.message}>
-                {(a11y) => <input {...a11y} className="field" {...register('accountNumber')} />}
-              </Field>
-              <Field
-                label="Payment reference format"
-                optional
-                error={errors.referenceFormat?.message}
-                help="You can use {TradieCode} and {PeriodEnd}."
-              >
-                {(a11y) => <input {...a11y} className="field" {...register('referenceFormat')} />}
-              </Field>
-            </div>
+                </label>
+
+                <div className="grid c2">
+                  <Field label="Homeowner fee (%)" error={errors.homeownerPercent?.message}>
+                    {(a11y) => (
+                      <input
+                        {...a11y}
+                        className="field"
+                        type="number"
+                        step="0.01"
+                        {...register('homeownerPercent', { valueAsNumber: true })}
+                      />
+                    )}
+                  </Field>
+                  <Field label="Tradie fee (%)" error={errors.tradiePercent?.message}>
+                    {(a11y) => (
+                      <input
+                        {...a11y}
+                        className="field"
+                        type="number"
+                        step="0.01"
+                        {...register('tradiePercent', { valueAsNumber: true })}
+                      />
+                    )}
+                  </Field>
+                  <Field label="Statement closes on" error={errors.periodDay?.message}>
+                    {(a11y) => (
+                      <span className="select-wrap">
+                        <select {...a11y} className="select" {...register('periodDay')}>
+                          {WEEKDAYS.map((d) => (
+                            <option key={d} value={d}>
+                              {d}
+                            </option>
+                          ))}
+                        </select>
+                      </span>
+                    )}
+                  </Field>
+                  <Field label="Days to pay a statement" error={errors.dueDays?.message}>
+                    {(a11y) => (
+                      <input
+                        {...a11y}
+                        className="field"
+                        type="number"
+                        {...register('dueDays', { valueAsNumber: true })}
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    label="Auto-confirm receipts after (hours)"
+                    error={errors.autoConfirmHours?.message}
+                  >
+                    {(a11y) => (
+                      <input
+                        {...a11y}
+                        className="field"
+                        type="number"
+                        {...register('autoConfirmHours', { valueAsNumber: true })}
+                      />
+                    )}
+                  </Field>
+                  <Field label="Fee account name" optional error={errors.accountName?.message}>
+                    {(a11y) => <input {...a11y} className="field" {...register('accountName')} />}
+                  </Field>
+                  <Field label="Fee account number" optional error={errors.accountNumber?.message}>
+                    {(a11y) => <input {...a11y} className="field" {...register('accountNumber')} />}
+                  </Field>
+                  <Field
+                    label="Payment reference format"
+                    optional
+                    error={errors.referenceFormat?.message}
+                    help="You can use {TradieCode} and {PeriodEnd}."
+                  >
+                    {(a11y) => <input {...a11y} className="field" {...register('referenceFormat')} />}
+                  </Field>
+                </div>
+              </>
+            )}
 
             <div className="row">
               <Button type="submit" kind="accent" disabled={!isDirty} loading={update.isPending}>

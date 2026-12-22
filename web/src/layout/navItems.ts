@@ -42,18 +42,30 @@ const PLATFORM_QUEUES: Record<string, keyof AdminOpenItems> = {
 const FEE_PAGES = ['/fee-statements', '/fee-ledger'];
 
 /**
+ * W7.3 rule for one money page (`to` is the canonical nav path, e.g. '/payments' also
+ * covers '/payments/overdue'): hidden in the inactive mode once its queue is empty.
+ * A queue with items is always shown, so nothing is stranded by a mode switch.
+ * Counts that have not loaded yet hide platform queues; fee pages stay hidden until
+ * fee work is known open, matching the menu.
+ */
+export function moneyPageHidden(
+  mode: 'Platform' | 'Direct' | undefined,
+  open: AdminOpenItems | undefined,
+  to: string,
+): boolean {
+  const direct = mode === 'Direct';
+  const feeWorkOpen = !!open && open.pendingFeeReceipts + open.overdueFeeStatements > 0;
+  if (FEE_PAGES.includes(to)) return !direct && !feeWorkOpen;
+  const queue = PLATFORM_QUEUES[to];
+  return !!queue && direct && !!open && open[queue] === 0;
+}
+
+/**
  * W7.3: the menu for the active payment mode. In Direct mode the platform's own money queues (payments,
  * payouts, refunds) are hidden once they are empty; in Platform mode the fee pages are hidden unless fee
  * work is still open. A queue with items is always shown, so nothing is stranded by a mode switch.
  * Counts that have not loaded yet hide nothing.
  */
 export function navItemsFor(mode: 'Platform' | 'Direct' | undefined, open: AdminOpenItems | undefined): NavItem[] {
-  const direct = mode === 'Direct';
-  const feeWorkOpen = !!open && open.pendingFeeReceipts + open.overdueFeeStatements > 0;
-  return navItems.filter((item) => {
-    if (FEE_PAGES.includes(item.to)) return direct || feeWorkOpen;
-    const queue = PLATFORM_QUEUES[item.to];
-    if (queue && direct && open) return open[queue] > 0;
-    return true;
-  });
+  return navItems.filter((item) => !moneyPageHidden(mode, open, item.to));
 }

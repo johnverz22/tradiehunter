@@ -2,6 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 
 import AdminLayout from './layout/AdminLayout';
+import { PaymentModeGate } from './layout/PaymentModeGate';
 import { AdminLogin } from './features/auth/AdminLogin';
 import { StaffActivate } from './features/auth/pages/StaffActivate';
 import Forbidden from './pages/Forbidden';
@@ -161,17 +162,80 @@ function App() {
           <Route path="applications" element={<ApplicationList />} />
           <Route path="applications/:userId" element={<ApplicationDetail />} />
           <Route path="credentials" element={<CredentialQueue />} />
-          <Route path="payments" element={<PaymentQueue />} />
-          <Route path="payments/overdue" element={<OverduePayments />} />
-          <Route path="payouts" element={<PayoutQueue />} />
-          <Route path="payouts/batches" element={<PayoutBatches />} />
-          <Route path="payouts/batches/:id" element={<PayoutBatchDetail />} />
+          <Route
+            path="payments"
+            element={
+              <PaymentModeGate to="/payments">
+                <PaymentQueue />
+              </PaymentModeGate>
+            }
+          />
+          <Route
+            path="payments/overdue"
+            element={
+              <PaymentModeGate to="/payments">
+                <OverduePayments />
+              </PaymentModeGate>
+            }
+          />
+          <Route
+            path="payouts"
+            element={
+              <PaymentModeGate to="/payouts">
+                <PayoutQueue />
+              </PaymentModeGate>
+            }
+          />
+          <Route
+            path="payouts/batches"
+            element={
+              <PaymentModeGate to="/payouts">
+                <PayoutBatches />
+              </PaymentModeGate>
+            }
+          />
+          <Route
+            path="payouts/batches/:id"
+            element={
+              <PaymentModeGate to="/payouts">
+                <PayoutBatchDetail />
+              </PaymentModeGate>
+            }
+          />
           <Route path="disputes" element={<Disputes />} />
           <Route path="disputes/:jobId" element={<DisputeDetail />} />
-          <Route path="refunds" element={<RefundQueue />} />
-          <Route path="fee-statements" element={<FeeStatements />} />
-          <Route path="fee-statements/:id" element={<FeeStatementDetail />} />
-          <Route path="fee-ledger" element={<FeeLedger />} />
+          <Route
+            path="refunds"
+            element={
+              <PaymentModeGate to="/refunds">
+                <RefundQueue />
+              </PaymentModeGate>
+            }
+          />
+          <Route
+            path="fee-statements"
+            element={
+              <PaymentModeGate to="/fee-statements">
+                <FeeStatements />
+              </PaymentModeGate>
+            }
+          />
+          <Route
+            path="fee-statements/:id"
+            element={
+              <PaymentModeGate to="/fee-statements">
+                <FeeStatementDetail />
+              </PaymentModeGate>
+            }
+          />
+          <Route
+            path="fee-ledger"
+            element={
+              <PaymentModeGate to="/fee-ledger">
+                <FeeLedger />
+              </PaymentModeGate>
+            }
+          />
           <Route path="audit-logs" element={<AuditLogs />} />
           <Route path="settings" element={<Settings />} />
           <Route path="settings/services" element={<Services />} />

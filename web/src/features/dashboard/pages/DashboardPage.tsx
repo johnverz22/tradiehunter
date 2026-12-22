@@ -14,6 +14,7 @@ import { useJobList } from '../../jobs/hooks/useJobs';
 import { useDisputeList } from '../../disputes/hooks/useDisputes';
 import { useUserList } from '../../users/hooks/useUsers';
 import { useCredentialQueue } from '../../credentials/hooks/useCredentials';
+import { usePaymentSettings } from '../../settings/hooks/usePaymentSettings';
 import type { AdminJobSummary, AdminUserListItem, AdminDisputeListItem } from '../../../services/adminApi';
 
 function describeStatsError(error: unknown): string {
@@ -67,6 +68,11 @@ export const DashboardPage: React.FC = () => {
   // P8-08: marketplace-health metrics
   const { data: metrics } = useDashboardMetrics();
   const window30 = metrics?.last30Days;
+
+  // W7.3: in Direct mode the platform never verifies homeowner payments, so the
+  // payment metrics don't apply. Mode not loaded yet → keep showing them.
+  const { data: paymentSettings } = usePaymentSettings();
+  const directMode = paymentSettings?.mode === 'Direct';
 
   // Same query the Credentials page uses
   const { data: credentialQueue } = useCredentialQueue({ page: 1, pageSize: 1 });
@@ -287,14 +293,18 @@ export const DashboardPage: React.FC = () => {
               label="Activation rate"
               value={`${window30.activationRatePct.toFixed(1)}%`}
             />
-            <StatCard
-              label="Match → payment"
-              value={formatHours(window30.avgMatchToAwaitingPaymentHours)}
-            />
-            <StatCard
-              label="Payment verification"
-              value={formatHours(window30.avgPaymentVerificationHours)}
-            />
+            {!directMode && (
+              <>
+                <StatCard
+                  label="Match → payment"
+                  value={formatHours(window30.avgMatchToAwaitingPaymentHours)}
+                />
+                <StatCard
+                  label="Payment verification"
+                  value={formatHours(window30.avgPaymentVerificationHours)}
+                />
+              </>
+            )}
             <StatCard
               label="Tradie response"
               value={`${window30.tradieResponseRatePct.toFixed(1)}%`}

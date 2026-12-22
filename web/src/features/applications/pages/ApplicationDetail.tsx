@@ -26,6 +26,7 @@ import {
   useVerifyBank,
 } from '../../users/hooks/useUsers';
 import { BankAccountReviewModal } from '../../payouts/components/BankAccountReviewModal';
+import { usePaymentSettings } from '../../settings/hooks/usePaymentSettings';
 import { useUserRealtime } from '../../users/hooks/useUserRealtime';
 import { EligibilityReasonsList } from '../../users/components/EligibilityReasons';
 import type { ApplicationCredential } from '../../../services/adminApi';
@@ -56,6 +57,9 @@ type Dialog =
 export const ApplicationDetail: React.FC = () => {
   const { userId = '' } = useParams<{ userId: string }>();
   const { data, isLoading, isError, error, refetch } = useApplication(userId);
+  // In Direct mode these bank details are the pay-to account shown to the homeowner.
+  const { data: paymentSettings } = usePaymentSettings();
+  const directMode = paymentSettings?.mode === 'Direct';
   const claimMutation = useClaimApplication();
   const releaseMutation = useReleaseApplication();
   const reviewMutation = useReviewCredential();
@@ -181,7 +185,7 @@ export const ApplicationDetail: React.FC = () => {
     ? ''
     : dialog.kind === 'approve'
       ? dialog.credential.type === 'Identity'
-        ? 'The tradie becomes verified. Check the name matches their profile and payout account name.'
+        ? 'The tradie becomes verified. Check the name matches their profile and bank account name.'
         : dialog.credential.type === 'License'
           ? 'It unlocks only the services that need a licence from the board you enter. Check the public register first.'
           : dialog.credential.type === 'Insurance'
@@ -414,7 +418,7 @@ export const ApplicationDetail: React.FC = () => {
 
       <section className="card">
         <div className="card-head">
-          <h2>Payout account</h2>
+          <h2>{directMode ? 'Pay-to bank details' : 'Payout account'}</h2>
           <StatusBadge status={data.bankAccountVerified ? 'Verified' : 'Unverified'} />
         </div>
         <div className="card-body stack">
@@ -436,7 +440,7 @@ export const ApplicationDetail: React.FC = () => {
               </div>
             </>
           ) : (
-            <p className="muted">No payout details added yet.</p>
+            <p className="muted">No bank details added yet.</p>
           )}
         </div>
       </section>
@@ -455,7 +459,7 @@ export const ApplicationDetail: React.FC = () => {
               await bankMutation.mutateAsync({ id: userId, verified, note: bankNote });
               setMessage({
                 tone: 'success',
-                text: verified ? 'Payout account confirmed.' : 'Payout check withdrawn.',
+                text: verified ? 'Bank details confirmed.' : 'Bank check withdrawn.',
               });
               setBankReview(false);
             } catch (err) {
