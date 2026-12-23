@@ -245,6 +245,7 @@ class _HoDirectPaymentScreenState extends ConsumerState<HoDirectPaymentScreen>
               THKeyValue(
                 'TradieHunter fee',
                 formatMoney(summary.homeownerFee),
+                key: const Key('direct_fee_notice'),
                 bold: true,
                 divider: true,
               ),

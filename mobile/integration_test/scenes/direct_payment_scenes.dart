@@ -94,12 +94,7 @@ Future<void> directPaymentTradieConfirm(
 
   await Demo.waitSignal(tester, 'direct_receipt_uploaded');
   await Demo.step('tradie', 'Tradie: checks receipt and confirms payment');
-  appRouter.go('/jobs/$jobId/direct-payment');
-  await Demo.until(
-    tester,
-    () async =>
-        find.byKey(const Key('direct_receipts_card')).evaluate().isNotEmpty,
-  );
+  appRouter.go('/tradie/jobs/$jobId');
 
   final summary = await ApiHelper.getDirectSummary(jobId, tradie);
   final receipts = (summary['receipts'] as List?) ?? [];
@@ -109,6 +104,10 @@ Future<void> directPaymentTradieConfirm(
   );
   final rid = pending['id'];
   if (rid != null) {
+    await Demo.until(
+      tester,
+      () async => find.byKey(Key('direct_confirm_$rid')).evaluate().isNotEmpty,
+    );
     if (await Demo.tapKey(tester, 'direct_confirm_$rid')) {
       await Demo.tapKey(tester, 'direct_confirm_yes');
     }
@@ -130,12 +129,7 @@ Future<void> directPaymentTradieRejectTwice(
 
   await Demo.step('tradie', 'Tradie: rejects receipt twice with a reason');
   for (var round = 1; round <= 2; round++) {
-    appRouter.go('/jobs/$jobId/direct-payment');
-    await Demo.until(
-      tester,
-      () async =>
-          find.byKey(const Key('direct_receipts_card')).evaluate().isNotEmpty,
-    );
+    appRouter.go('/tradie/jobs/$jobId');
     final summary = await ApiHelper.getDirectSummary(jobId, tradie);
     final receipts = (summary['receipts'] as List?) ?? [];
     final pending = receipts.cast<Map<String, dynamic>>().firstWhere(
@@ -143,6 +137,12 @@ Future<void> directPaymentTradieRejectTwice(
       orElse: () => <String, dynamic>{},
     );
     final rid = pending['id'];
+    if (rid != null) {
+      await Demo.until(
+        tester,
+        () async => find.byKey(Key('direct_reject_$rid')).evaluate().isNotEmpty,
+      );
+    }
     if (rid != null && await Demo.tapKey(tester, 'direct_reject_$rid')) {
       final reasonField = find.byKey(const Key('reason_field'));
       if (reasonField.evaluate().isNotEmpty) {

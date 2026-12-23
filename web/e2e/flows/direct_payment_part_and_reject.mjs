@@ -13,15 +13,17 @@ export default async function run(ctx) {
     await ctx.page.locator('h1, h2, h3').first().waitFor({ state: 'visible', timeout: 15_000 });
     await ctx.beat(1.5);
 
-    const resolveBtn = ctx.page.getByRole('button', { name: /complete|resolve|no action/i }).first();
-    await resolveBtn.waitFor({ state: 'visible', timeout: 10_000 });
-    await ctx.click(resolveBtn);
+    // Direct-payment disputes offer staff money decisions, not refund actions.
+    // Receipts were rejected, so "Payment received" needs an admin note.
+    const note = ctx.page.getByLabel(/admin note/i);
+    await note.waitFor({ state: 'visible', timeout: 10_000 });
+    await ctx.type(note, 'Tradie confirms the money arrived; closing as paid.');
+
+    await ctx.click(ctx.page.getByRole('button', { name: 'Payment received', exact: true }));
 
     const dialog = ctx.page.getByRole('dialog');
-    if (await dialog.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true).catch(() => false)) {
-      const confirmBtn = dialog.getByRole('button', { name: /complete|resolve|confirm|no action/i }).first();
-      await ctx.click(confirmBtn);
-    }
+    await dialog.waitFor({ state: 'visible', timeout: 10_000 });
+    await ctx.click(dialog.getByRole('button', { name: 'Payment received', exact: true }));
     await ctx.beat(2);
   });
 

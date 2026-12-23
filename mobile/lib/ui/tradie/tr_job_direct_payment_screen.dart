@@ -50,7 +50,9 @@ class _TrJobDirectPaymentScreenState
     super.didUpdateWidget(oldWidget);
     // A status event (receipt sent, confirmed, auto-confirmed) re-reads the
     // receipts so the list never shows a stale state.
-    if (oldWidget.job.status != widget.job.status) _notifier.load();
+    if (oldWidget.job.status != widget.job.status) {
+      Future.microtask(() => _notifier.load());
+    }
   }
 
   void _refreshJob() => ref.invalidate(trJobDetailProvider(widget.job.id));

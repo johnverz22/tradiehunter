@@ -86,7 +86,7 @@ export default async function run(ctx) {
       await matches.waitFor({ state: 'visible', timeout: 10_000 });
       await ctx.click(matches);
       await ctx.click(matches);
-      await page.getByText('Payout account confirmed.').first().waitFor({ state: 'visible', timeout: 15_000 });
+      await page.getByText('Bank details confirmed.').first().waitFor({ state: 'visible', timeout: 15_000 });
       // The modal closes on success; reopen it — the verified account offers "Withdraw check".
       await ctx.click(card.getByRole('button', { name: 'Review', exact: true }));
       await bankDialog.getByRole('button', { name: 'Withdraw check', exact: true }).waitFor({ state: 'visible', timeout: 10_000 });

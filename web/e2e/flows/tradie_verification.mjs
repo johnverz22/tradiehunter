@@ -109,7 +109,7 @@ export default async function run(ctx) {
     await matches.waitFor({ state: 'visible', timeout: 10_000 });
     await ctx.click(matches);
     await ctx.click(matches);
-    await ctx.page.getByText('Payout account confirmed.').first().waitFor({ state: 'visible', timeout: 15_000 });
+    await ctx.page.getByText('Bank details confirmed.').first().waitFor({ state: 'visible', timeout: 15_000 });
     await ctx.beat(1.5);
   });
 }
