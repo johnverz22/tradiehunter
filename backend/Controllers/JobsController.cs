@@ -480,6 +480,41 @@ public class JobsController : ControllerBase
         }
     }
 
+    // ── GET/POST /api/jobs/{id}/completion-feedback ───────────────────────────
+    // P14 (R4.2): the booking homeowner only.
+
+    [HttpGet("{id:int}/completion-feedback")]
+    public async Task<IActionResult> GetCompletionFeedback(
+        int id, [FromServices] ICompletionFeedbackService feedback, CancellationToken ct)
+    {
+        var userId = GetUserId();
+        if (userId == null) return Unauthorized();
+
+        try { return Ok(await feedback.GetAsync(id, userId, ct)); }
+        catch (KeyNotFoundException) { return NotFound(); }
+    }
+
+    [HttpPost("{id:int}/completion-feedback")]
+    public async Task<IActionResult> SubmitCompletionFeedback(
+        int id, [FromBody] CompletionFeedbackRequest request,
+        [FromServices] ICompletionFeedbackService feedback, CancellationToken ct)
+    {
+        var userId = GetUserId();
+        if (userId == null) return Unauthorized();
+
+        try { return Ok(await feedback.SubmitAsync(id, userId, request, ct)); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (BusinessRuleException ex) when (ex.Code == CompletionFeedbackService.InvalidCode)
+        {
+            return BadRequest(ApiError.From(ex.Code, ex.Message));
+        }
+        catch (BusinessRuleException ex) { return Conflict(ApiError.From(ex.Code, ex.Message)); }
+        catch (DbUpdateException)
+        {
+            return Conflict(ApiError.From("completion_feedback_conflict", "Feedback was just sent. Refresh and try again."));
+        }
+    }
+
     // ── GET/POST /api/jobs/{id}/credential-check ──────────────────────────────
     // P14 (C3.2): the booking homeowner only.
 

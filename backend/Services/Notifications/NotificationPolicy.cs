@@ -241,7 +241,7 @@ public static class NotificationPolicy
         Def(NotificationEvents.JobNeedsReview, Staff, false, EmailPolicy.Always, "Auto-complete escalated a job for staff review."),
         Def(NotificationEvents.PayoutBatchReady, Staff, false, EmailPolicy.Always, "A payout batch is ready to process."),
         Def(NotificationEvents.PayoutBatchCompleted, Staff, false, EmailPolicy.Always, "A payout batch was completed."),
-        Def(NotificationEvents.TradieReportStaffAlert, Staff, false, EmailPolicy.Always, "A homeowner reported a tradie's credentials."),
+        Def(NotificationEvents.TradieReportStaffAlert, Staff, false, EmailPolicy.Always, "A homeowner reported a tradie."),
         Def(NotificationEvents.AccountFlagThreshold, Staff, false, EmailPolicy.Always, "An account flag reached its threshold."),
     };
 

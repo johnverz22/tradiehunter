@@ -274,6 +274,7 @@ builder.Services.AddScoped<IPlatformSettings, PlatformSettings>();
 builder.Services.AddScoped<IPaymentSettings, PaymentSettings>();
 builder.Services.AddScoped<IVerificationSettings, VerificationSettings>();
 builder.Services.AddScoped<ICredentialCheckService, CredentialCheckService>(); // P14 C3.2
+builder.Services.AddScoped<ICompletionFeedbackService, CompletionFeedbackService>(); // P14 R4.2
 builder.Services.AddScoped<ICancellationFeeService, CancellationFeeService>();
 builder.Services.AddScoped<IDisputeService, DisputeService>();
 builder.Services.AddScoped<IAccountFlagService, AccountFlagService>();

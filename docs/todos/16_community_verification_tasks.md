@@ -44,9 +44,11 @@ Written without a build (no NuGet access): run `dotnet build`, `dotnet test`, ap
 ## Phase 4 — feedback and reports
 Done when: every report reaches staff once and is listed on the tradie's profile.
 - [x] R4.1 Migration: `tradie_reports` (job unique). Landed with C3.1 because reject creates a report
-- [ ] R4.2 `POST /api/jobs/{id}/completion-feedback`; report only for a written concern, or "No" with declared insurance
-- [ ] R4.3 Staff alert (bell and email; done for rejected checks); `GET /api/admin/users/{id}/reports`; mark reviewed
-- [ ] R4.4 Tests: one per job, only the booking homeowner, "No" without declared insurance makes no report
+- [x] R4.2 `POST /api/jobs/{id}/completion-feedback`; report only for a written concern, or "No" with declared insurance
+- [x] R4.3 Staff alert (bell and email; done for rejected checks); `GET /api/admin/users/{id}/reports`; mark reviewed
+- [x] R4.4 Tests: one per job, only the booking homeowner, "No" without declared insurance makes no report
+
+Phase 4 written without a build: run `dotnet build` and `dotnet test`. No migration. Feedback is offered on flow v2 `Completed` jobs while the setting is off. "Listed on the profile" is API only until A6.1.
 
 ## Phase 5 — warnings and disputes
 Done when: a warned tradie can dispute in the app and staff can decide it.

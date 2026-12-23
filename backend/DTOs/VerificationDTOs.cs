@@ -55,3 +55,32 @@ public class VerificationConfigDto
 {
     public bool AdminEnabled { get; set; }
 }
+
+/// <summary>P14: GET/POST /api/jobs/{id}/completion-feedback.</summary>
+public class CompletionFeedbackDto
+{
+    public int JobId { get; set; }
+    public bool CanSubmit { get; set; }
+    public string? InsuranceAnswer { get; set; }
+    public DateTime? AnsweredAtUtc { get; set; }
+}
+
+public class CompletionFeedbackRequest
+{
+    /// <summary>"Yes", "No" or "DidNotAsk". Optional if a concern is given.</summary>
+    public string? InsuranceAnswer { get; set; }
+    public string? Concern { get; set; }
+}
+
+/// <summary>P14: a report as staff see it.</summary>
+public class TradieReportDto
+{
+    public int Id { get; set; }
+    public int JobId { get; set; }
+    public string? JobTitle { get; set; }
+    public string Type { get; set; } = string.Empty;
+    public string Text { get; set; } = string.Empty;
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime? ReviewedAtUtc { get; set; }
+    public string? ReviewedById { get; set; }
+}
