@@ -350,7 +350,7 @@ The escalate sheet and the job's payment screen carry a static "Need help?" card
 
 The platform does not see the transfer between homeowner and tradie, only receipts and confirmations. Fee collection relies on the weekly statement, reminders and the freeze. Off-platform dealing after an introduction cannot be detected. Reconsider commission vs subscription if diversion appears ([MVP §5](MVP.md#5-explicitly-out-of-scope)).
 
-## 16. Community verification (P14): planned, not built
+## 16. Community verification (P14): settings and declared credentials built; the rest planned
 
 For the initial stage staff do not check tradie credentials before they work. Tradies declare them, the homeowner checks them on the job, and staff act on reports. The existing staff review (§3, §8, §9) stays in the code and is turned on or off by one setting.
 
@@ -391,6 +391,7 @@ Stored in `PlatformSettings`; a missing row means the default.
 - **Insurance and required certificates.** A `Declared` credential is enough to be matched. Insurance takes an expiry date and sets `HasInsurance`.
 - **Gates.** `TradieEligibility`, matching, the tradie list, the board, quotes and notifications accept `Approved` or `Declared`. Board, service link and expiry rules are unchanged, and the expiry job covers declared items.
 - **Existing items.** Pending licence, insurance and certificate uploads become `Declared` if they have the fields above; otherwise the tradie is asked to complete them. `Rejected` items stay rejected.
+- **Rejected licence.** Declaring a licence number that staff rejected stays `Pending` until staff decide.
 - **Staff queue.** Credential and application queues are hidden unless they hold open items. Bank account checks, payment checks and disputes are unchanged.
 
 ### Switching the setting back on
@@ -453,6 +454,7 @@ The landing page and app copy must stop saying tradies are "licence-checked" or 
 | Endpoint | Who |
 |---|---|
 | `GET`/`PUT /api/admin/settings/verification` | Staff, Superadmin |
+| `POST /api/tradie/credentials` (existing, multipart) takes an optional file plus `licenceBoard`, `licenceClass`, `licenceNumber`, `expiresOn` while the setting is off | Tradie |
 | `GET`/`POST /api/jobs/{id}/credential-check` | Booking homeowner |
 | `POST /api/jobs/{id}/completion-feedback {insurance?, concern?}` | Booking homeowner, after `Completed` |
 | `GET /api/admin/users/{id}/reports`, `POST /api/admin/reports/{id}/reviewed` | Staff, Superadmin |

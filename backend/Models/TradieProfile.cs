@@ -30,6 +30,9 @@ public class TradieProfile
 
     public bool IsVerified { get; set; } = false;
     
+    /// <summary>P14: null until someone, or the automatic approval, has decided.</summary>
+    public VerificationSource? VerificationSource { get; set; }
+
     public bool IsAvailable { get; set; } = true;
 
     /// <summary>

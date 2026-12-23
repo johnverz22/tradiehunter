@@ -32,7 +32,7 @@ public static class LicenceRules
 
     public static bool Satisfies(TradieCredential c, string? serviceBoard, DateTime nowUtc, int? serviceId = null) =>
         (serviceId == null || CoversService(c, serviceId.Value, LegacyFallbackEnabled)) &&
-        c.Status == Enums.CredentialStatus.Approved &&
+        CredentialStatuses.Counts(c.Status) &&
         c.Type == Enums.CredentialType.License &&
         (serviceBoard == null || c.LicenceBoard == serviceBoard) &&
         (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > nowUtc);
@@ -44,7 +44,7 @@ public static class LicenceRules
     /// look at <c>License</c> credentials, so the two never mix.
     /// </summary>
     public static bool IsCurrentInsurance(TradieCredential c, DateTime nowUtc) =>
-        c.Status == Enums.CredentialStatus.Approved &&
+        CredentialStatuses.Counts(c.Status) &&
         c.Type == Enums.CredentialType.Insurance &&
         (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > nowUtc);
 }

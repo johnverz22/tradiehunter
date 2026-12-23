@@ -130,9 +130,8 @@ public static class TradieEligibility
             var licBoard = LicenceRules.NormaliseBoard(licenceService.LicenceBoard);
             var licNow = DateTime.UtcNow;
             var licLegacy = LicenceRules.LegacyFallbackEnabled;
-            var licensed = await db.TradieCredentials.AnyAsync(c =>
+            var licensed = await db.TradieCredentials.WhereCounts().AnyAsync(c =>
                 c.TradieProfile.UserId == tradieId &&
-                c.Status == CredentialStatus.Approved &&
                 c.Type == CredentialType.License &&
                 (c.ServiceId == serviceId || (c.ServiceId == null && licLegacy)) &&
                 (licBoard == null || c.LicenceBoard == licBoard) &&
@@ -141,7 +140,7 @@ public static class TradieEligibility
                 return IneligibilityReason.NotLicensed;
         }
 
-        // 13b A10: a service staff marked "requires insurance" needs a current approved certificate.
+        // 13b A10: a service staff marked "requires insurance" needs a current approved or declared certificate.
         // HasInsurance is kept in step with the certificates (review and the expiry job).
         if (gates is { RequiresInsurance: true })
         {
@@ -173,9 +172,8 @@ public static class TradieEligibility
         var reqLegacy = LicenceRules.LegacyFallbackEnabled;
         foreach (var requiredType in requiredTypes)
         {
-            var holds = await db.TradieCredentials.AnyAsync(c =>
+            var holds = await db.TradieCredentials.WhereCounts().AnyAsync(c =>
                 c.TradieProfile.UserId == tradieId &&
-                c.Status == CredentialStatus.Approved &&
                 c.Type == requiredType &&
                 (c.ServiceId == serviceId || (c.ServiceId == null && (reqLegacy || requiredType == CredentialType.Other))) &&
                 (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > reqNow));

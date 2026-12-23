@@ -161,25 +161,31 @@ public class TradieController : ControllerBase
     [HttpPost("credentials")]
     [RequestSizeLimit(MaxCredentialBytes + 4096)]
     public async Task<IActionResult> UploadCredential(
-        [FromForm] IFormFile file, [FromForm] string type, [FromForm] int? serviceId = null)
+        [FromForm] IFormFile? file, [FromForm] string type, [FromForm] int? serviceId = null,
+        [FromForm] string? licenceBoard = null, [FromForm] string? licenceClass = null,
+        [FromForm] string? licenceNumber = null, [FromForm] DateTime? expiresOn = null)
     {
         var userId = CurrentUserId;
         if (userId is null) return Unauthorized();
 
-        if (file is null || file.Length == 0)
+        // P14: the file may be left out while staff verification is off; an empty one is still refused.
+        if (file is { Length: 0 })
             return BadRequest(new { message = "No file provided." });
-        if (file.Length > MaxCredentialBytes)
+        if (file?.Length > MaxCredentialBytes)
             return BadRequest(new { message = "File exceeds the 10 MB limit." });
         if (string.IsNullOrWhiteSpace(type))
             return BadRequest(new { message = "Credential type is required (License, Insurance, Certification, Other)." });
 
         var result = await _profiles.UploadCredentialAsync(
-            userId, file.OpenReadStream(), file.FileName, file.ContentType, type, serviceId);
+            userId, file?.OpenReadStream(), file?.FileName, file?.ContentType, type, serviceId,
+            new CredentialDeclaration(licenceBoard, licenceClass, licenceNumber, expiresOn));
 
         if (!result.Succeeded)
             return result.Error switch
             {
                 "NotTradie" => Forbid(),
+                "FileRequired" => BadRequest(new { message = "No file provided." }),
+                "InvalidDeclaration" => BadRequest(new { code = "invalid_declaration", message = result.Message }),
                 "InvalidType" => BadRequest(new { message = "Unknown credential type." }),
                 "InvalidService" => BadRequest(new { message = "That service does not exist." }),
                 "ServiceNotAllowed" => BadRequest(new { message = "Only a licence, insurance or certification can be linked to a service." }),

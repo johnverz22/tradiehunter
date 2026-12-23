@@ -50,6 +50,8 @@ public class ApplicationDetailDto
     public string? BusinessName { get; set; }
     public string? RegistrationNumber { get; set; }
     public bool IsVerified { get; set; }
+    /// <summary>P14: "Staff", "Auto" or null.</summary>
+    public string? VerificationSource { get; set; }
 
     public TradieReadinessDto Readiness { get; set; } = new();
     public int WaitingMinutes { get; set; }

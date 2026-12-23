@@ -258,9 +258,11 @@ export const CredentialsCard: React.FC<{
           columns={credentialColumns}
           rows={credentials}
           getRowKey={(c) => c.id}
-          onRowClick={(c) => (c.status === 'Pending' ? openReview(c) : setViewing(c))}
+          onRowClick={(c) =>
+            c.status === 'Pending' || c.status === 'Declared' ? openReview(c) : setViewing(c)
+          }
           rowActions={(c) =>
-            c.status === 'Pending'
+            c.status === 'Pending' || c.status === 'Declared'
               ? [{ label: 'Review', onClick: () => openReview(c), primary: true }]
               : [{ label: 'View document', onClick: () => setViewing(c), primary: true }]
           }

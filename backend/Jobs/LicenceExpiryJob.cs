@@ -35,12 +35,14 @@ public class LicenceExpiryJob
         var due = await _db.TradieCredentials
             .Include(c => c.TradieProfile).ThenInclude(p => p.User)
             .Where(c => (c.Type == CredentialType.License || c.Type == CredentialType.Insurance) &&
-                        c.Status == CredentialStatus.Approved &&
+                        (c.Status == CredentialStatus.Approved || c.Status == CredentialStatus.Declared) &&
                         c.LicenceExpiresUtc != null && c.LicenceExpiresUtc <= horizon &&
                         c.LicenceExpiresUtc >= staleBefore &&
                         c.ExpiredNoticeSentUtc == null)
             .ToListAsync(ct);
 
+        // P14: the wording depends on whether a renewal waits for staff.
+        var adminEnabled = await VerificationSettings.IsAdminEnabledAsync(_db, ct);
         var sent = 0;
         foreach (var c in due)
         {
@@ -61,9 +63,9 @@ public class LicenceExpiryJob
                 if (isInsurance)
                 {
                     // A9: expiry drops the badge, unless another current certificate remains.
-                    c.TradieProfile.HasInsurance = await _db.TradieCredentials.AnyAsync(o =>
+                    c.TradieProfile.HasInsurance = await _db.TradieCredentials.WhereCounts().AnyAsync(o =>
                         o.TradieProfileId == c.TradieProfileId && o.Id != c.Id &&
-                        o.Type == CredentialType.Insurance && o.Status == CredentialStatus.Approved &&
+                        o.Type == CredentialType.Insurance &&
                         (o.LicenceExpiresUtc == null || o.LicenceExpiresUtc > now), ct);
                     pausedText = c.TradieProfile.HasInsurance
                         ? "Another current certificate keeps your insurance badge."
@@ -74,7 +76,7 @@ public class LicenceExpiryJob
                     var paused = await PausedServicesAsync(c, now, ct);
                     pausedText = paused.Count == 0
                         ? "No services were affected."
-                        : $"These services are paused until a new licence is approved: {string.Join(", ", paused)}.";
+                        : $"These services are paused until {(adminEnabled ? "a new licence is approved" : "you add your renewed licence")}: {string.Join(", ", paused)}.";
                 }
 
                 await _notifications.NotifyAsync(
@@ -132,9 +134,9 @@ public class LicenceExpiryJob
         var rates = await _db.TradieRates.Include(r => r.Service)
             .Where(r => r.TradieProfileId == expired.TradieProfileId && r.Service.RequiresLicence)
             .ToListAsync(ct);
-        var others = await _db.TradieCredentials
+        var others = await _db.TradieCredentials.WhereCounts()
             .Where(c => c.TradieProfileId == expired.TradieProfileId && c.Id != expired.Id &&
-                        c.Type == CredentialType.License && c.Status == CredentialStatus.Approved &&
+                        c.Type == CredentialType.License &&
                         (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > now))
             .ToListAsync(ct);
 

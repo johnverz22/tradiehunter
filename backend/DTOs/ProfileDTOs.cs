@@ -156,7 +156,9 @@ public class TradieCredentialDto
 public class CredentialUploadResult
 {
     public TradieCredentialDto? Credential { get; set; }
-    /// <summary>One of: NotTradie, InvalidType, InvalidFile, InvalidService, ServiceNotAllowed.</summary>
+    /// <summary>One of: NotTradie, InvalidType, InvalidFile, InvalidService, ServiceNotAllowed, FileRequired, InvalidDeclaration.</summary>
     public string? Error { get; set; }
+    /// <summary>What to tell the tradie, for InvalidDeclaration.</summary>
+    public string? Message { get; set; }
     public bool Succeeded => Credential is not null;
 }

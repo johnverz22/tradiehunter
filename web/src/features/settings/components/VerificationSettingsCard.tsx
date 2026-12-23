@@ -57,8 +57,8 @@ export const VerificationSettingsCard: React.FC = () => {
         {data && (
           <form onSubmit={handleSubmit(onSubmit)} className="stack" noValidate>
             <Banner variant="error">
-              Community verification is not built yet. These settings are saved but change nothing.
-              Staff verification still applies.
+              Community verification is only partly built. With staff checks off, declared
+              credentials count at once, and the homeowner check and reports are not available yet.
             </Banner>
 
             <label className="choice">

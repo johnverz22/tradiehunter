@@ -348,6 +348,7 @@ builder.Services.AddScoped<FixoApi.Jobs.EmailBounceReportJob>();
 
 // Admin seed — creates the default admin user on first startup if it doesn't exist.
 builder.Services.AddHostedService<AdminSeedService>();
+builder.Services.AddHostedService<DeclaredVerificationStartup>(); // P14 E2.4
 
 // P8-05: expires Requested jobs left untouched past the threshold.
 builder.Services.AddHostedService<ExpirationWorker>();

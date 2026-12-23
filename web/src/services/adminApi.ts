@@ -289,6 +289,7 @@ export interface ApplicationDetail {
   verifiedOverrideReason?: string | null;
   verifiedOverrideAtUtc?: string | null;
   verifiedOverrideByName?: string | null;
+  verificationSource?: 'Staff' | 'Auto' | null;
   bankAccountName?: string | null;
   bankAccountMasked?: string | null;
   bankAccountVerified: boolean;

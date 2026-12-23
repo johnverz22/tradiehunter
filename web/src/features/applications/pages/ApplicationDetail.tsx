@@ -47,6 +47,10 @@ import {
 
 const NOTE_MAX = 500;
 
+/** P14: Declared items count already but still wait for staff. */
+const isOpen = (status: string) => status === 'Pending' || status === 'Declared';
+const isCounting = (status: string) => status === 'Approved' || status === 'Declared';
+
 type Dialog =
   | { kind: 'approve'; credential: ApplicationCredential }
   | { kind: 'reject'; credential: ApplicationCredential }
@@ -152,11 +156,12 @@ export const ApplicationDetail: React.FC = () => {
         overrideMutation.mutateAsync({ id: userId, reason: note.trim() }),
       );
     }
-    return run('Manual verification removed.', () =>
+    return run(isAuto ? 'Automatic verification removed.' : 'Manual verification removed.', () =>
       revokeMutation.mutateAsync({ id: userId, reason: note.trim() }),
     );
   };
 
+  const isAuto = data.verificationSource === 'Auto' && data.isVerified;
   const needsLicence = dialog?.kind === 'approve' && dialog.credential.type === 'License';
   const needsInsurance = dialog?.kind === 'approve' && dialog.credential.type === 'Insurance';
   const licenceError = needsLicence
@@ -179,7 +184,7 @@ export const ApplicationDetail: React.FC = () => {
         ? `Reject ${dialog.credential.type.toLowerCase()}?`
         : dialog.kind === 'override'
           ? `Verify ${data.tradieName} manually?`
-          : `Remove manual verification for ${data.tradieName}?`;
+          : `Remove ${isAuto ? 'automatic' : 'manual'} verification for ${data.tradieName}?`;
 
   const dialogMessage = !dialog
     ? ''
@@ -305,7 +310,7 @@ export const ApplicationDetail: React.FC = () => {
                   {formatDate(c.licenceExpiresUtc)}
                 </p>
               )}
-              {c.type === 'Insurance' && c.status === 'Approved' && c.licenceExpiresUtc && (
+              {c.type === 'Insurance' && isCounting(c.status) && c.licenceExpiresUtc && (
                 <p className="t-meta muted">Insurance expires {formatDate(c.licenceExpiresUtc)}</p>
               )}
               {c.status === 'Rejected' && c.rejectReason && (
@@ -313,7 +318,7 @@ export const ApplicationDetail: React.FC = () => {
                   Rejected{c.rejectReasonCode ? ` (${c.rejectReasonCode})` : ''}: {c.rejectReason}
                 </p>
               )}
-              {c.status === 'Pending' && (
+              {isOpen(c.status) && (
                 <div className="row">
                   <Button
                     kind="accent"
@@ -335,7 +340,7 @@ export const ApplicationDetail: React.FC = () => {
               )}
             </div>
           ))}
-          {claimedByOther && data.credentials.some((c) => c.status === 'Pending') && (
+          {claimedByOther && data.credentials.some((c) => isOpen(c.status)) && (
             <p className="t-meta muted">
               {data.claim?.claimedByName} is reviewing this. Take it over to approve or reject.
             </p>
@@ -396,20 +401,22 @@ export const ApplicationDetail: React.FC = () => {
               {data.verifiedOverrideByName ? ` by ${data.verifiedOverrideByName}` : ''} on{' '}
               {formatDate(data.verifiedOverrideAtUtc)}: {data.verifiedOverrideReason}
             </p>
+          ) : isAuto ? (
+            <p>Approved automatically. Staff have not checked this tradie yet.</p>
           ) : data.isVerified ? (
             <p>Verified through an approved Identity document.</p>
           ) : (
             <p className="muted">Not verified yet. Approving an Identity document verifies them.</p>
           )}
           <div className="row">
-            {!data.isVerified && (
+            {(!data.isVerified || isAuto) && (
               <Button kind="secondary" onClick={() => setDialog({ kind: 'override' })}>
                 Verify manually
               </Button>
             )}
-            {data.verifiedOverrideAtUtc && (
+            {(data.verifiedOverrideAtUtc || isAuto) && (
               <Button kind="secondary" onClick={() => setDialog({ kind: 'revoke' })}>
-                Remove manual verification
+                {isAuto ? 'Remove automatic verification' : 'Remove manual verification'}
               </Button>
             )}
           </div>

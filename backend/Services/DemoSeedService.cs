@@ -108,6 +108,7 @@ public class DemoSeedService : IHostedService
             TradeType       = "Plumber",
             BusinessName    = "Ruru Plumbing Ltd",
             IsVerified      = true,
+                VerificationSource = VerificationSource.Staff,
             IsAvailable     = true,
             Location        = Auck(174.7633, -36.8485), // Auckland CBD
             Address         = "12 Queen Street, Auckland CBD, Auckland 1010",

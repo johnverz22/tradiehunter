@@ -46,16 +46,33 @@ public class ApplicationReviewService : IApplicationReviewService
 
     public async Task<PagedResult<ApplicationListItemDto>> ListAsync(string staffId, int page, int pageSize)
     {
-        var waiting = _db.TradieCredentials
-            .Where(c => c.Status == CredentialStatus.Pending)
+        var adminEnabled = await VerificationSettings.IsAdminEnabledAsync(_db);
+        var open = await _db.TradieCredentials
+            .WhereAwaitingReview(adminEnabled)
             .GroupBy(c => c.TradieProfileId)
-            .Select(g => new { ProfileId = g.Key, Oldest = g.Min(c => c.SubmittedAtUtc), Count = g.Count() });
+            .Select(g => new { ProfileId = g.Key, Oldest = g.Min(c => c.SubmittedAtUtc), Count = g.Count() })
+            .ToListAsync();
+        var waiting = open.ToDictionary(w => w.ProfileId, w => (w.Oldest, w.Count));
 
-        var total = await waiting.CountAsync();
-        var rows = await waiting
+        // P14 E2.7: auto-approved tradies wait too, with or without documents.
+        if (adminEnabled)
+        {
+            var auto = await _db.TradieProfiles
+                .Where(p => p.VerificationSource == VerificationSource.Auto && p.IsVerified && p.User.EmailVerified)
+                .Select(p => new { p.Id, p.User.CreatedAtUtc })
+                .ToListAsync();
+            foreach (var a in auto)
+                waiting[a.Id] = waiting.TryGetValue(a.Id, out var w)
+                    ? (w.Oldest < a.CreatedAtUtc ? w.Oldest : a.CreatedAtUtc, w.Count)
+                    : (a.CreatedAtUtc, 0);
+        }
+
+        var total = waiting.Count;
+        var rows = waiting
+            .Select(w => new { ProfileId = w.Key, w.Value.Oldest, w.Value.Count })
             .OrderBy(w => w.Oldest).ThenBy(w => w.ProfileId)
             .Skip((page - 1) * pageSize).Take(pageSize)
-            .ToListAsync();
+            .ToList();
 
         var ids = rows.Select(r => r.ProfileId).ToList();
         var profiles = await _db.TradieProfiles
@@ -110,12 +127,18 @@ public class ApplicationReviewService : IApplicationReviewService
             .Where(r => r.TradieProfileId == p.Id).ToListAsync();
 
         var now = DateTime.UtcNow;
-        var oldestPending = creds.Where(c => c.Status == CredentialStatus.Pending)
+        var adminEnabled = await VerificationSettings.IsAdminEnabledAsync(_db);
+        var oldestPending = creds
+            .Where(c => c.Status == CredentialStatus.Pending ||
+                        (adminEnabled && c.Status == CredentialStatus.Declared))
             .Select(c => (DateTime?)c.SubmittedAtUtc).Min();
+        if (adminEnabled && p.VerificationSource == VerificationSource.Auto &&
+            (oldestPending is null || p.User.CreatedAtUtc < oldestPending))
+            oldestPending = p.User.CreatedAtUtc;
         var wait = ApplicationReview.Waiting(oldestPending, now);
         var serviceFacts = await CredentialServiceRules.LoadFactsAsync(_db);
         var offeredServiceIds = rates.Select(r => r.ServiceId).ToHashSet();
-        var held = creds.Where(c => c.Type == CredentialType.License && c.Status == CredentialStatus.Approved &&
+        var held = creds.Where(c => c.Type == CredentialType.License && CredentialStatuses.Counts(c.Status) &&
                                     (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > now)).ToList();
 
         var names = await StaffNamesAsync(new[] { p.ReviewClaimedById, p.VerifiedOverrideById });
@@ -136,7 +159,7 @@ public class ApplicationReviewService : IApplicationReviewService
             string url;
             try
             {
-                url = (await _blob.GetReadSasUriAsync(c.FileKey, _credentialsContainer, TimeSpan.FromMinutes(15))).ToString();
+                url = c.FileKey == null ? string.Empty : (await _blob.GetReadSasUriAsync(c.FileKey, _credentialsContainer, TimeSpan.FromMinutes(15))).ToString();
             }
             catch (Exception ex)
             {
@@ -175,6 +198,7 @@ public class ApplicationReviewService : IApplicationReviewService
             BusinessName = p.BusinessName,
             RegistrationNumber = p.RegistrationNumber,
             IsVerified = p.IsVerified,
+            VerificationSource = p.VerificationSource?.ToString(),
             Readiness = await TradieReadiness.LoadAsync(_db, p.UserId),
             WaitingMinutes = (int)wait.TotalMinutes,
             Sla = ApplicationReview.SlaColour(wait),
@@ -250,11 +274,13 @@ public class ApplicationReviewService : IApplicationReviewService
         if (p is null) return ApplicationActionResult.Missing();
 
         var wasVerified = p.IsVerified;
-        if (wasVerified && p.VerifiedOverrideAtUtc == null)
+        // P14: an automatic approval can be confirmed by hand.
+        if (wasVerified && p.VerifiedOverrideAtUtc == null && p.VerificationSource != VerificationSource.Auto)
             return ApplicationActionResult.Clash("This tradie is already verified by an approved Identity document.");
 
         var before = new { p.IsVerified, p.VerifiedOverrideReason, p.VerifiedOverrideById, p.VerifiedOverrideAtUtc };
         p.IsVerified = true;
+        p.VerificationSource = VerificationSource.Staff;
         p.VerifiedOverrideReason = note;
         p.VerifiedOverrideById = staffId;
         p.VerifiedOverrideAtUtc = DateTime.UtcNow;
@@ -282,7 +308,8 @@ public class ApplicationReviewService : IApplicationReviewService
 
         var p = await _db.TradieProfiles.FirstOrDefaultAsync(x => x.UserId == tradieUserId);
         if (p is null) return ApplicationActionResult.Missing();
-        if (p.VerifiedOverrideAtUtc == null)
+        // P14: removing an automatic approval is allowed too, and counts as a staff rejection.
+        if (p.VerifiedOverrideAtUtc == null && p.VerificationSource != VerificationSource.Auto)
             return ApplicationActionResult.Clash("This tradie has no manual verification to remove.");
 
         var hasApprovedIdentity = await _db.TradieCredentials.AnyAsync(c =>
@@ -293,6 +320,7 @@ public class ApplicationReviewService : IApplicationReviewService
         p.VerifiedOverrideById = null;
         p.VerifiedOverrideAtUtc = null;
         p.IsVerified = ApplicationReview.IsVerified(hasApprovedIdentity, hasOverride: false);
+        p.VerificationSource = VerificationSource.Staff;
         await _db.SaveChangesAsync();
         await _audit.LogAsync(staffId, "user.verify_override_revoke", "TradieProfile", tradieUserId, before,
             new { p.IsVerified, Reason = note });

@@ -84,6 +84,10 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
             .HasColumnType("decimal(18,2)");
 
         builder.Entity<TradieProfile>()
+            .Property(t => t.VerificationSource)
+            .HasConversion<string>();
+
+        builder.Entity<TradieProfile>()
             .HasIndex(t => t.Location)
             .HasMethod("GIST");
 

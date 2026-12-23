@@ -92,11 +92,8 @@ public class AuthController : ControllerBase
 
         if (request.Role == UserRole.Tradie)
         {
-            var tradieProfile = new TradieProfile
-            {
-                UserId = user.Id,
-                TradeType = "General" // stub
-            };
+            var tradieProfile = await DeclaredVerification.NewProfileAsync(_context, user.Id);
+            tradieProfile.TradeType = "General"; // stub
             _context.TradieProfiles.Add(tradieProfile);
             await _context.SaveChangesAsync();
         }
@@ -427,11 +424,8 @@ public class AuthController : ControllerBase
             var exists = _context.TradieProfiles.Any(t => t.UserId == user.Id);
             if (!exists)
             {
-                var tradieProfile = new TradieProfile
-                {
-                    UserId    = user.Id,
-                    TradeType = "General" // stub
-                };
+                var tradieProfile = await DeclaredVerification.NewProfileAsync(_context, user.Id);
+                tradieProfile.TradeType = "General"; // stub
                 _context.TradieProfiles.Add(tradieProfile);
                 await _context.SaveChangesAsync();
             }

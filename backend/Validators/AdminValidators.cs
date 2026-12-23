@@ -11,7 +11,7 @@ public class ReviewCredentialRequestValidator : AbstractValidator<ReviewCredenti
         RuleFor(x => x.Status)
             .NotEmpty()
             .Must(s => Enum.TryParse<CredentialStatus>(s, true, out var parsed)
-                       && parsed != CredentialStatus.Pending)
+                       && parsed is CredentialStatus.Approved or CredentialStatus.Rejected)
             .WithMessage("Status must be Approved or Rejected.");
 
         RuleFor(x => x.RejectReason)

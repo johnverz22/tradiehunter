@@ -19,14 +19,16 @@ Written 2026-12-22; build and tests are run by the owner. The Settings card says
 
 ## Phase 2 — declared credentials and eligibility
 Done when: with the setting off, a new tradie with declared details can be matched without staff.
-- [ ] E2.1 Migration: `TradieProfile.VerificationSource` (existing verified rows `Staff`), `CredentialStatus.Declared`, optional file key
-- [ ] E2.2 One shared rule for "which credential statuses count", used by `TradieEligibility`, `LicenceRules`, `InsuranceRules`, `MatchingService`, `AvailableJobsService`, `QuoteService`, `BoardJobNotifyJob`, `TradieReadiness`, `AdminService`
-- [ ] E2.3 Auto-approve identity at registration (`AuthController`, both paths, and `ProfileService`)
-- [ ] E2.4 Idempotent backfill: approve unverified tradies (not rejected ones) and convert complete pending uploads to `Declared`. Run on switch-off **and** at startup while off, because the setting starts off and is never "switched" on first deploy
-- [ ] E2.5 Declare licence (board, number, expiry required), insurance (expiry) and required certificates without a file
-- [ ] E2.6 `LicenceExpiryJob` covers `Declared`; `HasInsurance` recalculation counts it
-- [ ] E2.7 Switching on: `Declared` and `Auto` items enter the staff queues, oldest first, and keep counting until reviewed
-- [ ] E2.8 Tests: eligibility both ways, switching both ways, backfill run twice, rejected stays rejected, declared licence expiry
+- [x] E2.1 Migration: `TradieProfile.VerificationSource` (existing verified rows `Staff`), `CredentialStatus.Declared`, optional file key
+- [x] E2.2 One shared rule for "which credential statuses count", used by `TradieEligibility`, `LicenceRules`, `InsuranceRules`, `MatchingService`, `AvailableJobsService`, `QuoteService`, `BoardJobNotifyJob`, `TradieReadiness`, `AdminService`
+- [x] E2.3 Auto-approve identity at registration (`AuthController`, both paths, and `ProfileService`)
+- [x] E2.4 Idempotent backfill: approve unverified tradies (not rejected ones) and convert complete pending uploads to `Declared`. Run on switch-off **and** at startup while off, because the setting starts off and is never "switched" on first deploy
+- [x] E2.5 Declare licence (board, number, expiry required), insurance (expiry) and required certificates without a file
+- [x] E2.6 `LicenceExpiryJob` covers `Declared`; `HasInsurance` recalculation counts it
+- [x] E2.7 Switching on: `Declared` and `Auto` items enter the staff queues, oldest first, and keep counting until reviewed
+- [x] E2.8 Tests: eligibility both ways, switching both ways, backfill run twice, rejected stays rejected, declared licence expiry
+
+Written without a build: run `dotnet build`, `dotnet test` and apply the migration before relying on it. Do not release until Phase 3 (homeowner check) and M7.2 (labels) are in: with the setting off, auto-approved tradies still show as "Verified".
 
 ## Phase 3 — homeowner check
 Done when: a licensed job cannot start until the homeowner confirms, and a rejection closes it cleanly.

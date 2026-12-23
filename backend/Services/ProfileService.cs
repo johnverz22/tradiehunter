@@ -123,7 +123,7 @@ public class ProfileService : IProfileService
             var tradie = await _context.TradieProfiles.FirstOrDefaultAsync(t => t.UserId == userId);
             if (tradie == null)
             {
-                tradie = new TradieProfile { UserId = userId };
+                tradie = await DeclaredVerification.NewProfileAsync(_context, userId);
                 _context.TradieProfiles.Add(tradie);
             }
 
@@ -299,7 +299,7 @@ public class ProfileService : IProfileService
                 LicenceExpiresUtc = c.LicenceExpiresUtc,
                 ServiceId = c.ServiceId,
                 ServiceName = c.Service?.Name,
-                DownloadUrl = (await _blob.GetReadSasUriAsync(
+                DownloadUrl = c.FileKey == null ? null : (await _blob.GetReadSasUriAsync(
                     c.FileKey, _credentialsContainer, TimeSpan.FromMinutes(15))).ToString(),
             });
         }
@@ -307,7 +307,8 @@ public class ProfileService : IProfileService
     }
 
     public async Task<CredentialUploadResult> UploadCredentialAsync(
-        string userId, Stream content, string fileName, string contentType, string type, int? serviceId = null)
+        string userId, Stream? content, string? fileName, string? contentType, string type, int? serviceId = null,
+        CredentialDeclaration? declaration = null)
     {
         var tradie = await GetTradieAsync(userId);
         if (tradie is null) return new CredentialUploadResult { Error = "NotTradie" };
@@ -315,7 +316,12 @@ public class ProfileService : IProfileService
         if (!Enum.TryParse<CredentialType>(type, ignoreCase: true, out var credType))
             return new CredentialUploadResult { Error = "InvalidType" };
 
-        if (!AllowedCredentialTypes.Contains(contentType.ToLowerInvariant()))
+        // P14: with staff verification on, a file is required and the details are staff's to enter.
+        var adminEnabled = await VerificationSettings.IsAdminEnabledAsync(_context);
+        if (content is null && adminEnabled)
+            return new CredentialUploadResult { Error = "FileRequired" };
+
+        if (content is not null && !AllowedCredentialTypes.Contains((contentType ?? "").ToLowerInvariant()))
             return new CredentialUploadResult { Error = "InvalidFile" };
 
         // Only licences, insurance and certifications say anything about a trade; check before storing the file.
@@ -330,23 +336,71 @@ public class ProfileService : IProfileService
                 return new CredentialUploadResult { Error = "InvalidService" };
         }
 
-        var ext = Path.GetExtension(fileName).ToLowerInvariant();
-        var key = $"credentials/{tradie.Id}/{Guid.NewGuid()}{ext}";
-        await _blob.UploadAsync(content, key, contentType, _credentialsContainer);
+        var key = content is null
+            ? null
+            : $"credentials/{tradie.Id}/{Guid.NewGuid()}{Path.GetExtension(fileName ?? "").ToLowerInvariant()}";
 
         var cred = new TradieCredential
         {
             TradieProfileId = tradie.Id,
             Type = credType,
             FileKey = key,
-            OriginalFileName = fileName,
+            OriginalFileName = content is null ? string.Empty : fileName ?? string.Empty,
             Status = CredentialStatus.Pending,
             ServiceId = serviceId,
         };
-        _context.TradieCredentials.Add(cred);
+
+        if (!adminEnabled)
+        {
+            var now = DateTime.UtcNow;
+            var error = DeclaredVerification.Apply(cred, declaration ?? new CredentialDeclaration(), now);
+            if (error != null)
+                return new CredentialUploadResult { Error = "InvalidDeclaration", Message = error };
+
+            var needsStaff =
+                (credType == CredentialType.Identity &&
+                 await DeclaredVerification.IdentityRejectedAsync(_context, tradie.Id)) ||
+                (credType == CredentialType.License && cred.LicenceNumber != null &&
+                 await DeclaredVerification.LicenceNumberRejectedAsync(_context, tradie.Id, cred.LicenceNumber));
+            if (!needsStaff && DeclaredVerification.IsComplete(cred, now))
+                cred.Status = CredentialStatus.Declared;
+        }
+
+        if (content is not null)
+            await _blob.UploadAsync(content, key!, contentType!, _credentialsContainer);
+
+        // Declaring a licence or insurance completes an earlier upload that was waiting for details.
+        if (cred.Status == CredentialStatus.Declared &&
+            credType is CredentialType.License or CredentialType.Insurance)
+        {
+            var waiting = await _context.TradieCredentials
+                .Where(c => c.TradieProfileId == tradie.Id && c.Type == credType &&
+                            c.ServiceId == serviceId && c.Status == CredentialStatus.Pending)
+                .OrderByDescending(c => c.Id)
+                .FirstOrDefaultAsync();
+            if (waiting != null)
+            {
+                waiting.Status = CredentialStatus.Declared;
+                waiting.LicenceBoard = cred.LicenceBoard;
+                waiting.LicenceClass = cred.LicenceClass;
+                waiting.LicenceNumber = cred.LicenceNumber;
+                waiting.LicenceExpiresUtc = cred.LicenceExpiresUtc;
+                if (cred.FileKey != null)
+                {
+                    waiting.FileKey = cred.FileKey;
+                    waiting.OriginalFileName = cred.OriginalFileName;
+                }
+                cred = waiting;
+            }
+        }
+
+        if (cred.Id == 0) _context.TradieCredentials.Add(cred);
+        if (cred.Type == CredentialType.Insurance && cred.Status == CredentialStatus.Declared)
+            tradie.HasInsurance = true;
         await _context.SaveChangesAsync();
 
-        if (_notifications is not null)
+        // Nothing is waiting on staff for a declared item, so nobody is told it is.
+        if (_notifications is not null && cred.Status == CredentialStatus.Pending)
         {
             var credTypeLabel = cred.Type.ToString();
             try
@@ -401,8 +455,11 @@ public class ProfileService : IProfileService
                 Status = cred.Status.ToString(),
                 ServiceId = cred.ServiceId,
                 ServiceName = linkedServiceName,
-                DownloadUrl = (await _blob.GetReadSasUriAsync(
-                    key, _credentialsContainer, TimeSpan.FromMinutes(15))).ToString(),
+                LicenceBoard = cred.LicenceBoard,
+                LicenceNumber = cred.LicenceNumber,
+                LicenceExpiresUtc = cred.LicenceExpiresUtc,
+                DownloadUrl = cred.FileKey == null ? null : (await _blob.GetReadSasUriAsync(
+                    cred.FileKey, _credentialsContainer, TimeSpan.FromMinutes(15))).ToString(),
             },
         };
     }

@@ -115,10 +115,10 @@ public class MatchingService : IMatchingService
             var licNow = DateTime.UtcNow;
             var licServiceId = job.ServiceId;
             var licLegacy = LicenceRules.LegacyFallbackEnabled;
+            var countingCredentials = _context.TradieCredentials.WhereCounts();
             inBoxQuery = inBoxQuery.Where(t => 
-                _context.TradieCredentials.Any(c => 
-                    c.TradieProfileId == t.Id && 
-                    c.Status == CredentialStatus.Approved && 
+                countingCredentials.Any(c =>
+                    c.TradieProfileId == t.Id &&
                     c.Type == CredentialType.License &&
                     (c.ServiceId == licServiceId || (c.ServiceId == null && licLegacy)) &&
                     (licBoard == null || c.LicenceBoard == licBoard) &&
@@ -196,6 +196,7 @@ public class MatchingService : IMatchingService
         var licBoard = LicenceRules.NormaliseBoard(licenceService?.LicenceBoard);
         var licNow = DateTime.UtcNow;
         var licLegacy = LicenceRules.LegacyFallbackEnabled;
+        var countingCredentials = _context.TradieCredentials.WhereCounts();
 
         // Bounding-box prefilter in SQL (EF spatial LINQ); the exact radius and
         // ordering are applied in memory — see Geo for why ST_Distance can't
@@ -211,9 +212,8 @@ public class MatchingService : IMatchingService
                 && rate.TradieProfile.Location != null
                 && rate.TradieProfile.Location.Intersects(searchArea)
                 && (!requiresInsurance || rate.TradieProfile.HasInsurance)
-                && (!requiresLicence || _context.TradieCredentials.Any(c =>
+                && (!requiresLicence || countingCredentials.Any(c =>
                     c.TradieProfileId == rate.TradieProfileId &&
-                    c.Status == CredentialStatus.Approved &&
                     c.Type == CredentialType.License &&
                     (c.ServiceId == serviceId || (c.ServiceId == null && licLegacy)) &&
                     (licBoard == null || c.LicenceBoard == licBoard) &&
@@ -310,10 +310,10 @@ public class MatchingService : IMatchingService
             var licNow = DateTime.UtcNow;
             var licServiceId = job.ServiceId;
             var licLegacy = LicenceRules.LegacyFallbackEnabled;
+            var countingCredentials = _context.TradieCredentials.WhereCounts();
             inBoxQuery = inBoxQuery.Where(rate =>
-                _context.TradieCredentials.Any(c =>
+                countingCredentials.Any(c =>
                     c.TradieProfileId == rate.TradieProfileId &&
-                    c.Status == CredentialStatus.Approved &&
                     c.Type == CredentialType.License &&
                     (c.ServiceId == licServiceId || (c.ServiceId == null && licLegacy)) &&
                     (licBoard == null || c.LicenceBoard == licBoard) &&
@@ -458,10 +458,10 @@ public class MatchingService : IMatchingService
             var licNow = DateTime.UtcNow;
             var licServiceId = job.ServiceId;
             var licLegacy = LicenceRules.LegacyFallbackEnabled;
+            var countingCredentials = _context.TradieCredentials.WhereCounts();
             inBoxQuery = inBoxQuery.Where(t => 
-                _context.TradieCredentials.Any(c => 
-                    c.TradieProfileId == t.Id && 
-                    c.Status == CredentialStatus.Approved && 
+                countingCredentials.Any(c =>
+                    c.TradieProfileId == t.Id &&
                     c.Type == CredentialType.License &&
                     (c.ServiceId == licServiceId || (c.ServiceId == null && licLegacy)) &&
                     (licBoard == null || c.LicenceBoard == licBoard) &&
@@ -628,8 +628,9 @@ public class MatchingService : IMatchingService
 
         var certifications = (await _context.TradieCredentials
                 .AsNoTracking()
+                .WhereCounts()
                 .Where(c => profileIds.Contains(c.TradieProfileId) &&
-                            c.Status == CredentialStatus.Approved && c.Type == CredentialType.Certification)
+                            c.Type == CredentialType.Certification)
                 .Select(c => c.TradieProfileId)
                 .ToListAsync())
             .GroupBy(id => id)

@@ -63,6 +63,16 @@ public class VerificationSettings : IVerificationSettings
         _audit = audit;
     }
 
+    /// <summary>The staff switch alone, for rules that only hold a context. Missing or unusable means off.</summary>
+    public static async Task<bool> IsAdminEnabledAsync(FixoDbContext db, CancellationToken ct = default)
+    {
+        var stored = await db.PlatformSettings.AsNoTracking()
+            .Where(s => s.Key == VerificationSettingKeys.AdminEnabled)
+            .Select(s => s.Value)
+            .FirstOrDefaultAsync(ct);
+        return bool.TryParse(stored, out var on) && on;
+    }
+
     /// <summary>Pure rule: stored text to a number inside the range, else the fallback.</summary>
     public static int ParseInRange(string? stored, int min, int max, int fallback) =>
         int.TryParse(stored, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v)
@@ -121,6 +131,9 @@ public class VerificationSettings : IVerificationSettings
         var after = await GetAsync(ct);
         await _audit.LogAsync(userId, "settings.verification.update", "PlatformSettings", null,
             before, after, ct: ct);
+        // P14 E2.4: switching off approves whoever was waiting on staff.
+        if (before.AdminEnabled && !after.AdminEnabled)
+            await DeclaredVerification.BackfillAsync(_context, ct);
         return new VerificationSettingsResult(after, null);
     }
 

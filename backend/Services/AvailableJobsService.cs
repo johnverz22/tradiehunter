@@ -134,9 +134,9 @@ public class AvailableJobsService
         {
             var held = await _context.TradieCredentials
                 .AsNoTracking()
+                .WhereCounts()
                 .Where(c =>
                     c.TradieProfile.UserId == tradieId &&
-                    c.Status == CredentialStatus.Approved &&
                     c.Type == CredentialType.License &&
                     (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > now))
                 .Select(c => new { c.ServiceId, c.LicenceBoard })

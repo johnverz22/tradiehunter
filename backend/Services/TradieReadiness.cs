@@ -21,7 +21,9 @@ public sealed record ReadinessFacts(
     // 13b D3: an Identity document (pending or approved) is needed before review can start.
     // Defaults to true so callers that do not care (and verified legacy tradies) are unaffected.
     bool IdentitySubmitted = true,
-    bool FeesOverdue = false);
+    bool FeesOverdue = false,
+    // P14: with staff verification off, being verified is enough; uploads are optional.
+    bool StaffReview = true);
 
 /// <summary>
 /// 13b S1 — one answer to "where is this tradie in setup". The app checklist and the
@@ -38,7 +40,9 @@ public static class TradieReadiness
 
     public static TradieReadinessDto Evaluate(ReadinessFacts f)
     {
-        var credentialsDone = f.PendingCredentials + f.ApprovedCredentials > 0 && f.IdentitySubmitted;
+        var credentialsDone = f.StaffReview
+            ? f.PendingCredentials + f.ApprovedCredentials > 0 && f.IdentitySubmitted
+            : f.IsVerified;
         string? credentialsDetail = null;
         if (f.RejectedCredentials > 0 && f.ApprovedCredentials == 0)
             credentialsDetail = "rejected";
@@ -95,15 +99,17 @@ public static class TradieReadiness
             .FirstOrDefaultAsync();
         // A brand-new tradie has no profile row yet (PUT /api/profile creates it):
         // everything is still to do, which is the honest answer rather than a 404.
+        var staffReview = await VerificationSettings.IsAdminEnabledAsync(db);
         if (p is null)
             return Evaluate(new ReadinessFacts(
-                false, 0, false, 0, 0, 0, 0, false, false, false, true));
+                false, 0, false, 0, 0, 0, 0, false, false, false, true, StaffReview: staffReview));
 
         var scheduleDays = await db.TradieSchedules.CountAsync(s => s.TradieProfileId == p.Id);
         var rateCount = await db.TradieRates.CountAsync(r => r.TradieProfileId == p.Id);
         var hasIdentity = await db.TradieCredentials.AnyAsync(c =>
             c.TradieProfileId == p.Id && c.Type == CredentialType.Identity &&
-            (c.Status == CredentialStatus.Pending || c.Status == CredentialStatus.Approved));
+            (c.Status == CredentialStatus.Pending || c.Status == CredentialStatus.Approved ||
+             c.Status == CredentialStatus.Declared));
         var creds = await db.TradieCredentials
             .Where(c => c.TradieProfileId == p.Id)
             .GroupBy(c => c.Status)
@@ -118,7 +124,7 @@ public static class TradieReadiness
             RateCount: rateCount,
             PendingCredentials: N(CredentialStatus.Pending),
             RejectedCredentials: N(CredentialStatus.Rejected),
-            ApprovedCredentials: N(CredentialStatus.Approved),
+            ApprovedCredentials: N(CredentialStatus.Approved) + N(CredentialStatus.Declared),
             HasPayoutDetails: !string.IsNullOrWhiteSpace(p.BankAccountName) &&
                               !string.IsNullOrWhiteSpace(p.BankAccountNumber),
             HasBusinessProfile: !string.IsNullOrWhiteSpace(p.BusinessName),
@@ -126,7 +132,8 @@ public static class TradieReadiness
             IsActive: p.IsActive,
             // A tradie who is already verified keeps access without re-uploading (13b D4).
             IdentitySubmitted: hasIdentity || p.IsVerified,
-            FeesOverdue: await TradieEligibility.HasOverdueFeesAsync(db, userId)));
+            FeesOverdue: await TradieEligibility.HasOverdueFeesAsync(db, userId),
+            StaffReview: staffReview));
     }
 
     private static ReadinessItemDto Item(string code, bool done, bool required, string? detail) =>

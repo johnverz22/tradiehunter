@@ -399,12 +399,12 @@ public partial class AdminService : IAdminService
 
         var downloadUrls = new Dictionary<int, string>();
         foreach (var c in credentials)
-            downloadUrls[c.Id] = (await _blob.GetReadSasUriAsync(
+            downloadUrls[c.Id] = c.FileKey == null ? string.Empty : (await _blob.GetReadSasUriAsync(
                 c.FileKey, _credentialsContainer, TimeSpan.FromMinutes(15)))?.ToString() ?? string.Empty;
 
         var nowUtc = DateTime.UtcNow;
         var heldLicences = credentials.Where(c =>
-            c.Type == CredentialType.License && c.Status == CredentialStatus.Approved &&
+            c.Type == CredentialType.License && CredentialStatuses.Counts(c.Status) &&
             (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > nowUtc)).ToList();
 
         var presenceStatus = _presence != null
@@ -1187,9 +1187,10 @@ public partial class AdminService : IAdminService
 
     public async Task<PagedResult<PendingCredentialDto>> GetPendingCredentialsAsync(int page, int pageSize)
     {
+        var adminEnabled = await VerificationSettings.IsAdminEnabledAsync(_db);
         var query = _db.TradieCredentials
             .Include(c => c.TradieProfile).ThenInclude(tp => tp.User)
-            .Where(c => c.Status == CredentialStatus.Pending)
+            .WhereAwaitingReview(adminEnabled)
             .OrderBy(c => c.SubmittedAtUtc).ThenBy(c => c.Id);
 
         var total = await query.CountAsync();
@@ -1216,7 +1217,7 @@ public partial class AdminService : IAdminService
         int credentialId, ReviewCredentialRequest request, string adminUserId)
     {
         if (!Enum.TryParse<CredentialStatus>(request.Status, true, out var status)
-            || status == CredentialStatus.Pending)
+            || status is not (CredentialStatus.Approved or CredentialStatus.Rejected))
             return new ReviewCredentialResult { Error = "Status must be Approved or Rejected." };
 
         var cred = await _db.TradieCredentials
@@ -1293,10 +1294,14 @@ public partial class AdminService : IAdminService
         };
         cred.ServiceId = linkServiceId;
         cred.Status = status;
-        cred.LicenceBoard = licBoard;
-        cred.LicenceClass = licBoard == null ? null : request.LicenceClass?.Trim();
-        cred.LicenceNumber = licBoard == null ? null : request.LicenceNumber!.Trim();
-        cred.LicenceExpiresUtc = licExpires;
+        // A rejection keeps what the tradie declared, so the same licence cannot be declared again.
+        if (status == CredentialStatus.Approved)
+        {
+            cred.LicenceBoard = licBoard;
+            cred.LicenceClass = licBoard == null ? null : request.LicenceClass?.Trim();
+            cred.LicenceNumber = licBoard == null ? null : request.LicenceNumber!.Trim();
+            cred.LicenceExpiresUtc = licExpires;
+        }
         cred.ReviewedById = adminUserId;
         cred.ReviewedAtUtc = DateTime.UtcNow;
         cred.RejectReason = status == CredentialStatus.Rejected ? rejectText : null;
@@ -1321,13 +1326,14 @@ public partial class AdminService : IAdminService
             // 13b A4: a staff override keeps the tradie verified whatever this review decided.
             cred.TradieProfile.IsVerified = ApplicationReview.IsVerified(
                 hasApprovedIdentity, cred.TradieProfile.VerifiedOverrideAtUtc != null);
+            // P14: a staff decision, which the automatic approval must not undo.
+            cred.TradieProfile.VerificationSource = VerificationSource.Staff;
         }
             
         // P10-09: Insurance Badge logic
         var insuranceNow = DateTime.UtcNow;
-        cred.TradieProfile.HasInsurance = await _db.TradieCredentials.AnyAsync(c =>
+        cred.TradieProfile.HasInsurance = await _db.TradieCredentials.WhereCounts().AnyAsync(c =>
             c.TradieProfileId == cred.TradieProfileId && c.Type == CredentialType.Insurance &&
-            c.Status == CredentialStatus.Approved &&
             (c.LicenceExpiresUtc == null || c.LicenceExpiresUtc > insuranceNow));
             
         await _db.SaveChangesAsync();
@@ -1441,7 +1447,7 @@ public partial class AdminService : IAdminService
             ServiceId = c.ServiceId,
             ServiceName = serviceName,
             EligibilityWarning = warning,
-            DownloadUrl = (await _blob.GetReadSasUriAsync(
+            DownloadUrl = c.FileKey == null ? string.Empty : (await _blob.GetReadSasUriAsync(
                 c.FileKey, _credentialsContainer, TimeSpan.FromMinutes(15))).ToString(),
         };
     }

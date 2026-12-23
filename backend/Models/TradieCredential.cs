@@ -17,10 +17,10 @@ public class TradieCredential
 
     public CredentialType Type { get; set; }
     
-    [Required]
-    public string FileKey { get; set; } = string.Empty;
+    /// <summary>P14: null when the tradie declared the credential without a file.</summary>
+    public string? FileKey { get; set; }
     
-    [Required]
+    [Required(AllowEmptyStrings = true)]
     public string OriginalFileName { get; set; } = string.Empty;
     
     public CredentialStatus Status { get; set; } = CredentialStatus.Pending;

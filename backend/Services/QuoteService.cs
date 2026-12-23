@@ -141,9 +141,9 @@ public class QuoteService
                 var licServiceId = job.ServiceId;
                 var licLegacy = LicenceRules.LegacyFallbackEnabled;
                 var hasLicence = await _context.TradieCredentials
+                    .WhereCounts()
                     .AnyAsync(c =>
                         c.TradieProfile.UserId == tradieId &&
-                        c.Status == CredentialStatus.Approved &&
                         c.Type == CredentialType.License &&
                         (c.ServiceId == licServiceId || (c.ServiceId == null && licLegacy)) &&
                         (licBoard == null || c.LicenceBoard == licBoard) &&
