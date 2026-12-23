@@ -915,6 +915,70 @@ namespace FixoApi.Migrations
                     b.ToTable("Jobs");
                 });
 
+            modelBuilder.Entity("FixoApi.Models.JobCredentialCheck", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AnsweredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("CheckedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("HomeownerId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("InsuranceAnswer")
+                        .HasColumnType("text");
+
+                    b.Property<int>("JobId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LicenceBoard")
+                        .HasColumnType("text");
+
+                    b.Property<string>("LicenceClass")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("LicenceExpiresUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LicenceNumber")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("LicenceSelfDeclared")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("RemindedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Result")
+                        .HasColumnType("text");
+
+                    b.Property<string>("TradieId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TradieName")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobId")
+                        .IsUnique();
+
+                    b.ToTable("job_credential_checks");
+                });
+
             modelBuilder.Entity("FixoApi.Models.JobOffer", b =>
                 {
                     b.Property<int>("Id")
@@ -1994,6 +2058,53 @@ namespace FixoApi.Migrations
                     b.ToTable("TradieRates");
                 });
 
+            modelBuilder.Entity("FixoApi.Models.TradieReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("HomeownerId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("JobId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedById")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("TradieId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobId")
+                        .IsUnique();
+
+                    b.HasIndex("TradieId");
+
+                    b.ToTable("tradie_reports");
+                });
+
             modelBuilder.Entity("FixoApi.Models.TradieSchedule", b =>
                 {
                     b.Property<int>("Id")
@@ -2316,6 +2427,15 @@ namespace FixoApi.Migrations
                     b.Navigation("MatchedTradie");
                 });
 
+            modelBuilder.Entity("FixoApi.Models.JobCredentialCheck", b =>
+                {
+                    b.HasOne("FixoApi.Models.Job", null)
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FixoApi.Models.JobOffer", b =>
                 {
                     b.HasOne("FixoApi.Models.Job", "Job")
@@ -2590,6 +2710,15 @@ namespace FixoApi.Migrations
                     b.Navigation("Service");
 
                     b.Navigation("TradieProfile");
+                });
+
+            modelBuilder.Entity("FixoApi.Models.TradieReport", b =>
+                {
+                    b.HasOne("FixoApi.Models.Job", null)
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FixoApi.Models.TradieSchedule", b =>

@@ -65,6 +65,12 @@ public static class NotificationEvents
     public const string CredentialDecision = "credential_decision";
     public const string UserVerified = "user_verified";
 
+    // Homeowner credential check and reports (P14).
+    public const string CredentialCheckRequired = "credential_check_required";
+    public const string CredentialCheckReminder = "credential_check_reminder";
+    public const string CredentialCheckConfirmed = "credential_check_confirmed";
+    public const string TradieReportStaffAlert = "tradie_report_staff_alert";
+
     // Licence expiry (13b A6).
     public const string LicenceExpiring = "licence_expiring";
     public const string LicenceExpired = "licence_expired";
@@ -212,6 +218,10 @@ public static class NotificationPolicy
         Def(NotificationEvents.ReceiptReceived, Home, true, EmailPolicy.Fallback, "We received the payment receipt."),
         Def(NotificationEvents.NoShowReported, Both, true, EmailPolicy.Fallback, "A no-show was reported on the job."),
 
+        Def(NotificationEvents.CredentialCheckRequired, Both, true, EmailPolicy.Fallback, "Licensed work booked: it cannot start until the homeowner checks the licence."),
+        Def(NotificationEvents.CredentialCheckReminder, Home, true, EmailPolicy.Fallback, "Reminder: the tradie cannot start until you check their licence."),
+        Def(NotificationEvents.CredentialCheckConfirmed, Trade, true, EmailPolicy.Fallback, "Homeowner confirmed the tradie's details."),
+
         // ── Push only ─────────────────────────────────────────────────────────
         Def(NotificationEvents.AdjustmentReminder, Home, true, EmailPolicy.None, "Reminder: extra cost awaiting approval."),
         Def(NotificationEvents.PreJobReminder, Both, true, EmailPolicy.None, "Job starts in one hour."),
@@ -231,6 +241,7 @@ public static class NotificationPolicy
         Def(NotificationEvents.JobNeedsReview, Staff, false, EmailPolicy.Always, "Auto-complete escalated a job for staff review."),
         Def(NotificationEvents.PayoutBatchReady, Staff, false, EmailPolicy.Always, "A payout batch is ready to process."),
         Def(NotificationEvents.PayoutBatchCompleted, Staff, false, EmailPolicy.Always, "A payout batch was completed."),
+        Def(NotificationEvents.TradieReportStaffAlert, Staff, false, EmailPolicy.Always, "A homeowner reported a tradie's credentials."),
         Def(NotificationEvents.AccountFlagThreshold, Staff, false, EmailPolicy.Always, "An account flag reached its threshold."),
     };
 

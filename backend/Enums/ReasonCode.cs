@@ -16,5 +16,7 @@ public enum ReasonCode
     system_failure,
     dispute_outcome,
     no_response,
-    system_expired
+    system_expired,
+    /// <summary>P14: set only by the homeowner credential check; the cancel endpoints refuse it.</summary>
+    credential_not_verified
 }

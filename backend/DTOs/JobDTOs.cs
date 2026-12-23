@@ -222,6 +222,9 @@ public class JobDto
 
     /// <summary>Plan 10 (Q7.3): when an open project stops accepting new quotes (UTC); null for invite-only jobs.</summary>
     public DateTime? QuotesCloseAtUtc { get; set; }
+
+    /// <summary>P14: set on job detail when a homeowner credential check applies or was answered.</summary>
+    public CredentialCheckSummaryDto? CredentialCheck { get; set; }
 }
 
 public class JobPhotoDto

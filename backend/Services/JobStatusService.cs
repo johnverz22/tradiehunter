@@ -98,6 +98,11 @@ public class JobStatusService : IJobStatusService
         // Ensure transition is valid based on spec
         ValidateTransition(from, newStatus, actorRole, job.FlowVersion, job.PaymentMode);
 
+        // P14 (C3.3): check-in and start both come through here.
+        if (newStatus == JobStatus.InProgress && await CredentialChecks.BlocksStartAsync(_context, job))
+            throw new BusinessRuleException(CredentialChecks.RequiredCode,
+                "The homeowner needs to check your licence and confirm before you can start.");
+
         // Apply transition
         job.Status = newStatus;
         job.UpdatedAtUtc = DateTime.UtcNow;
@@ -463,6 +468,7 @@ public class JobStatusService : IJobStatusService
     /// </summary>
     public async Task<JobDto> CancelJobAsync(int jobId, string userId, UserRole actorRole, CancelJobRequest request)
     {
+        RefuseReservedReason(request.ReasonCode);
         var job = await _context.Jobs
             .Include(j => j.Photos)
             .Include(j => j.Payment)
@@ -479,6 +485,13 @@ public class JobStatusService : IJobStatusService
         }
     }
 
+    /// <summary>P14: this reason carries a fee-free cancellation and is only set by the credential check.</summary>
+    private static void RefuseReservedReason(ReasonCode reason)
+    {
+        if (reason == ReasonCode.credential_not_verified)
+            throw new InvalidOperationException("Use the credential check to reject a tradie's details.");
+    }
+
     /// <summary>
     /// P4 (§5): v2-aware homeowner cancel that checks AcknowledgedFee against the
     /// server-computed quote before proceeding. If the fee has changed (time moved
@@ -487,6 +500,7 @@ public class JobStatusService : IJobStatusService
     /// </summary>
     public async Task<JobDto> CancelJobV2Async(int jobId, string userId, UserRole actorRole, CancelJobV2Request request)
     {
+        RefuseReservedReason(request.ReasonCode);
         if (actorRole == UserRole.Tradie)
             return await CancelJobAsync(jobId, userId, actorRole, request);
 
@@ -1024,6 +1038,16 @@ public class JobStatusService : IJobStatusService
                         await _notifications.NotifyAsync(NotificationEvents.JobBooked, job.HomeownerId, title, body, data);
                     if (actorRole != UserRole.Tradie && !string.IsNullOrEmpty(job.MatchedTradieId))
                         await _notifications.NotifyAsync(NotificationEvents.JobBooked, job.MatchedTradieId, title, body, data);
+                    // P14: both sides hear up front that licensed work waits for the check.
+                    if (await CredentialChecks.BlocksStartAsync(_context, job))
+                    {
+                        await _notifications.NotifyAsync(NotificationEvents.CredentialCheckRequired, job.HomeownerId,
+                            "Check your tradie's licence",
+                            $"Before work starts on \"{job.Title}\", check your tradie's licence and confirm.", data);
+                        await _notifications.NotifyAsync(NotificationEvents.CredentialCheckRequired, job.MatchedTradieId!,
+                            "Homeowner check needed",
+                            $"You can start \"{job.Title}\" once the homeowner has checked your licence.", data);
+                    }
                     break;
                 }
                 case JobStatus.InProgress:
@@ -1093,7 +1117,12 @@ public class JobStatusService : IJobStatusService
                     if (actorUserId != job.HomeownerId && !string.IsNullOrEmpty(job.HomeownerId))
                         await _notifications.NotifyAsync(NotificationEvents.JobCancelled, job.HomeownerId, title, body, data);
                     if (actorUserId != job.MatchedTradieId && !string.IsNullOrEmpty(job.MatchedTradieId))
-                        await _notifications.NotifyAsync(NotificationEvents.JobCancelled, job.MatchedTradieId, title, body, data);
+                    {
+                        var tradieBody = job.CancelReasonCode == ReasonCode.credential_not_verified
+                            ? $"The homeowner could not verify your details, so \"{job.Title}\" was cancelled."
+                            : body;
+                        await _notifications.NotifyAsync(NotificationEvents.JobCancelled, job.MatchedTradieId, title, tradieBody, data);
+                    }
                     break;
                 }
             }

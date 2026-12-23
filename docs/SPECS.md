@@ -350,7 +350,7 @@ The escalate sheet and the job's payment screen carry a static "Need help?" card
 
 The platform does not see the transfer between homeowner and tradie, only receipts and confirmations. Fee collection relies on the weekly statement, reminders and the freeze. Off-platform dealing after an introduction cannot be detected. Reconsider commission vs subscription if diversion appears ([MVP §5](MVP.md#5-explicitly-out-of-scope)).
 
-## 16. Community verification (P14): settings and declared credentials built; the rest planned
+## 16. Community verification (P14): settings, declared credentials and the homeowner check (API) built; the rest planned
 
 For the initial stage staff do not check tradie credentials before they work. Tradies declare them, the homeowner checks them on the job, and staff act on reports. The existing staff review (§3, §8, §9) stays in the code and is turned on or off by one setting.
 
@@ -415,8 +415,9 @@ The landing page and app copy must stop saying tradies are "licence-checked" or 
 - Offered from `Booked`, at any time before start. Shows the tradie's name and, for licensed services, board, licence number, expiry and a link to that board's public register.
 - **Licensed service:** `POST /api/jobs/{id}/check-in` and `/start` return `409 credential_check_required` until the homeowner confirms. Both sides are told, and the homeowner is reminded every `CheckReminderHours` until they answer.
 - **Other services:** an identity confirmation is offered but does not block the start.
-- **Confirm** stores who, when and what was shown, on the job.
-- **Reject** (reason required) moves the job `Booked → Cancelled` through `IJobStatusService`, with `cancelled_by = homeowner` and reason code `credential_not_verified`. No cancellation fee in either payment mode, no strike or counter for the homeowner, no automatic flag on the tradie. It creates a report. The tradie is told why the job was cancelled.
+- **Confirm** stores who, when and what was shown, on the job. It belongs to that tradie: a re-matched job is checked again. A licensed job with no current licence on file cannot be confirmed (`409 licence_unavailable`), only rejected.
+- **Reject** stays available while the job is `Booked`, also after a confirm.
+- **Reject** (reason required) moves the job `Booked → Cancelled` through `IJobStatusService`, with `cancelled_by = homeowner` and reason code `credential_not_verified`. No cancellation fee in either payment mode, no strike or counter for the homeowner, no automatic flag on the tradie. It creates a report. The tradie is told why the job was cancelled, without the homeowner's words. The general cancel endpoints refuse `credential_not_verified`.
 
 ### After completion
 
@@ -455,7 +456,7 @@ The landing page and app copy must stop saying tradies are "licence-checked" or 
 |---|---|
 | `GET`/`PUT /api/admin/settings/verification` | Staff, Superadmin |
 | `POST /api/tradie/credentials` (existing, multipart) takes an optional file plus `licenceBoard`, `licenceClass`, `licenceNumber`, `expiresOn` while the setting is off | Tradie |
-| `GET`/`POST /api/jobs/{id}/credential-check` | Booking homeowner |
+| `GET`/`POST /api/jobs/{id}/credential-check` (body `{result: Confirmed or Rejected, reason?}`) | Booking homeowner |
 | `POST /api/jobs/{id}/completion-feedback {insurance?, concern?}` | Booking homeowner, after `Completed` |
 | `GET /api/admin/users/{id}/reports`, `POST /api/admin/reports/{id}/reviewed` | Staff, Superadmin |
 | Job detail gains `credentialCheck` (required, state) | Both sides of the job |

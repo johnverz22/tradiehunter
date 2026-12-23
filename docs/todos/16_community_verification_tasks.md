@@ -32,18 +32,20 @@ Written without a build: run `dotnet build`, `dotnet test` and apply the migrati
 
 ## Phase 3 — homeowner check
 Done when: a licensed job cannot start until the homeowner confirms, and a rejection closes it cleanly.
-- [ ] C3.1 Migration: `job_credential_checks` (job unique)
-- [ ] C3.2 `GET`/`POST /api/jobs/{id}/credential-check`; register links per licence board; `credentialCheck` on job detail
-- [ ] C3.3 Block `check-in` and `start` with `409 credential_check_required` (licensed service, flow v2, setting off)
-- [ ] C3.4 Reject: `Booked → Cancelled`, reason `credential_not_verified`, no cancellation fee in both payment modes, no strike or counter, report created, tradie told
-- [ ] C3.5 Notifications and reminder job every `CheckReminderHours`; add to `NotificationPolicy`
-- [ ] C3.6 Tests: block and release, unlicensed job not blocked, reject in Platform and Direct, v1 job unaffected, non-owner refused
+- [x] C3.1 Migration: `job_credential_checks` (job unique)
+- [x] C3.2 `GET`/`POST /api/jobs/{id}/credential-check`; register links per licence board; `credentialCheck` on job detail
+- [x] C3.3 Block `check-in` and `start` with `409 credential_check_required` (licensed service, flow v2, setting off)
+- [x] C3.4 Reject: `Booked → Cancelled`, reason `credential_not_verified`, no cancellation fee in both payment modes, no strike or counter, report created, tradie told
+- [x] C3.5 Notifications and reminder job every `CheckReminderHours`; add to `NotificationPolicy`
+- [x] C3.6 Tests: block and release, unlicensed job not blocked, reject in Platform and Direct, v1 job unaffected, non-owner refused
+
+Written without a build (no NuGet access): run `dotnet build`, `dotnet test`, apply `20261224000000_P14CredentialChecks` and check `dotnet ef migrations has-pending-model-changes`, since the model snapshot was edited by hand. **Do not release before M7.3 and M7.4:** the app has no confirm screen yet, so licensed jobs cannot be started from it. Flows and smoke scripts that start a licensed v2 job now need a confirm first, or staff verification on (X8.2).
 
 ## Phase 4 — feedback and reports
 Done when: every report reaches staff once and is listed on the tradie's profile.
-- [ ] R4.1 Migration: `tradie_reports` (job unique)
+- [x] R4.1 Migration: `tradie_reports` (job unique). Landed with C3.1 because reject creates a report
 - [ ] R4.2 `POST /api/jobs/{id}/completion-feedback`; report only for a written concern, or "No" with declared insurance
-- [ ] R4.3 Staff alert (bell and email); `GET /api/admin/users/{id}/reports`; mark reviewed
+- [ ] R4.3 Staff alert (bell and email; done for rejected checks); `GET /api/admin/users/{id}/reports`; mark reviewed
 - [ ] R4.4 Tests: one per job, only the booking homeowner, "No" without declared insurance makes no report
 
 ## Phase 5 — warnings and disputes

@@ -221,7 +221,10 @@ public class JobService : IJobService
         }
         // §4: sign photo URLs for this single job.
         var signedUrls = await SignPhotoUrlsAsync(new[] { job });
-        return MapToDto(job, await CategoryTree.LoadAsync(_context), isTradie, quoteCounts, signedUrls);
+        var dto = MapToDto(job, await CategoryTree.LoadAsync(_context), isTradie, quoteCounts, signedUrls);
+        if (job.HomeownerId == requestingUserId || job.MatchedTradieId == requestingUserId)
+            dto.CredentialCheck = await CredentialChecks.SummaryAsync(_context, job);
+        return dto;
     }
 
     public async Task<bool> UpdateJobAsync(int id, string homeownerId, UpdateJobRequest request)

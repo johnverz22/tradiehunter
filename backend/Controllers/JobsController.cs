@@ -441,6 +441,10 @@ public class JobsController : ControllerBase
             var dto = await _jobStatusService.TransitionAsync(id, JobStatus.InProgress, userId, UserRole.Tradie);
             return Ok(dto);
         }
+        catch (BusinessRuleException ex)
+        {
+            return Conflict(ApiError.From(ex.Code, ex.Message));
+        }
         catch (InvalidOperationException ex)
         {
             return Conflict(new { error = ex.Message });
@@ -466,9 +470,49 @@ public class JobsController : ControllerBase
             var dto = await _jobStatusService.TransitionAsync(id, JobStatus.InProgress, userId, UserRole.Tradie);
             return Ok(dto);
         }
+        catch (BusinessRuleException ex)
+        {
+            return Conflict(ApiError.From(ex.Code, ex.Message));
+        }
         catch (InvalidOperationException ex)
         {
             return Conflict(new { error = ex.Message });
+        }
+    }
+
+    // ── GET/POST /api/jobs/{id}/credential-check ──────────────────────────────
+    // P14 (C3.2): the booking homeowner only.
+
+    [HttpGet("{id:int}/credential-check")]
+    public async Task<IActionResult> GetCredentialCheck(
+        int id, [FromServices] ICredentialCheckService checks, CancellationToken ct)
+    {
+        var userId = GetUserId();
+        if (userId == null) return Unauthorized();
+
+        try { return Ok(await checks.GetAsync(id, userId, ct)); }
+        catch (KeyNotFoundException) { return NotFound(); }
+    }
+
+    [HttpPost("{id:int}/credential-check")]
+    public async Task<IActionResult> RespondCredentialCheck(
+        int id, [FromBody] CredentialCheckResponseRequest request,
+        [FromServices] ICredentialCheckService checks, CancellationToken ct)
+    {
+        var userId = GetUserId();
+        if (userId == null) return Unauthorized();
+
+        try { return Ok(await checks.RespondAsync(id, userId, request, ct)); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (BusinessRuleException ex) when (ex.Code == CredentialChecks.InvalidCode)
+        {
+            return BadRequest(ApiError.From(ex.Code, ex.Message));
+        }
+        catch (BusinessRuleException ex) { return Conflict(ApiError.From(ex.Code, ex.Message)); }
+        catch (DbUpdateException)
+        {
+            // Two answers at once: the unique index keeps the first.
+            return Conflict(ApiError.From("credential_check_conflict", "This check was just answered. Refresh and try again."));
         }
     }
 

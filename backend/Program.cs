@@ -273,6 +273,7 @@ builder.Services.AddScoped<IApplicationReviewService, ApplicationReviewService>(
 builder.Services.AddScoped<IPlatformSettings, PlatformSettings>();
 builder.Services.AddScoped<IPaymentSettings, PaymentSettings>();
 builder.Services.AddScoped<IVerificationSettings, VerificationSettings>();
+builder.Services.AddScoped<ICredentialCheckService, CredentialCheckService>(); // P14 C3.2
 builder.Services.AddScoped<ICancellationFeeService, CancellationFeeService>();
 builder.Services.AddScoped<IDisputeService, DisputeService>();
 builder.Services.AddScoped<IAccountFlagService, AccountFlagService>();
@@ -340,6 +341,7 @@ builder.Services.AddScoped<FixoApi.Jobs.DirectReceiptAutoConfirmJob>(); // P13 R
 builder.Services.AddScoped<FixoApi.Jobs.FeeStatementJob>(); // P13 F5.2
 builder.Services.AddScoped<FixoApi.Jobs.FeeReminderJob>(); // P13 Z6.1
 builder.Services.AddScoped<FixoApi.Jobs.LicenceExpiryJob>(); // 13b A6
+builder.Services.AddScoped<FixoApi.Jobs.CredentialCheckReminderJob>(); // P14 C3.5
 
 // v1.7 (P12-18): expires stale pending price adjustments.
 builder.Services.AddScoped<FixoApi.Jobs.AdjustmentExpiryJob>();
@@ -447,6 +449,11 @@ RecurringJob.AddOrUpdate<FixoApi.Jobs.LicenceExpiryJob>(
     "licence-expiry-job",
     j => j.ExecuteAsync(CancellationToken.None),
     "0 19 * * *"); // Daily at 19:00 UTC (early morning in NZ)
+
+RecurringJob.AddOrUpdate<FixoApi.Jobs.CredentialCheckReminderJob>(
+    "credential-check-reminder-job",
+    j => j.ExecuteAsync(CancellationToken.None),
+    "*/15 * * * *"); // P14 C3.5: the interval itself is the Verification.CheckReminderHours setting
 
 RecurringJob.AddOrUpdate<FixoApi.Jobs.EmailBounceReportJob>(
     "email-bounce-report-job",

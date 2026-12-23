@@ -19,6 +19,8 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<ChatMessage> ChatMessages { get; set; } = null!;
     public DbSet<JobStatusHistory> JobStatusHistory { get; set; } = null!;
     public DbSet<JobOffer> JobOffers { get; set; } = null!;
+    public DbSet<JobCredentialCheck> JobCredentialChecks { get; set; } = null!;
+    public DbSet<TradieReport> TradieReports { get; set; } = null!;
     public DbSet<Payment> Payments { get; set; } = null!;
     public DbSet<DirectPaymentReceipt> DirectPaymentReceipts { get; set; } = null!;
     public DbSet<FeeLedgerEntry> FeeLedgerEntries { get; set; } = null!;
@@ -345,6 +347,23 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
                   .WithMany(s => s.Entries)
                   .HasForeignKey(e => e.StatementId)
                   .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<JobCredentialCheck>(entity =>
+        {
+            entity.ToTable("job_credential_checks");
+            entity.Property(c => c.Result).HasConversion<string>();
+            entity.HasIndex(c => c.JobId).IsUnique();
+            entity.HasOne<Job>().WithMany().HasForeignKey(c => c.JobId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<TradieReport>(entity =>
+        {
+            entity.ToTable("tradie_reports");
+            entity.Property(r => r.Type).HasConversion<string>();
+            entity.HasIndex(r => r.JobId).IsUnique();
+            entity.HasIndex(r => r.TradieId);
+            entity.HasOne<Job>().WithMany().HasForeignKey(r => r.JobId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<FeeStatement>(entity =>
