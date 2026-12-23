@@ -417,13 +417,14 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
   /// Uploads one document. The backend records it as `Pending`; an admin
   /// approves it (P1-07) before the tradie counts as verified.
   Future<bool> uploadCredential({
-    required String filePath,
-    required String fileName,
+    String? filePath,
+    String? fileName,
     required CredentialKind kind,
     int? serviceId,
+    CredentialDeclaration? declaration,
   }) async {
     state = state.copyWith(
-      uploadingFileName: fileName,
+      uploadingFileName: fileName ?? kind.label,
       clearStep3Error: true,
       clearError: true,
     );
@@ -433,6 +434,7 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
         fileName: fileName,
         kind: kind,
         serviceId: serviceId,
+        declaration: declaration,
       );
       state = state.copyWith(
         credentials: [credential, ...state.credentials],

@@ -84,3 +84,11 @@ public class TradieReportDto
     public DateTime? ReviewedAtUtc { get; set; }
     public string? ReviewedById { get; set; }
 }
+
+/// <summary>P14: list rows that carry trust badges.</summary>
+public interface ITradieLabels
+{
+    string TradieId { get; }
+    bool NotYetChecked { set; }
+    bool InsuranceSelfDeclared { set; }
+}

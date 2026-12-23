@@ -322,3 +322,23 @@ Decimal? parseDecimal(Object? raw) {
   }
   return null;
 }
+
+/// P14 (M7.1): the details a tradie declares while staff review is off.
+class CredentialDeclaration {
+  const CredentialDeclaration({
+    this.licenceBoard,
+    this.licenceNumber,
+    this.expiresOn,
+  });
+
+  final String? licenceBoard;
+  final String? licenceNumber;
+  final DateTime? expiresOn;
+
+  Map<String, String> toFields() => {
+    'licenceBoard': ?licenceBoard,
+    'licenceNumber': ?licenceNumber,
+    if (expiresOn != null)
+      'expiresOn': expiresOn!.toIso8601String().substring(0, 10),
+  };
+}

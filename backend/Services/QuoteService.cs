@@ -297,7 +297,7 @@ public class QuoteService
             .Select(g => new { UserId = g.Key, Avg = g.Average(x => (double)x.Rating), Count = g.Count() })
             .ToDictionaryAsync(x => x.UserId, x => (x.Avg, x.Count));
 
-        return job.Quotes
+        var rows = job.Quotes
             .OrderByDescending(q => q.CreatedAtUtc)
             .Select(q =>
             {
@@ -306,6 +306,8 @@ public class QuoteService
                 return ToDto(q, job, p?.BusinessName, p?.IsVerified ?? false, r);
             })
             .ToList();
+        await TradieLabels.ApplyAsync(_context, rows);
+        return rows;
     }
 
     /// <summary>

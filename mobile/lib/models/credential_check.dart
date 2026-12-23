@@ -74,3 +74,17 @@ class CredentialCheckLicence {
   final String? registerUrl;
   final bool selfDeclared;
 }
+
+/// GET/POST /api/jobs/{id}/completion-feedback.
+class CompletionFeedback {
+  const CompletionFeedback({required this.canSubmit, required this.sent});
+
+  final bool canSubmit;
+  final bool sent;
+
+  factory CompletionFeedback.fromJson(Map<String, dynamic> json) =>
+      CompletionFeedback(
+        canSubmit: json['canSubmit'] == true,
+        sent: json['answeredAtUtc'] != null,
+      );
+}

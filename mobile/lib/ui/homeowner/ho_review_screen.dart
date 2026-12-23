@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import 'ho_completion_feedback.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/marketplace.dart';
@@ -142,6 +145,7 @@ class _HoReviewScreenState extends ConsumerState<HoReviewScreen> {
               ),
             ],
           ),
+          HoCompletionFeedbackCard(jobId: widget.job.id),
           if (_hasReview)
             const THCard(
               tone: THCardTone.accent,

@@ -5,6 +5,8 @@
 // views/jobs/tradie_list_screen.dart without importing it (lib/ui/** must not
 // import v1). Money always goes through utils/money.dart; the D8 GST label is
 // the shared `gstLabelFor` rule and is omitted when GST status is unknown.
+import '../../models/trust_labels.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../models/marketplace.dart';
@@ -86,12 +88,16 @@ String? thTradiePresenceLabel(TradieListEntry e, DateTime now) {
 /// Real server booleans only; no badge is shown for an unknown value.
 List<ThTradieBadge> thTradieBadges(TradieListEntry e) => [
   if (e.verified)
-    const ThTradieBadge(
-      'Verified',
-      ThTradieBadgeKind.verified,
-      icon: Icons.verified_user_rounded,
+    ThTradieBadge(
+      identityLabel(notYetChecked: e.notYetChecked),
+      e.notYetChecked ? ThTradieBadgeKind.insured : ThTradieBadgeKind.verified,
+      icon: e.notYetChecked ? null : Icons.verified_user_rounded,
     ),
-  if (e.insured) const ThTradieBadge('Insured', ThTradieBadgeKind.insured),
+  if (e.insured)
+    ThTradieBadge(
+      insuranceLabel(selfDeclared: e.insuranceSelfDeclared),
+      ThTradieBadgeKind.insured,
+    ),
   if (e.online || e.available)
     ThTradieBadge(
       thTradiePresenceLabel(e, DateTime.now()) ?? 'Available now',

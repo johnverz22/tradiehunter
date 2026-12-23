@@ -36,6 +36,8 @@ String trCredentialStatusLabel(String status) {
     case 'verified':
     case 'approved':
       return 'Verified';
+    case 'declared':
+      return 'Self-declared';
     case 'rejected':
       return 'Rejected';
     default:

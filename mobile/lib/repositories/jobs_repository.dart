@@ -506,6 +506,32 @@ class JobsRepository {
     }
   }
 
+  // ── GET/POST /api/jobs/:id/completion-feedback (P14) ────────────────────────
+
+  Future<CompletionFeedback> completionFeedback(
+    String jobId, {
+    String? insuranceAnswer,
+    String? concern,
+  }) async {
+    final token = await _token();
+    if (token == null) {
+      throw const ProfileApiException('Please sign in again.');
+    }
+    final path = '/api/jobs/$jobId/completion-feedback';
+    try {
+      final res = insuranceAnswer == null && concern == null
+          ? await _dio.get(path, options: _authOptions(token))
+          : await _dio.post(
+              path,
+              data: {'insuranceAnswer': ?insuranceAnswer, 'concern': ?concern},
+              options: _authOptions(token),
+            );
+      return CompletionFeedback.fromJson(res.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ProfileApiException(friendlyDioError(e, tag: 'Feedback'));
+    }
+  }
+
   // ── POST /api/jobs/:id/check-in ─────────────────────────────────────────────
   // P5-02: Tradie checks in - transitions job to InProgress
 

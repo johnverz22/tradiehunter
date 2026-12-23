@@ -248,14 +248,17 @@ class ProfileRepository {
   /// The record is created with `Status = Pending`; an admin reviews it
   /// (P1-07) before the tradie counts as verified.
   Future<TradieCredential> uploadCredential({
-    required String filePath,
-    required String fileName,
+    String? filePath,
+    String? fileName,
     required CredentialKind kind,
     int? serviceId,
+    CredentialDeclaration? declaration,
   }) async {
     try {
       final form = FormData.fromMap({
-        'file': await MultipartFile.fromFile(filePath, filename: fileName),
+        if (filePath != null)
+          'file': await MultipartFile.fromFile(filePath, filename: fileName),
+        ...?declaration?.toFields(),
         'type': kind.wireName,
         'serviceId': ?serviceId,
       });

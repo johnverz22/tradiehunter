@@ -151,7 +151,7 @@ public class MatchingService : IMatchingService
         var tradieIds    = tradies.Select(t => t.UserId).ToList();
         var ratingGroups = await GetRatingLookupAsync(tradieIds);
 
-        return tradies.Select(t =>
+        var matches = tradies.Select(t =>
         {
             var distanceM  = Geo.HaversineMetres(t.Location!, jobLocation);
             var distanceKm = distanceM / MetresPerKm;
@@ -174,6 +174,8 @@ public class MatchingService : IMatchingService
                 ReviewCount = hasStats ? stats.ReviewCount : 0,
             };
         }).ToList();
+        await TradieLabels.ApplyAsync(_context, matches);
+        return matches;
     }
 
     // ── FindTradiesForServiceAsync ────────────────────────────────────────────
@@ -417,7 +419,9 @@ public class MatchingService : IMatchingService
             _          => rows.OrderByDescending(r => r.Score),
         };
 
-        return rows.ToList();
+        var list = rows.ToList();
+        await TradieLabels.ApplyAsync(_context, list);
+        return list;
     }
 
     // ── P3-02: Ranking algorithm ──────────────────────────────────────────────

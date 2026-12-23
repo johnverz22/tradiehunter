@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../models/trust_labels.dart';
 import '../../models/marketplace.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
@@ -56,16 +57,20 @@ class ThProfileTrustCard extends StatelessWidget {
         THCard(
           children: [
             if (verified)
-              const THKeyValue(
+              THKeyValue(
                 'Identity check',
-                'Verified',
-                badge: THBadgeKind.ok,
+                identityLabel(notYetChecked: profile!.notYetChecked),
+                badge: profile!.notYetChecked
+                    ? THBadgeKind.brand
+                    : THBadgeKind.ok,
               ),
             if (insured)
               THKeyValue(
                 'Public liability',
-                'Current',
-                badge: THBadgeKind.ok,
+                profile!.insuranceSelfDeclared ? 'Self-declared' : 'Current',
+                badge: profile!.insuranceSelfDeclared
+                    ? THBadgeKind.brand
+                    : THBadgeKind.ok,
                 divider: verified,
               ),
             if (registration != null)

@@ -828,6 +828,8 @@ class Review {
 
 /// Public profile data returned by GET /api/profile/{id} (M4-03, M4-10).
 class UserProfile {
+  final bool notYetChecked;
+  final bool insuranceSelfDeclared;
   final String id;
   final String firstName;
   final String lastName;
@@ -858,6 +860,8 @@ class UserProfile {
   final bool? isGstRegistered;
 
   const UserProfile({
+    this.notYetChecked = false,
+    this.insuranceSelfDeclared = false,
     required this.id,
     required this.firstName,
     required this.lastName,
@@ -897,6 +901,8 @@ class UserProfile {
               : 'Homeowner')
         : (rawRole as String? ?? 'Homeowner');
     return UserProfile(
+      notYetChecked: json['notYetChecked'] == true,
+      insuranceSelfDeclared: json['insuranceSelfDeclared'] == true,
       id: json['id'] as String? ?? '',
       firstName: json['firstName'] as String? ?? '',
       lastName: json['lastName'] as String? ?? '',
@@ -970,6 +976,8 @@ class TradieEarnings {
 /// when [isGstRegistered] is true (D8); the label comes from
 /// [gstLabelFor]. [score] is the server's own "best" ranking value.
 class TradieListEntry {
+  final bool notYetChecked;
+  final bool insuranceSelfDeclared;
   final String tradieId;
   final String name;
   final String? businessName;
@@ -997,6 +1005,8 @@ class TradieListEntry {
   final List<String> reasons;
 
   const TradieListEntry({
+    this.notYetChecked = false,
+    this.insuranceSelfDeclared = false,
     required this.tradieId,
     required this.name,
     this.businessName,
@@ -1032,6 +1042,8 @@ class TradieListEntry {
     final numKm = (json['distanceKm'] as num?)?.toDouble() ?? 0;
     final rawDistance = json['distance'] as String?;
     return TradieListEntry(
+      notYetChecked: json['notYetChecked'] == true,
+      insuranceSelfDeclared: json['insuranceSelfDeclared'] == true,
       tradieId: json['tradieId']?.toString() ?? '',
       name: json['name'] as String? ?? '',
       businessName: json['businessName'] as String?,
@@ -1200,6 +1212,8 @@ class CheckOutSummary {
 /// A tradie's quote for a project job (v1.7 P12-23).
 /// Mirrors backend QuoteDto from GET/POST /api/jobs/{id}/quotes.
 class Quote {
+  final bool notYetChecked;
+  final bool insuranceSelfDeclared;
   static const pricingFixed = 'Fixed';
   static const pricingEstimateRange = 'EstimateRange';
   static const pricingHourlyWithCap = 'HourlyWithCap';
@@ -1241,6 +1255,8 @@ class Quote {
   final String status;
 
   const Quote({
+    this.notYetChecked = false,
+    this.insuranceSelfDeclared = false,
     required this.id,
     required this.jobId,
     required this.tradieId,
@@ -1280,6 +1296,8 @@ class Quote {
   }
 
   factory Quote.fromJson(Map<String, dynamic> json) => Quote(
+    notYetChecked: json['notYetChecked'] == true,
+    insuranceSelfDeclared: json['insuranceSelfDeclared'] == true,
     id: json['id']?.toString() ?? '',
     jobId: json['jobId']?.toString() ?? '',
     tradieId: json['tradieId']?.toString() ?? '',

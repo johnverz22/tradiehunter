@@ -82,6 +82,12 @@ public class ProfileService : IProfileService
                 dto.BusinessName    = tradie.BusinessName;
                 dto.IsVerified      = tradie.IsVerified;
                 dto.HasInsurance    = tradie.HasInsurance;
+                dto.NotYetChecked   = tradie.VerificationSource == Enums.VerificationSource.Auto;
+                var insurance = await _context.TradieCredentials.AsNoTracking()
+                    .Where(c => c.TradieProfileId == tradie.Id && c.Type == Enums.CredentialType.Insurance)
+                    .Select(c => c.Status).ToListAsync();
+                dto.InsuranceSelfDeclared = insurance.Contains(Enums.CredentialStatus.Declared) &&
+                    !insurance.Contains(Enums.CredentialStatus.Approved);
                 dto.IsAvailable     = tradie.IsAvailable;
                 dto.LastSeenAtUtc   = tradie.LastSeenAtUtc;
                 dto.Online          = _presence != null

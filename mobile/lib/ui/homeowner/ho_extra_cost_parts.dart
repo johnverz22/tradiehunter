@@ -1,4 +1,7 @@
 import 'package:decimal/decimal.dart';
+
+import '../../models/trust_labels.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../models/marketplace.dart';
@@ -29,9 +32,19 @@ class HoTradieSummary extends StatelessWidget {
           runSpacing: Space.s2,
           children: [
             if (profile?.isVerified == true)
-              const THBadge('Verified', kind: THBadgeKind.ok),
+              THBadge(
+                identityLabel(notYetChecked: profile!.notYetChecked),
+                kind: profile!.notYetChecked
+                    ? THBadgeKind.brand
+                    : THBadgeKind.ok,
+              ),
             if (profile?.hasInsurance == true)
-              const THBadge('Insured', kind: THBadgeKind.ok),
+              THBadge(
+                insuranceLabel(selfDeclared: profile!.insuranceSelfDeclared),
+                kind: profile!.insuranceSelfDeclared
+                    ? THBadgeKind.brand
+                    : THBadgeKind.ok,
+              ),
           ],
         ),
       ],

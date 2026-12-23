@@ -46,8 +46,10 @@ public class SubmitQuoteRequest
 }
 
 /// <summary>One quote on GET /api/jobs/{id}/quotes (homeowner comparison view).</summary>
-public class QuoteDto
+public class QuoteDto : ITradieLabels
 {
+    public bool NotYetChecked { get; set; }
+    public bool InsuranceSelfDeclared { get; set; }
     public int Id { get; set; }
     public int JobId { get; set; }
     public string TradieId { get; set; } = string.Empty;

@@ -341,8 +341,10 @@ public class ServiceSearchResultDto
 /// final consumer price for the job's service; <see cref="IsGstRegistered"/>
 /// drives the "Incl. GST" / "No GST charged" label (D8).
 /// </summary>
-public class TradieListDto
+public class TradieListDto : ITradieLabels
 {
+    public bool NotYetChecked { get; set; }
+    public bool InsuranceSelfDeclared { get; set; }
     public string TradieId { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string? BusinessName { get; set; }
@@ -389,8 +391,10 @@ public class TradieListQuery
     public bool? AvailableNow { get; set; }
 }
 
-public class TradieMatchDto
+public class TradieMatchDto : ITradieLabels
 {
+    public bool NotYetChecked { get; set; }
+    public bool InsuranceSelfDeclared { get; set; }
     public string TradieId { get; set; } = string.Empty;
     public string Initials { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;

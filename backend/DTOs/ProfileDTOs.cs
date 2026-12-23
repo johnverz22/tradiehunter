@@ -25,6 +25,8 @@ public class ProfileDto
     public string? BusinessName { get; set; }
     public bool? IsVerified { get; set; }
     public bool? HasInsurance { get; set; }
+    public bool NotYetChecked { get; set; }
+    public bool InsuranceSelfDeclared { get; set; }
     public bool? IsAvailable { get; set; }
     public bool? Online { get; set; }
     public DateTime? LastSeenAtUtc { get; set; }

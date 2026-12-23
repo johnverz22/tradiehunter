@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../models/trust_labels.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -371,10 +374,14 @@ class _QuoteCard extends StatelessWidget {
                     THText(meta, style: THTextStyle.meta, tone: THTone.soft),
                   if (quote.verified) ...[
                     const SizedBox(height: Space.s1),
-                    const THBadge(
-                      'Verified',
-                      kind: THBadgeKind.ok,
-                      icon: Icons.verified_outlined,
+                    THBadge(
+                      identityLabel(notYetChecked: quote.notYetChecked),
+                      kind: quote.notYetChecked
+                          ? THBadgeKind.brand
+                          : THBadgeKind.ok,
+                      icon: quote.notYetChecked
+                          ? null
+                          : Icons.verified_outlined,
                     ),
                   ],
                 ],
@@ -487,10 +494,12 @@ class _QuoteDetailSheet extends StatelessWidget {
                   ),
                 ),
                 if (quote.verified)
-                  const THBadge(
-                    'Verified',
-                    kind: THBadgeKind.ok,
-                    icon: Icons.verified_outlined,
+                  THBadge(
+                    identityLabel(notYetChecked: quote.notYetChecked),
+                    kind: quote.notYetChecked
+                        ? THBadgeKind.brand
+                        : THBadgeKind.ok,
+                    icon: quote.notYetChecked ? null : Icons.verified_outlined,
                   ),
               ],
             ),

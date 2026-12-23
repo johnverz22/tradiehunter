@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../models/trust_labels.dart';
 import '../../models/marketplace.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
@@ -58,13 +59,22 @@ class ThProfileHeader extends StatelessWidget {
                       runSpacing: Space.s2,
                       children: [
                         if (profile?.isVerified == true)
-                          const THBadge(
-                            'Verified',
+                          THBadge(
+                            identityLabel(
+                              notYetChecked: profile!.notYetChecked,
+                            ),
                             kind: THBadgeKind.glass,
-                            icon: Icons.verified_user_rounded,
+                            icon: profile!.notYetChecked
+                                ? null
+                                : Icons.verified_user_rounded,
                           ),
                         if (profile?.hasInsurance == true)
-                          const THBadge('Insured', kind: THBadgeKind.glass),
+                          THBadge(
+                            insuranceLabel(
+                              selfDeclared: profile!.insuranceSelfDeclared,
+                            ),
+                            kind: THBadgeKind.glass,
+                          ),
                       ],
                     ),
                 ],

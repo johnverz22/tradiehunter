@@ -1,8 +1,13 @@
 import 'package:file_picker/file_picker.dart';
+
+import 'tr_declare_sheet.dart';
+import '../../viewmodels/verification_config_viewmodel.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../models/tradie_onboarding.dart';
 import '../../viewmodels/profile_viewmodel.dart';
 import '../../viewmodels/theme_mode_viewmodel.dart';
 import '../../viewmodels/tradie_onboarding_viewmodel.dart';
@@ -95,6 +100,30 @@ class _TrOnboardingScreenState extends ConsumerState<TrOnboardingScreen> {
       if (choice == null || !mounted) return;
       serviceId = choice.serviceId;
     }
+    // P14: with staff review off, licence and insurance are declared and the
+    // file is optional. Unknown setting keeps the upload-only flow.
+    final declares =
+        kind != CredentialKind.identity &&
+        kind != CredentialKind.other &&
+        ref.read(verificationConfigProvider).valueOrNull?.adminEnabled == false;
+    CredentialDeclaration? declaration;
+    if (declares) {
+      final answer = await showTrDeclareSheet(
+        context,
+        themeMode: ref.read(themeModeProvider),
+        kind: kind,
+      );
+      if (answer == null || !mounted) return;
+      declaration = answer.declaration;
+      if (!answer.attachFile) {
+        await notifier.uploadCredential(
+          kind: kind,
+          serviceId: serviceId,
+          declaration: declaration,
+        );
+        return;
+      }
+    }
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
@@ -108,6 +137,7 @@ class _TrOnboardingScreenState extends ConsumerState<TrOnboardingScreen> {
       fileName: file.name,
       kind: kind,
       serviceId: serviceId,
+      declaration: declaration,
     );
   }
 
