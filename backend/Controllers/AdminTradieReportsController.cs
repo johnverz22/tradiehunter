@@ -35,6 +35,7 @@ public class AdminTradieReportsController : ControllerBase
             {
                 Id = r.Id, JobId = r.JobId, JobTitle = j.Title, Type = r.Type.ToString(), Text = r.Text,
                 CreatedAtUtc = r.CreatedAtUtc, ReviewedAtUtc = r.ReviewedAtUtc, ReviewedById = r.ReviewedById,
+                WarningId = _db.UserWarnings.Where(w => w.ReportId == r.Id).Select(w => (int?)w.Id).FirstOrDefault(),
             }).ToListAsync(ct);
         return Ok(rows);
     }

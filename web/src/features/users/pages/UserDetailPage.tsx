@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { MoreHorizontal } from 'lucide-react';
 import { StatusBadge } from '../../../components/StatusBadge';
+import { identityLabel } from '../lib/identityLabel';
 import { ConfirmModal } from '../../../components/ConfirmModal';
 import { DescriptionList, InfoRow } from '../../../components/DescriptionList';
 import { DataTable, type ColumnDef } from '../../../components/DataTable';
@@ -33,6 +34,7 @@ import {
   ScheduleCard,
   TopReviewsCard,
 } from '../components/UserProfileSections';
+import { ReportsCard, WarningsCard } from '../components/ReportsSection';
 
 function describeUserError(error: unknown): string {
   if (axios.isAxiosError(error)) {
@@ -251,7 +253,7 @@ export const UserDetailPage: React.FC = () => {
         title={user.fullName || 'Unknown User'}
         description={user.tradeType || user.role}
         backLink={{ to: '/users', label: 'Users' }}
-        badge={<StatusBadge status={user.isVerified ? 'Verified' : 'Unverified'} size="lg" />}
+        badge={<StatusBadge status={identityLabel(user)} size="lg" />}
         actions={!isPhone ? actionButtons : undefined}
       />
 
@@ -298,6 +300,9 @@ export const UserDetailPage: React.FC = () => {
               <ScheduleCard schedule={user.tradieDetails.schedule} />
             </>
           )}
+
+          {user.role === 'Tradie' && <ReportsCard userId={user.id} />}
+          <WarningsCard userId={user.id} />
 
           {user.flags && user.flags.length > 0 && (
             <section className="card flush">

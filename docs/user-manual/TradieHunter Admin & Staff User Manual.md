@@ -88,6 +88,8 @@ A good order for a working day:
 
 ## 6. Applications — vetting tradies
 
+> **Staff review is off at launch** (Settings → Verification). Tradies declare credentials and homeowners check them. **Applications** and **Credentials** are hidden from the menu unless they hold open items. The rest of this section applies when review is on.
+
 **Applications** lists tradies who have documents waiting, **oldest first**, with an SLA colour. This is where tradies become "verified" and able to receive work.
 
 ### Reviewing an application
@@ -170,6 +172,16 @@ On the user page, the eligibility card shows reason codes:
 | `no_location` | Tradie has no confirmed work address |
 
 A tradie can be active for some services while others are hidden.
+
+### Homeowner reports and warnings
+
+A rejected homeowner check, missing insurance or a written concern creates a report. Staff are alerted, and the tradie's user page lists it under **Homeowner reports**.
+
+- **No action** marks it reviewed.
+- **Warn from report** emails the reason and, while staff review is off, creates a warning the tradie can dispute before its deadline (set in Settings → Verification).
+- Under **Warnings**, read the dispute and attachments, then **Uphold** or **Withdraw** with a note the user can read. Withdrawing lowers the manual flag counter.
+
+A warning is not required before suspending.
 
 ## 9. Jobs
 

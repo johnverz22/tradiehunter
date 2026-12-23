@@ -55,6 +55,7 @@ export interface AdminUserListItem {
   role: string;
   isActive: boolean;
   isVerified: boolean;
+  verificationSource?: 'Staff' | 'Auto' | null;
   createdAtUtc: string;
   jobCount: number;
 }
@@ -336,8 +337,53 @@ export const deactivateUser = (id: string, reason: string): Promise<UserStatusCh
 export const reactivateUser = (id: string, note: string): Promise<UserStatusChangeResult> =>
   api.post(`/admin/users/${id}/reactivate`, { note }).then((r) => r.data);
 
-export const warnUser = (id: string, reason: string): Promise<void> =>
-  api.post(`/admin/users/${id}/warn`, { reason }).then(() => undefined);
+export const warnUser = (id: string, reason: string, reportId?: number): Promise<void> =>
+  api.post(`/admin/users/${id}/warn`, { reason, reportId }).then(() => undefined);
+
+// ── P14: reports and warnings (SPECS §16) ────────────────────────────────────
+
+export interface TradieReport {
+  id: number;
+  jobId: number;
+  jobTitle?: string | null;
+  type: 'CredentialRejected' | 'InsuranceNotShown' | 'CredentialConcern' | string;
+  text: string;
+  createdAtUtc: string;
+  reviewedAtUtc?: string | null;
+  warningId?: number | null;
+}
+
+export interface UserWarning {
+  id: number;
+  reason: string;
+  issuedAtUtc: string;
+  disputeDeadlineUtc: string;
+  canDispute: boolean;
+  jobId?: number | null;
+  jobTitle?: string | null;
+  disputeText?: string | null;
+  disputedAtUtc?: string | null;
+  attachmentUrls: string[];
+  outcome?: 'Upheld' | 'Withdrawn' | null;
+  decisionNote?: string | null;
+  decidedAtUtc?: string | null;
+}
+
+export const fetchTradieReports = (userId: string): Promise<TradieReport[]> =>
+  api.get(`/admin/users/${userId}/reports`).then((r) => r.data);
+
+export const reviewTradieReport = (reportId: number): Promise<void> =>
+  api.post(`/admin/reports/${reportId}/review`).then(() => undefined);
+
+export const fetchUserWarnings = (userId: string): Promise<UserWarning[]> =>
+  api.get(`/admin/users/${userId}/warnings`).then((r) => r.data);
+
+export const decideWarning = (
+  warningId: number,
+  outcome: 'Upheld' | 'Withdrawn',
+  note: string,
+): Promise<UserWarning> =>
+  api.post(`/admin/warnings/${warningId}/decide`, { outcome, note }).then((r) => r.data);
 
 export const suspendUser = (id: string, reason: string): Promise<void> =>
   api.post(`/admin/users/${id}/suspend`, { reason }).then(() => undefined);
@@ -1260,6 +1306,7 @@ export interface AdminOpenItems {
   pendingPayouts: number;
   pendingFeeReceipts: number;
   overdueFeeStatements: number;
+  pendingCredentials?: number;
 }
 
 export const fetchOpenItems = (): Promise<AdminOpenItems> =>

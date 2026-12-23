@@ -66,6 +66,23 @@ export function moneyPageHidden(
  * work is still open. A queue with items is always shown, so nothing is stranded by a mode switch.
  * Counts that have not loaded yet hide nothing.
  */
-export function navItemsFor(mode: 'Platform' | 'Direct' | undefined, open: AdminOpenItems | undefined): NavItem[] {
-  return navItems.filter((item) => !moneyPageHidden(mode, open, item.to));
+export function navItemsFor(
+  mode: 'Platform' | 'Direct' | undefined,
+  open: AdminOpenItems | undefined,
+  staffVerification?: boolean,
+): NavItem[] {
+  return navItems.filter(
+    (item) => !moneyPageHidden(mode, open, item.to) && !reviewQueueHidden(staffVerification, open, item.to),
+  );
+}
+
+const REVIEW_QUEUES = ['/applications', '/credentials'];
+
+/** P14 (A6.2): with staff verification off, the review queues show only while they hold open items. */
+export function reviewQueueHidden(
+  staffVerification: boolean | undefined,
+  open: AdminOpenItems | undefined,
+  to: string,
+): boolean {
+  return REVIEW_QUEUES.includes(to) && staffVerification === false && open?.pendingCredentials === 0;
 }

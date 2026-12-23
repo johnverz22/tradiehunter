@@ -115,6 +115,7 @@ void main() {
       '/tradie/onboarding',
       '/tradie/setup',
       '/tradie/earnings',
+      '/tradie/warnings',
       '/tradie/fees',
       '/tradie/fees/:statementId',
       '/tradie/:id',

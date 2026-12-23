@@ -102,7 +102,7 @@ public class AdminUserManagementTests
             photoSigner: null!,
             config: new ConfigurationBuilder().Build(),
             locale: Microsoft.Extensions.Options.Options.Create(new LocaleOptions()),
-            notifications: null!, jobStatusService: null!, audit: audit,
+            notifications: new DirectTestDoubles.FakeNotifications(), jobStatusService: null!, audit: audit,
             logger: NullLogger<AdminService>.Instance);
         return (sut, email, audit);
     }

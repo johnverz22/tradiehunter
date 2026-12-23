@@ -160,4 +160,7 @@ public class AdminOpenItemsDto
     public int PendingPayouts { get; set; }
     public int PendingFeeReceipts { get; set; }
     public int OverdueFeeStatements { get; set; }
+
+    /// <summary>P14: credentials waiting for staff. Keeps the review queues visible while the check is off.</summary>
+    public int PendingCredentials { get; set; }
 }

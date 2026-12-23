@@ -30,6 +30,7 @@ from e2e.lib.fabric import (  # noqa: E402
     provision_fabric, require_local_stack,
 )
 from e2e.lib.flow import Flow, FlowContext, PersonaNeeds  # noqa: E402
+from e2e.lib.settings import pin_staff_verification, restore_staff_verification  # noqa: E402
 from e2e.lib.report import (  # noqa: E402
     RUNTIME_BUDGET_S, linz_key_present, native_gap_lines, over_budget, write_junit, write_report, write_summary,
 )
@@ -389,6 +390,7 @@ def main(argv: list[str] | None = None) -> int:
     manifest_path: Path | None = None
     provisioned = False
     pay_hdr: dict | None = None
+    verification_before: dict | None = None
     rows: list[tuple[str, float, str | None]] = []
     results: list[dict] = []
     t_start = time.time()
@@ -417,6 +419,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         log("demo", f"persona fabric run {manifest.get('runId')} -> {manifest_path}")
 
+        verification_before = pin_staff_verification(True)
         linz = linz_key_present(REPO / ".env")
         pay_hdr = read_payment_header()
         if _has_direct_flows(selected):
@@ -461,6 +464,7 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         log("warn", "interrupted")
     finally:
+        restore_staff_verification(verification_before)
         if vite:
             vite.terminate()
         if rows:

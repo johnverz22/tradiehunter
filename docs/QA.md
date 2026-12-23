@@ -108,6 +108,24 @@ Automated E2E coverage (plan 15): `direct_payment_happy` (D1, D2), `direct_payme
 | D8 | Overdue freeze | Overdue statement shows the freeze banner on Home and Fees with the reason; new work is blocked; verified payment lifts it |
 | D9 | Mode hiding | Direct mode: no commission copy on tradie jobs, Fees row replaces Earnings in Profile, hero says "Fees to pay"; switching back to Platform leaves existing jobs unchanged |
 
+## 7c. Community verification (P14; `Verification.AdminEnabled` off, the default)
+
+The existing e2e flows switch the setting on, so these cases are manual. Apply migrations `P14DeclaredCredentials`, `P14CredentialChecks` and `P14UserWarnings` first.
+
+| # | Case | Expected |
+|---|---|---|
+| V1 | New tradie declares licence and insurance without a file | Matched without staff; labels read "Not yet checked" and "(self-declared)" |
+| V2 | Licensed job booked; tradie tries to check in | Blocked with a clear message; both sides told |
+| V3 | Homeowner confirms | Check-in works |
+| V4 | Homeowner rejects with a reason | Job `Cancelled`, no fee in Platform or Direct, no strike; one report; tradie not shown the reason |
+| V5 | Completed job: insurance "No" for a tradie who declared it | One report; "No" without declared insurance makes none |
+| V6 | Staff warn from the report | Email, push, warning under Profile → Warnings with the report text and nothing about the homeowner |
+| V7 | Tradie disputes with a photo and a PDF | Staff emailed; attachments open; a second dispute is refused; so is one after the deadline |
+| V8 | Staff withdraw | Tradie told; manual flag counter drops |
+| V9 | Admin menu | Applications and Credentials hidden while nothing is pending |
+| V10 | Switch the setting on | `Declared` and auto-approved items appear in the queues; warn creates no new warning |
+| V11 | Both mobile warning screens, light and dark, 320 px, text scale 2.0 | No clipping |
+
 ## 8. Cross-cutting invariants (every run)
 
 SignalR parity · UTC vs local across the NZST/NZDT boundary · exact cents in totals, refunds, payouts, commission · SAS URLs (15 min, no anonymous read) · RBAC (owner-only 404, admin-only 403, anonymous 401) · double-submit safe · "TradieHunter" on splash, app bar, push titles, admin sidebar/tab · every transition writes history with `ActorRole` · address privacy · accessibility spot-check at text-scale 2.0 and 320 px width (targets ≥ 48 px, no clipped CTAs).

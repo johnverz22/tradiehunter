@@ -71,6 +71,12 @@ public static class NotificationEvents
     public const string CredentialCheckConfirmed = "credential_check_confirmed";
     public const string TradieReportStaffAlert = "tradie_report_staff_alert";
 
+    // Warnings and disputes (P14).
+    public const string WarningIssued = "user_warning_issued";
+    public const string WarningIssuedHomeowner = "user_warning_notice";
+    public const string WarningDecided = "user_warning_decided";
+    public const string WarningDisputedStaffAlert = "warning_disputed_staff_alert";
+
     // Licence expiry (13b A6).
     public const string LicenceExpiring = "licence_expiring";
     public const string LicenceExpired = "licence_expired";
@@ -222,11 +228,16 @@ public static class NotificationPolicy
         Def(NotificationEvents.CredentialCheckReminder, Home, true, EmailPolicy.Fallback, "Reminder: the tradie cannot start until you check their licence."),
         Def(NotificationEvents.CredentialCheckConfirmed, Trade, true, EmailPolicy.Fallback, "Homeowner confirmed the tradie's details."),
 
+        Def(NotificationEvents.WarningDecided, Trade, true, EmailPolicy.Fallback, "Staff upheld or withdrew a warning."),
+
         // ── Push only ─────────────────────────────────────────────────────────
         Def(NotificationEvents.AdjustmentReminder, Home, true, EmailPolicy.None, "Reminder: extra cost awaiting approval."),
         Def(NotificationEvents.PreJobReminder, Both, true, EmailPolicy.None, "Job starts in one hour."),
         Def(NotificationEvents.ReviewReceived, Both, true, EmailPolicy.None, "A review was submitted for you."),
         Def(NotificationEvents.ReviewRevealed, Both, true, EmailPolicy.None, "A review is now visible."),
+        // The warn action already emails the reason, so these add the push only.
+        Def(NotificationEvents.WarningIssued, Trade, true, EmailPolicy.None, "Staff warned the tradie; it can be disputed."),
+        Def(NotificationEvents.WarningIssuedHomeowner, Home, true, EmailPolicy.None, "Staff warned the homeowner."),
 
         // ── Staff alerts: email always, no push ───────────────────────────────
         Def(NotificationEvents.DisputeStaffAlert, Staff, false, EmailPolicy.Always, "A dispute or flag needs staff attention."),
@@ -242,6 +253,7 @@ public static class NotificationPolicy
         Def(NotificationEvents.PayoutBatchReady, Staff, false, EmailPolicy.Always, "A payout batch is ready to process."),
         Def(NotificationEvents.PayoutBatchCompleted, Staff, false, EmailPolicy.Always, "A payout batch was completed."),
         Def(NotificationEvents.TradieReportStaffAlert, Staff, false, EmailPolicy.Always, "A homeowner reported a tradie."),
+        Def(NotificationEvents.WarningDisputedStaffAlert, Staff, false, EmailPolicy.Always, "A tradie disputed a warning."),
         Def(NotificationEvents.AccountFlagThreshold, Staff, false, EmailPolicy.Always, "An account flag reached its threshold."),
     };
 

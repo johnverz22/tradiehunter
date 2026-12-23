@@ -1,6 +1,6 @@
 # 16 — Implementation tasks: community verification (P14)
 
-> **Source:** [SPECS §16](../SPECS.md#16-community-verification-p14-planned-not-built) · **Prepared:** 2026-12-22
+> **Source:** [SPECS §16](../SPECS.md#16-community-verification-p14-built-not-yet-verified) · **Prepared:** 2026-12-22
 > **Convention:** `[ ]` todo, `[x]` done, `[~]` parked (say why).
 > Code identifiers stay `Fixo`. Update SPECS / MILESTONES (skill `docs-sync`) when behaviour lands.
 > **Rules for every task:** time is UTC, every status change goes through `IJobStatusService`, enums stored as strings, backend `dotnet` runs in the `api` container, mobile and web use design tokens only. With `Verification.AdminEnabled = true` the app must behave as it did before P14.
@@ -52,17 +52,21 @@ Phase 4 written without a build: run `dotnet build` and `dotnet test`. No migrat
 
 ## Phase 5 — warnings and disputes
 Done when: a warned tradie can dispute in the app and staff can decide it.
-- [ ] W5.1 Migration: `user_warnings`
-- [ ] W5.2 Extend the warn action: create the row (optionally from a report), set the deadline, send in-app and push besides email
-- [ ] W5.3 `GET /api/tradie/warnings`, `POST …/{id}/dispute` (once, before the deadline, private attachments with the existing evidence limits), staff alert
-- [ ] W5.4 `POST /api/admin/warnings/{id}/decide` (uphold or withdraw with note); withdrawing lowers the `Manual` flag counter
-- [ ] W5.5 Tests: deadline edges, second dispute refused, another user's warning refused, counter after withdraw
+- [x] W5.1 Migration: `user_warnings`
+- [x] W5.2 Extend the warn action: create the row (optionally from a report), set the deadline, send in-app and push besides email
+- [x] W5.3 `GET /api/tradie/warnings`, `POST …/{id}/dispute` (once, before the deadline, private attachments with the existing evidence limits), staff alert
+- [x] W5.4 `POST /api/admin/warnings/{id}/decide` (uphold or withdraw with note); withdrawing lowers the `Manual` flag counter
+- [x] W5.5 Tests: deadline edges, second dispute refused, another user's warning refused, counter after withdraw
+
+Written without a build: run `dotnet build`, `dotnet test`, apply `20261225000000_P14UserWarnings` and check `dotnet ef migrations has-pending-model-changes` (snapshot edited by hand). Warnings are created only while the setting is off.
 
 ## Phase 6 — admin web
-- [ ] A6.1 User page: reports list with "no action" and "warn" actions, warnings with dispute and decision
-- [ ] A6.2 Hide credential and application queues while off unless they hold open items
-- [ ] A6.3 Labels for Auto and Declared on user and application pages
-- [ ] A6.4 Vitest cases for the settings card, report actions and dispute decision
+- [x] A6.1 User page: reports list with "no action" and "warn" actions, warnings with dispute and decision
+- [x] A6.2 Hide credential and application queues while off unless they hold open items
+- [x] A6.3 Labels for Auto and Declared on user and application pages
+- [x] A6.4 Vitest cases for the settings card, report actions and dispute decision
+
+The TypeScript type-check passes; Vitest and the design checks have not been run.
 
 ## Phase 7 — mobile
 - [x] M7.1 Tradie onboarding: declare licence, insurance and certificates; upload optional
@@ -70,15 +74,18 @@ Done when: a warned tradie can dispute in the app and staff can decide it.
 - [x] M7.3 Homeowner check card and screen on the booked job: confirm, reject with reason, register link
 - [x] M7.4 Tradie booked job: waiting state and clear message when start is blocked
 - [x] M7.5 Homeowner completion feedback (insurance answer and concern)
-- [ ] M7.6 Tradie warnings list and dispute form
+- [x] M7.6 Tradie warnings list and dispute form
 - [ ] M7.7 Widget tests; light and dark, 320 px, text scale 2.0
 
 M7.3 and M7.4 written without Flutter: run `dart format`, `flutter analyze` and `flutter test`, then check both screens in light and dark at 320 px and text scale 2.0 (M7.7).
 
-M7.1, M7.2 and M7.5 written without a build. M7.6 waits for Phase 5 (no warnings API). M7.7 stays open until M7.6 lands and the tests run.
+M7.1, M7.2, M7.5 and M7.6 written without a build. M7.7: widget tests are written (`p14_*_test.dart`, with `p14_warnings_test.dart` covering M7.6); it stays open until they run and pass.
 
 ## Phase 8 — copy, end-to-end and close
-- [ ] X8.1 Landing page and user manuals: remove "licence-checked" and admin-verification claims while off
-- [ ] X8.2 E2E: flows that rely on staff verification (`tradie_verification`, `eligibility_gates`, `signup_tradie`) set the flag on; new flows for confirm, reject and dispute
-- [ ] X8.3 `QA.md` cases; SPECS §2, §3, §8, §9, §12 updated to match; MILESTONES entry
+- [x] X8.1 Landing page and user manuals: remove "licence-checked" and admin-verification claims while off
+- [~] X8.2 E2E: flows that rely on staff verification (`tradie_verification`, `eligibility_gates`, `signup_tradie`) set the flag on; new flows for confirm, reject and dispute
+- [x] X8.3 `QA.md` cases; SPECS §2, §3, §8, §9, §12 updated to match; MILESTONES entry
 - [ ] X8.4 `dart format`, `flutter analyze`, `flutter test`, `dotnet build`, `dotnet test`, web tests and design checks pass
+
+X8.1 also changed the Terms draft, which needs the D0.2 legal review.
+X8.2 parked: `run.py` now switches staff verification on for a run and restores it, so the existing flows behave as before. The confirm, reject and dispute UI flows need native and web drivers that can only be written against a running stack; QA.md §7c covers them by hand until then.

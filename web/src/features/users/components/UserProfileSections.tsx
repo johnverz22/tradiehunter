@@ -35,6 +35,10 @@ const money = (amount: number) =>
 
 const yesNo = (value: boolean) => (value ? 'Yes' : 'No');
 
+const isInsuranceSelfDeclared = (t: AdminTradieDetails) =>
+  t.credentials.some((c) => c.type === 'Insurance' && c.status === 'Declared') &&
+  !t.credentials.some((c) => c.type === 'Insurance' && c.status === 'Approved');
+
 const MISSING = <span className="muted">Not provided</span>;
 
 const Stars: React.FC<{ rating: number }> = ({ rating }) => (
@@ -76,7 +80,10 @@ export const ProfileDetailsCard: React.FC<{
                 {t.online ? 'Yes' : 'No'}
                 {t.lastSeenAtUtc ? ` (last seen ${new Date(t.lastSeenAtUtc).toLocaleString()})` : ''}
               </InfoRow>
-              <InfoRow label="Insurance">{yesNo(t.hasInsurance)}</InfoRow>
+              <InfoRow label="Insurance">
+                {yesNo(t.hasInsurance)}
+                {t.hasInsurance && isInsuranceSelfDeclared(t) ? ' (self-declared)' : ''}
+              </InfoRow>
               <InfoRow label="GST registered">{yesNo(t.isGstRegistered)}</InfoRow>
               <InfoRow label="Cancellations">{t.cancellationCount}</InfoRow>
               <InfoRow label="Payout account">
@@ -144,7 +151,7 @@ const credentialColumns: ColumnDef<AdminCredential>[] = [
     priority: 'secondary',
     cell: (c) => (
       <div>
-        <StatusBadge status={c.status} />
+        <StatusBadge status={c.status === 'Declared' ? 'Self-declared' : c.status} />
         {c.status === 'Rejected' && c.rejectReason && <span className="block t-meta muted">{c.rejectReason}</span>}
       </div>
     ),

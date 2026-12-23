@@ -70,7 +70,7 @@ A project adds: a **budget range**, who supplies **materials** (you or the tradi
 After you submit, you land on the **tradie list** for your job.
 
 - Each card shows the tradie's name or business, **rating and number of reviews**, distance, availability, number of completed jobs, and their **hourly rate** for your service. New tradies show **"New to TradieHunter"** instead of a rating.
-- Badges: **Verified** (identity checked) and **Insured**. They only appear when the platform has evidence.
+- Badges say how something was checked: **Verified** (our team checked identity), **Not yet checked** (nobody has), and **Insurance (self-declared)** (the tradie says so).
 - Rates say **"Incl. GST"** if the tradie is GST-registered or **"No GST charged"** if not. The price you see is the price per hour you pay.
 - Cards may show up to two short reasons this tradie suits you (for example "close to you" or "insured").
 - Use **Sort** (best match, rating, distance, rate) and **Filters** (verified, insured, available now).
@@ -105,6 +105,15 @@ When the tradie accepts, your job becomes **Booked** on both phones straight awa
 - **Rescheduling** — either side can propose a new date and time slot while the job is Booked; the other side confirms and is notified. You can't propose changes once work has started.
 
 The job progress bar shows: **Requested → Booked → In progress → Review & approve → Pay → Completed**.
+
+### Check your tradie before work starts
+
+At launch our team does **not** check a tradie's licence or insurance before they work. You do.
+
+- On the booked job, open the check card. It shows the tradie's name and, for licensed work, the licence board, number, expiry and a link to the public register.
+- **Licensed work cannot start until you confirm.** We remind you until you answer.
+- If the details don't check out, **reject** and give a reason. The job is cancelled with no fee and no strike, and our team receives your report. Your words are not shown to the tradie at that point; if our team warns them, they can read the report.
+- After the job you can say whether you saw proof of insurance and add a concern.
 
 ## 6. Project jobs and quotes
 

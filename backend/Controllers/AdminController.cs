@@ -142,15 +142,19 @@ public partial class AdminController : ControllerBase
     [ProducesResponseType<UserStatusChangeResult>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> WarnUser(string id, [FromBody] UserReasonRequest request)
+    public async Task<IActionResult> WarnUser(string id, [FromBody] WarnUserRequest request)
     {
         if (id == CurrentUserId)
             return BadRequest(new { message = "You cannot warn your own account." });
         if (string.IsNullOrWhiteSpace(request?.Reason))
             return BadRequest(new { message = "A reason is required." });
 
-        var result = await _admin.WarnUserAsync(id, request.Reason, CurrentUserId);
-        return result is null ? NotFound() : Ok(result);
+        try
+        {
+            var result = await _admin.WarnUserAsync(id, request.Reason, CurrentUserId, request.ReportId);
+            return result is null ? NotFound() : Ok(result);
+        }
+        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
     /// <summary>Suspend a user: locks login and emails them. Reactivate to undo.</summary>

@@ -39,6 +39,8 @@ public class AdminUserListItemDto
     public string Role { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public bool IsVerified { get; set; }
+    /// <summary>P14: "Staff", "Auto" or null.</summary>
+    public string? VerificationSource { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public int JobCount { get; set; }
 }
@@ -205,6 +207,12 @@ public class UserReasonRequest
 {
     /// <summary>Staff reason, required; recorded in the audit log.</summary>
     public string Reason { get; set; } = string.Empty;
+}
+
+public class WarnUserRequest : UserReasonRequest
+{
+    /// <summary>P14: the homeowner report this warning comes from.</summary>
+    public int? ReportId { get; set; }
 }
 
 public class DeactivateUserRequest

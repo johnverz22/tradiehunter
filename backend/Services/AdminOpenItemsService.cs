@@ -22,6 +22,7 @@ public class AdminOpenItemsService : IAdminOpenItemsService
     public async Task<AdminOpenItemsDto> GetAsync(CancellationToken ct = default)
     {
         var now = System.DateTime.UtcNow;
+        var adminEnabled = await VerificationSettings.IsAdminEnabledAsync(_db, ct);
         // Same predicates as the queues themselves.
         return new AdminOpenItemsDto
         {
@@ -33,6 +34,7 @@ public class AdminOpenItemsService : IAdminOpenItemsService
             PendingFeeReceipts = await _db.FeeStatementReceipts.CountAsync(
                 r => r.Status == FeeReceiptStatus.Submitted, ct),
             OverdueFeeStatements = await _db.FeeStatements.Where(FeeStatementRules.PastDue(now)).CountAsync(ct),
+            PendingCredentials = await _db.TradieCredentials.WhereAwaitingReview(adminEnabled).CountAsync(ct),
         };
     }
 }

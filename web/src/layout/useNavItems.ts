@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { usePaymentSettings } from '../features/settings/hooks/usePaymentSettings';
+import { useVerificationSettings } from '../features/settings/hooks/useVerificationSettings';
 import { useOpenItems } from '../features/fees/hooks/useFees';
 import { navItemsFor } from './navItems';
 
@@ -7,5 +8,9 @@ import { navItemsFor } from './navItems';
 export function useNavItems() {
   const { data: settings } = usePaymentSettings();
   const { data: open } = useOpenItems();
-  return useMemo(() => navItemsFor(settings?.mode, open), [settings?.mode, open]);
+  const { data: verification } = useVerificationSettings();
+  return useMemo(
+    () => navItemsFor(settings?.mode, open, verification?.adminEnabled),
+    [settings?.mode, open, verification?.adminEnabled],
+  );
 }

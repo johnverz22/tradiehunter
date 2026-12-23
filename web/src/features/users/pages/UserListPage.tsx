@@ -5,6 +5,7 @@ import { PageHeader } from '../../../components/PageHeader';
 import { FilterBar } from '../../../components/FilterBar';
 import { DataTable, type ColumnDef, type RowAction } from '../../../components/DataTable';
 import { StatusBadge } from '../../../components/StatusBadge';
+import { identityLabel } from '../lib/identityLabel';
 import { Pagination } from '../../../components/Pagination';
 import { useUserList } from '../hooks/useUsers';
 import { AccountStatusModal, type AccountStatusAction } from '../components/AccountStatusModal';
@@ -99,7 +100,7 @@ export const UserListPage: React.FC = () => {
       key: 'verified',
       header: 'Verified',
       priority: 'secondary',
-      cell: (user) => <StatusBadge status={user.isVerified ? 'Verified' : 'Unverified'} />,
+      cell: (user) => <StatusBadge status={identityLabel(user)} />,
     },
   ];
 

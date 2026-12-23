@@ -21,6 +21,7 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<JobOffer> JobOffers { get; set; } = null!;
     public DbSet<JobCredentialCheck> JobCredentialChecks { get; set; } = null!;
     public DbSet<TradieReport> TradieReports { get; set; } = null!;
+    public DbSet<UserWarning> UserWarnings { get; set; } = null!;
     public DbSet<Payment> Payments { get; set; } = null!;
     public DbSet<DirectPaymentReceipt> DirectPaymentReceipts { get; set; } = null!;
     public DbSet<FeeLedgerEntry> FeeLedgerEntries { get; set; } = null!;
@@ -364,6 +365,14 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
             entity.HasIndex(r => r.JobId).IsUnique();
             entity.HasIndex(r => r.TradieId);
             entity.HasOne<Job>().WithMany().HasForeignKey(r => r.JobId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<UserWarning>(entity =>
+        {
+            entity.ToTable("user_warnings");
+            entity.Property(w => w.Outcome).HasConversion<string>();
+            entity.HasIndex(w => w.UserId);
+            entity.HasIndex(w => w.ReportId).IsUnique();
         });
 
         builder.Entity<FeeStatement>(entity =>

@@ -385,6 +385,15 @@ class _ThProfileScreenState extends ConsumerState<ThProfileScreen> {
                         ),
                       if (isTradie) ...[
                         KeyedSubtree(
+                          key: const Key('profile_warnings_row'),
+                          child: row(
+                            icon: Icons.warning_amber_rounded,
+                            title: 'Warnings',
+                            subtitle: 'Warnings and disputes',
+                            onTap: () => context.push('/tradie/warnings'),
+                          ),
+                        ),
+                        KeyedSubtree(
                           key: const Key('profile_rating_row'),
                           child: row(
                             icon: Icons.star_rounded,

@@ -56,11 +56,6 @@ export const VerificationSettingsCard: React.FC = () => {
 
         {data && (
           <form onSubmit={handleSubmit(onSubmit)} className="stack" noValidate>
-            <Banner variant="error">
-              Community verification is only partly built. With staff checks off, declared
-              credentials count at once, and the homeowner check and reports are not available yet.
-            </Banner>
-
             <label className="choice">
               <input type="checkbox" role="switch" className="switch" {...register('adminEnabled')} />
               <span className="stack" style={{ gap: 'var(--sp-1)' }}>

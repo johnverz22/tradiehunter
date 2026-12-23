@@ -96,7 +96,9 @@ export const useReactivateUser = () => {
 export const useWarnUser = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) => warnUser(id, reason),
+    mutationFn: ({ id, reason, reportId }: { id: string; reason: string; reportId?: number }) =>
+      warnUser(id, reason, reportId),
+    // Reports and warnings sit under the same key prefix, so they refresh too.
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'users'] }),
   });
 };

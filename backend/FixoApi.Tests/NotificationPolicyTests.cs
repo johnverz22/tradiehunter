@@ -104,6 +104,8 @@ public class NotificationPolicyTests
                 NotificationEvents.PreJobReminder,
                 NotificationEvents.ReviewReceived,
                 NotificationEvents.ReviewRevealed,
+                NotificationEvents.WarningIssued,
+                NotificationEvents.WarningIssuedHomeowner,
             }.OrderBy(k => k, StringComparer.Ordinal).ToList(),
             pushOnly);
     }

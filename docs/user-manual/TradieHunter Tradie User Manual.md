@@ -27,18 +27,20 @@ TradieHunter sends you nearby jobs from homeowners, handles the payment, and bui
 
 ### Setup checklist
 
-You can't receive jobs until you are **verified** and set up. The checklist lists what's missing:
+> At launch our team does **not** check documents before you work. You declare your licence, insurance and certificates, a file is optional, and your identity shows as **Not yet checked**. The homeowner checks your details on the job. Where this manual says you must be verified or wait for approval, that applies only if staff review is switched on.
+
+You can't receive jobs until you are set up. The checklist lists what's missing:
 
 | Step | What to do |
 | --- | --- |
 | **Work area** | Type your base address and pick a suggestion; set your travel **radius** (default 25 km, maximum 50 km). You can't type coordinates. An address that can't be found is refused and nothing is saved |
 | **Hours** | Set the days and times you work using the time pickers (for example Mon–Fri 8:00–17:00). An end time before the start is refused |
 | **Trades and rates** | Tick each service you offer and enter your **hourly rate**. Services are grouped by trade. Pick a **headline trade** from the list |
-| **Credentials** | Upload your documents (see below) |
+| **Credentials** | Declare your licence and insurance, or upload documents (see below) |
 | **Payout** | Enter your bank details so we can pay you |
 | **Business profile** | Optional |
 
-Your progress is saved. If you lose signal, the app keeps what you typed and offers a retry. When nothing is missing the checklist shows **Go to home**. Until you're verified, your home shows a **"Not verified yet"** banner that takes you back to the checklist.
+Your progress is saved. If you lose signal, the app keeps what you typed and offers a retry. When nothing is missing the checklist shows **Go to home**. If you are not yet verified, your home shows a **"Not verified yet"** banner that takes you back to the checklist.
 
 ### Your rates
 
@@ -51,16 +53,25 @@ Your progress is saved. If you lose signal, the app keeps what you typed and off
 
 | Document | Needed? | Notes |
 | --- | --- | --- |
-| **Photo ID and proof of address** (Identity) | Required to be **verified** | Clear photos or PDFs |
-| **Licence** | **Required for regulated trades**: plumbing, gasfitting and drainlaying, electrical work, restricted building work | Our staff record the licensing board (for example PGDB for plumbing/gas, EWRB for electrical), licence number and expiry |
-| **Insurance** | Optional | Gives you an **Insured** badge. Needs an expiry date |
+| **Photo ID and proof of address** (Identity) | Optional (required only when staff review is on) | Clear photos or PDFs |
+| **Licence** | **Required for regulated trades**: plumbing, gasfitting and drainlaying, electrical work, restricted building work | You enter the licensing board (for example PGDB for plumbing/gas, EWRB for electrical), licence number and expiry. A file is optional |
+| **Insurance** | Optional | Shown as **Insurance (self-declared)** until reviewed. Needs an expiry date |
 | **Certification / Other** | Only where a service requires it |  |
 
-File size limit is **10 MB** each. When you upload a licence, insurance or certification, you can say which service it covers (or "not for one specific service"). Statuses: **waiting for review**, **approved**, or **rejected**.
+File size limit is **10 MB** each. When you upload a licence, insurance or certification, you can say which service it covers (or "not for one specific service"). Statuses: **self-declared**, **waiting for review**, **approved**, or **rejected**.
 
 If a document is rejected you'll see the reason in standard wording (for example unreadable, name doesn't match, wrong document, wrong licence board, expired, incomplete) and any note from staff. Upload a replacement and it goes back to the queue. Our target is to review documents within 24 hours.
 
 > A licence for the wrong board won't open a service. For example, a plumbing (PGDB) licence won't qualify you for electrical wiring (EWRB).
+
+### The homeowner check
+
+- **Licensed work:** the homeowner is asked to check your licence before you start. You cannot check in or start until they confirm, so ask them on arrival if the job still shows as waiting.
+- If they reject it, the job is cancelled and our team looks at the report.
+
+### Warnings
+
+If our team warns you, you get an email and a notification. Open **Profile → Warnings** to read the reason. You can **dispute it once** before the date shown, with an explanation and up to 5 files (JPEG, PNG, HEIC or PDF, 10 MB each). Our team then upholds or withdraws it.
 
 ### Bank details for payouts
 
@@ -103,7 +114,7 @@ You can accept several jobs over time — there's no one-job limit — but only 
 
 ### Why you might not get requests
 
-You are only offered a job when all of these are true: your account is active and **verified**; you're **available and online**; you've **priced** that service; you're inside your radius; you aren't blocked by that homeowner; and, where required, you hold an **approved, unexpired licence** from the right board (and insurance for services that require it). Staff can see the exact reason on your profile if you contact support.
+You are only offered a job when all of these are true: your account is active and your identity is accepted (**Verified** or **Not yet checked**); you're **available and online**; you've **priced** that service; you're inside your radius; you aren't blocked by that homeowner; and, where required, you hold a **declared or approved, unexpired licence** from the right board (and insurance for services that require it). Staff can see the exact reason on your profile if you contact support.
 
 We rank tradies by distance, rating, fit with the job time, how quickly and often you respond, reliability, insurance and certifications, and current workload. **New tradies get a small boost** for their first 60 days (until 3 completed jobs). Fast responses and completed jobs help you rank higher.
 

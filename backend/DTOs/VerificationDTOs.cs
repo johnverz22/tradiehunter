@@ -83,6 +83,9 @@ public class TradieReportDto
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? ReviewedAtUtc { get; set; }
     public string? ReviewedById { get; set; }
+
+    /// <summary>The warning issued from this report, if any.</summary>
+    public int? WarningId { get; set; }
 }
 
 /// <summary>P14: list rows that carry trust badges.</summary>

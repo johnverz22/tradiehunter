@@ -262,6 +262,7 @@ public partial class AdminService : IAdminService
             Role = user.Role.ToString(),
             IsActive = user.IsActive,
             IsVerified = tradieProfile?.IsVerified ?? false,
+            VerificationSource = tradieProfile?.VerificationSource?.ToString(),
             CreatedAtUtc = user.CreatedAtUtc,
             JobCount = jobCount,
             CompletedJobCount = completedCount,
@@ -565,12 +566,23 @@ public partial class AdminService : IAdminService
         return new UserStatusChangeResult { EmailSent = emailSent };
     }
 
-    public async Task<UserStatusChangeResult?> WarnUserAsync(string userId, string reason, string? adminUserId = null)
+    public async Task<UserStatusChangeResult?> WarnUserAsync(
+        string userId, string reason, string? adminUserId = null, int? reportId = null)
     {
         var user = await _db.Users.FindAsync(userId);
         if (user is null) return null;
 
         var note = reason.Trim();
+
+        TradieReport? report = null;
+        if (reportId is { } rid)
+        {
+            report = await _db.TradieReports.FirstOrDefaultAsync(r => r.Id == rid && r.TradieId == userId)
+                ?? throw new ArgumentException("That report is not about this user.");
+            if (await _db.UserWarnings.AnyAsync(w => w.ReportId == rid))
+                throw new ArgumentException("A warning was already issued from this report.");
+        }
+
         var flag = await _db.AccountFlags.FirstOrDefaultAsync(f =>
             f.UserId == userId && f.Type == AccountFlagType.Manual && !f.Resolved);
         if (flag is null)
@@ -584,7 +596,41 @@ public partial class AdminService : IAdminService
             flag.Note = string.IsNullOrEmpty(flag.Note) ? note : $"{flag.Note}\n{note}";
         }
         if (flag.Counter >= 3) flag.ThresholdHit = true;
+        if (report is { ReviewedAtUtc: null })
+        {
+            report.ReviewedAtUtc = DateTime.UtcNow;
+            report.ReviewedById = adminUserId;
+        }
         await _db.SaveChangesAsync();
+
+        UserWarning? warning = null;
+        if (!await VerificationSettings.IsAdminEnabledAsync(_db))
+        {
+            var days = await VerificationSettings.DisputeWindowDaysAsync(_db);
+            var now = DateTime.UtcNow;
+            warning = new UserWarning
+            {
+                UserId = userId,
+                ReportId = report?.Id,
+                FlagId = flag.Id,
+                Reason = note.Length > 2000 ? note[..2000] : note,
+                IssuedById = adminUserId,
+                IssuedAtUtc = now,
+                DisputeDeadlineUtc = now.AddDays(days),
+            };
+            _db.UserWarnings.Add(warning);
+            await _db.SaveChangesAsync();
+
+            var isTradie = user.Role == UserRole.Tradie;
+            await _notifications.NotifyAsync(
+                isTradie ? NotificationEvents.WarningIssued : NotificationEvents.WarningIssuedHomeowner,
+                userId,
+                "Warning on your account",
+                isTradie
+                    ? $"Open the warning to read the reason. You can dispute it for {days} days."
+                    : "Our team has issued a warning on your account. Check your email for the reason.",
+                new Dictionary<string, string> { ["warningId"] = warning.Id.ToString() });
+        }
 
         var emailSent = false;
         if (!string.IsNullOrWhiteSpace(user.Email))
@@ -612,7 +658,7 @@ public partial class AdminService : IAdminService
         }
 
         await _audit.LogAsync(adminUserId, "user.warn", "ApplicationUser", userId, null,
-            new { user.Id, Reason = note, EmailSent = emailSent });
+            new { user.Id, Reason = note, EmailSent = emailSent, ReportId = reportId, WarningId = warning?.Id });
         return new UserStatusChangeResult { EmailSent = emailSent };
     }
 
@@ -1686,6 +1732,7 @@ public partial class AdminService : IAdminService
             Role = u.Role.ToString(),
             IsActive = u.IsActive,
             IsVerified = tp?.IsVerified ?? false,
+            VerificationSource = tp?.VerificationSource?.ToString(),
             CreatedAtUtc = u.CreatedAtUtc,
             JobCount = jobCount,
         };

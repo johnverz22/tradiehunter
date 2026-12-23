@@ -140,7 +140,8 @@ class ThNotification {
       _ =>
         type == 'credential_decision' ||
                 type == 'licence_expiring' ||
-                type == 'licence_expired'
+                type == 'licence_expired' ||
+                (type?.startsWith('user_warning') ?? false)
             ? 'account'
             : _categoryFromTitle(title),
     };

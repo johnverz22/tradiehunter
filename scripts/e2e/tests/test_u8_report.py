@@ -101,6 +101,7 @@ class RepeatTests(unittest.TestCase):
                  mock.patch.object(flow_runner, "run_single_flow", side_effect=fake_run), \
                  mock.patch.object(flow_runner, "provision_fabric") as prov, \
                  mock.patch.object(flow_runner, "cleanup_fabric") as clean, \
+                 mock.patch.object(flow_runner, "pin_staff_verification", return_value=None), \
                  mock.patch.object(flow_runner.tempfile, "gettempdir", return_value=d):
                 prov.return_value = mp
                 rc = flow_runner.main(["rep_probe", "--repeat", "2"])

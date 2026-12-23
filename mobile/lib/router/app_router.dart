@@ -12,6 +12,7 @@ import '../ui/tradie/tr_job_board_detail_screen.dart';
 import '../ui/tradie/tr_jobs_screen.dart';
 import '../ui/tradie/tr_onboarding_screen.dart';
 import '../ui/tradie/tr_setup_checklist_screen.dart';
+import '../ui/tradie/tr_warnings_screen.dart';
 import '../ui/homeowner/ho_matching_screen.dart';
 import '../ui/homeowner/ho_direct_payment_screen.dart';
 import '../ui/homeowner/ho_payment_screen.dart';
@@ -333,6 +334,11 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/tradie/earnings',
       builder: (context, state) => const TrEarningsScreen(),
+    ),
+    // P14 (M7.6): warnings and disputes. Before `/tradie/:id`.
+    GoRoute(
+      path: TrWarningsScreen.route,
+      builder: (context, state) => const TrWarningsScreen(),
     ),
     // P13 (M8.4): tradie fee statements. Both before `/tradie/:id`, which
     // would otherwise read "fees" as a profile id.

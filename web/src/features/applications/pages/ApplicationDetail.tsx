@@ -9,6 +9,7 @@ import { DescriptionList, InfoRow } from '../../../components/DescriptionList';
 import { Field } from '../../../components/Field';
 import { PageHeader } from '../../../components/PageHeader';
 import { StatusBadge } from '../../../components/StatusBadge';
+import { identityLabel } from '../../users/lib/identityLabel';
 import { useReviewCredential } from '../../credentials/hooks/useCredentials';
 import {
   EMPTY_LICENCE_FORM,
@@ -289,7 +290,17 @@ export const ApplicationDetail: React.FC = () => {
             <div key={c.id} className="stack">
               <div className="row">
                 <Badge tone="info">{c.type}</Badge>
-                <StatusBadge status={c.status === 'Rejected' ? 'Cancelled' : c.status === 'Approved' ? 'Verified' : 'Open'} />
+                <StatusBadge
+                  status={
+                    c.status === 'Rejected'
+                      ? 'Cancelled'
+                      : c.status === 'Approved'
+                        ? 'Verified'
+                        : c.status === 'Declared'
+                          ? 'Self-declared'
+                          : 'Open'
+                  }
+                />
                 <span className="t-meta muted">Uploaded {formatDateTime(c.submittedAtUtc)}</span>
               </div>
               {c.downloadUrl && (
@@ -392,7 +403,7 @@ export const ApplicationDetail: React.FC = () => {
       <section className="card">
         <div className="card-head">
           <h2>Verification</h2>
-          <StatusBadge status={data.isVerified ? 'Verified' : 'Unverified'} />
+          <StatusBadge status={identityLabel(data)} />
         </div>
         <div className="card-body stack">
           {data.verifiedOverrideAtUtc ? (

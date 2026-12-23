@@ -73,6 +73,17 @@ public class VerificationSettings : IVerificationSettings
         return bool.TryParse(stored, out var on) && on;
     }
 
+    /// <summary>The dispute window alone, for callers that only hold a context.</summary>
+    public static async Task<int> DisputeWindowDaysAsync(FixoDbContext db, CancellationToken ct = default)
+    {
+        var stored = await db.PlatformSettings.AsNoTracking()
+            .Where(s => s.Key == VerificationSettingKeys.DisputeWindowDays)
+            .Select(s => s.Value)
+            .FirstOrDefaultAsync(ct);
+        return ParseInRange(stored, VerificationSettingKeys.MinDisputeWindowDays,
+            VerificationSettingKeys.MaxDisputeWindowDays, new VerificationSettingsSnapshot().DisputeWindowDays);
+    }
+
     /// <summary>Pure rule: stored text to a number inside the range, else the fallback.</summary>
     public static int ParseInRange(string? stored, int min, int max, int fallback) =>
         int.TryParse(stored, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v)

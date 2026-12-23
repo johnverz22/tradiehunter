@@ -25,7 +25,7 @@ Core tables (decimal columns are `(18,2)`):
 | Table | Key fields |
 |---|---|
 | `users` (Identity) | email, phone, role, OTP verified, `IsActive`, `EmailBouncedAtUtc` |
-| `tradie_profiles` | base address + geo point (GiST index), service radius, verification status, cancel/no-show counters, `IsVerified`, `IsAvailable`, `HasInsurance`, `IsGstRegistered`, bank account name/number (encrypted) + `BankAccountVerified` (+ `BankVerifiedById/AtUtc`), manual-verification override (`VerifiedOverrideById/Reason/AtUtc`), review claim (`ReviewClaimedById/AtUtc`) |
+| `tradie_profiles` | base address + geo point (GiST index), service radius, verification status, cancel/no-show counters, `IsVerified`, `IsAvailable`, `HasInsurance`, `IsGstRegistered`, bank account name/number (encrypted) + `BankAccountVerified` (+ `BankVerifiedById/AtUtc`), manual-verification override (`VerifiedOverrideById/Reason/AtUtc`), `VerificationSource` (Staff/Auto, [§16](#16-community-verification-p14-built-not-yet-verified)), review claim (`ReviewClaimedById/AtUtc`) |
 | `tradie_credentials` | type (Identity, Licence, Insurance, Certification, Other), file key, status, reviewer, `SubmittedAtUtc`, nullable `ServiceId` (the service it covers), licence `LicenceBoard` / `LicenceClass` / `LicenceNumber` / `LicenceExpiresUtc`, `RejectReasonCode`, expiry-reminder state (`ExpiryReminderStage`, `ExpiredNoticeSentUtc`) |
 | `tradie_schedules` | weekday, start, end |
 | `service_categories` | flat list: name, description, `SortOrder`, `IsActive`, stable `Code`; `ParentId` retained but always null (see §3 **Service categories**) |
@@ -43,6 +43,7 @@ Core tables (decimal columns are `(18,2)`):
 | `disputes`, `dispute_evidence` | opener, status, outcome, decider, note; evidence file or text |
 | `reviews` | job, from, to, stars 1–5, comment, status, `VisibleAfterUtc` |
 | `account_flags` | user, type (RepeatCanceller, RepeatNoShow, Abuse, Manual, LowRating, **OverduePayment** v1.7), counter, threshold hit, resolved, note |
+| `job_credential_checks`, `tradie_reports`, `user_warnings` | community verification, see [§16](#16-community-verification-p14-built-not-yet-verified) |
 | `user_blocks`, `audit_logs`, `messages`, `device_tokens`, `refresh_tokens` | as named; audit log stores old/new JSON and IP |
 
 Reason codes: `homeowner_changed_mind`, `tradie_unavailable`, `tradie_no_show`, `homeowner_no_show`, `scope_change_declined` (no penalty, v1.7), `homeowner_issue`, `tradie_issue`, `emergency`, `no_tradie_found`, `no_payment`, `system_failure`, `dispute_outcome`. Cancellations store `cancelled_by` (homeowner / tradie / admin / system) plus a reason code. Flags attach to users, not jobs.
@@ -62,7 +63,8 @@ Matching is by **service**, not category: a candidate needs a rate for the job's
 - **Deleting** a category needs no services and no job or profile using its code. Deleting a service needs no job, tradie rate or credential referring to it. Otherwise 409 with the reason.
 - **API.** `GET /api/tradie/services` returns a flat list in category order, each row with `categoryId`, `categoryPath`, `categoryPathIds`; clients group by category from it. Staff: `GET|POST /api/admin/service-categories`, `PUT|DELETE /api/admin/service-categories/{id}`, `GET|POST /api/admin/services`, `PUT|DELETE /api/admin/services/{id}`. `PUT /api/admin/services/{id}/requirements` is kept. Admin category payloads still carry `parentId`/`children` for older clients; they are always null/empty.
 
-1. Candidates: verified, available, not blocked, serving the service within radius (default 25 km, max 50), holding an Approved, unexpired `License` credential from the service's `LicenceBoard` when the service `RequiresLicence` (a service with no board accepts any board). The licence must also cover the service, and every type in the service's `RequiredCredentialTypes` must be approved (see **Credential ↔ service link**).
+1. With staff verification off (the default, [§16](#16-community-verification-p14-built-not-yet-verified)), a `Declared` credential counts wherever `Approved` is required below.
+   Candidates: verified, available, not blocked, serving the service within radius (default 25 km, max 50), holding an Approved, unexpired `License` credential from the service's `LicenceBoard` when the service `RequiresLicence` (a service with no board accepts any board). The licence must also cover the service, and every type in the service's `RequiredCredentialTypes` must be approved (see **Credential ↔ service link**).
 2. Score (`MatchScoring`, 13b R1): a weighted sum of seven factors, each 0 to 1 — distance 30% (against the tradie's own radius), rating 25%, hours fit 15%, responsiveness 10%, reliability 10%, trust extras 5%, current load 5%. Weights are starting values to tune. **Hours fit:** 1 when the job sits inside one of the tradie's working windows that day, 0.5 on a working day but outside the hours, 0 on a day off; compared in New Zealand time, a job with no end counts as one hour. **Responsiveness:** 70% answered share (accepted or declined offers out of those answered or timed out; withdrawn, superseded and closed offers are ignored) and 30% speed (1 for an instant reply, 0 at the end of that offer's window, from `JobOffer.RespondedAtUtc`, set only when the tradie answers). Only offers and jobs from the last 365 days count. **Reliability:** completed jobs out of completed plus jobs the tradie cancelled after being matched. Both are pulled toward a prior (0.75, 0.85) until about five outcomes exist, so a new tradie is neutral, not zero. **Trust:** insurance 0.6 plus approved certifications up to two for the other 0.4. **Load:** 1 / (1 + other booked, in-progress or awaiting-confirmation jobs that New Zealand day). **New tradie boost:** up to +0.05, fading over the first 60 days of the account and ending at 3 completed jobs; added to the score, never to a gate. With no scheduled time (v1.7) hours fit and load are dropped and the other weights scale up to still sum to 1. Ratings count only reviews past the blind window on jobs that are not flagged and unresolved; a tradie with none scores as 3.5 stars (shown rating and count stay 0). Each ranked row carries its factor values (`Factors`, `HoursFit`). **Why this tradie (13b R2):** each ranked row and each row of the homeowner's tradie list also carries up to three plain-language `Reasons` (`code`, `text`) built by `MatchExplanation` from the factors: good news only, strongest weighted factor first, nothing said about a weak factor. When an offer is created (auto, broadened or a direct request) the score and factor values are saved on it as `JobOffer.MatchScore` and `MatchFactorsJson` (versioned by `MatchSnapshot.Version`), staff-facing and never changed afterwards.
 3. **Quick match / legacy:** create a `JobOffer` for the top candidate, push (FCM) + SignalR, Hangfire `OfferTimeoutJob`; on decline/timeout offer the next; after the strict list is exhausted a **Broadened** stage widens the radius; when all are exhausted (13b R3) the job is **held open** instead: it stays `Requested` and is stamped (`Job.MatchingExhaustedAtUtc`), the homeowner is told (`no_tradie_available`), staff are alerted by email (`no_tradie_available_staff_alert`), and `MatchingHoldExpiryJob` cancels it with `no_tradie_found` only if it is still unmatched after `Matching:ExhaustedHoldHours` (default 24). A new offer or a retry that finds someone clears the hold.
 4. **Direct request (v1.7):** `POST /api/jobs/{id}/request {tradieId, message?}` creates an offer for exactly that tradie, snapshotting their rate. One pending request per hourly job (409 otherwise). Decline/timeout leaves the job `Requested` and returns the homeowner to the list (no auto-broaden). Expiry is urgency-aware and configurable (about 15–30 min for ASAP, 2–4 h for flexible). The optional message is the only contact before `Booked`. **Guard (QA §7a/7d):** accepting an offer after `ExpiresAtUtc` returns `409 offer_expired`; a Broadened-stage timeout no longer re-queues a new offer for a Direct-request job. **Decline notification (QA §7b):** when a tradie declines, the server emits `offer_declined` to both tradie (confirmed) and homeowner (back in queue / try another tradie). **Offer lifecycle & withdrawal (QA P1 §2A/2B):** homeowners can withdraw a pending offer via `POST /api/jobs/{id}/offers/{offerId}/withdraw` (sets `Withdrawn`, keeps job `Requested`, notifies tradie). Accepting an offer is atomic (`ExecuteUpdate` on relational DB) and transitions the job, closing sibling `Pending` offers as `Superseded` (or `JobClosed` on cancel/expire). Re-asking the same tradie is idempotent while `Pending`, allowed after `Withdrawn`/`TimedOut` (filtered unique index on `Response = 'Pending'`), and blocked (`tradie_already_declined`) after `Declined`.
@@ -151,6 +153,7 @@ Net           = Gross − Commission
 - **No-shows:** homeowner reporting a tradie no-show may reassign or cancel (legacy: full refund); tradie reporting a homeowner no-show after the grace period cancels the job (legacy: partial refund). Both log flags.
 - **Flags:** `AccountFlagService` increments counters and sets `ThresholdHit`; admin can warn, suspend or resolve. v2 replaces monetary penalties with counters, flags, suspension and a visible reliability score.
 - **Report/block:** blocked users are excluded from matching; reports create `Abuse` flags.
+- **Warnings and reports:** while staff verification is off, homeowners can report a tradie and a warning can be disputed once ([§16](#16-community-verification-p14-built-not-yet-verified)).
 - **Audit log:** admin actions (credential decisions, refunds, status overrides, suspensions) store old/new JSON.
 - **Private storage:** credentials, receipts, evidence and proofs are never public; reads use short-lived SAS URLs (15 min).
 - **Push with email fallback:** critical notifications always email; non-critical status/offer/quote/adjustment/receipt notifications fall back to email when push is unavailable or fails; time-sensitive reminders and review events are push-only. Staff alerts persist as `StaffNotification` rows (polled in the admin bell) and always email. Source of truth: `backend/Services/Notifications/NotificationPolicy.cs`.
@@ -161,7 +164,7 @@ Net           = Gross − Commission
 
 ## 9. Admin web (React, Staff + Superadmin)
 
-Dashboard (credential queue count, timing metrics shown as "—" when unavailable), users + flags, credential queue (approve/reject with reason, linked service and warning), user page credentials (reject reason under the status, document viewer), applications (tradies with documents waiting, oldest first, SLA colour green under 24 h / amber from 24 h / red from 48 h; a soft claim that lapses after 60 min; documents, setup checklist, eligibility reason codes, standard rejection reason codes, audited manual verification, payout account name check), payment queue (SLA colours; read-only details with receipt before verify or reject; v2 rows show itemised amount and completion date, plus overdue view), refund queue, payout queue + batch detail (masked bank details, process modal), disputes, audit, Services (categories + service CRUD), Settings (General, Quotes and Cancellation tabs), job detail with progress stepper. The user and application detail pages subscribe to the jobs hub: staff connections join the `staff` group and profile/availability/presence-offline changes push `UserProfileChanged`, which invalidates the admin queries so the page refreshes live (the hub accepts both the mobile JWT and the admin session cookie). Superadmin-only: staff invites, Hangfire. The invite email links to the public page `/staff/activate?token=…` (email, new password, confirmation; `POST /api/admin/staff/set-password`), after which the invitee signs in on `/login`.
+Dashboard (credential queue count, timing metrics shown as "—" when unavailable), users + flags, credential queue (approve/reject with reason, linked service and warning), user page credentials (reject reason under the status, document viewer), applications (tradies with documents waiting, oldest first, SLA colour green under 24 h / amber from 24 h / red from 48 h; a soft claim that lapses after 60 min; documents, setup checklist, eligibility reason codes, standard rejection reason codes, audited manual verification, payout account name check), payment queue (SLA colours; read-only details with receipt before verify or reject; v2 rows show itemised amount and completion date, plus overdue view), refund queue, payout queue + batch detail (masked bank details, process modal), disputes, audit, Services (categories + service CRUD), Settings (General, Quotes and Cancellation tabs), job detail with progress stepper. The user and application detail pages subscribe to the jobs hub: staff connections join the `staff` group and profile/availability/presence-offline changes push `UserProfileChanged`, which invalidates the admin queries so the page refreshes live (the hub accepts both the mobile JWT and the admin session cookie). Community verification adds homeowner reports and warnings on the user page, and hides the credential and application queues while staff review is off and nothing is pending ([§16](#16-community-verification-p14-built-not-yet-verified)). Superadmin-only: staff invites, Hangfire. The invite email links to the public page `/staff/activate?token=…` (email, new password, confirmation; `POST /api/admin/staff/set-password`), after which the invitee signs in on `/login`.
 
 ## 10. Mobile UX contract (v1.5 → v1.6)
 
@@ -218,6 +221,7 @@ Quote vs estimate (estimate should land within 10–15%; a quote can't rise with
 | `OfferTimeoutMinutes`, `AutoCompleteWindowHours` | Legacy offer and confirm windows (v2 adds urgency-aware offer expiry, 48 h auto-approve, 15% tolerance, contract threshold 30,000, quote window 72 h, adjustment expiry 48 h) |
 | `JobFlow:Version` | 1 or 2 for newly created jobs |
 | `Payments.*`, `Fees.*` (PlatformSettings) | Direct payment mode and platform fee settings, **partly built**: see [§15](#15-direct-payment-mode-p13-partly-built) |
+| `Verification.*` (PlatformSettings) | `AdminEnabled`, `DisputeWindowDays`, `CheckReminderHours`: see [§16](#16-community-verification-p14-built-not-yet-verified) |
 | `Locale` | `DefaultCurrency`, `CurrencySymbol`, `PhoneCountryCode`, `DefaultTimezone`, `DistanceUnit`, `PilotRegion`, `Max/DefaultSearchRadiusKm`, `LegalEntityName/Country`, Terms/Privacy URLs, `materialsDisclaimer` (served by `GET /api/config/locale`) |
 | `Brand` | `AppName`, `SupportEmail`, `SupportHoursDisplay`, `FrontendBaseUrl`, `EmailLogoUrl`, `PostalAddress` |
 | `Matching` | `LegacyLicenceFallback` (default true): unlinked credentials count for any service |
@@ -350,7 +354,7 @@ The escalate sheet and the job's payment screen carry a static "Need help?" card
 
 The platform does not see the transfer between homeowner and tradie, only receipts and confirmations. Fee collection relies on the weekly statement, reminders and the freeze. Off-platform dealing after an introduction cannot be detected. Reconsider commission vs subscription if diversion appears ([MVP §5](MVP.md#5-explicitly-out-of-scope)).
 
-## 16. Community verification (P14): settings, declared credentials and the homeowner check (API) built; the rest planned
+## 16. Community verification (P14): built, not yet verified
 
 For the initial stage staff do not check tradie credentials before they work. Tradies declare them, the homeowner checks them on the job, and staff act on reports. The existing staff review (§3, §8, §9) stays in the code and is turned on or off by one setting.
 
@@ -434,9 +438,11 @@ The landing page and app copy must stop saying tradies are "licence-checked" or 
 
 ### Warnings and disputes
 
-- The existing warn action also creates a `user_warnings` row, sends an in-app and push notice besides the email, and sets the dispute deadline.
+- While staff verification is off, the existing warn action also creates a `user_warnings` row, sends an in-app and push notice besides the email, and sets the dispute deadline.
 - The tradie sees the reason, the related report text and the job, with nothing about the homeowner beyond what the job already showed.
-- Before the deadline the tradie can dispute once, with text and attachments (private storage). Staff are notified.
+- Before the deadline the tradie can dispute once, with text and up to 5 attachments (JPEG, PNG, HEIC or PDF, 10 MB each, private storage). Staff are notified.
+- With the setting on, warn behaves as before. Warnings issued earlier can still be disputed and decided.
+- A warned homeowner gets the email and a push but has no dispute screen.
 - Staff **uphold** or **withdraw**, with a note. Withdrawing lowers the `Manual` flag counter and clears `ThresholdHit` below 3.
 - An unanswered deadline changes nothing. The system does not require a warning before suspension.
 
@@ -448,7 +454,7 @@ The landing page and app copy must stop saying tradies are "licence-checked" or 
 | `tradie_credentials` | status `Declared`; file key optional for it |
 | `job_credential_checks` | job (unique), homeowner, result (Confirmed/Rejected), licence details shown, reason, checked UTC, insurance answer, answered UTC |
 | `tradie_reports` | job (unique), tradie, homeowner, type (CredentialRejected, InsuranceNotShown, CredentialConcern), text, created UTC, reviewed by/at |
-| `user_warnings` | user, report id?, reason, issued by/at, dispute deadline, dispute text and files, disputed UTC, outcome (Upheld/Withdrawn), decided by/at, note |
+| `user_warnings` | user, report id?, account flag id?, reason, issued by/at, dispute deadline, dispute text and files, disputed UTC, outcome (Upheld/Withdrawn), decided by/at, note |
 
 ### API (new)
 
@@ -458,10 +464,11 @@ The landing page and app copy must stop saying tradies are "licence-checked" or 
 | `POST /api/tradie/credentials` (existing, multipart) takes an optional file plus `licenceBoard`, `licenceClass`, `licenceNumber`, `expiresOn` while the setting is off | Tradie |
 | `GET`/`POST /api/jobs/{id}/credential-check` (body `{result: Confirmed or Rejected, reason?}`) | Booking homeowner |
 | `POST /api/jobs/{id}/completion-feedback {insurance?, concern?}` | Booking homeowner, after `Completed` |
-| `GET /api/admin/users/{id}/reports`, `POST /api/admin/reports/{id}/reviewed` | Staff, Superadmin |
+| `GET /api/admin/users/{id}/reports`, `POST /api/admin/reports/{id}/review` | Staff, Superadmin |
 | Job detail gains `credentialCheck` (required, state) | Both sides of the job |
 | `GET /api/tradie/warnings`, `POST /api/tradie/warnings/{id}/dispute` | The warned tradie |
-| `POST /api/admin/warnings/{id}/decide` | Staff, Superadmin |
+| `GET /api/admin/users/{id}/warnings`, `POST /api/admin/warnings/{id}/decide {outcome, note}` | Staff, Superadmin |
+| `POST /api/admin/users/{id}/warn` takes an optional `reportId` | Staff, Superadmin |
 
 ### Tests
 

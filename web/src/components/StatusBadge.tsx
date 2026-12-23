@@ -31,7 +31,13 @@ const statusTones: Record<string, BadgeTone> = {
   Cancelled: 'danger',
   Disputed: 'danger',
   Escalated: 'danger',
+  'Self-declared': 'info',
+  'Not yet checked': 'warn',
+  Warned: 'warn',
+  Upheld: 'danger',
   // neutral
+  Withdrawn: 'neutral',
+  'No action': 'neutral',
   Completed: 'neutral',
   Expired: 'neutral',
   Homeowner: 'neutral',

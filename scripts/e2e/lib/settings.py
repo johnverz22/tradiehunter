@@ -94,3 +94,33 @@ def restore_mode(ctx) -> None:
     tok = api.superadmin_token()
     api.put("/admin/settings/payments", tok, original)
     ctx.data.pop(_SETTINGS_KEY, None)
+
+
+# ── P14: staff verification (Verification.AdminEnabled) ──────────────────────
+
+def pin_staff_verification(on: bool = True) -> dict[str, Any] | None:
+    """Set the staff-verification switch. Returns the earlier settings, or None if unreachable.
+
+    The existing flows expect staff to approve credentials and licensed jobs to start without a homeowner
+    check, so the runner turns the switch on for a run. Never raises: an API without the endpoint behaves
+    that way already.
+    """
+    try:
+        tok = api.superadmin_token()
+        original = dict(api.get("/admin/settings/verification", tok) or {})
+        if original.get("adminEnabled") != on:
+            api.put("/admin/settings/verification", tok, {**original, "adminEnabled": on})
+        return original
+    except Exception as err:  # noqa: BLE001
+        print(f"warn: could not set staff verification: {err}")
+        return None
+
+
+def restore_staff_verification(original: dict[str, Any] | None) -> None:
+    """Put back what `pin_staff_verification` returned. Never raises."""
+    if not original:
+        return
+    try:
+        api.put("/admin/settings/verification", api.superadmin_token(), original)
+    except Exception as err:  # noqa: BLE001
+        print(f"warn: could not restore staff verification: {err}")

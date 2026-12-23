@@ -10,6 +10,9 @@ String routeForMessageType(String? type) => switch (type) {
   // Licence / insurance expiry reminders (13b A12): open the credentials step so
   // the tradie can upload the renewal straight away.
   'licence_expiring' || 'licence_expired' => '/tradie/onboarding?step=2',
+  // P14: warnings. Homeowners have no warnings screen, only the inbox.
+  'user_warning_issued' || 'user_warning_decided' => '/tradie/warnings',
+  'user_warning_notice' => '/notifications',
   _ => '/messages',
 };
 

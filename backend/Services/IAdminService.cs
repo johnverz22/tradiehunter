@@ -17,8 +17,13 @@ public interface IAdminService
     /// <summary>Deactivates the user, recording <paramref name="reason"/>; null when the user does not exist.</summary>
     Task<UserStatusChangeResult?> DeactivateUserAsync(string userId, string reason, string? adminUserId = null);
 
-    /// <summary>Records a warning flag and emails the user the reason; false when the user does not exist.</summary>
-    Task<UserStatusChangeResult?> WarnUserAsync(string userId, string reason, string? adminUserId = null);
+    /// <summary>
+    /// Records a warning flag and emails the user the reason; null when the user does not exist.
+    /// While staff verification is off it also creates a disputable warning (P14 W5.2).
+    /// Throws <see cref="ArgumentException"/> when <paramref name="reportId"/> is not an unused report on this user.
+    /// </summary>
+    Task<UserStatusChangeResult?> WarnUserAsync(
+        string userId, string reason, string? adminUserId = null, int? reportId = null);
 
     /// <summary>Suspends the account (locks login, emails the user); same lockout as deactivation.</summary>
     Task<UserStatusChangeResult?> SuspendUserAsync(string userId, string reason, string? adminUserId = null);
