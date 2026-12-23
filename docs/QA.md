@@ -110,7 +110,7 @@ Automated E2E coverage (plan 15): `direct_payment_happy` (D1, D2), `direct_payme
 
 ## 7c. Community verification (P14; `Verification.AdminEnabled` off, the default)
 
-The existing e2e flows switch the setting on, so these cases are manual. Apply migrations `P14DeclaredCredentials`, `P14CredentialChecks` and `P14UserWarnings` first.
+The e2e runner switches the setting on for the older flows. `credential_confirm` (V2, V3), `credential_reject` (V4) and `warning_dispute` (V6 to V8, without attachments) switch it off themselves; the rest is manual. Apply migrations `P14DeclaredCredentials`, `P14CredentialChecks` and `P14UserWarnings` first.
 
 | # | Case | Expected |
 |---|---|---|

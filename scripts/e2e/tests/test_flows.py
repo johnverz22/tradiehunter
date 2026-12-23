@@ -378,6 +378,9 @@ class TourCompositionTests(unittest.TestCase):
                 "direct_payment_waived",
                 "direct_mode_stamping",
                 "admin_direct_ops",
+                "credential_confirm",
+                "credential_reject",
+                "warning_dispute",
             ],
         )
 

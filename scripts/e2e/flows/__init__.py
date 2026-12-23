@@ -47,6 +47,9 @@ TOUR_ORDER: tuple[str, ...] = (
     "direct_fee_freeze",
     "direct_mode_stamping",
     "admin_direct_ops",
+    "credential_confirm",
+    "credential_reject",
+    "warning_dispute",
 )
 
 REGISTRY: dict[str, Flow] = {}

@@ -38,7 +38,8 @@ Future<void> directPaymentHomeownerHappy(
   appRouter.go('/jobs/$jobId/direct-payment');
   await Demo.until(
     tester,
-    () async => find.byKey(const Key('direct_payment_screen')).evaluate().isNotEmpty,
+    () async =>
+        find.byKey(const Key('direct_payment_screen')).evaluate().isNotEmpty,
   );
   await Demo.beat(tester);
 
@@ -60,7 +61,8 @@ Future<void> directPaymentHomeownerHappy(
     }
     await Demo.beat(tester, 0.5);
     // Dismiss sheet before API upload (native photo picker cannot be driven).
-    Navigator.of(tester.element(find.byKey(const Key('direct_payment_screen')))).pop();
+    Navigator.of(tester.element(find.byKey(const Key('direct_payment_screen'))))
+        .pop();
     await Demo.beat(tester, 0.5);
   }
   await Demo.note(
@@ -95,15 +97,16 @@ Future<void> directPaymentTradieConfirm(
   appRouter.go('/jobs/$jobId/direct-payment');
   await Demo.until(
     tester,
-    () async => find.byKey(const Key('direct_receipts_card')).evaluate().isNotEmpty,
+    () async =>
+        find.byKey(const Key('direct_receipts_card')).evaluate().isNotEmpty,
   );
 
   final summary = await ApiHelper.getDirectSummary(jobId, tradie);
   final receipts = (summary['receipts'] as List?) ?? [];
   final pending = receipts.cast<Map<String, dynamic>>().firstWhere(
-        (r) => r['status'] == 'Submitted',
-        orElse: () => <String, dynamic>{},
-      );
+    (r) => r['status'] == 'Submitted',
+    orElse: () => <String, dynamic>{},
+  );
   final rid = pending['id'];
   if (rid != null) {
     if (await Demo.tapKey(tester, 'direct_confirm_$rid')) {
@@ -130,19 +133,24 @@ Future<void> directPaymentTradieRejectTwice(
     appRouter.go('/jobs/$jobId/direct-payment');
     await Demo.until(
       tester,
-      () async => find.byKey(const Key('direct_receipts_card')).evaluate().isNotEmpty,
+      () async =>
+          find.byKey(const Key('direct_receipts_card')).evaluate().isNotEmpty,
     );
     final summary = await ApiHelper.getDirectSummary(jobId, tradie);
     final receipts = (summary['receipts'] as List?) ?? [];
     final pending = receipts.cast<Map<String, dynamic>>().firstWhere(
-          (r) => r['status'] == 'Submitted',
-          orElse: () => <String, dynamic>{},
-        );
+      (r) => r['status'] == 'Submitted',
+      orElse: () => <String, dynamic>{},
+    );
     final rid = pending['id'];
     if (rid != null && await Demo.tapKey(tester, 'direct_reject_$rid')) {
       final reasonField = find.byKey(const Key('reason_field'));
       if (reasonField.evaluate().isNotEmpty) {
-        await Demo.type(tester, reasonField, 'Amount did not match bank line #$round');
+        await Demo.type(
+          tester,
+          reasonField,
+          'Amount did not match bank line #$round',
+        );
       }
       await Demo.tapKey(tester, 'reason_sheet_confirm');
       await Demo.beat(tester);
@@ -170,13 +178,18 @@ Future<void> directPaymentHomeownerEscalate(
   appRouter.go('/jobs/$jobId/direct-payment');
   await Demo.until(
     tester,
-    () async => find.byKey(const Key('direct_escalate_button')).evaluate().isNotEmpty,
+    () async =>
+        find.byKey(const Key('direct_escalate_button')).evaluate().isNotEmpty,
   );
   await Demo.tapKey(tester, 'direct_escalate_button');
   await Demo.beat(tester);
   final reasonField = find.byKey(const Key('reason_field'));
   if (reasonField.evaluate().isNotEmpty) {
-    await Demo.type(tester, reasonField, 'Paid in full, tradie rejected twice.');
+    await Demo.type(
+      tester,
+      reasonField,
+      'Paid in full, tradie rejected twice.',
+    );
     await Demo.tapKey(tester, 'reason_sheet_confirm');
   }
   await Demo.signal('direct_escalated');
@@ -188,11 +201,15 @@ Future<void> directAutoConfirmWaiting(
   ManifestData manifest,
 ) async {
   final jobId = int.parse(await Demo.waitData(tester, 'job'));
-  await Demo.step('homeowner', 'Homeowner: sees auto-confirm notice on Direct receipt');
+  await Demo.step(
+    'homeowner',
+    'Homeowner: sees auto-confirm notice on Direct receipt',
+  );
   appRouter.go('/jobs/$jobId/direct-payment');
   await Demo.until(
     tester,
-    () async => find.byKey(const Key('direct_payment_screen')).evaluate().isNotEmpty,
+    () async =>
+        find.byKey(const Key('direct_payment_screen')).evaluate().isNotEmpty,
   );
   expect(find.byKey(const Key('need_help_card')), findsOneWidget);
   await Demo.beat(tester, 1.5);
@@ -203,7 +220,10 @@ Future<void> tradieFeesAndStatement(
   ManifestData manifest,
 ) async {
   final tradie = await tradieToken(manifest);
-  await Demo.step('tradie', 'Tradie: Profile shows Fees row & Fees screen shows accrued balance');
+  await Demo.step(
+    'tradie',
+    'Tradie: Profile shows Fees row & Fees screen shows accrued balance',
+  );
   appRouter.go('/profile');
   await Demo.beat(tester);
   expect(find.byKey(const Key('profile_fees_row')), findsOneWidget);
@@ -212,7 +232,8 @@ Future<void> tradieFeesAndStatement(
   appRouter.go('/tradie/fees');
   await Demo.until(
     tester,
-    () async => find.byKey(const Key('tradie_fees_screen')).evaluate().isNotEmpty,
+    () async =>
+        find.byKey(const Key('tradie_fees_screen')).evaluate().isNotEmpty,
   );
   expect(find.byKey(const Key('fees_accrued_hero')), findsOneWidget);
   expect(find.textContaining('Fees to pay'), findsWidgets);
@@ -224,7 +245,8 @@ Future<void> tradieFeesAndStatement(
     if (await Demo.tapKey(tester, 'fee_statement_$stmtId')) {
       await Demo.until(
         tester,
-        () async => find.byKey(const Key('fee_statement_screen')).evaluate().isNotEmpty,
+        () async =>
+            find.byKey(const Key('fee_statement_screen')).evaluate().isNotEmpty,
       );
       expect(find.byKey(const Key('fee_pay_to_card')), findsOneWidget);
     }
@@ -240,7 +262,8 @@ Future<void> tradieFreezeBannerScene(
   appRouter.go('/tradie/fees');
   await Demo.until(
     tester,
-    () async => find.byKey(const Key('tradie_fees_screen')).evaluate().isNotEmpty,
+    () async =>
+        find.byKey(const Key('tradie_fees_screen')).evaluate().isNotEmpty,
   );
   await Demo.beat(tester, 1.5);
   await Demo.signal('tradie_freeze_checked');

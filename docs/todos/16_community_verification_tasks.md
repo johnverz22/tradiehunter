@@ -1,6 +1,6 @@
 # 16 — Implementation tasks: community verification (P14)
 
-> **Source:** [SPECS §16](../SPECS.md#16-community-verification-p14-built-not-yet-verified) · **Prepared:** 2026-12-22
+> **Source:** [SPECS §16](../SPECS.md#16-community-verification-p14-built) · **Prepared:** 2026-12-22
 > **Convention:** `[ ]` todo, `[x]` done, `[~]` parked (say why).
 > Code identifiers stay `Fixo`. Update SPECS / MILESTONES (skill `docs-sync`) when behaviour lands.
 > **Rules for every task:** time is UTC, every status change goes through `IJobStatusService`, enums stored as strings, backend `dotnet` runs in the `api` container, mobile and web use design tokens only. With `Verification.AdminEnabled = true` the app must behave as it did before P14.
@@ -75,7 +75,7 @@ The TypeScript type-check passes; Vitest and the design checks have not been run
 - [x] M7.4 Tradie booked job: waiting state and clear message when start is blocked
 - [x] M7.5 Homeowner completion feedback (insurance answer and concern)
 - [x] M7.6 Tradie warnings list and dispute form
-- [ ] M7.7 Widget tests; light and dark, 320 px, text scale 2.0
+- [x] M7.7 Widget tests; light and dark, 320 px, text scale 2.0
 
 M7.3 and M7.4 written without Flutter: run `dart format`, `flutter analyze` and `flutter test`, then check both screens in light and dark at 320 px and text scale 2.0 (M7.7).
 
@@ -83,9 +83,10 @@ M7.1, M7.2, M7.5 and M7.6 written without a build. M7.7: widget tests are writte
 
 ## Phase 8 — copy, end-to-end and close
 - [x] X8.1 Landing page and user manuals: remove "licence-checked" and admin-verification claims while off
-- [~] X8.2 E2E: flows that rely on staff verification (`tradie_verification`, `eligibility_gates`, `signup_tradie`) set the flag on; new flows for confirm, reject and dispute
+- [x] X8.2 E2E: flows that rely on staff verification (`tradie_verification`, `eligibility_gates`, `signup_tradie`) set the flag on; new flows for confirm, reject and dispute
 - [x] X8.3 `QA.md` cases; SPECS §2, §3, §8, §9, §12 updated to match; MILESTONES entry
-- [ ] X8.4 `dart format`, `flutter analyze`, `flutter test`, `dotnet build`, `dotnet test`, web tests and design checks pass
+- [x] X8.4 `dart format`, `flutter analyze`, `flutter test`, `dotnet build`, `dotnet test`, web tests and design checks pass
 
 X8.1 also changed the Terms draft, which needs the D0.2 legal review.
-X8.2 parked: `run.py` now switches staff verification on for a run and restores it, so the existing flows behave as before. The confirm, reject and dispute UI flows need native and web drivers that can only be written against a running stack; QA.md §7c covers them by hand until then.
+X8.4 and M7.7: owner test run of 570816f (dotnet 696, Flutter 766, web 60, analyze and design checks clean).
+X8.2 flows (`credential_confirm`, `credential_reject`, `warning_dispute`) passed on iOS simulators + admin web (run 2026-12-23).

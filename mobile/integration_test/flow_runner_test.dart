@@ -27,6 +27,7 @@ import 'scenes/chat_scenes.dart';
 import 'scenes/direct_payment_scenes.dart';
 import 'scenes/dispute_scenes.dart';
 import 'scenes/job_scenes.dart';
+import 'scenes/community_scenes.dart';
 import 'scenes/payment_scenes.dart';
 import 'scenes/tradie_setup_scenes.dart';
 import 'scenes/u5_scenes.dart';
@@ -148,6 +149,12 @@ final Map<String, Map<String, FlowSceneFn>> _flows = {
   'direct_fee_statement': {'tradie': _directFeeStatementTradie},
   'direct_fee_freeze': {'tradie': _directFeeFreezeTradie},
   'direct_mode_stamping': {'homeowner': _directModeStampingHomeowner},
+  'credential_confirm': {
+    'homeowner': credentialConfirmHomeowner,
+    'tradie': credentialConfirmTradie,
+  },
+  'credential_reject': {'homeowner': credentialRejectHomeowner},
+  'warning_dispute': {'tradie': warningDisputeTradie},
 };
 
 void main() {
