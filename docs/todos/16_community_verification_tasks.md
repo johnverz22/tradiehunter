@@ -67,11 +67,13 @@ Done when: a warned tradie can dispute in the app and staff can decide it.
 ## Phase 7 — mobile
 - [ ] M7.1 Tradie onboarding: declare licence, insurance and certificates; upload optional
 - [ ] M7.2 Labels: "Not yet checked" and "(self-declared)" wherever "Verified" or "Insured" shows
-- [ ] M7.3 Homeowner check card and screen on the booked job: confirm, reject with reason, register link
-- [ ] M7.4 Tradie booked job: waiting state and clear message when start is blocked
+- [x] M7.3 Homeowner check card and screen on the booked job: confirm, reject with reason, register link
+- [x] M7.4 Tradie booked job: waiting state and clear message when start is blocked
 - [ ] M7.5 Homeowner completion feedback (insurance answer and concern)
 - [ ] M7.6 Tradie warnings list and dispute form
 - [ ] M7.7 Widget tests; light and dark, 320 px, text scale 2.0
+
+M7.3 and M7.4 written without Flutter: run `dart format`, `flutter analyze` and `flutter test`, then check both screens in light and dark at 320 px and text scale 2.0 (M7.7).
 
 ## Phase 8 — copy, end-to-end and close
 - [ ] X8.1 Landing page and user manuals: remove "licence-checked" and admin-verification claims while off

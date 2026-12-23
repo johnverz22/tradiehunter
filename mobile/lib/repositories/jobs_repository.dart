@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../models/credential_check.dart';
 import '../models/marketplace.dart';
 import '../network/api_error.dart';
 import 'profile_repository.dart';
@@ -472,6 +473,39 @@ class JobsRepository {
     }
   }
 
+  // ── GET/POST /api/jobs/:id/credential-check (P14) ───────────────────────────
+
+  Future<CredentialCheck> getCredentialCheck(String jobId) =>
+      _credentialCheck(jobId, null);
+
+  Future<CredentialCheck> respondCredentialCheck(
+    String jobId, {
+    required bool confirm,
+    String? reason,
+  }) => _credentialCheck(jobId, {
+    'result': confirm ? 'Confirmed' : 'Rejected',
+    'reason': ?reason,
+  });
+
+  Future<CredentialCheck> _credentialCheck(
+    String jobId,
+    Map<String, dynamic>? body,
+  ) async {
+    final token = await _token();
+    if (token == null) {
+      throw const ProfileApiException('Please sign in again.');
+    }
+    final path = '/api/jobs/$jobId/credential-check';
+    try {
+      final res = body == null
+          ? await _dio.get(path, options: _authOptions(token))
+          : await _dio.post(path, data: body, options: _authOptions(token));
+      return CredentialCheck.fromJson(res.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ProfileApiException(friendlyDioError(e, tag: 'CredentialCheck'));
+    }
+  }
+
   // ── POST /api/jobs/:id/check-in ─────────────────────────────────────────────
   // P5-02: Tradie checks in - transitions job to InProgress
 
@@ -488,6 +522,10 @@ class JobsRepository {
       debugPrint(
         '[Jobs] checkIn failed: ${friendlyDioError(e, tag: 'CheckIn')}',
       );
+      final data = e.response?.data;
+      if (data is Map && data['code'] == 'credential_check_required') {
+        throw const CredentialCheckRequiredException();
+      }
       return false;
     }
   }
@@ -1067,4 +1105,9 @@ class QuoteAcceptResult {
         failed: true,
         message: reason,
       );
+}
+
+/// P14: check-in refused until the homeowner confirms the licence.
+class CredentialCheckRequiredException implements Exception {
+  const CredentialCheckRequiredException();
 }

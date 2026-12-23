@@ -67,6 +67,13 @@ class ExternalLauncher {
     return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  /// Opens an https page in the browser. Returns false for anything else.
+  Future<bool> openWeb(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https') return false;
+    return launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   /// Opens the phone dialler with [phoneNumber]. Returns false for empty
   /// numbers or when no dialler accepts the intent.
   Future<bool> callPhone(String phoneNumber) async {

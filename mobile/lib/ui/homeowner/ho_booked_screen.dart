@@ -13,6 +13,7 @@ import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import '../feedback/th_notice.dart';
 import 'ho_booked_parts.dart';
+import 'ho_credential_check.dart';
 import 'ho_job_detail_providers.dart';
 import '../shared/th_dialog.dart';
 
@@ -263,6 +264,7 @@ class _HoBookedScreenState extends ConsumerState<HoBookedScreen> {
                 ),
               ],
             ),
+            if (job.credentialCheck != null) HoCredentialCheckCard(job: job),
             if (tradieName.isNotEmpty)
               HoBookedTradieCard(
                 name: tradieName,

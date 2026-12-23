@@ -1,4 +1,5 @@
 import 'category_tree.dart';
+import 'credential_check.dart';
 
 import 'package:decimal/decimal.dart';
 import 'package:rational/rational.dart';
@@ -21,6 +22,9 @@ import 'package:rational/rational.dart';
 /// parseable for old payloads; new code reads [estimatedTotal] /
 /// [finalAmount] instead.
 class Job {
+  /// P14: null when no homeowner check applies to this job.
+  final CredentialCheckSummary? credentialCheck;
+
   /// Legacy 4-step flow (v1): Requested → Booked → In progress → Done.
   static const int flowVersionLegacy = 1;
 
@@ -178,6 +182,7 @@ class Job {
     this.jobType = Job.jobTypeHourly,
     this.agreedPricingModel,
     this.flowVersion = Job.flowVersionV2,
+    this.credentialCheck,
     this.isAboveEstimateTolerance = false,
     this.budgetMin,
     this.budgetMax,
@@ -331,6 +336,7 @@ class Job {
       amountDue: _decimalFromJson(json['amountDue']),
       homeownerFee: _decimalFromJson(json['homeownerFee']),
       feeWaived: json['feeWaived'] as bool?,
+      credentialCheck: CredentialCheckSummary.fromJson(json['credentialCheck']),
     );
   }
 
@@ -398,6 +404,7 @@ class Job {
     paymentMode: paymentMode,
     amountDue: amountDue,
     homeownerFee: homeownerFee,
+    credentialCheck: credentialCheck,
     feeWaived: feeWaived,
   );
 

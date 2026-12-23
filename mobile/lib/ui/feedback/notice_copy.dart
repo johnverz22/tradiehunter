@@ -34,6 +34,9 @@ abstract class NoticeCopy {
       'The cancellation fee has changed — please review the updated amount.';
 
   // ── Tradie job detail ─────────────────────────────────────────────────────
+  static const String credentialConfirmed = 'Thanks, details confirmed.';
+  static const String checkInNeedsHomeowner =
+      'The homeowner needs to check your licence before you can start.';
   static const String checkInFailed = 'Check-in failed. Please try again.';
   static const String checkOutFailed = 'Check-out failed. Please try again.';
   static const String markDoneFailed =

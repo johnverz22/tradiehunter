@@ -10,6 +10,7 @@ import '../../network/external_launcher.dart';
 import '../../viewmodels/jobs_viewmodel.dart';
 import '../../viewmodels/locale_viewmodel.dart';
 import '../../viewmodels/theme_mode_viewmodel.dart';
+import '../../repositories/jobs_repository.dart';
 import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
@@ -41,7 +42,16 @@ class _TrJobBookedScreenState extends ConsumerState<TrJobBookedScreen> {
   Future<void> _checkIn() async {
     setState(() => _busy = true);
     final repo = ref.read(jobsRepositoryProvider);
-    final ok = await repo.checkIn(widget.job.id);
+    final bool ok;
+    try {
+      ok = await repo.checkIn(widget.job.id);
+    } on CredentialCheckRequiredException {
+      if (!mounted) return;
+      THNotice.info(context, NoticeCopy.checkInNeedsHomeowner);
+      ref.invalidate(trJobDetailProvider(widget.job.id));
+      setState(() => _busy = false);
+      return;
+    }
     if (!mounted) return;
     if (ok) {
       ref
@@ -209,6 +219,8 @@ class _TrJobBookedScreenState extends ConsumerState<TrJobBookedScreen> {
             '${ref.watch(localeConfigProvider).valueOrNull?['commissionPercent'] ?? ''}',
           );
 
+    final waiting = job.credentialCheck?.blocksStart ?? false;
+
     return THScaffold(
       key: ValueKey('tradie_job_${job.id}'),
       appBar: TrJobAppBar(
@@ -223,11 +235,11 @@ class _TrJobBookedScreenState extends ConsumerState<TrJobBookedScreen> {
         children: [
           THButton(
             key: const Key('check_in_button'),
-            label: 'Check in',
+            label: waiting ? 'Waiting for homeowner' : 'Check in',
             kind: THButtonKind.accent,
             icon: Icons.place_rounded,
             loading: _busy,
-            onPressed: _busy ? null : _checkIn,
+            onPressed: _busy || waiting ? null : _checkIn,
           ),
         ],
       ),
@@ -269,6 +281,30 @@ class _TrJobBookedScreenState extends ConsumerState<TrJobBookedScreen> {
               ],
             ],
           ),
+
+          if (waiting)
+            THCard(
+              key: const Key('credential_waiting_card'),
+              tone: THCardTone.accent,
+              children: [
+                const THText(
+                  'Waiting for the homeowner',
+                  style: THTextStyle.title,
+                ),
+                const THText(
+                  'They need to check your licence before you can start. '
+                  'Have your ID and licence card ready.',
+                  style: THTextStyle.meta,
+                  tone: THTone.soft,
+                ),
+                const SizedBox(height: Space.s3),
+                THButton(
+                  label: 'Check again',
+                  kind: THButtonKind.secondary,
+                  onPressed: () => ref.invalidate(trJobDetailProvider(job.id)),
+                ),
+              ],
+            ),
 
           // Urgency notice
           if (job.urgency != null &&
