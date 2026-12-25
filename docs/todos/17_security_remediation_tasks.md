@@ -1,0 +1,80 @@
+# 17 — Implementation tasks: security remediation (re-audit v2)
+
+> **Source:** security re-audit v2 of `a18c310` (2026-12-23): backend (BE), web (WEB), mobile (MOB) and repo-level (XC) findings. The reports are not in the repo.
+> **Convention:** `[ ]` todo, `[x]` done, `[~]` parked (say why).
+> **Rules for every task:** backend `dotnet` runs in the `api` container, every status change goes through `IJobStatusService`, Platform payment mode keeps working, no new dependency without sign-off (marked **[dep]**). After behaviour changes run skill `docs-sync`.
+> **Watch:** lines marked **Watch** are places where the obvious fix, or the audit's suggested snippet, breaks something or does not work.
+> **Testing:** backend tests use the EF InMemory provider, which does not support `ExecuteUpdateAsync` and has no `xmin`. Check BE-07, BE-13 and BE-14 against Postgres.
+
+## Phase 0 — owner actions (no code, do first)
+- [ ] O0.1 (BE-01) The fallback signing secret in `docker-compose.yml` is public and in history since the first commit. If Google issued it, reset that OAuth client secret. Set a new random `JWT_SECRET` in every environment built from this compose file (signs everyone out).
+- [ ] O0.2 (BE-05) In every deployed environment, rotate or delete the seeded Superadmin and demo accounts.
+- [ ] O0.3 (XC-03) Revoke the GitHub token that was pasted into the audit chat; use short-lived read-only tokens.
+- [ ] O0.4 Decide: auto-verification rules (BE-20, changes P14 decisions), auto-confirm cap (BE-21, changes P13 D0.1), staff MFA or SSO (WEB-02), certificate pinning and root detection (MOB-04), and each **[dep]** below.
+
+## Phase 1 — stop the immediate exposure
+Done when: no default secret or password reaches a running non-dev app, `npm audit` shows no critical, and dev services listen on loopback only.
+- [ ] P1.1 (WEB-01) `cd web && npm audit fix`, commit the lock file. A lock-only dry run on 2026-12-25 cleared 9 of 10 (vite 8.4.6, axios 1.23.0, react-router 7.18.8, playwright 1.66.1). Re-run lint, tests, build and Playwright.
+- [ ] P1.2 (WEB-01) Zod 4 upgrade for the last advisory; adapt the settings form schemas and their tests.
+- [ ] P1.3 (BE-16, WEB-01) `docker-compose.yml`: publish db, redis, azurite, mailhog, web and api on `127.0.0.1`. **Watch:** physical-device testing uses the LAN IP, so make the API bind address an env var with a loopback default.
+- [ ] P1.4 (BE-01) Replace the `Jwt__Secret` fallback with `${JWT_SECRET:?…}`; document it in `.env.example`; in `Program.cs` reject secrets under 32 bytes or starting `GOCSPX-`. **Watch:** `e2e-mobile.yml`, `dev.sh` and `dev.ps1` set no secret today and would stop working; generate one in each.
+- [ ] P1.5 (BE-05) Remove the admin and demo passwords from `appsettings.json` and the code fallbacks in `AdminSeedService` and `DemoSeedService` (skip seeding when unset); set `DemoSeed:Enabled=false` there and refuse to start if it is true outside Development. **Watch:** a clean clone and CI have no `appsettings.Development.json`, so pass dev values through compose env or the seed, dev and e2e scripts fail to log in.
+
+## Phase 2 — access control and sessions
+Done when: tests show a third user gets 404 on another job's dispute and reviews, and a deactivated account is rejected on REST, admin cookie and hubs.
+- [ ] P2.1 (BE-02) `GET /api/disputes/{id}`: pass the caller to `DisputeService.GetDisputeAsync`; 404 unless homeowner or matched tradie. Remove the dead `[Authorize(Roles = "Admin")]` list action. Staff already use `/api/admin/disputes/{jobId}`.
+- [ ] P2.2 (BE-03) Same party check on both evidence endpoints; refuse when the dispute is `Resolved`; cap file count, size and text length; server-chosen blob key (no client file name). Uses P3.1. **Watch:** the app sends these files without an explicit content type, so detect the type from the bytes and test an upload from a phone.
+- [ ] P2.3 (BE-06) Apply `VisibleAt(DateTime.UtcNow)` in `GetReviewsForUserAsync`; add the party check to `GET /api/jobs/{id}/reviews`; shorten reviewer names on the public list.
+- [ ] P2.4 (BE-12) `GET /api/profile/{id}`: require sign-in, return active tradies only, shorten the last name. The app already sends its token and only asks for tradies.
+- [ ] P2.5 (MOB-07) **Before P2.6:** sign out only on 401/403 from refresh, not on timeouts or offline; drop the hand-set `Authorization` headers in repositories.
+- [ ] P2.6 (BE-04) Re-check `IsActive`, lockout and role in the cookie's `OnValidatePrincipal` and JWT `OnTokenValidated`; cap the admin cookie at 8 h; JWT lifetime 15 min. **Watch:** add to the existing `JwtBearerEvents` (keep `OnMessageReceived`), register `AddMemoryCache()` if caching, and close already-open hub connections on deactivation, since a connect-time check does not drop them.
+- [ ] P2.7 (BE-10) Only Superadmin may deactivate, suspend, reactivate or warn staff; `PUT /api/admin/settings` becomes Superadmin-only, validated and persisted through `IPlatformSettings`; hide the form from Staff in web.
+
+## Phase 3 — uploads, auth hardening, money integrity
+Done when: spoofed files are refused, auth endpoints return 429 under load, and parallel money actions give one success and one 409.
+- [ ] P3.1 (BE-11) One `FileUploadValidator` (size, magic bytes, server-chosen extension and content type, sanitised name) for job photos, payment, Direct and fee receipts and dispute evidence; serve as attachment with `nosniff`; strip photo GPS data **[dep if a library is needed]**; enable malware scanning in production. Include HEIC.
+- [ ] P3.2 (BE-15) Forwarded headers (trusted proxy only), HSTS, security headers, real `AllowedHosts`, persisted Data Protection keys **[dep: Redis key store package]**. **Watch:** scope `default-src 'none'` to `/api`, or Swagger and the Hangfire dashboard break.
+- [ ] P3.3 (BE-07, WEB-02) After P3.2: rate limits on login, register, google, refresh, verify-email, resend-otp, admin-login, set-password and complete-registration, plus a per-user limit on uploads; count OTP attempts atomically and throttle per email. **Watch:** do not limit the whole `AuthController` (the web calls `admin-me` constantly); make limits configurable so e2e runs do not hit 429.
+- [ ] P3.4 (WEB-02) TOTP for Staff and Superadmin with recovery codes, web code step, re-auth before refunds, payouts and invites; staff password length 12 or more and a breached-password check.
+- [ ] P3.5 (BE-08) Re-registering an unverified email replaces the password, revokes tokens and sends a new OTP.
+- [ ] P3.6 (BE-09) Check the password before reporting verified, active or role state; one generic admin-login error; `resend-otp` always 200; equalise timing. Keep the pending-invite message (plan 12 D6) and decide whether the Google-only and "Email already exists" messages stay.
+- [ ] P3.7 (BE-13) Atomic refresh-token consume, revoke all on reuse, require an active user; no `stub-refresh-token` from set-password. **Watch:** a lost refresh response followed by a retry now signs the user out; test with P2.5.
+- [ ] P3.8 (BE-14) `xmin` concurrency token on Payment, Payout, PayoutBatch, Refund, Dispute, Job, EmailOtp, RefreshToken, DirectPaymentReceipt, FeeStatement, FeeStatementReceipt and UserWarning; map conflicts to 409; transactions around multi-row money writes; Hangfire jobs must handle the conflict. Inspect the generated migration before applying.
+
+## Phase 4 — deployment, web and mobile release
+Done when: the production compose publishes only Caddy's 80 and 443, headers are present, and a release build is signed with the release key and uses HTTPS.
+- [ ] P4.1 (BE-16, XC-04) Commit `backend/Dockerfile.prod` (non-root), `web/Dockerfile.prod`, a **standalone** `docker-compose.prod.yml` (no `-f` layering) with a Redis password, and a `Caddyfile`; update `RUNBOOK-AZURE.md`; confirm backups and firewall rules. **Watch:** add `backend/.dockerignore` and `web/.dockerignore` first; the root one does not apply to those build contexts, so local secret files would be copied into images. `nginx-unprivileged` listens on 8080, not 80.
+- [ ] P4.2 (WEB-03) CSP with `frame-ancestors 'none'`, HSTS, `nosniff`, referrer and permissions policy; move the inline theme script to a file; allow the API over `https` and `wss` and blob images.
+- [ ] P4.3 (WEB-04) Require `X-Requested-With` on unsafe cookie-authenticated requests and send it from axios. **Watch:** place the middleware after `UseAuthorization` (before it, the cookie user is not set and nothing is enforced); SignalR's negotiate is a POST, so give the hub connection the same header.
+- [ ] P4.4 (WEB-10, BE-17) `Origin` allow-list for `/hubs/*`; remove tradies from job groups when an offer ends; chat rate limit; redact `access_token` in proxy logs.
+- [ ] P4.5 (MOB-01, MOB-14) Release signing from an ignored `key.properties`, R8, fail the release build if it is missing (debug builds unaffected); register the release SHA-1/256; remove or restrict old app-ID registrations; check the Google client IDs match the backend.
+- [ ] P4.6 (MOB-02) One `resolveBaseUrl()` for Dio and SignalR; release requires an `https` `API_BASE_URL` and skips the emulator rewrite.
+- [ ] P4.7 (MOB-03) `allowBackup="false"` and data extraction rules.
+- [ ] P4.8 (MOB-12) `aps-environment` set per build configuration.
+
+## Phase 5 — remaining hardening
+Done when: every item is done or parked with a reason.
+- [ ] P5.1 (BE-20) Per O0.4: conditions for auto-verification, no auto-verify after a staff rejection, second person for overrides and payout-account approval. **Watch:** `/api/config/verification` already requires sign-in and the app reads `adminEnabled`; do not just remove the field.
+- [ ] P5.2 (BE-21) Payment reference on transfers, soft duplicate signal **[dep]**, auto-confirm cap, generic duplicate message.
+- [ ] P5.3 (BE-22) A changed bank account name also resets `BankAccountVerified`.
+- [ ] P5.4 (BE-18) Encrypt bank account numbers (backfill rows, mask in staff UI); HMAC OTPs with a server pepper. **Watch:** only after P3.2 persists Data Protection keys, or a restart makes the numbers unreadable.
+- [ ] P5.5 (BE-19) Stop logging FCM tokens; SMTP TLS by default; move `userId` and `registrationToken` to the body (server accepts both until old app builds are gone); Hangfire filter authenticates the admin cookie; fix the duplicated `JobStatus.Requested` condition.
+- [ ] P5.6 (WEB-05) `safeHref()` for every server-supplied link; lint `target="_blank"`.
+- [ ] P5.7 (WEB-06, WEB-07, WEB-08) Role-aware routes and buttons; production build fails without an `https` `VITE_API_URL`; generic unreachable-server message; 15 min idle logout that ignores background polling.
+- [ ] P5.8 (WEB-09) Delete `web/pwdebug.mjs`; e2e credentials from env only; remove `jwt-decode`.
+- [ ] P5.9 (MOB-04) `FLAG_SECURE` and app-switcher blur on payment and credential screens (platform channel); pinning per O0.4.
+- [ ] P5.10 (MOB-05, MOB-06) Move notification feed and address history to secure storage, cap and clear on logout; one configured storage instance; clear it on first run after reinstall; test upgrade from a v9 storage build.
+- [ ] P5.11 (MOB-08, MOB-09) `https` only for external links and photos in release (dev photos are `http` Azurite); do not persist signed photo URLs, refetch on 403.
+- [ ] P5.12 (MOB-10) Obfuscate and keep symbols; run `osv-scanner` on `pubspec.lock`; restrict Firebase API keys and enable App Check **[dep]**; delete `mobile/firepit-log.txt`.
+- [ ] P5.13 (MOB-11) Replace `debugPrint` of exceptions with a logger that is silent in release.
+- [ ] P5.14 (MOB-13) Validate `jobId` as digits before routing; private lock-screen visibility; full-screen alert only for an available tradie; Play justification.
+
+## Phase 6 — CI and repo hygiene
+Done when: a new high advisory or a committed secret fails the build.
+- [ ] P6.1 (XC-02) Security job: gitleaks, `dotnet list package --vulnerable` (fail on output), `npm audit --audit-level=high` (after P1.2), OSV-Scanner, CodeQL; `permissions:` blocks; actions pinned to SHAs; `dependabot.yml`; branch protection on `main`.
+- [ ] P6.2 (XC-01) Replace the three committed MCP configs with `*.example` files and ignore the real ones; remove the database tool auto-approval.
+
+## Verification
+- [ ] V.1 Backend tests: dispute and review access, deactivation, upload spoofing, concurrent confirm; Postgres smoke for 429, OTP parallel attempts and refresh reuse.
+- [ ] V.2 `npm audit --audit-level=high` clean; `curl -I` shows CSP, HSTS and framing headers.
+- [ ] V.3 `apksigner verify --print-certs` shows the release key; `docker compose -f docker-compose.prod.yml config` publishes only Caddy; outside scan shows only 22, 80, 443.
