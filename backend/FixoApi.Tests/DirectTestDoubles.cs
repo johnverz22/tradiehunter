@@ -45,9 +45,19 @@ internal static class DirectTestDoubles
         return job;
     }
 
+    public static byte[] ReceiptBytes(string content)
+    {
+        var payload = System.Text.Encoding.UTF8.GetBytes(content);
+        var bytes = new byte[8 + payload.Length];
+        bytes[0] = 0x89; bytes[1] = 0x50; bytes[2] = 0x4E; bytes[3] = 0x47;
+        bytes[4] = 0x0D; bytes[5] = 0x0A; bytes[6] = 0x1A; bytes[7] = 0x0A;
+        Buffer.BlockCopy(payload, 0, bytes, 8, payload.Length);
+        return bytes;
+    }
+
     public static ReceiptUpload Receipt(string content, string name = "receipt.png")
     {
-        var bytes = System.Text.Encoding.UTF8.GetBytes(content);
+        var bytes = ReceiptBytes(content);
         return new ReceiptUpload
         {
             Content = new MemoryStream(bytes), FileName = name, ContentType = "image/png", Length = bytes.Length,
@@ -162,8 +172,7 @@ internal static class DirectTestDoubles
 
         public Task<List<DisputeEvidenceDto>> AddEvidenceFilesAsync(int disputeId, string userId, List<IFormFile> files)
             => Task.FromResult(new List<DisputeEvidenceDto>());
-        public Task<DisputeDto> GetDisputeAsync(int disputeId) => Task.FromResult(new DisputeDto { Id = disputeId });
-        public Task<List<DisputeDto>> GetOpenDisputesAsync() => Task.FromResult(new List<DisputeDto>());
+        public Task<DisputeDto> GetDisputeAsync(int disputeId, string userId) => Task.FromResult(new DisputeDto { Id = disputeId });
     }
 
     public sealed class FakeAudit : IAuditLogService

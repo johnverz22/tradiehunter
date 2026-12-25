@@ -71,13 +71,30 @@ if ($Help -or $Command -in @("-h", "--help", "help")) {
     exit 0
 }
 
+function Ensure-JwtSecret {
+    if (-not [string]::IsNullOrWhiteSpace($env:JWT_SECRET)) { return }
+    $envFile = Join-Path $RepoRoot ".env"
+    if (Test-Path $envFile) {
+        $line = Get-Content $envFile | Where-Object { $_ -match '^JWT_SECRET=(.+)$' } | Select-Object -Last 1
+        if ($line -and $line -match '^JWT_SECRET=(.+)$') {
+            $val = $Matches[1].Trim()
+            if ($val.Length -ge 32 -and -not $val.StartsWith("GOCSPX-")) { return }
+        }
+    }
+    $bytes = New-Object byte[] 48
+    [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+    $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
+}
+
 function Invoke-DockerStop {
+    Ensure-JwtSecret
     Write-Info "Stopping Docker services..."
     docker compose -f $ComposeFile down
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 function Invoke-DockerStart([bool]$DoBuild) {
+    Ensure-JwtSecret
     if ($DoBuild) {
         Write-Info "Building and starting Docker services..."
         docker compose -f $ComposeFile up -d --build
@@ -334,6 +351,7 @@ function Invoke-QaSetup {
     Install-QaCredentials
 
     if ($Fresh) {
+        Ensure-JwtSecret
         Write-Warn "Wiping Docker volumes for a fresh QA deployment..."
         docker compose -f $ComposeFile down -v
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

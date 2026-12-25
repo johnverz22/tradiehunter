@@ -24,15 +24,18 @@ public class ChatHub : Hub
     private readonly IChatService _chatService;
     private readonly IConnectionMultiplexer? _redis;
     private readonly ILogger<ChatHub> _logger;
+    private readonly HubConnectionRegistry? _hubRegistry;
 
     public ChatHub(
         IChatService chatService,
         ILogger<ChatHub> logger,
-        IConnectionMultiplexer? redis = null)
+        IConnectionMultiplexer? redis = null,
+        HubConnectionRegistry? hubRegistry = null)
     {
         _chatService = chatService;
         _logger      = logger;
         _redis       = redis;
+        _hubRegistry = hubRegistry;
     }
 
     /// <summary>
@@ -135,6 +138,7 @@ public class ChatHub : Hub
 
     public override async Task OnConnectedAsync()
     {
+        _hubRegistry?.Register(Context.UserIdentifier, Context);
         _logger.LogInformation("ChatHub connected: {Conn} user={User}",
             Context.ConnectionId, Context.UserIdentifier);
         await base.OnConnectedAsync();
@@ -142,6 +146,7 @@ public class ChatHub : Hub
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
+        _hubRegistry?.Unregister(Context.UserIdentifier, Context.ConnectionId);
         await ClearConnectionPresenceAsync(Context.ConnectionId);
         _logger.LogInformation("ChatHub disconnected: {Conn}", Context.ConnectionId);
         await base.OnDisconnectedAsync(exception);

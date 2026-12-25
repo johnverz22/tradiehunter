@@ -117,12 +117,20 @@ public class DirectPaymentService : IDirectPaymentService
             throw new BusinessRuleException("duplicate_receipt",
                 "This receipt has already been uploaded. Upload the original bank receipt for this payment.");
 
-        var extension = Path.GetExtension(receipt.FileName);
-        if (string.IsNullOrWhiteSpace(extension)) extension = ".bin";
-        var key = $"direct-payments/{jobId}/{Guid.NewGuid()}{extension}";
-        using (var content = new MemoryStream(bytes, writable: false))
+        ValidatedUpload validated;
+        try
         {
-            await _blob.UploadAsync(content, key, receipt.ContentType, ReceiptsContainer);
+            validated = FileUploadValidator.ValidateBytes(bytes, receipt.FileName, allowPdf: true);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new BusinessRuleException("invalid_file", ex.Message);
+        }
+
+        var key = $"direct-payments/{jobId}/{Guid.NewGuid()}{validated.Extension}";
+        using (var content = new MemoryStream(validated.Bytes, writable: false))
+        {
+            await _blob.UploadAsync(content, key, validated.ContentType, ReceiptsContainer);
         }
 
         var row = new DirectPaymentReceipt

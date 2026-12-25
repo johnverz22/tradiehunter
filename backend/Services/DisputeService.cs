@@ -99,26 +99,48 @@ public class DisputeService : IDisputeService
         return MapToDto(dispute);
     }
 
+    private const int MaxEvidenceTextLength = 2000;
+    private const int MaxEvidenceFilesPerUpload = 5;
+    private const int MaxTotalEvidenceFiles = 20;
+
+    private static void EnsureEvidenceAllowed(Dispute? dispute, string userId)
+    {
+        if (dispute == null || dispute.Job == null ||
+            (dispute.Job.HomeownerId != userId && dispute.Job.MatchedTradieId != userId))
+        {
+            throw new KeyNotFoundException("Dispute not found.");
+        }
+
+        if (dispute.Status == DisputeStatus.Resolved)
+            throw new InvalidOperationException("Cannot add evidence to a resolved dispute.");
+    }
+
     public async Task<DisputeEvidenceDto> AddEvidenceTextAsync(int disputeId, string userId, AddEvidenceTextRequest request)
     {
         var dispute = await _context.Disputes
             .Include(d => d.Job)
             .FirstOrDefaultAsync(d => d.Id == disputeId);
-        if (dispute == null) throw new KeyNotFoundException("Dispute not found.");
+        EnsureEvidenceAllowed(dispute, userId);
+
+        var text = request.TextContent?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(text))
+            throw new ArgumentException("Evidence text cannot be empty.");
+        if (text.Length > MaxEvidenceTextLength)
+            throw new ArgumentException($"Evidence text cannot exceed {MaxEvidenceTextLength} characters.");
 
         var evidence = new DisputeEvidence
         {
             DisputeId = disputeId,
             SubmittedBy = userId,
             Type = DisputeEvidenceType.Text,
-            TextContent = request.TextContent,
+            TextContent = text,
             CreatedAtUtc = DateTime.UtcNow
         };
 
         _context.DisputeEvidences.Add(evidence);
         await _context.SaveChangesAsync();
 
-        await NotifyEvidenceAddedAsync(dispute, userId);
+        await NotifyEvidenceAddedAsync(dispute!, userId);
 
         return MapEvidenceDto(evidence);
     }
@@ -128,18 +150,30 @@ public class DisputeService : IDisputeService
         var dispute = await _context.Disputes
             .Include(d => d.Job)
             .FirstOrDefaultAsync(d => d.Id == disputeId);
-        if (dispute == null) throw new KeyNotFoundException("Dispute not found.");
+        EnsureEvidenceAllowed(dispute, userId);
+
+        if (files == null || files.Count == 0 || files.Count > MaxEvidenceFilesPerUpload)
+            throw new ArgumentException($"Upload between 1 and {MaxEvidenceFilesPerUpload} files at a time.");
+
+        var existingFileCount = await _context.DisputeEvidences
+            .CountAsync(e => e.DisputeId == disputeId && e.FileKey != null);
+        if (existingFileCount + files.Count > MaxTotalEvidenceFiles)
+            throw new ArgumentException($"A dispute can have at most {MaxTotalEvidenceFiles} evidence files.");
+
+        var validatedFiles = new List<ValidatedUpload>(files.Count);
+        foreach (var file in files)
+            validatedFiles.Add(await FileUploadValidator.ValidateAsync(file, allowPdf: true));
 
         var results = new List<DisputeEvidenceDto>();
 
-        foreach (var file in files)
+        foreach (var validated in validatedFiles)
         {
-            var key = $"disputes/{disputeId}/{Guid.NewGuid()}_{file.FileName}";
-            using var stream = file.OpenReadStream();
+            var key = $"disputes/{disputeId}/{Guid.NewGuid()}{validated.Extension}";
+            await using var stream = new MemoryStream(validated.Bytes, writable: false);
             // P8-03: dispute evidence lives in the private disputes bucket.
-            await _blobStorage.UploadAsync(stream, key, file.ContentType, _disputesContainer);
+            await _blobStorage.UploadAsync(stream, key, validated.ContentType, _disputesContainer);
 
-            var type = file.ContentType.StartsWith("image/") ? DisputeEvidenceType.Photo : DisputeEvidenceType.Document;
+            var type = validated.IsImage ? DisputeEvidenceType.Photo : DisputeEvidenceType.Document;
 
             var evidence = new DisputeEvidence
             {
@@ -155,7 +189,7 @@ public class DisputeService : IDisputeService
         }
 
         await _context.SaveChangesAsync();
-        await NotifyEvidenceAddedAsync(dispute, userId);
+        await NotifyEvidenceAddedAsync(dispute!, userId);
 
         // Hydrate signed URLs (P8-03) — MapEvidenceDto can't be async.
         foreach (var dto in results)
@@ -201,29 +235,22 @@ public class DisputeService : IDisputeService
             AdminPath: $"/disputes/{job.Id}"));
     }
 
-    public async Task<DisputeDto> GetDisputeAsync(int disputeId)
+    public async Task<DisputeDto> GetDisputeAsync(int disputeId, string userId)
     {
         var dispute = await _context.Disputes
+            .Include(d => d.Job)
             .Include(d => d.Evidence)
             .FirstOrDefaultAsync(d => d.Id == disputeId);
 
-        if (dispute == null) throw new KeyNotFoundException("Dispute not found.");
+        if (dispute == null || dispute.Job == null ||
+            (dispute.Job.HomeownerId != userId && dispute.Job.MatchedTradieId != userId))
+        {
+            throw new KeyNotFoundException("Dispute not found.");
+        }
+
         var dto = MapToDto(dispute);
         await HydrateEvidenceUrlsAsync(dto);
         return dto;
-    }
-
-    public async Task<List<DisputeDto>> GetOpenDisputesAsync()
-    {
-        var disputes = await _context.Disputes
-            .Include(d => d.Evidence)
-            .Where(d => d.Status != DisputeStatus.Resolved)
-            .ToListAsync();
-
-        var dtos = disputes.Select(MapToDto).ToList();
-        foreach (var dto in dtos)
-            await HydrateEvidenceUrlsAsync(dto);
-        return dtos;
     }
 
     /// <summary>P8-03: attach short-lived signed URLs to file evidence.</summary>

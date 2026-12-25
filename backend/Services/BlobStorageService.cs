@@ -79,9 +79,14 @@ public class AzureBlobStorageService : IBlobStorageService
     public async Task<string> UploadAsync(Stream content, string key, string contentType, string? container = null)
     {
         var client = await GetContainerClientAsync(container ?? _photosContainer);
+        var safeFileName = FileUploadValidator.SanitizeFileName(Path.GetFileName(key));
         await client.GetBlobClient(key).UploadAsync(
             content,
-            new BlobHttpHeaders { ContentType = contentType });
+            new BlobHttpHeaders
+            {
+                ContentType = contentType,
+                ContentDisposition = $"attachment; filename=\"{safeFileName}\"",
+            });
         _logger.LogInformation("Uploaded {Key} to container {Container}", key, client.Name);
         return key;
     }

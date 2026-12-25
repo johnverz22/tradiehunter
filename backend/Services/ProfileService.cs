@@ -43,6 +43,8 @@ public class ProfileService : IProfileService
     {
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
         if (user == null) return null;
+        if (isPublicView && (!user.IsActive || user.Role != Enums.UserRole.Tradie))
+            return null;
 
         // ── Aggregated rating (M4-03) ──────────────────────────────────────────
         var now = DateTime.UtcNow;
@@ -56,11 +58,15 @@ public class ProfileService : IProfileService
             ? Math.Round((decimal)reviews.Average(r => r.Rating), 1)
             : 0m;
 
+        var lastName = isPublicView
+            ? (string.IsNullOrWhiteSpace(user.LastName) ? string.Empty : $"{user.LastName.Trim()[0]}.")
+            : user.LastName;
+
         var dto = new ProfileDto
         {
             Id            = user.Id,
             FirstName     = user.FirstName,
-            LastName      = user.LastName,
+            LastName      = lastName,
             Role          = user.Role,
             AverageRating = avgRating,
             ReviewCount   = reviews.Count,

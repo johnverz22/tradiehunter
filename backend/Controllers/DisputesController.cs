@@ -51,23 +51,18 @@ public class DisputesController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetDispute(int id)
     {
+        var userId = User.FindFirstValue("sub");
+        if (userId == null) return Unauthorized();
+
         try
         {
-            var dispute = await _disputeService.GetDisputeAsync(id);
+            var dispute = await _disputeService.GetDisputeAsync(id, userId);
             return Ok(dispute);
         }
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { message = ex.Message });
         }
-    }
-
-    [HttpGet]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GetOpenDisputes()
-    {
-        var disputes = await _disputeService.GetOpenDisputesAsync();
-        return Ok(disputes);
     }
 
     [HttpPost("{id}/evidence/text")]
@@ -85,9 +80,18 @@ public class DisputesController : ControllerBase
         {
             return NotFound(new { message = ex.Message });
         }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpPost("{id}/evidence/files")]
+    [RequestSizeLimit(5 * 10 * 1024 * 1024 + 65536)]
     public async Task<IActionResult> AddEvidenceFiles(int id, [FromForm] List<IFormFile> files)
     {
         var userId = User.FindFirstValue("sub");
@@ -103,6 +107,14 @@ public class DisputesController : ControllerBase
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
     }
 }

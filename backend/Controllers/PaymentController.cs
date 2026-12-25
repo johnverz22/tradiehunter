@@ -95,9 +95,6 @@ public class PaymentController : ControllerBase
         if (receipt.Length > MaxReceiptBytes)
             return BadRequest(new { message = "Receipt exceeds the 10 MB limit." });
 
-        if (!AllowedContentTypes.Contains(receipt.ContentType?.ToLowerInvariant() ?? string.Empty))
-            return BadRequest(new { message = "Receipt must be a JPEG, PNG, HEIC or PDF file." });
-
         try
         {
             var payment = await _payments.UploadReceiptAsync(jobId, userId, new ReceiptUpload
@@ -109,6 +106,10 @@ public class PaymentController : ControllerBase
             }, ct);
 
             return Ok(payment);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
         catch (KeyNotFoundException)
         {

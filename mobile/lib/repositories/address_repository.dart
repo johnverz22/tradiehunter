@@ -23,7 +23,6 @@ class AddressRepository {
       final response = await _dio.get(
         '/api/addresses/search',
         queryParameters: {'query': query},
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
       return AddressSearchResult.fromJson(
         response.data as Map<String, dynamic>,

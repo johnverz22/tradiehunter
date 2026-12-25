@@ -63,7 +63,7 @@ public class NotificationN5StaffAlertTests
             NullLogger<PaymentService>.Instance,
             new AccountFlagService(db, notifications));
 
-        await using var stream = new MemoryStream(new byte[] { 1, 2, 3, 4 });
+        await using var stream = new MemoryStream(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4 });
         await sut.UploadReceiptAsync(job.Id, "home-1", new ReceiptUpload
         {
             Content = stream,

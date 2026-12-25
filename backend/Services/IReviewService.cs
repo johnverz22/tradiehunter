@@ -18,8 +18,8 @@ public interface IReviewService
     /// </summary>
     Task<ReviewDto> SubmitReviewAsync(int jobId, string reviewerId, SubmitReviewRequest request);
 
-    /// <summary>List all reviews for a specific job (both directions).</summary>
-    Task<ReviewListResponse> GetReviewsForJobAsync(int jobId);
+    /// <summary>List all reviews for a specific job (both directions), restricted to job participants.</summary>
+    Task<ReviewListResponse> GetReviewsForJobAsync(int jobId, string callerUserId);
 
     /// <summary>List reviews received by a user, paginated.</summary>
     Task<ReviewListResponse> GetReviewsForUserAsync(string userId, int page, int pageSize);

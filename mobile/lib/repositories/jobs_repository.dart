@@ -42,9 +42,6 @@ class JobsRepository {
 
   JobsRepository(this._dio, this._storage);
 
-  Options _authOptions(String token) =>
-      Options(headers: {'Authorization': 'Bearer $token'});
-
   Future<String?> _token() => _storage.read(key: 'jwt_token');
 
   // ── Homeowner: list my jobs ────────────────────────────────────────────────
@@ -55,7 +52,6 @@ class JobsRepository {
     final res = await _dio.get(
       '/api/jobs',
       queryParameters: {'status': ?status, 'pageSize': '50'},
-      options: _authOptions(token),
     );
     final items = res.data['items'] as List?;
     return items
@@ -72,7 +68,6 @@ class JobsRepository {
     final res = await _dio.get(
       '/api/jobs',
       queryParameters: {'pageSize': '50'},
-      options: _authOptions(token),
     );
     final items = res.data['items'] as List?;
     return items
@@ -96,7 +91,6 @@ class JobsRepository {
         'page': 1,
         'pageSize': limit,
       },
-      options: _authOptions(token),
     );
     final items = res.data['items'] as List?;
     return items
@@ -116,7 +110,6 @@ class JobsRepository {
     final res = await _dio.get(
       '/api/tradie/available-jobs',
       queryParameters: {'page': page, 'pageSize': pageSize},
-      options: _authOptions(token),
     );
     final items = res.data['items'] as List?;
     return items
@@ -134,10 +127,7 @@ class JobsRepository {
     final token = await _token();
     if (token == null) return null;
     try {
-      final res = await _dio.get(
-        '/api/jobs/$jobId',
-        options: _authOptions(token),
-      );
+      final res = await _dio.get('/api/jobs/$jobId');
       return Job.fromJson(res.data as Map<String, dynamic>);
     } catch (_) {
       return null;
@@ -153,10 +143,7 @@ class JobsRepository {
     try {
       final token = await _token();
       if (token == null) return null;
-      final res = await _dio.get(
-        '/api/jobs/$jobId/contact',
-        options: _authOptions(token),
-      );
+      final res = await _dio.get('/api/jobs/$jobId/contact');
       return JobContact.fromJson(res.data as Map<String, dynamic>);
     } catch (_) {
       return null;
@@ -170,7 +157,7 @@ class JobsRepository {
     final token = await _token();
     if (token == null) return false;
     try {
-      await _dio.delete('/api/jobs/$jobId', options: _authOptions(token));
+      await _dio.delete('/api/jobs/$jobId');
       return true;
     } catch (_) {
       return false;
@@ -190,7 +177,6 @@ class JobsRepository {
       final res = await _dio.get(
         '/api/jobs/$jobId/cancellation-quote',
         queryParameters: {'reasonCode': ?reasonCode},
-        options: _authOptions(token),
       );
       return CancellationQuote.fromJson(res.data as Map<String, dynamic>);
     } catch (e) {
@@ -220,7 +206,6 @@ class JobsRepository {
           if (notes != null && notes.isNotEmpty) 'notes': notes,
           'acknowledgedFee': ?acknowledgedFee,
         },
-        options: _authOptions(token),
       );
       return true;
     } on DioException catch (e) {
@@ -244,22 +229,14 @@ class JobsRepository {
 
   /// Posts a new job and returns the job ID as a string.
   Future<String> postJob(Map<String, dynamic> payload) async {
-    final token = await _token();
-    final res = await _dio.post(
-      '/api/jobs',
-      data: payload,
-      options: token != null ? _authOptions(token) : null,
-    );
+    final res = await _dio.post('/api/jobs', data: payload);
     return (res.data['id'] as int).toString();
   }
 
   Future<List<ServiceOption>> getServiceCatalog() async {
     final token = await _token();
     if (token == null) return const [];
-    final res = await _dio.get(
-      '/api/tradie/services',
-      options: _authOptions(token),
-    );
+    final res = await _dio.get('/api/tradie/services');
     return (res.data as List?)
             ?.map(
               (item) => ServiceOption.fromJson(item as Map<String, dynamic>),
@@ -282,7 +259,6 @@ class JobsRepository {
         'lat': latitude,
         'lng': longitude,
       },
-      options: _authOptions(token),
     );
     return (res.data as List?)
             ?.map(
@@ -303,10 +279,7 @@ class JobsRepository {
   ) async {
     final token = await _token();
     if (token == null) throw StateError('Please sign in again.');
-    final existing = await _dio.get(
-      '/api/jobs/$jobId',
-      options: _authOptions(token),
-    );
+    final existing = await _dio.get('/api/jobs/$jobId');
     final photos = (existing.data['photos'] as List).cast<Map>();
     final urls = <String>[];
     for (var index = 0; index < filePaths.length; index++) {
@@ -368,7 +341,6 @@ class JobsRepository {
       final response = await _dio.post(
         '/api/jobs/$jobId/photos',
         data: formData,
-        options: _authOptions(token),
       );
       final uploadedPhotos = response.data as List;
       if (uploadedPhotos.length != 1) {
@@ -393,7 +365,7 @@ class JobsRepository {
     final token = await _token();
     if (token == null) return false;
     try {
-      await _dio.post('/api/jobs/$jobId/match', options: _authOptions(token));
+      await _dio.post('/api/jobs/$jobId/match');
       return true;
     } on DioException catch (e) {
       debugPrint(
@@ -408,12 +380,8 @@ class JobsRepository {
   /// Returns matches from the backend. Empty list means no tradies found —
   /// callers show the empty state (no stub data; keeps UI factual).
   Future<List<TradieMatch>> getMatches(String jobId) async {
-    final token = await _token();
     try {
-      final res = await _dio.get(
-        '/api/jobs/$jobId/matches',
-        options: token != null ? _authOptions(token) : null,
-      );
+      final res = await _dio.get('/api/jobs/$jobId/matches');
       final matches = res.data['matches'] as List?;
       return matches
               ?.map((m) => TradieMatch.fromJson(m as Map<String, dynamic>))
@@ -429,13 +397,8 @@ class JobsRepository {
   /// Homeowner selects a specific tradie. Returns true only when the server
   /// accepted the request — the caller must not navigate on false.
   Future<bool> requestTradie(String jobId, String tradieId) async {
-    final token = await _token();
     try {
-      await _dio.post(
-        '/api/jobs/$jobId/request',
-        data: {'tradieId': tradieId},
-        options: token != null ? _authOptions(token) : null,
-      );
+      await _dio.post('/api/jobs/$jobId/request', data: {'tradieId': tradieId});
       return true;
     } on DioException catch (e) {
       debugPrint(
@@ -448,12 +411,8 @@ class JobsRepository {
   // ── POST /api/jobs/:id/accept ──────────────────────────────────────────────
 
   Future<void> acceptJob(String jobId) async {
-    final token = await _token();
     try {
-      await _dio.post(
-        '/api/jobs/$jobId/accept',
-        options: token != null ? _authOptions(token) : null,
-      );
+      await _dio.post('/api/jobs/$jobId/accept');
     } catch (_) {
       await Future<void>.delayed(const Duration(milliseconds: 300));
     }
@@ -462,12 +421,8 @@ class JobsRepository {
   // ── POST /api/jobs/:id/decline ─────────────────────────────────────────────
 
   Future<void> declineJob(String jobId) async {
-    final token = await _token();
     try {
-      await _dio.post(
-        '/api/jobs/$jobId/decline',
-        options: token != null ? _authOptions(token) : null,
-      );
+      await _dio.post('/api/jobs/$jobId/decline');
     } catch (_) {
       await Future<void>.delayed(const Duration(milliseconds: 300));
     }
@@ -498,8 +453,8 @@ class JobsRepository {
     final path = '/api/jobs/$jobId/credential-check';
     try {
       final res = body == null
-          ? await _dio.get(path, options: _authOptions(token))
-          : await _dio.post(path, data: body, options: _authOptions(token));
+          ? await _dio.get(path)
+          : await _dio.post(path, data: body);
       return CredentialCheck.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw ProfileApiException(friendlyDioError(e, tag: 'CredentialCheck'));
@@ -520,11 +475,10 @@ class JobsRepository {
     final path = '/api/jobs/$jobId/completion-feedback';
     try {
       final res = insuranceAnswer == null && concern == null
-          ? await _dio.get(path, options: _authOptions(token))
+          ? await _dio.get(path)
           : await _dio.post(
               path,
               data: {'insuranceAnswer': ?insuranceAnswer, 'concern': ?concern},
-              options: _authOptions(token),
             );
       return CompletionFeedback.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
@@ -539,10 +493,7 @@ class JobsRepository {
     final token = await _token();
     if (token == null) return false;
     try {
-      await _dio.post(
-        '/api/jobs/$jobId/check-in',
-        options: _authOptions(token),
-      );
+      await _dio.post('/api/jobs/$jobId/check-in');
       return true;
     } on DioException catch (e) {
       debugPrint(
@@ -578,7 +529,6 @@ class JobsRepository {
           'finalHours': finalHours,
           if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
         },
-        options: _authOptions(token),
       );
       return CheckOutSummary.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
@@ -606,7 +556,6 @@ class JobsRepository {
       await _dio.post(
         '/api/jobs/$jobId/approve',
         data: {if (note != null && note.trim().isNotEmpty) 'note': note.trim()},
-        options: _authOptions(token),
       );
     } on DioException catch (e) {
       throw ProfileApiException(friendlyDioError(e, tag: 'Approve'));
@@ -635,7 +584,6 @@ class JobsRepository {
         if (insured == true) 'insured': 'true',
         if (availableNow == true) 'availableNow': 'true',
       },
-      options: _authOptions(token),
     );
     final items = res.data as List?;
     return items
@@ -671,7 +619,6 @@ class JobsRepository {
           if (message != null && message.trim().isNotEmpty)
             'message': message.trim(),
         },
-        options: _authOptions(token),
       );
       return JobOffer.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
@@ -686,10 +633,7 @@ class JobsRepository {
     final token = await _token();
     if (token == null) return const [];
     try {
-      final res = await _dio.get(
-        '/api/jobs/$jobId/adjustments',
-        options: _authOptions(token),
-      );
+      final res = await _dio.get('/api/jobs/$jobId/adjustments');
       final items = res.data as List?;
       return items
               ?.map((a) => JobAdjustment.fromJson(a as Map<String, dynamic>))
@@ -732,7 +676,6 @@ class JobsRepository {
           if (evidenceFileKey != null && evidenceFileKey.isNotEmpty)
             'evidenceFileKey': evidenceFileKey,
         },
-        options: _authOptions(token),
       );
     } on DioException catch (e) {
       throw ProfileApiException(friendlyDioError(e, tag: 'Adjustment'));
@@ -758,7 +701,6 @@ class JobsRepository {
           'approve': approve,
           if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
         },
-        options: _authOptions(token),
       );
     } on DioException catch (e) {
       throw ProfileApiException(friendlyDioError(e, tag: 'Adjustment'));
@@ -772,10 +714,7 @@ class JobsRepository {
       throw const ProfileApiException('Please sign in again.');
     }
     try {
-      await _dio.post(
-        '/api/jobs/$jobId/adjustments/$adjustmentId/withdraw',
-        options: _authOptions(token),
-      );
+      await _dio.post('/api/jobs/$jobId/adjustments/$adjustmentId/withdraw');
     } on DioException catch (e) {
       throw ProfileApiException(friendlyDioError(e, tag: 'Adjustment'));
     }
@@ -788,10 +727,7 @@ class JobsRepository {
     final token = await _token();
     if (token == null) return const [];
     try {
-      final res = await _dio.get(
-        '/api/jobs/$jobId/quotes',
-        options: _authOptions(token),
-      );
+      final res = await _dio.get('/api/jobs/$jobId/quotes');
       final items = res.data as List?;
       return items
               ?.map((q) => Quote.fromJson(q as Map<String, dynamic>))
@@ -815,11 +751,7 @@ class JobsRepository {
       throw const ProfileApiException('Please sign in again.');
     }
     try {
-      await _dio.post(
-        '/api/jobs/$jobId/quotes',
-        data: payload,
-        options: _authOptions(token),
-      );
+      await _dio.post('/api/jobs/$jobId/quotes', data: payload);
     } on DioException catch (e) {
       throw ProfileApiException(friendlyDioError(e, tag: 'Quote'));
     }
@@ -842,7 +774,6 @@ class JobsRepository {
       await _dio.post(
         '/api/jobs/$jobId/quotes/$quoteId/accept',
         data: {'confirmWrittenContract': confirmWrittenContract},
-        options: _authOptions(token),
       );
       return const QuoteAcceptResult.accepted();
     } on DioException catch (e) {
@@ -866,7 +797,7 @@ class JobsRepository {
     final token = await _token();
     if (token == null) return false;
     try {
-      await _dio.post('/api/jobs/$jobId/confirm', options: _authOptions(token));
+      await _dio.post('/api/jobs/$jobId/confirm');
       return true;
     } on DioException catch (e) {
       debugPrint(
@@ -885,10 +816,7 @@ class JobsRepository {
     final token = await _token();
     if (token == null) return null;
     try {
-      final res = await _dio.get(
-        '/api/jobs/$jobId/offers/pending',
-        options: _authOptions(token),
-      );
+      final res = await _dio.get('/api/jobs/$jobId/offers/pending');
       if (res.statusCode == 204 || res.data == null) return null;
       return JobOffer.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
@@ -907,10 +835,7 @@ class JobsRepository {
   Future<List<JobOffer>> getMyPendingOffers() async {
     final token = await _token();
     if (token == null) return const [];
-    final res = await _dio.get(
-      '/api/offers/pending/mine',
-      options: _authOptions(token),
-    );
+    final res = await _dio.get('/api/offers/pending/mine');
     final data = res.data;
     if (data is! List) return const [];
     return data
@@ -927,10 +852,7 @@ class JobsRepository {
     final token = await _token();
     if (token == null) return false;
     try {
-      await _dio.post(
-        '/api/jobs/$jobId/offers/$offerId/withdraw',
-        options: _authOptions(token),
-      );
+      await _dio.post('/api/jobs/$jobId/offers/$offerId/withdraw');
       return true;
     } on DioException catch (e) {
       debugPrint(
@@ -963,7 +885,6 @@ class JobsRepository {
       await _dio.post(
         '/api/jobs/$jobId/offers/$offerId/respond',
         data: {'response': response},
-        options: _authOptions(token),
       );
       return true;
     } on DioException catch (e) {
@@ -1000,7 +921,6 @@ class JobsRepository {
       final res = await _dio.post(
         '/api/disputes',
         data: {'jobId': jobId, 'reason': reason, 'details': details},
-        options: _authOptions(token),
       );
       final id = res.data['id']?.toString();
       if (id == null) {
@@ -1028,7 +948,6 @@ class JobsRepository {
         await _dio.post(
           '/api/disputes/$disputeId/evidence/text',
           data: {'textContent': textNotes},
-          options: _authOptions(token),
         );
       }
       if (filePaths.isNotEmpty) {
@@ -1040,7 +959,6 @@ class JobsRepository {
         await _dio.post(
           '/api/disputes/$disputeId/evidence/files',
           data: formData,
-          options: _authOptions(token),
         );
       }
     } on DioException catch (e) {
@@ -1056,7 +974,6 @@ class JobsRepository {
       await _dio.post(
         '/api/jobs/$jobId/no-show',
         data: {'cancelJob': action == 'cancel'},
-        options: _authOptions(token),
       );
       return true;
     } on DioException catch (e) {

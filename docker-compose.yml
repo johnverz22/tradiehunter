@@ -14,7 +14,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fixo_dev}
       POSTGRES_DB: ${POSTGRES_DB:-fixo}
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -28,7 +28,7 @@ services:
     container_name: fixo-redis
     restart: unless-stopped
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     volumes:
       - redisdata:/data
     healthcheck:
@@ -46,7 +46,7 @@ services:
     restart: unless-stopped
     command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000
     ports:
-      - "${AZURITE_BLOB_PORT:-10000}:10000"
+      - "127.0.0.1:${AZURITE_BLOB_PORT:-10000}:10000"
     volumes:
       - azuritedata:/data
 
@@ -59,8 +59,8 @@ services:
     container_name: fixo-mailhog
     restart: unless-stopped
     ports:
-      - "${MAILHOG_SMTP_PORT:-1025}:1025"
-      - "${MAILHOG_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILHOG_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILHOG_UI_PORT:-8025}:8025"
 
   api:
     build:
@@ -72,7 +72,7 @@ services:
       - 1.1.1.1
       - 8.8.8.8
     ports:
-      - "${API_PORT:-5000}:8080"
+      - "${API_BIND_ADDR:-127.0.0.1}:${API_PORT:-5000}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: "8080"
@@ -80,7 +80,10 @@ services:
       # Web OAuth client ID: POST /api/auth/google checks the idToken audience against it.
       # Empty => Google sign-in returns 503 (must match the mobile GOOGLE_CLIENT_ID).
       Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
-      Jwt__Secret: ${JWT_SECRET:-GOCSPX-VOkvwdTNIZ3|0_5KTg|0cbVVmvzg}
+      Jwt__Secret: ${JWT_SECRET:?Set JWT_SECRET in .env or environment (at least 32 bytes)}
+      AdminSeed__Password: ${ADMIN_SEED_PASSWORD:-Admin1!TH}
+      DemoSeed__Enabled: "true"
+      DemoSeed__Password: ${DEMO_SEED_PASSWORD:-Demo1!TH}
       ConnectionStrings__Redis: "redis:6379"
       AzureBlob__ServiceUrl: "http://azurite:10000"
       AzureBlob__ExternalServiceUrl: "http://localhost:10000"
@@ -125,7 +128,7 @@ services:
     container_name: fixo-web
     restart: unless-stopped
     ports:
-      - "${WEB_PORT:-3000}:3000"
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
     environment:
       VITE_API_URL: "http://localhost:${API_PORT:-5000}/api"
       VITE_SIGNALR_URL: "http://localhost:${API_PORT:-5000}/hubs"

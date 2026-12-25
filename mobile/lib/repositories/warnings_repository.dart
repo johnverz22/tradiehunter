@@ -28,18 +28,17 @@ class WarningsRepository {
   final Dio _dio;
   final FlutterSecureStorage _storage;
 
-  Future<Options> _auth() async {
+  Future<void> _requireToken() async {
     final token = await _storage.read(key: 'jwt_token');
     if (token == null) {
       throw const ProfileApiException('Please sign in again.');
     }
-    return Options(headers: {'Authorization': 'Bearer $token'});
   }
 
   Future<List<UserWarning>> list() async {
-    final options = await _auth();
+    await _requireToken();
     try {
-      final res = await _dio.get('/api/tradie/warnings', options: options);
+      final res = await _dio.get('/api/tradie/warnings');
       return [
         for (final row in res.data as List)
           UserWarning.fromJson(row as Map<String, dynamic>),
@@ -50,7 +49,7 @@ class WarningsRepository {
   }
 
   Future<void> dispute(int id, String text, List<String> paths) async {
-    final options = await _auth();
+    await _requireToken();
     final files = <MultipartFile>[];
     for (final path in paths) {
       final name = path.split(Platform.pathSeparator).last;
@@ -72,7 +71,6 @@ class WarningsRepository {
       await _dio.post(
         '/api/tradie/warnings/$id/dispute',
         data: FormData.fromMap({'text': text, 'files': files}),
-        options: options,
       );
     } on DioException catch (e) {
       throw ProfileApiException(friendlyDioError(e, tag: 'Warnings'));

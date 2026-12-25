@@ -8,6 +8,8 @@ using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
 using Hangfire;
 using Hangfire.Redis.StackExchange;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +34,9 @@ FirebaseApp.Create(new AppOptions
 // ── ASP.NET Core services ────────────────────────────────────────────────────
 
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<HubConnectionRegistry>();
+builder.Services.AddSingleton<UserSessionValidator>();
 builder.Services.AddSwaggerGen();
 builder.Services.Configure<FixoApi.Options.AddressResolutionOptions>(builder.Configuration.GetSection("AddressResolution"));
 builder.Services.AddHttpClient<LinzAddressResolver>(client =>
@@ -94,8 +99,10 @@ builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
 
 var jwtConfig = builder.Configuration.GetSection("Jwt");
 var secret = jwtConfig["Secret"];
-if (string.IsNullOrEmpty(secret))
+if (string.IsNullOrWhiteSpace(secret))
     throw new ArgumentNullException("Jwt:Secret", "JWT Secret must be provided in configuration or environment.");
+if (Encoding.UTF8.GetByteCount(secret) < 32 || secret.StartsWith("GOCSPX-", StringComparison.Ordinal))
+    throw new InvalidOperationException("Jwt:Secret must be at least 32 bytes and must not use a GOCSPX- OAuth secret.");
 
 builder.Services.AddAuthentication(options =>
 {
@@ -122,6 +129,15 @@ builder.Services.AddAuthentication(options =>
     {
         ctx.Response.StatusCode = 401;
         return Task.CompletedTask;
+    };
+    options.Events.OnValidatePrincipal = async ctx =>
+    {
+        var validator = ctx.HttpContext.RequestServices.GetRequiredService<UserSessionValidator>();
+        if (!await validator.IsSessionValidAsync(ctx.Principal, ctx.HttpContext.RequestAborted))
+        {
+            ctx.RejectPrincipal();
+            await ctx.HttpContext.SignOutAsync("AdminCookie");
+        }
     };
 })
 .AddJwtBearer(options =>
@@ -173,6 +189,12 @@ builder.Services.AddAuthentication(options =>
             if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs"))
                 context.Token = accessToken;
             return Task.CompletedTask;
+        },
+        OnTokenValidated = async context =>
+        {
+            var validator = context.HttpContext.RequestServices.GetRequiredService<UserSessionValidator>();
+            if (!await validator.IsSessionValidAsync(context.Principal, context.HttpContext.RequestAborted))
+                context.Fail("Account is inactive, locked, or role has changed.");
         }
     };
 });
@@ -373,6 +395,9 @@ builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>()
 LicenceRules.LegacyFallbackEnabled = builder.Configuration.GetValue("Matching:LegacyLicenceFallback", true);
 
 var app = builder.Build();
+
+if (!app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("DemoSeed:Enabled"))
+    throw new InvalidOperationException("DemoSeed:Enabled cannot be true outside Development.");
 
 if (app.Environment.IsDevelopment())
 {

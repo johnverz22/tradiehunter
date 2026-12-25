@@ -17,9 +17,6 @@ class PaymentsRepository {
 
   PaymentsRepository(this._dio, this._storage);
 
-  Options _authOptions(String token) =>
-      Options(headers: {'Authorization': 'Bearer $token'});
-
   Future<String?> _token() => _storage.read(key: 'jwt_token');
 
   /// GET /api/jobs/{id}/payment — instructions plus current state.
@@ -32,10 +29,7 @@ class PaymentsRepository {
       throw const PaymentAccessException('Please sign in again.');
     }
     try {
-      final res = await _dio.get(
-        '/api/jobs/$jobId/payment',
-        options: _authOptions(token),
-      );
+      final res = await _dio.get('/api/jobs/$jobId/payment');
       return PaymentStatus.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw PaymentAccessException(friendlyDioError(e, tag: 'Payment'));
@@ -59,7 +53,6 @@ class PaymentsRepository {
       final res = await _dio.post(
         '/api/jobs/$jobId/payment/upload-receipt',
         data: formData,
-        options: _authOptions(token),
       );
       return PaymentStatus.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:fixo/models/address.dart';
 import 'package:fixo/models/marketplace.dart';
+import 'package:fixo/network/auth_interceptor.dart';
 import 'package:fixo/repositories/address_repository.dart';
 import 'package:fixo/repositories/jobs_repository.dart';
 import 'package:fixo/repositories/profile_repository.dart';
@@ -16,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 const selectedAddress = AddressCandidate(
   id: 'linz:123113:1',
@@ -304,7 +306,9 @@ void main() {
 
   test('address repository uses our authenticated API and rejects malformed results', () async {
     FlutterSecureStorage.setMockInitialValues({'jwt_token': 'fixture-token'});
+    const storage = FlutterSecureStorage();
     final dio = Dio();
+    dio.interceptors.add(AuthInterceptor(dio, storage, GoRouter(routes: [])));
     var malformed = false;
     dio.interceptors.add(
       InterceptorsWrapper(

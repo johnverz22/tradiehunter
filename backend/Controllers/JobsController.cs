@@ -265,24 +265,26 @@ public class JobsController : ControllerBase
 
         foreach (var file in toProcess)
         {
-            if (file.Length > MaxPhotoBytes)
-                return BadRequest($"File '{file.FileName}' exceeds 10 MB limit.");
+            ValidatedUpload validated;
+            try
+            {
+                validated = await FileUploadValidator.ValidateAsync(file, allowPdf: isProject, MaxPhotoBytes);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
 
-            if (!allowedTypes.Contains(file.ContentType.ToLower()))
-                return BadRequest(isProject
-                    ? $"File type '{file.ContentType}' is not allowed. Use JPEG, PNG, HEIC, or PDF."
-                    : $"File type '{file.ContentType}' is not allowed. Use JPEG, PNG, or HEIC.");
-
-            var ext      = Path.GetExtension(file.FileName).ToLowerInvariant();
-            var key      = $"jobs/{id}/{Guid.NewGuid()}{ext}";
-            var blobKey  = await _blob.UploadAsync(file.OpenReadStream(), key, file.ContentType);
+            var key = $"jobs/{id}/{Guid.NewGuid()}{validated.Extension}";
+            await using var content = new MemoryStream(validated.Bytes, writable: false);
+            var blobKey = await _blob.UploadAsync(content, key, validated.ContentType);
 
             var photo = new JobPhoto
             {
                 JobId            = id,
                 BlobKey          = blobKey,
-                OriginalFileName = file.FileName,
-                ContentType      = file.ContentType,
+                OriginalFileName = validated.SafeFileName,
+                ContentType      = validated.ContentType,
                 UploadedAtUtc    = DateTime.UtcNow,
             };
             _context.JobPhotos.Add(photo);
@@ -292,7 +294,7 @@ public class JobsController : ControllerBase
             {
                 Id               = photo.Id,
                 Url              = await _photoSigner.SignAsync(blobKey),
-                OriginalFileName = file.FileName,
+                OriginalFileName = validated.SafeFileName,
             });
         }
 

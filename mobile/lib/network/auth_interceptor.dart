@@ -81,31 +81,58 @@ class AuthInterceptor extends Interceptor {
     _isRefreshing = true;
     try {
       final refreshToken = await storage.read(key: 'refresh_token');
-      if (refreshToken == null) throw Exception('No refresh token stored.');
+      if (refreshToken == null) {
+        for (final pending in _pendingQueue) {
+          pending.errHandler?.reject(err);
+        }
+        _pendingQueue.clear();
+        await _signOutAndRedirect(
+          message: 'Session expired — please sign in again.',
+        );
+        return handler.reject(err);
+      }
 
-      final response = await Dio()
-          .post(
-            '${dio.options.baseUrl}/api/auth/refresh',
-            data: {'refreshToken': refreshToken},
-          )
-          .timeout(const Duration(seconds: 10));
+      final Response<dynamic> response;
+      try {
+        response = await Dio()
+            .post(
+              '${dio.options.baseUrl}/api/auth/refresh',
+              data: {'refreshToken': refreshToken},
+            )
+            .timeout(const Duration(seconds: 10));
+      } catch (e) {
+        for (final pending in _pendingQueue) {
+          final dioErr = e is DioException
+              ? e
+              : DioException(requestOptions: pending.options, error: e);
+          pending.errHandler?.reject(dioErr);
+        }
+        _pendingQueue.clear();
+
+        final status = e is DioException ? e.response?.statusCode : null;
+        if (status == 401 || status == 403) {
+          await _signOutAndRedirect(
+            message: 'Session expired — please sign in again.',
+          );
+        }
+        return handler.reject(e is DioException ? e : err);
+      }
 
       final newToken = response.data['token'] as String?;
       final newRefreshToken = response.data['refreshToken'] as String?;
 
       if (newToken == null || newToken.isEmpty) {
-        throw Exception('Invalid refresh response — no token received.');
+        for (final pending in _pendingQueue) {
+          pending.errHandler?.reject(err);
+        }
+        _pendingQueue.clear();
+        return handler.reject(err);
       }
 
       await storage.write(key: 'jwt_token', value: newToken);
       if (newRefreshToken != null && newRefreshToken.isNotEmpty) {
         await storage.write(key: 'refresh_token', value: newRefreshToken);
       }
-
-      // Retry the original request.
-      err.requestOptions.headers['Authorization'] = 'Bearer $newToken';
-      err.requestOptions.extra['auth_retried'] = true;
-      final retryResponse = await dio.fetch(err.requestOptions);
 
       // P9-06: Drain the queue — reject each pending request with the error,
       // not silently drop it, so callers get a proper error and can react.
@@ -125,20 +152,14 @@ class AuthInterceptor extends Interceptor {
       }
       _pendingQueue.clear();
 
+      // Retry the original request.
+      err.requestOptions.headers['Authorization'] = 'Bearer $newToken';
+      err.requestOptions.extra['auth_retried'] = true;
+      final retryResponse = await dio.fetch(err.requestOptions);
       return handler.resolve(retryResponse);
-    } catch (e) {
-      // Refresh failed — reject every queued request so callers don't hang.
-      for (final pending in _pendingQueue) {
-        final dioErr = e is DioException
-            ? e
-            : DioException(requestOptions: pending.options, error: e);
-        pending.errHandler?.reject(dioErr);
-      }
-      _pendingQueue.clear();
-
-      await _signOutAndRedirect(
-        message: 'Session expired — please sign in again.',
-      );
+    } on DioException catch (e) {
+      return handler.reject(e);
+    } catch (_) {
       return handler.reject(err);
     } finally {
       _isRefreshing = false;

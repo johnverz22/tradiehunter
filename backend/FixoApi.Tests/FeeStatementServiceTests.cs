@@ -260,7 +260,7 @@ public class FeeStatementServiceTests
 
         // A hash already used by a job payment receipt is also refused.
         using var sha = System.Security.Cryptography.SHA256.Create();
-        var hash = Convert.ToHexString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes("direct-bytes")));
+        var hash = Convert.ToHexString(sha.ComputeHash(ReceiptBytes("direct-bytes")));
         db.DirectPaymentReceipts.Add(new DirectPaymentReceipt
         {
             JobId = 1, HomeownerId = "ho", Amount = 5m, ReceiptFileKey = "k", ReceiptHash = hash,

@@ -34,6 +34,8 @@ public partial class AdminService : IAdminService
     private readonly ILogger<AdminService> _logger;
     private readonly BrandOptions _brand;
     private readonly ITradiePresenceService? _presence;
+    private readonly UserSessionValidator? _sessionValidator;
+    private readonly HubConnectionRegistry? _hubRegistry;
 
     public AdminService(
         FixoDbContext db,
@@ -50,7 +52,9 @@ public partial class AdminService : IAdminService
         ILogger<AdminService> logger,
         IOptions<BrandOptions>? brand = null,
         ITradiePresenceService? presence = null,
-        IDirectPaymentService? directPayments = null)
+        IDirectPaymentService? directPayments = null,
+        UserSessionValidator? sessionValidator = null,
+        HubConnectionRegistry? hubRegistry = null)
     {
         _db = db;
         _userManager = userManager;
@@ -67,6 +71,8 @@ public partial class AdminService : IAdminService
         _logger = logger;
         _brand = brand?.Value ?? new BrandOptions();
         _presence = presence;
+        _sessionValidator = sessionValidator;
+        _hubRegistry = hubRegistry;
     }
 
     // ── Stats ──────────────────────────────────────────────────────────────────
@@ -545,6 +551,9 @@ public partial class AdminService : IAdminService
             await _db.SaveChangesAsync();
         }
 
+        _sessionValidator?.Invalidate(userId);
+        _hubRegistry?.AbortUser(userId);
+
         var emailSent = false;
         // P8-06: account suspension is critical — email fallback even without push.
         if (!string.IsNullOrWhiteSpace(user.Email))
@@ -693,6 +702,7 @@ public partial class AdminService : IAdminService
         await _userManager.SetLockoutEndDateAsync(user, null);
         await _userManager.ResetAccessFailedCountAsync(user);
         await _db.SaveChangesAsync();
+        _sessionValidator?.Invalidate(userId);
 
         var emailSent = false;
         if (!string.IsNullOrWhiteSpace(user.Email))

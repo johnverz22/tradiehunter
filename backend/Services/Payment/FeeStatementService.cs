@@ -347,12 +347,20 @@ public class FeeStatementService : IFeeStatementService
                         || await _db.Payments.AnyAsync(p => p.ReceiptHash == hash, ct);
         if (duplicate) throw DuplicateReceipt();
 
-        var extension = Path.GetExtension(receipt.FileName);
-        if (string.IsNullOrWhiteSpace(extension)) extension = ".bin";
-        var key = $"fee-statements/{statementId}/{Guid.NewGuid()}{extension}";
-        using (var content = new MemoryStream(bytes, writable: false))
+        ValidatedUpload validated;
+        try
         {
-            await _blob.UploadAsync(content, key, receipt.ContentType, ReceiptsContainer);
+            validated = FileUploadValidator.ValidateBytes(bytes, receipt.FileName, allowPdf: true);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new BusinessRuleException("invalid_file", ex.Message);
+        }
+
+        var key = $"fee-statements/{statementId}/{Guid.NewGuid()}{validated.Extension}";
+        using (var content = new MemoryStream(validated.Bytes, writable: false))
+        {
+            await _blob.UploadAsync(content, key, validated.ContentType, ReceiptsContainer);
         }
 
         var now = DateTime.UtcNow;

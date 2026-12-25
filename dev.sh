@@ -34,13 +34,30 @@ error() { echo -e "${RED}✖ $*${NC}" >&2; }
 
 # ── Commands ──────────────────────────────────────────────────────────────────
 
+ensure_jwt_secret() {
+  if [[ -n "${JWT_SECRET:-}" ]]; then
+    return 0
+  fi
+  if [[ -f "$REPO_ROOT/.env" ]]; then
+    local env_secret
+    env_secret=$(grep -E '^JWT_SECRET=' "$REPO_ROOT/.env" | tail -n1 | cut -d= -f2- | tr -d '[:space:]' || true)
+    if [[ -n "$env_secret" && "$env_secret" != GOCSPX-* && ${#env_secret} -ge 32 ]]; then
+      return 0
+    fi
+  fi
+  export JWT_SECRET
+  JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')
+}
+
 cmd_stop() {
+  ensure_jwt_secret
   info "Stopping Docker services..."
   docker compose -f "$REPO_ROOT/docker-compose.yml" down
 }
 
 cmd_docker() {
   local build_flag="${1:-}"
+  ensure_jwt_secret
 
   # Without --build: already-running containers are left untouched.
   # Pass --build explicitly (./dev.sh android --build) after Dockerfile changes.
@@ -146,6 +163,7 @@ cmd_qa() {
   install_qa_credentials
 
   if [[ "$fresh" == true ]]; then
+    ensure_jwt_secret
     warn "Wiping Docker volumes for a fresh QA deployment..."
     docker compose -f "$REPO_ROOT/docker-compose.yml" down -v
   fi

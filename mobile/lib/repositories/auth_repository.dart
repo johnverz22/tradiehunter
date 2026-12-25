@@ -250,7 +250,6 @@ class AuthRepository {
       await _dio.post(
         '/api/profile/device-token',
         data: {'token': fcmToken, 'platform': platform},
-        options: Options(headers: {'Authorization': 'Bearer $jwt'}),
       );
     } catch (e) {
       // Non-fatal — retried on next launch via onTokenRefresh.
@@ -266,10 +265,9 @@ class AuthRepository {
     try {
       final jwt = await _storage.read(key: 'jwt_token');
       if (jwt != null && jwt.isNotEmpty) {
-        final authOpts = Options(headers: {'Authorization': 'Bearer $jwt'});
         await Future.wait([
-          _dio.post('/api/profile/presence/offline', options: authOpts),
-          _dio.delete('/api/profile/device-token', options: authOpts),
+          _dio.post('/api/profile/presence/offline'),
+          _dio.delete('/api/profile/device-token'),
         ]);
       }
     } catch (_) {

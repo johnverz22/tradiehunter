@@ -1,8 +1,9 @@
-import React, { useEffect, useId } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import api from '../../../services/api';
 import { PageHeader } from '../../../components/PageHeader';
 import { Banner } from '../../../components/Banner';
 import { Button } from '../../../components/Button';
@@ -58,6 +59,14 @@ export const SettingsPage: React.FC = () => {
 
   const { data: settings, isLoading } = useSettings();
   const updateMutation = useUpdateSettings();
+  const [isSuperadmin, setIsSuperadmin] = useState<boolean>(false);
+
+  useEffect(() => {
+    api
+      .get('/auth/admin-me')
+      .then((res) => setIsSuperadmin(res.data?.role === 'Superadmin'))
+      .catch(() => setIsSuperadmin(false));
+  }, []);
 
   const {
     register,
@@ -110,7 +119,11 @@ export const SettingsPage: React.FC = () => {
         aria-labelledby="settings-tab-general"
         hidden={tab !== 'general'}
       >
-        {isLoading ? (
+        {!isSuperadmin ? (
+          <Banner variant="info">
+            Only a Superadmin can edit general platform settings.
+          </Banner>
+        ) : isLoading ? (
           <p className="muted" role="status" aria-busy="true">
             Loading settings…
           </p>

@@ -48,13 +48,12 @@ class ChatRepository {
   Future<void> connectHub(String baseUrl) async {
     if (_hubConnected) return;
 
-    final token = await _storage.read(key: 'jwt_token');
-
     _connection = HubConnectionBuilder()
         .withUrl(
           '$baseUrl/hubs/chat',
           options: HttpConnectionOptions(
-            accessTokenFactory: () async => token ?? '',
+            accessTokenFactory: () async =>
+                (await _storage.read(key: 'jwt_token')) ?? '',
           ),
         )
         .withAutomaticReconnect()
@@ -138,12 +137,8 @@ class ChatRepository {
   /// [ProfileApiException] on failure so the inbox can show a retryable error
   /// instead of an empty list that looks like "no messages".
   Future<List<ConversationSummary>> getConversations() async {
-    final token = await _storage.read(key: 'jwt_token');
     try {
-      final resp = await _dio.get(
-        '/api/chat/conversations',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
+      final resp = await _dio.get('/api/chat/conversations');
       return (resp.data as List)
           .cast<Map<String, dynamic>>()
           .map(ConversationSummary.fromJson)
@@ -166,12 +161,10 @@ class ChatRepository {
     int? beforeId,
     int pageSize = 30,
   }) async {
-    final token = await _storage.read(key: 'jwt_token');
     try {
       final resp = await _dio.get(
         '/api/jobs/$jobId/messages',
         queryParameters: {'beforeId': ?beforeId, 'pageSize': pageSize},
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
 
       final data = resp.data as Map<String, dynamic>;
@@ -217,12 +210,10 @@ class ChatRepository {
   /// Returns the persisted message so the caller can swap its optimistic
   /// bubble for the real server row. Throws on failure.
   Future<ChatMessage> sendMessageViaRest(String jobId, String text) async {
-    final token = await _storage.read(key: 'jwt_token');
     try {
       final resp = await _dio.post(
         '/api/jobs/$jobId/messages',
         data: {'content': text},
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
       return ChatMessage.fromJson(resp.data as Map<String, dynamic>);
     } catch (e) {
@@ -250,13 +241,8 @@ class ChatHistoryResult {
 
 class ReviewsRepository {
   final Dio _dio;
-  final FlutterSecureStorage _storage;
 
-  ReviewsRepository(this._dio, this._storage);
-
-  Future<String?> _token() => _storage.read(key: 'jwt_token');
-  Options _auth(String token) =>
-      Options(headers: {'Authorization': 'Bearer $token'});
+  ReviewsRepository(this._dio, FlutterSecureStorage _);
 
   // ── Submit review ─────────────────────────────────────────────────────────
 
@@ -268,18 +254,13 @@ class ReviewsRepository {
     String? comment, {
     required String revieweeId,
   }) async {
-    final token = await _token();
     final data = <String, dynamic>{
       'revieweeId': revieweeId,
       'rating': rating,
       if (comment != null && comment.isNotEmpty) 'comment': comment,
     };
     try {
-      await _dio.post(
-        '/api/jobs/$jobId/reviews',
-        data: data,
-        options: token != null ? _auth(token) : null,
-      );
+      await _dio.post('/api/jobs/$jobId/reviews', data: data);
     } catch (e) {
       // Swallow — UI shows success state regardless of transient failures in demo.
       throw ProfileApiException(
@@ -298,12 +279,10 @@ class ReviewsRepository {
     int page = 1,
     int pageSize = 10,
   }) async {
-    final token = await _token();
     try {
       final resp = await _dio.get(
         '/api/users/$userId/reviews',
         queryParameters: {'page': page, 'pageSize': pageSize},
-        options: token != null ? _auth(token) : null,
       );
       final data = resp.data as Map<String, dynamic>;
       final items =
@@ -328,12 +307,8 @@ class ReviewsRepository {
 
   /// GET /api/profile/:userId
   Future<UserProfile?> getProfile(String userId) async {
-    final token = await _token();
     try {
-      final resp = await _dio.get(
-        '/api/profile/$userId',
-        options: token != null ? _auth(token) : null,
-      );
+      final resp = await _dio.get('/api/profile/$userId');
       return UserProfile.fromJson(resp.data as Map<String, dynamic>);
     } catch (_) {
       return null;
@@ -389,22 +364,13 @@ class ScheduleInfo {
 
 class ScheduleRepository {
   final Dio _dio;
-  final FlutterSecureStorage _storage;
 
-  ScheduleRepository(this._dio, this._storage);
-
-  Future<String?> _token() => _storage.read(key: 'jwt_token');
-  Options _auth(String token) =>
-      Options(headers: {'Authorization': 'Bearer $token'});
+  ScheduleRepository(this._dio, FlutterSecureStorage _);
 
   /// GET /api/jobs/:jobId/schedule
   Future<ScheduleInfo?> getSchedule(String jobId) async {
-    final token = await _token();
     try {
-      final resp = await _dio.get(
-        '/api/jobs/$jobId/schedule',
-        options: token != null ? _auth(token) : null,
-      );
+      final resp = await _dio.get('/api/jobs/$jobId/schedule');
       return ScheduleInfo.fromJson(resp.data as Map<String, dynamic>);
     } catch (_) {
       return null;
@@ -417,7 +383,6 @@ class ScheduleRepository {
     required DateTime proposedDateUtc,
     required String timeSlot,
   }) async {
-    final token = await _token();
     try {
       final resp = await _dio.post(
         '/api/jobs/$jobId/schedule',
@@ -425,7 +390,6 @@ class ScheduleRepository {
           'proposedDateUtc': proposedDateUtc.toUtc().toIso8601String(),
           'timeSlot': timeSlot,
         },
-        options: token != null ? _auth(token) : null,
       );
       return ScheduleInfo.fromJson(resp.data as Map<String, dynamic>);
     } catch (_) {

@@ -25,29 +25,16 @@ class ProfileApiException implements Exception {
 
 class ProfileRepository {
   final Dio _dio;
-  final FlutterSecureStorage _storage;
 
-  ProfileRepository(this._dio, this._storage);
-
-  Future<Options> _authOptions() async {
-    final token = await _storage.read(key: 'jwt_token');
-    return Options(headers: {'Authorization': 'Bearer $token'});
-  }
+  ProfileRepository(this._dio, FlutterSecureStorage _);
 
   Future<Map<String, dynamic>> getCurrentProfile() async {
-    final response = await _dio.get(
-      '/api/profile',
-      options: await _authOptions(),
-    );
+    final response = await _dio.get('/api/profile');
     return response.data;
   }
 
   Future<void> updateProfile(Map<String, dynamic> profileData) async {
-    await _dio.put(
-      '/api/profile',
-      data: profileData,
-      options: await _authOptions(),
-    );
+    await _dio.put('/api/profile', data: profileData);
   }
 
   // P10-18: Mobile — Tradie Availability Toggle
@@ -56,7 +43,6 @@ class ProfileRepository {
       await _dio.post(
         '/api/profile/availability',
         data: {'available': isAvailable},
-        options: await _authOptions(),
       );
     } on DioException catch (e) {
       throw _fail(e, 'updateAvailability');
@@ -71,7 +57,6 @@ class ProfileRepository {
       await _dio.post(
         '/api/profile/block',
         data: {'blockedUserId': blockedUserId},
-        options: await _authOptions(),
       );
     } on DioException catch (e) {
       throw _fail(e, 'blockUser');
@@ -81,10 +66,7 @@ class ProfileRepository {
   /// `DELETE /api/profile/block/:id`
   Future<void> unblockUser(String blockedUserId) async {
     try {
-      await _dio.delete(
-        '/api/profile/block/$blockedUserId',
-        options: await _authOptions(),
-      );
+      await _dio.delete('/api/profile/block/$blockedUserId');
     } on DioException catch (e) {
       throw _fail(e, 'unblockUser');
     }
@@ -99,7 +81,6 @@ class ProfileRepository {
           'reportedUserId': reportedUserId,
           if (reason != null && reason.isNotEmpty) 'reason': reason,
         },
-        options: await _authOptions(),
       );
     } on DioException catch (e) {
       throw _fail(e, 'reportUser');
@@ -122,10 +103,7 @@ class ProfileRepository {
   /// `GET /api/tradie/services` — the trade catalog to pick rates from.
   Future<List<TradieService>> getServiceCatalog() async {
     try {
-      final res = await _dio.get(
-        '/api/tradie/services',
-        options: await _authOptions(),
-      );
+      final res = await _dio.get('/api/tradie/services');
       final list = (res.data as List?) ?? const [];
       return list
           .whereType<Map<String, dynamic>>()
@@ -141,10 +119,7 @@ class ProfileRepository {
   /// `GET /api/tradie/schedule` — the tradie's weekly availability.
   Future<List<TradieScheduleSlot>> getSchedule() async {
     try {
-      final res = await _dio.get(
-        '/api/tradie/schedule',
-        options: await _authOptions(),
-      );
+      final res = await _dio.get('/api/tradie/schedule');
       return _scheduleFrom(res.data);
     } on DioException catch (e) {
       if (e.response?.statusCode == 403) return [];
@@ -162,7 +137,6 @@ class ProfileRepository {
         data: {
           'schedule': [for (final s in slots) s.toJson()],
         },
-        options: await _authOptions(),
       );
       return _scheduleFrom(res.data);
     } on DioException catch (e) {
@@ -173,10 +147,7 @@ class ProfileRepository {
   /// `GET /api/tradie/rates` — current per-service hourly rates.
   Future<List<TradieRateEntry>> getRates() async {
     try {
-      final res = await _dio.get(
-        '/api/tradie/rates',
-        options: await _authOptions(),
-      );
+      final res = await _dio.get('/api/tradie/rates');
       return _ratesFrom(res.data);
     } on DioException catch (e) {
       if (e.response?.statusCode == 403) return [];
@@ -192,7 +163,6 @@ class ProfileRepository {
         data: {
           'rates': [for (final r in rates) r.toInputJson()],
         },
-        options: await _authOptions(),
       );
       return _ratesFrom(res.data);
     } on DioException catch (e) {
@@ -204,10 +174,7 @@ class ProfileRepository {
   /// (13b S1). The server owns the rule; callers only display it.
   Future<TradieReadiness> getReadiness() async {
     try {
-      final res = await _dio.get(
-        '/api/tradie/readiness',
-        options: await _authOptions(),
-      );
+      final res = await _dio.get('/api/tradie/readiness');
       return TradieReadiness.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _fail(e, 'getReadiness');
@@ -218,10 +185,7 @@ class ProfileRepository {
   /// Amounts arrive as server-computed decimal strings; no client-side totals.
   Future<TradieEarnings> getEarnings() async {
     try {
-      final res = await _dio.get(
-        '/api/tradie/earnings',
-        options: await _authOptions(),
-      );
+      final res = await _dio.get('/api/tradie/earnings');
       return TradieEarnings.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _fail(e, 'getEarnings');
@@ -232,10 +196,7 @@ class ProfileRepository {
   /// with a short-lived SAS read URL for previewing.
   Future<List<TradieCredential>> getCredentials() async {
     try {
-      final res = await _dio.get(
-        '/api/tradie/credentials',
-        options: await _authOptions(),
-      );
+      final res = await _dio.get('/api/tradie/credentials');
       return _credentialsFrom(res.data);
     } on DioException catch (e) {
       if (e.response?.statusCode == 403) return [];
@@ -262,11 +223,7 @@ class ProfileRepository {
         'type': kind.wireName,
         'serviceId': ?serviceId,
       });
-      final res = await _dio.post(
-        '/api/tradie/credentials',
-        data: form,
-        options: await _authOptions(),
-      );
+      final res = await _dio.post('/api/tradie/credentials', data: form);
       return TradieCredential.fromJson(
         Map<String, dynamic>.from(res.data as Map),
       );

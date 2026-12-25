@@ -38,9 +38,8 @@ public class DemoSeedService : IHostedService
         using var scope = _services.CreateScope();
         var cfg = scope.ServiceProvider.GetRequiredService<IConfiguration>();
 
-        // Respect the kill-switch — default to enabled in Development, disabled in Production.
-        var enabled = cfg.GetValue<bool?>("DemoSeed:Enabled")
-                      ?? (cfg["ASPNETCORE_ENVIRONMENT"] == "Development");
+        // Respect the kill-switch — disabled by default unless explicitly enabled in Development.
+        var enabled = cfg.GetValue<bool>("DemoSeed:Enabled");
 
         if (!enabled)
         {
@@ -53,7 +52,12 @@ public class DemoSeedService : IHostedService
 
         var homeownerEmail = cfg["DemoSeed:HomeownerEmail"] ?? "homeowner@tradiehunter.nz";
         var tradieEmail    = cfg["DemoSeed:TradieEmail"]    ?? "tradie@tradiehunter.nz";
-        var password       = cfg["DemoSeed:Password"]        ?? "Demo1!TH";
+        var password       = cfg["DemoSeed:Password"];
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            _logger.LogDebug("DemoSeed: DemoSeed:Password not configured, skipping.");
+            return;
+        }
 
         // Guard: skip if the homeowner already exists.
         if (await userManager.FindByEmailAsync(homeownerEmail) is not null)

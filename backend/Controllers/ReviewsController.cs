@@ -56,8 +56,15 @@ public class ReviewsController : ControllerBase
     [HttpGet("api/jobs/{id:int}/reviews")]
     public async Task<IActionResult> GetJobReviews(int id)
     {
-        var result = await _reviewService.GetReviewsForJobAsync(id);
-        return Ok(result);
+        var userId = GetUserId();
+        if (userId == null) return Unauthorized();
+
+        try
+        {
+            var result = await _reviewService.GetReviewsForJobAsync(id, userId);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException) { return NotFound(); }
     }
 
     // ── GET /api/users/{id}/reviews ────────────────────────────────────────────

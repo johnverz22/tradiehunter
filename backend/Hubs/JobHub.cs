@@ -42,15 +42,18 @@ public class JobHub : Hub
     private readonly FixoDbContext _context;
     private readonly ILogger<JobHub> _logger;
     private readonly ITradiePresenceService? _presence;
+    private readonly HubConnectionRegistry? _hubRegistry;
 
     public JobHub(
         FixoDbContext context,
         ILogger<JobHub> logger,
-        ITradiePresenceService? presence = null)
+        ITradiePresenceService? presence = null,
+        HubConnectionRegistry? hubRegistry = null)
     {
         _context = context;
         _logger = logger;
         _presence = presence;
+        _hubRegistry = hubRegistry;
     }
 
     /// <summary>
@@ -122,6 +125,7 @@ public class JobHub : Hub
     public override async Task OnConnectedAsync()
     {
         var userId = Context.UserIdentifier;
+        _hubRegistry?.Register(userId, Context);
         _logger.LogInformation("SignalR connected: {ConnectionId} user={User}",
             Context.ConnectionId, userId);
 
@@ -142,6 +146,7 @@ public class JobHub : Hub
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         var userId = Context.UserIdentifier;
+        _hubRegistry?.Unregister(userId, Context.ConnectionId);
         _logger.LogInformation("SignalR disconnected: {ConnectionId}", Context.ConnectionId);
 
         if (userId != null && _presence != null && Context.User?.IsInRole(nameof(UserRole.Tradie)) == true)

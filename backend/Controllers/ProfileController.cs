@@ -58,7 +58,6 @@ public class ProfileController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    [AllowAnonymous]
     public async Task<IActionResult> GetPublicProfile(string id)
     {
         var profile = await _profileService.GetProfileAsync(id, isPublicView: true);

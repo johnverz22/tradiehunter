@@ -142,7 +142,7 @@ public class DirectPaymentServiceTests
         await SeedDirectJobAsync(db);
         var h = Make(db);
         var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-            System.Text.Encoding.UTF8.GetBytes("platform-receipt")));
+            ReceiptBytes("platform-receipt")));
         db.Payments.Add(new Payment { JobId = 1, Amount = 10m, ReceiptHash = hash });
         await db.SaveChangesAsync();
 

@@ -118,16 +118,29 @@ public partial class AdminController : ControllerBase
         return Ok(user);
     }
 
+    private async Task<bool> IsStaffTargetForbiddenAsync(string targetUserId)
+    {
+        if (CurrentRole() == UserRole.Superadmin) return false;
+        var target = await _admin.GetUserDetailAsync(targetUserId);
+        return target is not null &&
+               (string.Equals(target.Role, nameof(UserRole.Staff), StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(target.Role, nameof(UserRole.Superadmin), StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>Deactivate a user — disables login via Identity lockout. A staff note is required.</summary>
     [HttpPost("users/{id}/deactivate")]
     [ProducesResponseType<UserStatusChangeResult>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeactivateUser(string id, [FromBody] DeactivateUserRequest request)
     {
         // Prevent self-deactivation
         if (id == CurrentUserId)
             return BadRequest(new { message = "You cannot deactivate your own account." });
+
+        if (await IsStaffTargetForbiddenAsync(id))
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Only a Superadmin can manage staff accounts." });
 
         if (string.IsNullOrWhiteSpace(request?.Reason))
             return BadRequest(new { message = "A note is required when deactivating a user." });
@@ -141,11 +154,14 @@ public partial class AdminController : ControllerBase
     [HttpPost("users/{id}/warn")]
     [ProducesResponseType<UserStatusChangeResult>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> WarnUser(string id, [FromBody] WarnUserRequest request)
     {
         if (id == CurrentUserId)
             return BadRequest(new { message = "You cannot warn your own account." });
+        if (await IsStaffTargetForbiddenAsync(id))
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Only a Superadmin can manage staff accounts." });
         if (string.IsNullOrWhiteSpace(request?.Reason))
             return BadRequest(new { message = "A reason is required." });
 
@@ -161,11 +177,14 @@ public partial class AdminController : ControllerBase
     [HttpPost("users/{id}/suspend")]
     [ProducesResponseType<UserStatusChangeResult>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SuspendUser(string id, [FromBody] UserReasonRequest request)
     {
         if (id == CurrentUserId)
             return BadRequest(new { message = "You cannot suspend your own account." });
+        if (await IsStaffTargetForbiddenAsync(id))
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Only a Superadmin can manage staff accounts." });
         if (string.IsNullOrWhiteSpace(request?.Reason))
             return BadRequest(new { message = "A reason is required." });
 
@@ -187,9 +206,12 @@ public partial class AdminController : ControllerBase
     [HttpPost("users/{id}/reactivate")]
     [ProducesResponseType<UserStatusChangeResult>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ReactivateUser(string id, [FromBody] ReactivateUserRequest request)
     {
+        if (await IsStaffTargetForbiddenAsync(id))
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Only a Superadmin can manage staff accounts." });
         if (string.IsNullOrWhiteSpace(request?.Note))
             return BadRequest(new { message = "A note is required when reactivating a user." });
 
@@ -458,19 +480,28 @@ public partial class AdminController : ControllerBase
     /// <summary>Get current platform settings (locale, radius, feature flags).</summary>
     [HttpGet("settings")]
     [ProducesResponseType<AdminSettingsDto>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetSettings()
+    public async Task<IActionResult> GetSettings(CancellationToken ct)
     {
-        var settings = await _admin.GetSettingsAsync();
+        var settings = await _platformSettings.GetGeneralSettingsAsync(ct);
         return Ok(settings);
     }
 
-    /// <summary>Update platform settings.</summary>
+    /// <summary>Update platform settings (Superadmin only).</summary>
     [HttpPut("settings")]
+    [Authorize(Policy = "RequireSuperadminRole")]
     [ProducesResponseType<AdminSettingsDto>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> UpdateSettings([FromBody] AdminSettingsDto dto)
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> UpdateSettings([FromBody] AdminSettingsDto dto, CancellationToken ct)
     {
-        var updated = await _admin.UpdateSettingsAsync(dto, CurrentUserId);
-        return Ok(updated);
+        try
+        {
+            var updated = await _platformSettings.SetGeneralSettingsAsync(dto, CurrentUserId, ct);
+            return Ok(updated);
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     /// <summary>Quote time windows (plan 10 Q7.2): effective values, DB setting or config fallback.</summary>

@@ -1,4 +1,5 @@
 using FixoApi.Data;
+using FixoApi.DTOs;
 using FixoApi.Models;
 using FixoApi.Options;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +31,16 @@ public static class PlatformSettingKeys
     public const string CancellationTradieSharePercent  = "Cancellation.TradieSharePercent";
     public const string CancellationWaivedReasonCodes   = "Cancellation.WaivedReasonCodes";
 
+    // ── General platform settings (BE-10) ─────────────────────────────────────
+    public const string GeneralCurrency                 = "General.Currency";
+    public const string GeneralCurrencySymbol           = "General.CurrencySymbol";
+    public const string GeneralTimezone                 = "General.Timezone";
+    public const string GeneralPhoneFormat              = "General.PhoneFormat";
+    public const string GeneralDefaultMatchRadiusKm     = "General.DefaultMatchRadiusKm";
+    public const string GeneralFeatureChatEnabled       = "General.FeatureChatEnabled";
+    public const string GeneralFeatureReviewsEnabled    = "General.FeatureReviewsEnabled";
+    public const string GeneralFeatureSchedulingEnabled = "General.FeatureSchedulingEnabled";
+
     public const int MinHours = 1;
     public const int MaxHours = 720; // 30 days
     public const int DefaultPresenceGraceMinutes = 3;
@@ -60,6 +71,13 @@ public interface IPlatformSettings
     /// <summary>Persist all cancellation settings in one audited call. SuperAdmin only.</summary>
     Task<CancellationPolicySettings> SetCancellationPolicyAsync(
         CancellationPolicySettings settings, string? userId, CancellationToken ct = default);
+
+    /// <summary>Read general locale, matching radius, and feature-flag settings.</summary>
+    Task<AdminSettingsDto> GetGeneralSettingsAsync(CancellationToken ct = default);
+
+    /// <summary>Validate and persist general settings in one audited call. Superadmin only.</summary>
+    Task<AdminSettingsDto> SetGeneralSettingsAsync(
+        AdminSettingsDto dto, string? userId, CancellationToken ct = default);
 }
 
 public class PlatformSettings : IPlatformSettings
@@ -67,13 +85,16 @@ public class PlatformSettings : IPlatformSettings
     private readonly FixoDbContext _context;
     private readonly IOptions<JobFlowOptions> _flow;
     private readonly IAuditLogService _audit;
+    private readonly LocaleOptions _locale;
 
     public PlatformSettings(
-        FixoDbContext context, IOptions<JobFlowOptions> flow, IAuditLogService audit)
+        FixoDbContext context, IOptions<JobFlowOptions> flow, IAuditLogService audit,
+        IOptions<LocaleOptions>? locale = null)
     {
         _context = context;
         _flow = flow;
         _audit = audit;
+        _locale = locale?.Value ?? new LocaleOptions();
     }
 
     /// <summary>Pure rule: stored text to a usable hour count, else the fallback.</summary>
@@ -263,6 +284,86 @@ public class PlatformSettings : IPlatformSettings
     private async Task UpsertStringAsync(string key, string value, string? userId, CancellationToken ct)
     {
         await UpsertRawAsync(key, value, userId, ct);
+    }
+
+    public async Task<AdminSettingsDto> GetGeneralSettingsAsync(CancellationToken ct = default)
+    {
+        var keys = new[]
+        {
+            PlatformSettingKeys.GeneralCurrency,
+            PlatformSettingKeys.GeneralCurrencySymbol,
+            PlatformSettingKeys.GeneralTimezone,
+            PlatformSettingKeys.GeneralPhoneFormat,
+            PlatformSettingKeys.GeneralDefaultMatchRadiusKm,
+            PlatformSettingKeys.GeneralFeatureChatEnabled,
+            PlatformSettingKeys.GeneralFeatureReviewsEnabled,
+            PlatformSettingKeys.GeneralFeatureSchedulingEnabled,
+        };
+        var rows = await _context.PlatformSettings
+            .AsNoTracking()
+            .Where(s => keys.Contains(s.Key))
+            .ToDictionaryAsync(s => s.Key, s => s.Value, ct);
+
+        return new AdminSettingsDto
+        {
+            Currency                 = rows.GetValueOrDefault(PlatformSettingKeys.GeneralCurrency) is { Length: > 0 } c ? c : _locale.DefaultCurrency,
+            CurrencySymbol           = rows.GetValueOrDefault(PlatformSettingKeys.GeneralCurrencySymbol) is { Length: > 0 } cs ? cs : _locale.CurrencySymbol,
+            Timezone                 = rows.GetValueOrDefault(PlatformSettingKeys.GeneralTimezone) is { Length: > 0 } tz ? tz : _locale.DefaultTimezone,
+            PhoneFormat              = rows.GetValueOrDefault(PlatformSettingKeys.GeneralPhoneFormat) is { Length: > 0 } pf ? pf : _locale.PhoneCountryCode,
+            DefaultMatchRadiusKm     = decimal.TryParse(rows.GetValueOrDefault(PlatformSettingKeys.GeneralDefaultMatchRadiusKm), NumberStyles.Number, CultureInfo.InvariantCulture, out var r) && r >= 1m && r <= 500m ? r : 25m,
+            FeatureChatEnabled       = !bool.TryParse(rows.GetValueOrDefault(PlatformSettingKeys.GeneralFeatureChatEnabled), out var fc) || fc,
+            FeatureReviewsEnabled    = !bool.TryParse(rows.GetValueOrDefault(PlatformSettingKeys.GeneralFeatureReviewsEnabled), out var fr) || fr,
+            FeatureSchedulingEnabled = !bool.TryParse(rows.GetValueOrDefault(PlatformSettingKeys.GeneralFeatureSchedulingEnabled), out var fs) || fs,
+        };
+    }
+
+    public async Task<AdminSettingsDto> SetGeneralSettingsAsync(
+        AdminSettingsDto dto, string? userId, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var currency = dto.Currency?.Trim() ?? string.Empty;
+        var symbol = dto.CurrencySymbol?.Trim() ?? string.Empty;
+        var timezone = dto.Timezone?.Trim() ?? string.Empty;
+        var phoneFormat = dto.PhoneFormat?.Trim() ?? string.Empty;
+
+        if (currency.Length is < 1 or > 10)
+            throw new ArgumentOutOfRangeException(nameof(dto.Currency), "Currency must be 1–10 characters.");
+        if (symbol.Length is < 1 or > 5)
+            throw new ArgumentOutOfRangeException(nameof(dto.CurrencySymbol), "Currency symbol must be 1–5 characters.");
+        if (timezone.Length is < 1 or > 64)
+            throw new ArgumentOutOfRangeException(nameof(dto.Timezone), "Timezone must be 1–64 characters.");
+        if (phoneFormat.Length is < 1 or > 16)
+            throw new ArgumentOutOfRangeException(nameof(dto.PhoneFormat), "Phone format must be 1–16 characters.");
+        if (dto.DefaultMatchRadiusKm < 1m || dto.DefaultMatchRadiusKm > 500m)
+            throw new ArgumentOutOfRangeException(nameof(dto.DefaultMatchRadiusKm), "Default match radius must be 1–500 km.");
+
+        var normalized = new AdminSettingsDto
+        {
+            Currency                 = currency,
+            CurrencySymbol           = symbol,
+            Timezone                 = timezone,
+            PhoneFormat              = phoneFormat,
+            DefaultMatchRadiusKm     = dto.DefaultMatchRadiusKm,
+            FeatureChatEnabled       = dto.FeatureChatEnabled,
+            FeatureReviewsEnabled    = dto.FeatureReviewsEnabled,
+            FeatureSchedulingEnabled = dto.FeatureSchedulingEnabled,
+        };
+
+        var before = await GetGeneralSettingsAsync(ct);
+
+        await UpsertStringAsync(PlatformSettingKeys.GeneralCurrency, normalized.Currency, userId, ct);
+        await UpsertStringAsync(PlatformSettingKeys.GeneralCurrencySymbol, normalized.CurrencySymbol, userId, ct);
+        await UpsertStringAsync(PlatformSettingKeys.GeneralTimezone, normalized.Timezone, userId, ct);
+        await UpsertStringAsync(PlatformSettingKeys.GeneralPhoneFormat, normalized.PhoneFormat, userId, ct);
+        await UpsertDecimalAsync(PlatformSettingKeys.GeneralDefaultMatchRadiusKm, normalized.DefaultMatchRadiusKm, userId, ct);
+        await UpsertStringAsync(PlatformSettingKeys.GeneralFeatureChatEnabled, normalized.FeatureChatEnabled.ToString(), userId, ct);
+        await UpsertStringAsync(PlatformSettingKeys.GeneralFeatureReviewsEnabled, normalized.FeatureReviewsEnabled.ToString(), userId, ct);
+        await UpsertStringAsync(PlatformSettingKeys.GeneralFeatureSchedulingEnabled, normalized.FeatureSchedulingEnabled.ToString(), userId, ct);
+
+        await _context.SaveChangesAsync(ct);
+        await _audit.LogAsync(userId, "settings.update", "PlatformSettings", null, before, normalized, ct: ct);
+
+        return normalized;
     }
 
     private async Task UpsertRawAsync(string key, string value, string? userId, CancellationToken ct)

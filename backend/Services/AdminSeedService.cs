@@ -30,8 +30,14 @@ public class AdminSeedService : IHostedService
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
 
-        var email = config["AdminSeed:Email"] ?? "admin@tradiehunter.nz";
-        var password = config["AdminSeed:Password"] ?? "Admin1!TH";
+        var email = config["AdminSeed:Email"];
+        var password = config["AdminSeed:Password"];
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            _logger.LogDebug("Admin seed: AdminSeed:Email or AdminSeed:Password not configured, skipping.");
+            return;
+        }
+
         var firstName = config["AdminSeed:FirstName"] ?? "TradieHunter";
         var lastName = config["AdminSeed:LastName"] ?? "Admin";
 

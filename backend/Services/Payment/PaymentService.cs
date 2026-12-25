@@ -118,6 +118,8 @@ public class PaymentService : IPaymentService
                 "This receipt has already been uploaded for another payment. "
                 + "Upload the original bank receipt.");
 
+        var validated = FileUploadValidator.ValidateBytes(bytes, receipt.FileName, allowPdf: true);
+
         // Replace the superseded blob so rejections don't leak private documents.
         if (!string.IsNullOrEmpty(payment.ReceiptFileKey))
         {
@@ -125,13 +127,10 @@ public class PaymentService : IPaymentService
             catch (Exception ex) { _logger.LogWarning(ex, "Could not delete superseded receipt {Key}", payment.ReceiptFileKey); }
         }
 
-        var extension = Path.GetExtension(receipt.FileName);
-        if (string.IsNullOrWhiteSpace(extension)) extension = ".bin";
-
-        var key = $"payments/{jobId}/{Guid.NewGuid()}{extension}";
-        using (var content = new MemoryStream(bytes, writable: false))
+        var key = $"payments/{jobId}/{Guid.NewGuid()}{validated.Extension}";
+        using (var content = new MemoryStream(validated.Bytes, writable: false))
         {
-            await _blob.UploadAsync(content, key, receipt.ContentType, ReceiptsContainer);
+            await _blob.UploadAsync(content, key, validated.ContentType, ReceiptsContainer);
         }
 
         var submittedAt = DateTime.UtcNow;

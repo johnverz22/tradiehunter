@@ -104,8 +104,15 @@ public class ReviewService : IReviewService
 
     // ── Queries ───────────────────────────────────────────────────────────────
 
-    public async Task<ReviewListResponse> GetReviewsForJobAsync(int jobId)
+    public async Task<ReviewListResponse> GetReviewsForJobAsync(int jobId, string callerUserId)
     {
+        var job = await _context.Jobs
+            .AsNoTracking()
+            .FirstOrDefaultAsync(j => j.Id == jobId);
+
+        if (job == null || (job.HomeownerId != callerUserId && job.MatchedTradieId != callerUserId))
+            throw new KeyNotFoundException("Job not found.");
+
         var reviews = await _context.Reviews
             .Include(r => r.Reviewer)
             .Include(r => r.Job)
@@ -145,6 +152,8 @@ public class ReviewService : IReviewService
 
         var query = _context.Reviews
             .Include(r => r.Reviewer)
+            .Include(r => r.Job)
+            .VisibleAt(DateTime.UtcNow)
             .Where(r => r.RevieweeId == userId)
             .OrderByDescending(r => r.CreatedAtUtc);
 
@@ -156,7 +165,7 @@ public class ReviewService : IReviewService
 
         return new ReviewListResponse
         {
-            Items      = items.Select(MapToDto).ToList(),
+            Items      = items.Select(r => MapToDto(r, shortenReviewerName: true)).ToList(),
             TotalCount = total,
             Page       = page,
             PageSize   = pageSize,
@@ -221,17 +230,28 @@ public class ReviewService : IReviewService
 
     // ── Mapping ───────────────────────────────────────────────────────────────
 
-    private static ReviewDto MapToDto(Review r) => new()
+    private static ReviewDto MapToDto(Review r, bool shortenReviewerName = false) => new()
     {
         Id           = r.Id,
         JobId        = r.JobId,
         ReviewerId   = r.ReviewerId,
-        ReviewerName = $"{r.Reviewer?.FirstName} {r.Reviewer?.LastName}".Trim(),
+        ReviewerName = shortenReviewerName
+            ? FormatShortName(r.Reviewer?.FirstName, r.Reviewer?.LastName)
+            : $"{r.Reviewer?.FirstName} {r.Reviewer?.LastName}".Trim(),
         RevieweeId   = r.RevieweeId,
         Rating       = r.Rating,
         Comment      = r.Comment,
         CreatedAtUtc = r.CreatedAtUtc,
     };
+
+    private static string FormatShortName(string? firstName, string? lastName)
+    {
+        var first = firstName?.Trim() ?? string.Empty;
+        var last  = lastName?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(last)) return first;
+        if (string.IsNullOrEmpty(first)) return $"{last[0]}.";
+        return $"{first} {last[0]}.";
+    }
 
     private async Task<ReviewDto> BuildDtoAsync(Review review)
     {
