@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { Banner } from '../../../components/Banner';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
@@ -10,6 +9,10 @@ import {
   useCancellationSettings,
   useUpdateCancellationSettings,
 } from '../hooks/useCancellationSettings';
+import {
+  cancellationSettingsSchema,
+  type CancellationSettingsForm,
+} from '../lib/cancellationSettingsSchema';
 import type { CancellationSettings } from '../../../services/adminApi';
 
 const DEFAULTS: CancellationSettings = {
@@ -24,26 +27,6 @@ const DEFAULTS: CancellationSettings = {
   tradieSharePercent: 80,
   waivedReasonCodes: '',
 };
-
-const schema = z
-  .object({
-    graceMinutes: z.number({ invalid_type_error: 'Required' }).int().min(0).max(1440),
-    freeBeforeStartHours: z.number({ invalid_type_error: 'Required' }).int().min(0).max(72),
-    bookedFeePercent: z.number({ invalid_type_error: 'Required' }).min(0).max(100),
-    bookedFeeMin: z.number({ invalid_type_error: 'Required' }).min(0),
-    bookedFeeMax: z.number({ invalid_type_error: 'Required' }).min(0),
-    minBillableHours: z.number({ invalid_type_error: 'Required' }).min(0).max(24),
-    hoursRounding: z.number({ invalid_type_error: 'Required' }).min(0.01).max(1),
-    capPercentOfEstimate: z.number({ invalid_type_error: 'Required' }).min(1).max(200),
-    tradieSharePercent: z.number({ invalid_type_error: 'Required' }).min(0).max(100),
-    waivedReasonCodes: z.string().nullable().optional(),
-  })
-  .refine((v) => v.bookedFeeMax >= v.bookedFeeMin, {
-    message: 'Max fee must be >= min fee',
-    path: ['bookedFeeMax'],
-  });
-
-type FormValues = z.infer<typeof schema>;
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -62,7 +45,10 @@ export const CancellationSettingsCard: React.FC = () => {
     reset,
     watch,
     formState: { errors, isDirty },
-  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: data });
+  } = useForm<CancellationSettingsForm>({
+    resolver: zodResolver(cancellationSettingsSchema),
+    defaultValues: data,
+  });
 
   useEffect(() => {
     if (data) reset({ ...data, waivedReasonCodes: data.waivedReasonCodes ?? '' });
@@ -132,7 +118,7 @@ export const CancellationSettingsCard: React.FC = () => {
     previewMinsSinceBooked,
   ]);
 
-  const onSubmit = async (values: FormValues) => {
+  const onSubmit = async (values: CancellationSettingsForm) => {
     const payload: CancellationSettings = {
       ...values,
       waivedReasonCodes: values.waivedReasonCodes?.trim() || null,

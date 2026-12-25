@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const wholeBetween = (min: number, max: number) =>
   z
-    .number({ invalid_type_error: 'Required' })
+    .number({ error: 'Required' })
     .int('Whole numbers only')
     .min(min, `Minimum ${min}`)
     .max(max, `Maximum ${max}`);

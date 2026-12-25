@@ -11,13 +11,13 @@ export const WEEKDAYS = [
 ] as const;
 
 const percent = z
-  .number({ invalid_type_error: 'Required' })
+  .number({ error: 'Required' })
   .min(0, 'Minimum 0')
   .max(20, 'Maximum 20')
   .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-7, 'At most two decimals');
 
 const positiveWhole = z
-  .number({ invalid_type_error: 'Required' })
+  .number({ error: 'Required' })
   .int('Whole numbers only')
   .min(1, 'Minimum 1');
 

@@ -9,7 +9,7 @@ import { useQuoteSettings, useUpdateQuoteSettings } from '../hooks/useQuoteSetti
 
 const hours = (label: string) =>
   z
-    .number({ invalid_type_error: `${label} must be a number` })
+    .number({ error: `${label} must be a number` })
     .int('Whole hours only')
     .min(1, 'Minimum 1 hour')
     .max(720, 'Maximum 720 hours (30 days)');

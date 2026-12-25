@@ -20,7 +20,7 @@ const schema = z.object({
   timezone: z.string().min(1, 'Timezone is required'),
   phoneFormat: z.string().min(1, 'Phone format is required'),
   defaultMatchRadiusKm: z
-    .number({ invalid_type_error: 'Must be a number' })
+    .number({ error: 'Must be a number' })
     .min(1, 'Minimum 1 km')
     .max(500, 'Maximum 500 km'),
   featureChatEnabled: z.boolean(),

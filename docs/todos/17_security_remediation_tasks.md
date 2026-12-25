@@ -14,8 +14,8 @@
 
 ## Phase 1 — stop the immediate exposure
 Done when: no default secret or password reaches a running non-dev app, `npm audit` shows no critical, and dev services listen on loopback only.
-- [ ] P1.1 (WEB-01) `cd web && npm audit fix`, commit the lock file. A lock-only dry run on 2026-12-25 cleared 9 of 10 (vite 8.4.6, axios 1.23.0, react-router 7.18.8, playwright 1.66.1). Re-run lint, tests, build and Playwright.
-- [ ] P1.2 (WEB-01) Zod 4 upgrade for the last advisory; adapt the settings form schemas and their tests.
+- [x] P1.1 (WEB-01) `npm audit fix` in `web/` (vite 8.4.6, axios 1.23.0, react-router 7.18.8, playwright 1.66.1). Lint, unit tests, build and design checks pass. The Playwright suite has not been run (needs the API); run `npx playwright install` first.
+- [x] P1.2 (WEB-01) Zod 4.6.7; `npm audit` reports 0. **Note:** a schema-level `error` also replaces default check messages, so limit it to the type error (see `cancellationSettingsSchema.ts`). Default messages for checks without their own text now use Zod 4 wording.
 - [ ] P1.3 (BE-16, WEB-01) `docker-compose.yml`: publish db, redis, azurite, mailhog, web and api on `127.0.0.1`. **Watch:** physical-device testing uses the LAN IP, so make the API bind address an env var with a loopback default.
 - [ ] P1.4 (BE-01) Replace the `Jwt__Secret` fallback with `${JWT_SECRET:?…}`; document it in `.env.example`; in `Program.cs` reject secrets under 32 bytes or starting `GOCSPX-`. **Watch:** `e2e-mobile.yml`, `dev.sh` and `dev.ps1` set no secret today and would stop working; generate one in each.
 - [ ] P1.5 (BE-05) Remove the admin and demo passwords from `appsettings.json` and the code fallbacks in `AdminSeedService` and `DemoSeedService` (skip seeding when unset); set `DemoSeed:Enabled=false` there and refuse to start if it is true outside Development. **Watch:** a clean clone and CI have no `appsettings.Development.json`, so pass dev values through compose env or the seed, dev and e2e scripts fail to log in.
