@@ -55,15 +55,14 @@ String trSetupStateTitle(TradieSetupState state) => switch (state) {
 
 String trSetupStateBody(TradieSetupState state) => switch (state) {
   TradieSetupState.incomplete =>
-    'Complete the items below so we can check your account and start '
-        'sending you jobs.',
+    'Complete the items below to finish setting up your tradie account.',
   TradieSetupState.waitingForReview =>
     'Everything is in. We are checking your documents and will let you '
         'know as soon as you can take jobs.',
   TradieSetupState.actionNeeded =>
     'One of your documents was not accepted. Open Credentials to see why '
         'and upload a new one.',
-  TradieSetupState.live => 'Your account is verified and you can take jobs.',
+  TradieSetupState.live => 'Your account is active and you can take jobs.',
 };
 
 /// Row badge text. Rejected and pending read differently from plain missing.

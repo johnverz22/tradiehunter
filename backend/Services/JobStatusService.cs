@@ -1119,7 +1119,7 @@ public class JobStatusService : IJobStatusService
                     if (actorUserId != job.MatchedTradieId && !string.IsNullOrEmpty(job.MatchedTradieId))
                     {
                         var tradieBody = job.CancelReasonCode == ReasonCode.credential_not_verified
-                            ? $"The homeowner could not verify your details, so \"{job.Title}\" was cancelled."
+                            ? $"The homeowner did not confirm your details, so \"{job.Title}\" was cancelled."
                             : body;
                         await _notifications.NotifyAsync(NotificationEvents.JobCancelled, job.MatchedTradieId, title, tradieBody, data);
                     }

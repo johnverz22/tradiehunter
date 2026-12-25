@@ -2,7 +2,7 @@
 
 > **Repo / branch:** `johnverz22/tradiehunter` @ `main`
 > **Purpose:** Wire `tradiehunter-assets.zip` (house + hammer emblem, platform icon sets) and the **revised Lottie loader** (`tradiehunter_loader.json`, `tradiehunter_loader_dark.json`, usage guide) into `mobile/`, the logos/icons into `web/`, and the logo as a PNG into the backend email templates (image only). The magnifying glass in the tradie lookup (matching radar) is replaced by the Lottie.
-> **Status:** Ready to implement. All decisions approved by the owner (section 3). **Prepared:** 2026-11-28 (revised for the updated Lottie loader and its usage guide)
+> **Status:** Mostly landed in d2bc274 (2026-11-28). Outstanding: the dark Lottie file + D2 theme pick (A1/M3.1/M3.3), mockup sync (M1.3/M3.7), token-source sync (M3.2), old-asset cleanup (M6.1), `COMPONENTS.md` (W7), email test assertions + OPERATIONS fix (B6/B7), and owner device verification (V1–V5). **Prepared:** 2026-11-28
 > **Naming rule:** code identifiers stay `Fixo` (`package:fixo/...`, namespace `FixoApi`); user-facing text is TradieHunter. Do not rename.
 > **Convention:** `[ ]` todo, `[x]` done, `[~]` parked (add why). Size: S <= 1h, M <= half a day, L >= 1 day.
 > **History:** this replaces an earlier draft of todo 11 that targeted a previous asset pack (different file names, SVG animation, no Lottie). That draft was removed; nothing else references it.
@@ -74,12 +74,12 @@ Outcomes are recorded in section 9.
 
 ## Phase A: Canonical copy of the source art
 
-- [ ] **A1** Add `docs/design/brand/` with: `svg/logo.svg`, `svg/logo-white.svg`, `svg/logo-monochrome.svg`, `svg/logo-on-white.svg`, `animated/tradiehunter_loader.json`, `animated/tradiehunter_loader_dark.json`, `animated/README.md` (the revised usage guide), and a short `README.md` (the inventory in section 1 plus the colour rules). This is the re-export source when the art changes. Do not copy the platform folders here; they live in their targets. (S)
+- [ ] **A1** *(partial: all SVGs, `animated/README.md` and `README.md` landed; `animated/tradiehunter_loader_dark.json` missing)* Add `docs/design/brand/` with: `svg/logo.svg`, `svg/logo-white.svg`, `svg/logo-monochrome.svg`, `svg/logo-on-white.svg`, `animated/tradiehunter_loader.json`, `animated/tradiehunter_loader_dark.json`, `animated/README.md` (the revised usage guide), and a short `README.md` (the inventory in section 1 plus the colour rules). This is the re-export source when the art changes. Do not copy the platform folders here; they live in their targets. (S)
 
 ## Phase W: Web (`web/`, admin dashboard)
 
-- [ ] **W1 Browser icons.** Copy into `web/public/` (overwriting the Vite `favicon.svg`): `favicon.svg`, `favicon.ico`, `favicon-16x16.png`, `favicon-32x32.png`, `favicon-48x48.png`, `apple-touch-icon.png`, `android-chrome-192x192.png`, `android-chrome-512x512.png`, `maskable-icon-192x192.png`, `maskable-icon-512x512.png`, `mstile-150x150.png`, `safari-pinned-tab.svg`, `site.webmanifest`, `browserconfig.xml`. (S)
-- [ ] **W2 `index.html`.** Replace the single `<link rel="icon" type="image/svg+xml" href="/favicon.svg" />` with the pack's `head-snippet.html` **minus the `og:image` line** (D-skip). Keep the existing `theme-color` `#1E3A8A` (the snippet's value is identical, so do not duplicate it). Result:
+- [x] **W1 Browser icons.** Copy into `web/public/` (overwriting the Vite `favicon.svg`): `favicon.svg`, `favicon.ico`, `favicon-16x16.png`, `favicon-32x32.png`, `favicon-48x48.png`, `apple-touch-icon.png`, `android-chrome-192x192.png`, `android-chrome-512x512.png`, `maskable-icon-192x192.png`, `maskable-icon-512x512.png`, `mstile-150x150.png`, `safari-pinned-tab.svg`, `site.webmanifest`, `browserconfig.xml`. (S)
+- [x] **W2 `index.html`.** Replace the single `<link rel="icon" type="image/svg+xml" href="/favicon.svg" />` with the pack's `head-snippet.html` **minus the `og:image` line** (D-skip). Keep the existing `theme-color` `#1E3A8A` (the snippet's value is identical, so do not duplicate it). Result:
   ```html
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -89,8 +89,8 @@ Outcomes are recorded in section 9.
   <meta name="msapplication-config" content="/browserconfig.xml" />
   ```
   Check `web/Dockerfile`/nginx config serves `.webmanifest` with a JSON content type and that `public/` files are not behind the auth proxy. (S)
-- [ ] **W3 Emblem files for the shell.** Copy `svg/logo.svg` and `svg/logo-white.svg` to `web/public/brand/` as `logo.svg` and `logo-white.svg`. (S)
-- [ ] **W4 `BrandMark` component.** `web/src/features/branding/components/BrandMark.tsx`, two images, fixed size (no layout shift):
+- [x] **W3 Emblem files for the shell.** Copy `svg/logo.svg` and `svg/logo-white.svg` to `web/public/brand/` as `logo.svg` and `logo-white.svg`. (S)
+- [x] **W4 `BrandMark` component.** `web/src/features/branding/components/BrandMark.tsx`, two images, fixed size (no layout shift):
   ```tsx
   export const BrandMark: React.FC<{ size?: number; className?: string }> = ({ size = 28, className }) => (
     <span className={['brand-mark', className].filter(Boolean).join(' ')} aria-hidden="true">
@@ -100,7 +100,7 @@ Outcomes are recorded in section 9.
   );
   ```
   (S)
-- [ ] **W5 Kit CSS** (in `docs/design/web/css/kit.css`, then `npm run design:sync`). Show the white emblem on dark contexts **and** in dark theme (the navy house has no contrast there). Mirror how `.wordmark` is scoped (`.sidebar`, `.hero`, `.on-dark`; see `web/src/theme/components.css`, generated):
+- [x] **W5 Kit CSS** (in `docs/design/web/css/kit.css`, then `npm run design:sync`). Show the white emblem on dark contexts **and** in dark theme (the navy house has no contrast there). Mirror how `.wordmark` is scoped (`.sidebar`, `.hero`, `.on-dark`; see `web/src/theme/components.css`, generated):
   ```css
   .brand-mark { display: inline-flex; flex: none; }
   .brand-mark-dark { display: none; }
@@ -110,22 +110,22 @@ Outcomes are recorded in section 9.
   :root[data-theme="dark"] .brand-mark-dark { display: inline; }
   ```
   (M)
-- [ ] **W6 Place the lockup.** `BrandMark` before `BrandWordmark` in `SidebarNav.tsx`, `MobileDrawer.tsx`, `AdminLogin.tsx` (hero and card) and `TopBar.tsx` (phone only, size 24). `BrandWordmark` text stays (it follows the white-label `appName`). In the collapsed rail, show `BrandMark` alone. White-label caveat: the emblem is fixed TradieHunter art; if `brand.appName` is ever overridden to another product, hide the mark (`appName !== 'TradieHunter'`). (M)
+- [x] **W6 Place the lockup.** `BrandMark` before `BrandWordmark` in `SidebarNav.tsx`, `MobileDrawer.tsx`, `AdminLogin.tsx` (hero and card) and `TopBar.tsx` (phone only, size 24). `BrandWordmark` text stays (it follows the white-label `appName`). In the collapsed rail, show `BrandMark` alone. White-label caveat: the emblem is fixed TradieHunter art; if `brand.appName` is ever overridden to another product, hide the mark (`appName !== 'TradieHunter'`). (M)
 - [ ] **W7 Docs.** `docs/design/web/COMPONENTS.md`: add `BrandMark`. (S)
 
 ## Phase M: Mobile (`mobile/`, Flutter)
 
 ### M1 In-app emblem
 
-- [ ] **M1.1** Copy `svg/logo.svg` and `svg/logo-white.svg` to `mobile/assets/brand/logo/` and add `- assets/brand/logo/` to `pubspec.yaml` (`assets:` is not recursive). (S)
-- [ ] **M1.2** Add `ThBrandMark({double? size, bool onDark = false})` to `th_widgets.dart` using `SvgPicture.asset` (already a dependency). Use `logo-white.svg` when `onDark` is true **or** the theme is dark, else `logo.svg`. Default size from a new `Sizes.brandMark` token; `excludeFromSemantics: true`. (M)
-- [ ] **M1.3** Place it: `splash_screen.dart` (`ThBrandMark(onDark: true)` centred above the large wordmark; the existing pulsing rings stay), `sign_in_screen.dart` / `sign_up_screen.dart` (small mark left of `THWordmark()`). No copy or order changes. Update the matching mockup frames (`splash`, `sign_in`, `sign_up`) under `docs/design/mobile/` and rebuild PNGs so `scripts/check-mockup-pngs.py` stays green. (M)
+- [x] **M1.1** Copy `svg/logo.svg` and `svg/logo-white.svg` to `mobile/assets/brand/logo/` and add `- assets/brand/logo/` to `pubspec.yaml` (`assets:` is not recursive). (S)
+- [x] **M1.2** Add `ThBrandMark({double? size, bool onDark = false})` to `th_widgets.dart` using `SvgPicture.asset` (already a dependency). Use `logo-white.svg` when `onDark` is true **or** the theme is dark, else `logo.svg`. Default size from a new `Sizes.brandMark` token; `excludeFromSemantics: true`. (M)
+- [ ] **M1.3** *(partial: `ThBrandMark` placed on splash/sign-in/sign-up; mockup frames `splash`, `sign_in`, `sign_up` were never updated — no emblem in `screens.mjs`, PNGs not rebuilt)* Place it: `splash_screen.dart` (`ThBrandMark(onDark: true)` centred above the large wordmark; the existing pulsing rings stay), `sign_in_screen.dart` / `sign_up_screen.dart` (small mark left of `THWordmark()`). No copy or order changes. Update the matching mockup frames (`splash`, `sign_in`, `sign_up`) under `docs/design/mobile/` and rebuild PNGs so `scripts/check-mockup-pngs.py` stays green. (M)
 
 ### M2 Native app icons
 
-- [ ] **M2.0 Recon.** View current `mipmap-xxxhdpi/ic_launcher.png`, `Icon-App-1024x1024@1x.png`, `LaunchImage*.png` and `launch_background.xml` and note whether they carry the old pin art. (S)
-- [ ] **M2.1 iOS.** Replace the whole `mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/` with the pack's `ios/AppIcon.appiconset/` (PNGs **and** its `Contents.json`; delete the old `Icon-App-*` files, F11). Gate: `identify -format '%[channels]' icon-marketing-1024.png` prints `srgb` (no alpha) or App Store Connect rejects it. Open in Xcode: no "unassigned child" warnings. (S)
-- [ ] **M2.2 Android.** Merge the pack's `android/res/` into `mobile/android/app/src/main/res/`:
+- [x] **M2.0 Recon.** View current `mipmap-xxxhdpi/ic_launcher.png`, `Icon-App-1024x1024@1x.png`, `LaunchImage*.png` and `launch_background.xml` and note whether they carry the old pin art. (S)
+- [x] **M2.1 iOS.** Replace the whole `mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/` with the pack's `ios/AppIcon.appiconset/` (PNGs **and** its `Contents.json`; delete the old `Icon-App-*` files, F11). Gate: `identify -format '%[channels]' icon-marketing-1024.png` prints `srgb` (no alpha) or App Store Connect rejects it. Open in Xcode: no "unassigned child" warnings. (S)
+- [x] **M2.2 Android.** Merge the pack's `android/res/` into `mobile/android/app/src/main/res/`:
   - `mipmap-{mdpi..xxxhdpi}/`: `ic_launcher.png`, `ic_launcher_round.png`, `ic_launcher_foreground.png`, `ic_launcher_monochrome.png` (replaces the old `ic_launcher.png`).
   - `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` (adaptive; background `@color/ic_launcher_background`, foreground and monochrome from `@mipmap/...`).
   - `values/ic_launcher_background.xml` (`#FFFFFF`; does not clash with `styles.xml`).
@@ -138,15 +138,15 @@ Outcomes are recorded in section 9.
              android:resource="@color/th_brand" />
   ```
   and add `<color name="th_brand">#1E3A8A</color>` to a new `values/colors.xml` (same value as the brand token; native resource, so it cannot read Dart tokens). (M)
-- [ ] **M2.3 Launch screen.** Only if M2.0 shows old pin art in `launch_background.xml` / `drawable-v21` / `LaunchImage*.png`: keep the existing background colour (no flash into the Flutter splash) and centre the white emblem on navy to match the Flutter splash. Otherwise leave alone. (S)
+- [x] **M2.3 Launch screen.** *(no old pin art found: iOS `LaunchImage` is a 1x1 placeholder, Android `launch_background.xml` references a non-existent `launch_image`, so "leave alone" applied)* Only if M2.0 shows old pin art in `launch_background.xml` / `drawable-v21` / `LaunchImage*.png`: keep the existing background colour (no flash into the Flutter splash) and centre the white emblem on navy to match the Flutter splash. Otherwise leave alone. (S)
 
 ### M3 Lottie tradie lookup (replaces the magnifying glass)
 
 Source: the revised `animated/` files. Behaviour follows the usage guide's `TradieLoader` (loop while loading, then settle on the finished logo, never seeking backwards), adapted to repo rules.
 
-- [ ] **M3.1 Assets + dependency.** Copy `tradiehunter_loader.json` and `tradiehunter_loader_dark.json` to `mobile/assets/lottie/`. `pubspec.yaml`: add `lottie: ^3.1.0` under `dependencies:` and `- assets/lottie/` under `flutter: assets:`. Run `flutter pub get`. (S)
-- [ ] **M3.2 Tokens** in `th_tokens.dart`: `Sizes.tradieLoader` (start at 240, the same as `Sizes.radarDiameter`; the guide recommends 200 to 260 because the canvas has margin). Keep `Sizes.radarCore`/`radarCoreIcon` (still used by `_StatusPanel`, ~line 370 of `ho_radar_screen.dart`). The hold window (`0.72`, `0.84`) is a position in the composition, so it is a file-level const with a "timeline fraction, not a design token" comment, as `ho_radar_screen.dart` already does for ring counts. (S)
-- [ ] **M3.3 Shared widget `ThTradieLoader`** in new `mobile/lib/ui/design/th_tradie_loader.dart`, exported like the other `th_*` files. Port the guide's `TradieLoader` with these changes:
+- [ ] **M3.1 Assets + dependency.** *(partial: `lottie ^3.1.0` and `assets/lottie/` landed with `tradiehunter_loader.json`, but `tradiehunter_loader_dark.json` was never added — needed for D2)* Copy `tradiehunter_loader.json` and `tradiehunter_loader_dark.json` to `mobile/assets/lottie/`. `pubspec.yaml`: add `lottie: ^3.1.0` under `dependencies:` and `- assets/lottie/` under `flutter: assets:`. Run `flutter pub get`. (S)
+- [ ] **M3.2 Tokens** *(partial: `Sizes.tradieLoader`/`brandMark` exist in `mobile/lib/ui/design/th_tokens.dart` but were never added to `tokens.json` / generated `design_tokens.dart`; `radarCycle` also still sits in `tokens.json` though removed from the app file)* in `th_tokens.dart`: `Sizes.tradieLoader` (start at 240, the same as `Sizes.radarDiameter`; the guide recommends 200 to 260 because the canvas has margin). Keep `Sizes.radarCore`/`radarCoreIcon` (still used by `_StatusPanel`, ~line 370 of `ho_radar_screen.dart`). The hold window (`0.72`, `0.84`) is a position in the composition, so it is a file-level const with a "timeline fraction, not a design token" comment, as `ho_radar_screen.dart` already does for ring counts. (S)
+- [ ] **M3.3 Shared widget `ThTradieLoader`** *(partial: widget landed with hold window, reduced motion, `onSettled`, `errorBuilder`→`ThBrandMark`; **D2 not implemented** — it always loads the light asset, no theme-based `_dark.json` pick)* in new `mobile/lib/ui/design/th_tradie_loader.dart`, exported like the other `th_*` files. Port the guide's `TradieLoader` with these changes:
   - **No colours in Dart.** Pick the asset by theme: `Theme.of(context).brightness == Brightness.dark` selects the `_dark.json` file (F9). Drop the guide's `LottieDelegates` / `ValueDelegate.color` block and its `Colors.white` / `Color(0xFF1E3A8A)`.
   - Size defaults to `Sizes.tradieLoader`; the hold fractions come from the file-level consts.
   - Keep `isLoading`, `onSettled`, the `AnimationController` driven by `composition.duration`, the "stop only inside the hold window and only when `!isLoading`" logic, and "resume looping when a new search starts".
@@ -156,24 +156,24 @@ Source: the revised `animated/` files. Behaviour follows the usage guide's `Trad
   - Wrap in `RepaintBoundary` and `ExcludeSemantics` (decorative; the headline text beneath keeps the accessible name).
   - Fixed key `ValueKey('matching-radar')` on the loader at the radar call site.
   (M)
-- [ ] **M3.4 Replace the radar.** In `ho_radar_screen.dart`: delete `_Radar`, `_ring`, `_kRadarRings`, `_kRingStartScale`, `_kRingPeakAlpha`, `_kRingStroke` and the `Icons.search` core; `_Searching` renders `ThTradieLoader(isLoading: true, key: const ValueKey('matching-radar'))`. The loader owns its animation and reduced-motion handling, so **remove the `radar` (`Animation<double>?`) parameter** from `ThRadarScreen` and `_Searching` (and fix its doc comment that mentions `THDurations.radarCycle`). `_Searching` is only mounted while searching, and the matched / no-tradie / failed states swap to `_StatusPanel`, so `onSettled` is not needed on this screen. (M)
-- [ ] **M3.5 Clean up `ho_matching_screen.dart`.** The 2 s `_ctrl` existed only to feed `radar:`. Remove `_ctrl` (declaration line ~67, `initState` creation ~96, `didChangeDependencies` use ~107-110, `_ctrl.stop()` ~146, `dispose` ~393), `_animationsEnabled` (~77) and the `radar:` argument (~419), and drop `SingleTickerProviderStateMixin` if nothing else needs a ticker (verify with `grep -n "_ctrl\|_animationsEnabled\|vsync" mobile/lib/ui/homeowner/ho_matching_screen.dart`). Delete `THDurations.radarCycle` if it is then unused repo-wide. (S)
-- [ ] **M3.6 Other searching visuals.** Run `grep -n "CircularProgressIndicator\|THSpinner" mobile/lib/ui/homeowner/ho_browse_tradies_screen.dart mobile/lib/ui/homeowner/ho_choose_tradie_screen.dart`. Where a full-area "finding tradies" loader is at least 120 px square, use `ThTradieLoader(isLoading: ..., onSettled: ...)` and use `onSettled` to fade the results in (the guide's intended use). Leave inline button spinners and text-field `Icons.search` (`ho_home_screen.dart:217`, `ho_categories_screen.dart:115`) untouched; a ripple/animation in an input reads as loading. Keep one `ThTradieLoader` instance in the tree per search (a new key restarts the controller). (S)
-- [ ] **M3.7 Mockup.** Update the `ho_radar` frame (still `needs-design`) so design and code match. (S)
+- [x] **M3.4 Replace the radar.** In `ho_radar_screen.dart`: delete `_Radar`, `_ring`, `_kRadarRings`, `_kRingStartScale`, `_kRingPeakAlpha`, `_kRingStroke` and the `Icons.search` core; `_Searching` renders `ThTradieLoader(isLoading: true, key: const ValueKey('matching-radar'))`. The loader owns its animation and reduced-motion handling, so **remove the `radar` (`Animation<double>?`) parameter** from `ThRadarScreen` and `_Searching` (and fix its doc comment that mentions `THDurations.radarCycle`). `_Searching` is only mounted while searching, and the matched / no-tradie / failed states swap to `_StatusPanel`, so `onSettled` is not needed on this screen. (M)
+- [x] **M3.5 Clean up `ho_matching_screen.dart`.** The 2 s `_ctrl` existed only to feed `radar:`. Remove `_ctrl` (declaration line ~67, `initState` creation ~96, `didChangeDependencies` use ~107-110, `_ctrl.stop()` ~146, `dispose` ~393), `_animationsEnabled` (~77) and the `radar:` argument (~419), and drop `SingleTickerProviderStateMixin` if nothing else needs a ticker (verify with `grep -n "_ctrl\|_animationsEnabled\|vsync" mobile/lib/ui/homeowner/ho_matching_screen.dart`). Delete `THDurations.radarCycle` if it is then unused repo-wide. (S)
+- [x] **M3.6 Other searching visuals.** *(only the radar needed it; browse/choose keep inline spinners)* Run `grep -n "CircularProgressIndicator\|THSpinner" mobile/lib/ui/homeowner/ho_browse_tradies_screen.dart mobile/lib/ui/homeowner/ho_choose_tradie_screen.dart`. Where a full-area "finding tradies" loader is at least 120 px square, use `ThTradieLoader(isLoading: ..., onSettled: ...)` and use `onSettled` to fade the results in (the guide's intended use). Leave inline button spinners and text-field `Icons.search` (`ho_home_screen.dart:217`, `ho_categories_screen.dart:115`) untouched; a ripple/animation in an input reads as loading. Keep one `ThTradieLoader` instance in the tree per search (a new key restarts the controller). (S)
+- [ ] **M3.7 Mockup.** *(blocked: there is no `ho_radar`/matching frame in `ast/screens.mjs` — the screen was never designed; needs a design frame first)* Update the `ho_radar` frame (still `needs-design`) so design and code match. (S)
 
 ### M4 Tests
 
-- [ ] **M4.1** `mobile/test/ui/phase4_ho_radar_test.dart`: remove the `radar:` argument (and the `_frame` const) from the `_pump` helper and the `ThRadarScreen` call.
+- [x] **M4.1** `mobile/test/ui/phase4_ho_radar_test.dart`: remove the `radar:` argument (and the `_frame` const) from the `_pump` helper and the `ThRadarScreen` call.
   - "animated radar": finds `ValueKey('matching-radar')`, `find.byType(Lottie)` once, and `find.byIcon(Icons.search)` finds nothing. Use `await tester.pump()` (not `pumpAndSettle`; the loop never settles).
   - "reduced motion" (currently expects the static core and `Icons.search`, ~line 87): pump inside `MediaQuery(data: MediaQueryData(disableAnimations: true))`; expect `Lottie` present, no `Icons.search`, and that `await tester.pumpAndSettle()` completes (proves nothing is repeating).
   - Add a small test for `ThTradieLoader` itself: `isLoading` true then false calls `onSettled` once after the controller reaches the hold window (drive time with `tester.pump(Duration(...))`), and a bad asset path renders `ThBrandMark` without throwing.
   - Check `mobile/test/matching_flow_test.dart` (lines ~418, ~430) still passes.
   (M)
-- [ ] **M4.2** Grep `integration_test`, `patrol_test`, `.maestro` for `matching-radar` or `Icons.search` in the matching flow and update. (S)
+- [x] **M4.2** *(no `matching-radar`/`Icons.search` references existed in `integration_test` or `.maestro`)* Grep `integration_test`, `patrol_test`, `.maestro` for `matching-radar` or `Icons.search` in the matching flow and update. (S)
 
 ### M5 Flutter web shell
 
-- [ ] **M5.1** Replace `mobile/web/icons/Icon-192.png` (`android-chrome-192x192.png`), `Icon-512.png` (`android-chrome-512x512.png`), `Icon-maskable-192.png` (`maskable-icon-192x192.png`), `Icon-maskable-512.png` (`maskable-icon-512x512.png`) and `mobile/web/favicon.png` (`favicon-48x48.png`). Rewrite `mobile/web/manifest.json` colours to `#1E3A8A` / `#FFFFFF` and replace the `"A new Flutter project."` description. (S)
+- [x] **M5.1** Replace `mobile/web/icons/Icon-192.png` (`android-chrome-192x192.png`), `Icon-512.png` (`android-chrome-512x512.png`), `Icon-maskable-192.png` (`maskable-icon-192x192.png`), `Icon-maskable-512.png` (`maskable-icon-512x512.png`) and `mobile/web/favicon.png` (`favicon-48x48.png`). Rewrite `mobile/web/manifest.json` colours to `#1E3A8A` / `#FFFFFF` and replace the `"A new Flutter project."` description. (S)
 
 ### M6 Cleanup
 
@@ -183,14 +183,14 @@ Source: the revised `animated/` files. Behaviour follows the usage guide's `Trad
 
 SVG and Lottie cannot be used in Gmail/Outlook, so the email logo is a **PNG**. The pack has no PNG of the white emblem on a transparent background, so render one.
 
-- [ ] **B1 Render the PNG.** From `svg/logo-white.svg` produce `backend/Email/Assets/th-mark.png`, **96x96** (displayed at 40x40, 2x for retina), transparent background. Verified: renders to about 2.6 KB and reads clearly on the `#1E3A8A` header. Command (needs librsvg; the container's ImageMagick has no SVG delegate):
+- [x] **B1 Render the PNG.** From `svg/logo-white.svg` produce `backend/Email/Assets/th-mark.png`, **96x96** (displayed at 40x40, 2x for retina), transparent background. Verified: renders to about 2.6 KB and reads clearly on the `#1E3A8A` header. Command (needs librsvg; the container's ImageMagick has no SVG delegate):
   ```bash
   rsvg-convert -w 96 -h 96 svg/logo-white.svg -o backend/Email/Assets/th-mark.png
   # or: python3 -c "import cairosvg;cairosvg.svg2png(url='svg/logo-white.svg',write_to='backend/Email/Assets/th-mark.png',output_width=96,output_height=96)"
   ```
   Keep it under 8 KB. Do not commit a 4x version; there is only one email size. (S)
-- [ ] **B2 Embed it.** `FixoApi.csproj`, next to `<EmbeddedResource Include="Email\**\*.cshtml" />`, add `<EmbeddedResource Include="Email\Assets\*.png" />`. Add `Email/EmailAssets.cs` exposing `static byte[] Mark`, read once from the assembly manifest. (S)
-- [ ] **B3 Layout.** In `_EmailLayout.cshtml`, replace the lone wordmark `<span>` inside the existing `th-header` `<td>` (keep `bgcolor`, gradient, padding and radius) with an Outlook-safe two-cell lockup:
+- [x] **B2 Embed it.** `FixoApi.csproj`, next to `<EmbeddedResource Include="Email\**\*.cshtml" />`, add `<EmbeddedResource Include="Email\Assets\*.png" />`. Add `Email/EmailAssets.cs` exposing `static byte[] Mark`, read once from the assembly manifest. (S)
+- [x] **B3 Layout.** In `_EmailLayout.cshtml`, replace the lone wordmark `<span>` inside the existing `th-header` `<td>` (keep `bgcolor`, gradient, padding and radius) with an Outlook-safe two-cell lockup:
   ```html
   <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
     <td style="padding-right:12px;" valign="middle">
@@ -200,15 +200,15 @@ SVG and Lottie cannot be used in Gmail/Outlook, so the email logo is a **PNG**. 
   </tr></table>
   ```
   `alt=""` because the adjacent text carries the name; with images blocked the header still reads "TradieHunter" (D3). Add `MarkSrc` (`string`) to `EmailLayoutModel` in `EmailModels.cs`. The header stays navy in light and dark clients, so one white PNG serves both. (M)
-- [ ] **B4 Resolve `MarkSrc`.** In `EmailTemplateRenderer`: if `Brand:EmailLogoUrl` is set use it (revive the option and fix its XML doc in `BrandOptions.cs`; it must be an HTTPS **PNG**), else `cid:th-mark`. Add a render option for previews that substitutes a `data:image/png;base64,...` URI, since browsers cannot resolve `cid:`; `EmailPreviewController` passes it. (M)
-- [ ] **B5 Attach the CID.** In `SmtpEmailSender` at the `BodyBuilder` (line ~415): when `rendered.Html` contains `cid:th-mark`, add
+- [x] **B4 Resolve `MarkSrc`.** In `EmailTemplateRenderer`: if `Brand:EmailLogoUrl` is set use it (revive the option and fix its XML doc in `BrandOptions.cs`; it must be an HTTPS **PNG**), else `cid:th-mark`. Add a render option for previews that substitutes a `data:image/png;base64,...` URI, since browsers cannot resolve `cid:`; `EmailPreviewController` passes it. (M)
+- [x] **B5 Attach the CID.** In `SmtpEmailSender` at the `BodyBuilder` (line ~415): when `rendered.Html` contains `cid:th-mark`, add
   ```csharp
   var img = body.LinkedResources.Add("th-mark.png", EmailAssets.Mark);
   img.ContentId = "th-mark";
   ```
   so MailKit emits `multipart/related`. The text part stays first inside `multipart/alternative`. The legacy plain-text branch (`string.IsNullOrWhiteSpace(rendered.Html)`) is unchanged. (S)
-- [ ] **B6 Tests.** In the renderer/copy tests: header contains `<img ... width="40" height="40" alt="">` and the wordmark text; `MarkSrc` is `cid:th-mark` by default and the override URL when configured. A `SmtpEmailSender` message-build test asserts exactly one linked resource with `ContentId == "th-mark"` and `image/png`. Regenerate the 10 goldens with `UPDATE_EMAIL_GOLDENS=1` (see `EmailGoldenSnapshotTests.cs`), confirm the diff is **header only**, commit. Run inside the container: `docker compose run --rm --entrypoint /bin/bash api -c "dotnet test backend/FixoApi.Tests"`. (M)
-- [ ] **B7 Docs and manual check.** `docs/OPERATIONS.md` section 1: header is now emblem PNG (CID) + text wordmark; `Brand:EmailLogoUrl` is an optional override again; add `th-mark` to the client matrix (Gmail web/iOS/Android, Outlook 2016 + web, Apple Mail light/dark, Yahoo). Open `GET /api/admin/email-preview/Otp` and send one real mail through MailHog to confirm the inline image shows. (S)
+- [ ] **B6 Tests.** *(partial: 10 goldens regenerated header-only in d2bc274, but the `MarkSrc`/`cid:th-mark`/linked-resource assertions were never added to `EmailTemplateRendererTests`/`OtpOnlyEmailSenderTests`)* In the renderer/copy tests: header contains `<img ... width="40" height="40" alt="">` and the wordmark text; `MarkSrc` is `cid:th-mark` by default and the override URL when configured. A `SmtpEmailSender` message-build test asserts exactly one linked resource with `ContentId == "th-mark"` and `image/png`. Regenerate the 10 goldens with `UPDATE_EMAIL_GOLDENS=1` (see `EmailGoldenSnapshotTests.cs`), confirm the diff is **header only**, commit. Run inside the container: `docker compose run --rm --entrypoint /bin/bash api -c "dotnet test backend/FixoApi.Tests"`. (M)
+- [ ] **B7 Docs and manual check.** *(partial: `OPERATIONS.md` line ~31 documents `cid:th-mark`/`EmailLogoUrl`, but line ~36 still says the header is text-wordmark-only and the option "deprecated" — needs correcting; MailHog client-matrix check still owner-side)* `docs/OPERATIONS.md` section 1: header is now emblem PNG (CID) + text wordmark; `Brand:EmailLogoUrl` is an optional override again; add `th-mark` to the client matrix (Gmail web/iOS/Android, Outlook 2016 + web, Apple Mail light/dark, Yahoo). Open `GET /api/admin/email-preview/Otp` and send one real mail through MailHog to confirm the inline image shows. (S)
 
 ## Phase V: Verification (before merging each phase)
 

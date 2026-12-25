@@ -319,7 +319,7 @@ HoHomeHero thHomeHero(HoHomeGroups groups) {
       kind: HoHomeHeroKind.welcome,
       eyebrow: 'READY FOR THE NEXT ONE?',
       headline: 'Book your next tradie',
-      subtitle: 'Browse verified locals or post a new job.',
+      subtitle: 'Browse local tradies or post a new job.',
       actionLabel: 'Find a tradie',
     );
   }
@@ -328,7 +328,7 @@ HoHomeHero thHomeHero(HoHomeGroups groups) {
     kind: HoHomeHeroKind.welcome,
     eyebrow: 'WELCOME',
     headline: 'Your home, sorted',
-    subtitle: 'Browse verified local tradies or post a job to get matched.',
+    subtitle: 'Browse local tradies or post a job to get matched.',
     actionLabel: 'Find a tradie',
   );
 }

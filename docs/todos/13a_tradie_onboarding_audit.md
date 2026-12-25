@@ -79,11 +79,11 @@ Other causes of confusion:
 
 ### Hotfix for existing data
 
-- [ ] Send enum values from the chips and drop `Cleaning`.
-- [ ] Validate `tradeType` against the enum in `ProfileUpdateValidator`.
-- [ ] Migrate stored values: Plumbing→Plumber, Electrical→Electrician, Carpentry→Builder, Painting→Painter, Landscaping→Landscaper, Handyman and Cleaning→General.
-- [ ] Replace the free-text box with the same picker.
-- [ ] Add a widget test asserting every chip value exists in the server enum.
+- [x] Send enum values from the chips and drop `Cleaning`. *(landed as 13b F1.1–F1.3; chips are now catalogue-driven via `tradeOptionsFor`, not a hard-coded list)*
+- [x] Validate `tradeType` against the enum in `ProfileUpdateValidator`. *(done: `TradeCodes.TryNormalize` in `ProfileValidators.cs`)*
+- [x] Migrate stored values: Plumbing→Plumber, Electrical→Electrician, Carpentry→Builder, Painting→Painter, Landscaping→Landscaper, Handyman and Cleaning→General. *(13b F1.3)*
+- [x] Replace the free-text box with the same picker. *(13b F1.4)*
+- [x] Add a widget test asserting every chip value exists in the server enum. *(superseded: chips come from the service catalogue itself; `category_tree_test.dart` covers `tradeOptionsFor`)*
 
 ## Staff approval flow
 
@@ -214,9 +214,9 @@ The weekday time-zone fix and review filter are small and can ship with phase 0.
 
 ### Tests to add
 
-- [ ] End to end through the real UI: sign up, pick chips, get approved, receive a request.
-- [ ] Table-driven gate tests: every route against every gate.
-- [ ] A New Zealand morning job during daylight saving.
+- [x] End to end through the real UI: sign up, pick chips, get approved, receive a request. *(covered across harnesses: `tradie_setup_scenes.dart` integration test + persona fabric `signup_tradie` / `tradie_verification` / booking flows)*
+- [x] Table-driven gate tests: every route against every gate. *(13b G2 `RouteGateMatrixTests`)*
+- [x] A New Zealand morning job during daylight saving. *(13b F4.1; `RankingFactorsTests.Hours_fit_takes_the_day_in_New_Zealand_not_UTC` uses a NZDT fixture)*
 
 ### Measures to track
 
@@ -226,11 +226,11 @@ The weekday time-zone fix and review filter are small and can ship with phase 0.
 
 ## Decisions needed
 
-- [ ] **Which services really need a licence?** Seed data marks all Carpentry and Roofing as licensed. [Building Performance](https://www.building.govt.nz/projects-and-consents/planning-a-successful-build/scope-and-design/choosing-the-right-people-for-your-type-of-building-work/use-licensed-professionals-for-restricted-building-work) ties the LBP requirement to restricted building work, not to a whole trade. Confirm the mapping with a qualified adviser.
-- [ ] Is insurance required to go live, or only a badge and ranking factor? It is a badge today.
-- [ ] Can unlicensed services go live on identity checks alone, and what counts as an identity check?
-- [ ] Do already-verified tradies keep access while their documents are re-checked?
-- [ ] Is a headline trade still wanted on public profiles?
+- [x] **Which services really need a licence?** *(decided, 13b D1: configurable per service, carpentry/roofing off by default; adviser check still noted there)*
+- [x] Is insurance required to go live, or only a badge and ranking factor? *(decided, 13b D2: badge + ranking factor, `RequiresInsurance` flag stored)*
+- [x] Can unlicensed services go live on identity checks alone, and what counts as an identity check? *(decided, 13b D3: `Identity` credential type)*
+- [x] Do already-verified tradies keep access while their documents are re-checked? *(decided, 13b D4: yes)*
+- [x] Is a headline trade still wanted on public profiles? *(decided, 13b D5: optional headline, out of matching)*
 
 ## Method and limits
 

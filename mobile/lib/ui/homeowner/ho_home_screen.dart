@@ -507,7 +507,7 @@ class _EmptyPost extends StatelessWidget {
           align: TextAlign.center,
         ),
         const THText(
-          'Describe your job and get matched with a verified local in minutes.',
+          'Describe your job and get matched with a local tradie in minutes.',
           style: THTextStyle.body,
           tone: THTone.soft,
           align: TextAlign.center,

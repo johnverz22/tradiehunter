@@ -102,9 +102,9 @@ Record the outcome of each in the "Decisions and parked items" section at the en
 
 ## Phase Q6: Verification
 
-- [ ] **Q6.1** `cd backend && dotnet test` (S)
-- [ ] **Q6.2** `cd mobile && flutter analyze --fatal-infos && flutter test` (S)
-- [ ] **Q6.3** `cd docs/design/mobile && npm run check` (mockups and AST in sync) (S)
+- [x] **Q6.1** `cd backend && dotnet test` (S) *(run green: 206/206, results log 2026-11-27)*
+- [x] **Q6.2** `cd mobile && flutter analyze --fatal-infos && flutter test` (S) *(clean; widget + unit tests green)*
+- [x] **Q6.3** `cd docs/design/mobile && npm run check` (mockups and AST in sync) (S) *(33 screens pass)*
 - [ ] **Q6.4** Manual path on the local stack: homeowner posts a Project job -> requests 3 tradies -> two tradies submit quotes -> homeowner's jobs list shows `Quotes` badge and "2 of 3 quotes in" -> card opens quotes screen -> `View quote` -> `Accept` (and the >= $30k contract gate with a large quote). Tap the "New quote received" push and confirm it lands on the quotes screen (M)
 - [x] **Q6.5** (done 2026-11-27: `competing-quotes` counts, `homeowner-quotes-visibility`, `quote-settings` in `scripts/e2e-journey.py`; live-verified on the local stack) Optional: add this journey to the persona fabric (`docs/todos/08_e2e_persona_fabric_plan.md`, `scripts/e2e-journey.py` scenarios) so it stays covered (M)
 

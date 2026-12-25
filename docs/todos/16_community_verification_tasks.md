@@ -7,7 +7,7 @@
 
 ## Phase 0 — decisions
 - [x] D0.1 Owner decisions recorded (SPECS §16, P14-D1 to D14; MVP §7)
-- [ ] D0.2 Legal review of the homeowner-check wording, labels, landing copy and Terms of Service (blocks launch, not the build)
+- [~] D0.2 Legal review of the homeowner-check wording, labels, landing copy and Terms of Service (blocks launch, not the build). Wording pass done 2026-12-25: all `mark.review` placeholders resolved in `landing/terms` + `landing/privacy`, ToS now covers Direct payment mode, the cancellation-fee formula and the homeowner check; app copy no longer claims tradies are "verified"/"licence-checked"; draft banners kept pending owner/lawyer verification. Still to confirm: NZ$500 liability cap, 24-month inactivity period, dropping NZBN/registered-office/postal-address details (add when known).
 
 ## Phase 1 — settings
 Done when: staff can change the three keys, changes are audited, and nothing else behaves differently yet.
