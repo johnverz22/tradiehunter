@@ -2,15 +2,14 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/address.dart';
 import '../network/api_error.dart';
+import '../services/session_storage.dart';
+import '../utils/log.dart';
 import 'profile_repository.dart';
 
 class AddressRepository {
-  static const _cachedAddressKey = 'last_selected_address';
-
   final Dio _dio;
   final FlutterSecureStorage _storage;
 
@@ -47,16 +46,21 @@ class AddressRepository {
   /// Persists [address] to local storage so it can be pre-filled on the next
   /// visit to the Post a Job screen.
   Future<void> cacheAddress(AddressCandidate address) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_cachedAddressKey, jsonEncode(address.toJson()));
+    try {
+      await _storage.write(
+        key: addressKey,
+        value: jsonEncode(address.toJson()),
+      );
+    } catch (e) {
+      logDebug('Address cache failed: $e');
+    }
   }
 
   /// Returns the last address the user confirmed, or `null` if nothing is
   /// cached or the stored value cannot be parsed.
   Future<AddressCandidate?> loadCachedAddress() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_cachedAddressKey);
+      final raw = await readMigrated(_storage, addressKey);
       if (raw == null) return null;
       return AddressCandidate.fromJson(jsonDecode(raw) as Map<String, dynamic>);
     } catch (_) {

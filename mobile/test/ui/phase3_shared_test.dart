@@ -232,14 +232,15 @@ ConversationSummary _conv({
 
 void main() {
   setUp(() {
-    // Fresh mock prefs per test: NotificationCenter persists to
-    // SharedPreferences, so seeded notifications must not leak across tests.
+    // Fresh mock storage per test: NotificationCenter persists to secure
+    // storage (and migrates legacy SharedPreferences values), so seeded
+    // notifications must not leak across tests.
     SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
   });
 
   setUpAll(() async {
     await loadPhase3Fixtures();
-    FlutterSecureStorage.setMockInitialValues({});
   });
 
   // ── Chat screen ─────────────────────────────────────────────────────────────

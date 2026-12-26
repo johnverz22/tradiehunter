@@ -1,8 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:signalr_netcore/signalr_client.dart';
+
+import '../utils/log.dart';
 
 /// Dart wrapper for the SignalR JobHub (/hubs/jobs).
 ///
@@ -195,7 +196,7 @@ class JobHubClient {
     try {
       await conn.invoke('Heartbeat');
     } catch (e) {
-      debugPrint('JobHub heartbeat failed (ignored): $e');
+      logDebug('JobHub heartbeat failed (ignored): $e');
     }
   }
 
@@ -220,7 +221,7 @@ class JobHubClient {
     try {
       await leaveJobGroup(jobId);
     } catch (e) {
-      debugPrint('JobHub leave $jobId failed (ignored): $e');
+      logDebug('JobHub leave $jobId failed (ignored): $e');
     }
   }
 
@@ -256,7 +257,7 @@ class JobHubClient {
       await joinJobGroup(jobId);
     } catch (e) {
       // Not connected yet / mid-reconnect: _syncWatched re-joins later.
-      debugPrint('JobHub join $jobId deferred: $e');
+      logDebug('JobHub join $jobId deferred: $e');
     }
   }
 

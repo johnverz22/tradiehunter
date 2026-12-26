@@ -32,6 +32,7 @@ import 'tr_lead_parts.dart';
 import 'tr_lead_states.dart';
 import 'tr_photo_viewer.dart';
 import 'tr_quote_sheet.dart';
+import '../../utils/log.dart';
 
 class TradieLeadScreen extends ConsumerStatefulWidget {
   const TradieLeadScreen({
@@ -107,7 +108,7 @@ class _TradieLeadScreenState extends ConsumerState<TradieLeadScreen>
         _loading = false;
       });
     } catch (e) {
-      debugPrint('tr_lead load failed: $e');
+      logDebug('tr_lead load failed: $e');
       if (!mounted) return;
       setState(() {
         _loading = false;
@@ -131,7 +132,7 @@ class _TradieLeadScreenState extends ConsumerState<TradieLeadScreen>
         _offerError = false;
       });
     } catch (e) {
-      debugPrint('tr_lead offer check failed: $e');
+      logDebug('tr_lead offer check failed: $e');
       if (!mounted) return;
       setState(() {
         _offerChecked = true;
@@ -148,7 +149,7 @@ class _TradieLeadScreenState extends ConsumerState<TradieLeadScreen>
       if (!mounted) return;
       setState(() => _job = job);
     } catch (e) {
-      debugPrint('tr_lead job reload failed: $e');
+      logDebug('tr_lead job reload failed: $e');
     }
     await _reloadOffer();
   }
@@ -246,7 +247,7 @@ class _TradieLeadScreenState extends ConsumerState<TradieLeadScreen>
     } on ProfileApiException catch (e) {
       if (mounted) THNotice.errorDynamic(context, e.message);
     } catch (e) {
-      debugPrint('tr_lead quote failed: $e');
+      logDebug('tr_lead quote failed: $e');
       if (mounted) {
         THNotice.error(context, 'Could not send your quote. Please try again.');
       }
@@ -330,10 +331,15 @@ class _TradieLeadScreenState extends ConsumerState<TradieLeadScreen>
             const THText('Photos from the homeowner', style: THTextStyle.title),
             TrPhotoStrip(
               photoUrls: job.photoUrls,
+              onExpired: () => unawaited(_reloadJobAndOffer()),
               baseUrl: baseUrl,
               onOpen: (i) => showTrPhotoViewer(
                 context,
                 photoUrls: job.photoUrls,
+                onExpired: () async {
+                  await _reloadJobAndOffer();
+                  return _job?.photoUrls ?? const <String>[];
+                },
                 initialIndex: i,
                 baseUrl: baseUrl,
               ),

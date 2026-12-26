@@ -10,6 +10,8 @@ import '../repositories/auth_repository.dart';
 import '../repositories/profile_repository.dart';
 import '../network/auth_interceptor.dart';
 import '../router/app_router.dart';
+import '../services/session_storage.dart';
+import '../utils/log.dart';
 
 // Re-export result types so screens only need one import.
 export '../repositories/auth_repository.dart'
@@ -69,7 +71,7 @@ String baseUrlFor(
 final dioProvider = Provider<Dio>((ref) {
   final baseUrl = resolveBaseUrl();
 
-  debugPrint('[Dio] baseUrl: $baseUrl');
+  logDebug('[Dio] baseUrl: $baseUrl');
 
   final dio = Dio(
     BaseOptions(
@@ -84,7 +86,7 @@ final dioProvider = Provider<Dio>((ref) {
 });
 
 final secureStorageProvider = Provider<FlutterSecureStorage>((ref) {
-  return const FlutterSecureStorage();
+  return appSecureStorage;
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -114,9 +116,7 @@ Future<String> getRoleRoute(ProfileRepository profileRepo) async {
     if (role != 1) return '/home';
     return await _tradieDestination(profileRepo);
   } catch (e) {
-    debugPrint(
-      '[getRoleRoute] Could not fetch profile, defaulting to /home: $e',
-    );
+    logDebug('[getRoleRoute] Could not fetch profile, defaulting to /home: $e');
     return '/home';
   }
 }
@@ -129,7 +129,7 @@ Future<String> _tradieDestination(ProfileRepository profileRepo) async {
     final readiness = await profileRepo.getReadiness();
     return readiness.state.needsSetup ? '/tradie/setup' : '/tradie';
   } catch (e) {
-    debugPrint('[getRoleRoute] Readiness unavailable, going to /tradie: $e');
+    logDebug('[getRoleRoute] Readiness unavailable, going to /tradie: $e');
     return '/tradie';
   }
 }
@@ -285,7 +285,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       // the token to the backend, so we only need to trigger registration here.
       await FirebaseMessaging.instance.register();
     } catch (e) {
-      debugPrint('[AuthNotifier] Post-login FCM registration failed: $e');
+      logDebug('[AuthNotifier] Post-login FCM registration failed: $e');
     }
   }
 

@@ -1,3 +1,5 @@
+final _digits = RegExp(r'^[0-9]{1,10}$');
+
 /// Route destination for an FCM notification type.
 ///
 /// Keep in sync with the API's `chat`, `job_status`, and `match` data values.
@@ -21,7 +23,11 @@ String routeForMessageType(String? type) => switch (type) {
 /// [routeForMessageType].
 String routeForMessage(Map<String, dynamic> data) {
   final type = data['type'];
-  final jobId = data['jobId']?.toString();
+  // Job ids are integers. Anything else never becomes part of a path.
+  final rawJobId = data['jobId']?.toString();
+  final jobId = rawJobId != null && _digits.hasMatch(rawJobId)
+      ? rawJobId
+      : null;
   // Incoming job request (QA §3): open the full-screen alert.
   if (data['channel'] == 'incoming_requests') return '/tradie/incoming';
   if (type == 'quote_submitted' && jobId != null && jobId.isNotEmpty) {

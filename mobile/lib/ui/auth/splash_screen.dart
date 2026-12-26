@@ -9,11 +9,11 @@ import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
+import '../../services/session_storage.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 import '../../viewmodels/theme_mode_viewmodel.dart';
 
@@ -25,7 +25,7 @@ class ThSplashScreen extends ConsumerStatefulWidget {
 }
 
 class _ThSplashScreenState extends ConsumerState<ThSplashScreen> {
-  final _storage = const FlutterSecureStorage();
+  final _storage = appSecureStorage;
 
   @override
   void initState() {

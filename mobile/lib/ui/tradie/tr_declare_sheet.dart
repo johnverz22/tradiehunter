@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../services/secure_screen.dart';
 import '../../models/tradie_onboarding.dart';
 import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
@@ -23,7 +24,7 @@ Future<TrDeclareAnswer?> showTrDeclareSheet(
   isScrollControlled: true,
   builder: (_) => ThScope(
     themeMode: themeMode,
-    child: TrDeclareSheet(kind: kind),
+    child: SecureScreen(child: TrDeclareSheet(kind: kind)),
   ),
 );
 

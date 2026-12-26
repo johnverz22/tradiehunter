@@ -1,11 +1,12 @@
 import 'dart:io' show Platform;
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../services/session_storage.dart';
 import '../network/api_error.dart';
+import '../utils/log.dart';
 
 // ─── Result types ─────────────────────────────────────────────────────────────
 
@@ -87,14 +88,14 @@ class AuthRepository {
       await _storeTokens(response.data);
       return const AuthSignedIn();
     } on DioException catch (e) {
-      debugPrint('[AuthRepository] login error: $e');
+      logDebug('[AuthRepository] login error: $e');
       final verificationEmail = _verificationRequiredEmail(e, fallback: email);
       if (verificationEmail != null) {
         return AuthNeedsEmailVerification(verificationEmail);
       }
       throw Exception(_friendlyDioError(e));
     } catch (e) {
-      debugPrint('[AuthRepository] login unexpected error: $e');
+      logDebug('[AuthRepository] login unexpected error: $e');
       throw Exception('Something went wrong. Please try again.');
     }
   }
@@ -124,10 +125,10 @@ class AuthRepository {
         response.data['email'] as String? ?? email,
       );
     } on DioException catch (e) {
-      debugPrint('[AuthRepository] register error: $e');
+      logDebug('[AuthRepository] register error: $e');
       throw Exception(_friendlyDioError(e));
     } catch (e) {
-      debugPrint('[AuthRepository] register unexpected error: $e');
+      logDebug('[AuthRepository] register unexpected error: $e');
       throw Exception('Something went wrong. Please try again.');
     }
   }
@@ -144,10 +145,10 @@ class AuthRepository {
       );
       await _storeTokens(response.data);
     } on DioException catch (e) {
-      debugPrint('[AuthRepository] verifyEmail error: $e');
+      logDebug('[AuthRepository] verifyEmail error: $e');
       throw Exception(_friendlyDioError(e));
     } catch (e) {
-      debugPrint('[AuthRepository] verifyEmail unexpected error: $e');
+      logDebug('[AuthRepository] verifyEmail unexpected error: $e');
       throw Exception('Something went wrong. Please try again.');
     }
   }
@@ -158,10 +159,10 @@ class AuthRepository {
     try {
       await _dio.post('/api/auth/resend-otp', data: {'email': email});
     } on DioException catch (e) {
-      debugPrint('[AuthRepository] resendOtp error: $e');
+      logDebug('[AuthRepository] resendOtp error: $e');
       throw Exception(_friendlyDioError(e));
     } catch (e) {
-      debugPrint('[AuthRepository] resendOtp unexpected error: $e');
+      logDebug('[AuthRepository] resendOtp unexpected error: $e');
       throw Exception('Something went wrong. Please try again.');
     }
   }
@@ -190,13 +191,13 @@ class AuthRepository {
       await _storeTokens(response.data);
       return const GoogleLoginSuccess();
     } on GoogleSignInException catch (e) {
-      debugPrint('[AuthRepository] Google sign-in exception: $e');
+      logDebug('[AuthRepository] Google sign-in exception: $e');
       if (e.code == GoogleSignInExceptionCode.canceled) {
         return const GoogleLoginCancelled();
       }
       throw Exception('Google sign-in failed. Please try again.');
     } on DioException catch (e) {
-      debugPrint('[AuthRepository] Google login Dio error: $e');
+      logDebug('[AuthRepository] Google login Dio error: $e');
       // P1-04: an unverified password account blocks Google linking (403).
       final verificationEmail = _verificationRequiredEmail(e);
       if (verificationEmail != null) {
@@ -204,7 +205,7 @@ class AuthRepository {
       }
       throw Exception(_googleDioError(e));
     } catch (e) {
-      debugPrint('[AuthRepository] Google login unexpected error: $e');
+      logDebug('[AuthRepository] Google login unexpected error: $e');
       rethrow;
     }
   }
@@ -229,10 +230,10 @@ class AuthRepository {
       );
       await _storeTokens(response.data);
     } on DioException catch (e) {
-      debugPrint('[AuthRepository] completeRegistration error: $e');
+      logDebug('[AuthRepository] completeRegistration error: $e');
       throw Exception(_friendlyDioError(e));
     } catch (e) {
-      debugPrint('[AuthRepository] completeRegistration unexpected error: $e');
+      logDebug('[AuthRepository] completeRegistration unexpected error: $e');
       throw Exception('Something went wrong. Please try again.');
     }
   }
@@ -253,7 +254,7 @@ class AuthRepository {
       );
     } catch (e) {
       // Non-fatal — retried on next launch via onTokenRefresh.
-      debugPrint('[AuthRepository] FCM token registration failed: $e');
+      logDebug('[AuthRepository] FCM token registration failed: $e');
     }
   }
 
@@ -286,8 +287,7 @@ class AuthRepository {
     } catch (_) {
       // Non-fatal — proceed with local sign-out regardless of network state.
     }
-    await _storage.delete(key: 'jwt_token');
-    await _storage.delete(key: 'refresh_token');
+    await clearSessionData(_storage);
     await _googleSignIn.signOut();
   }
 

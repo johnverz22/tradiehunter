@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 
+import '../services/session_storage.dart';
 import '../ui/feedback/th_notice.dart';
 
 class AuthInterceptor extends Interceptor {
@@ -177,11 +178,10 @@ class AuthInterceptor extends Interceptor {
   static bool _isCredentialEndpoint(String path) =>
       _credentialPaths.any(path.contains);
 
-  /// Clears stored tokens and navigates to the login screen.
+  /// Clears the session's stored data and navigates to the login screen.
   /// Optionally shows a snackbar [message] via the root scaffold messenger.
   Future<void> _signOutAndRedirect({String? message}) async {
-    await storage.delete(key: 'jwt_token');
-    await storage.delete(key: 'refresh_token');
+    await clearSessionData(storage);
     if (message != null) {
       // Use a post-frame callback so we don't trigger notice display during a build.
       WidgetsBinding.instance.addPostFrameCallback((_) {

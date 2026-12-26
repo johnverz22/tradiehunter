@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/marketplace.dart';
 import '../repositories/chat_reviews_repository.dart';
 import 'auth_viewmodel.dart';
 import 'jobs_viewmodel.dart';
+import '../utils/log.dart';
 
 // ── Chat state ────────────────────────────────────────────────────────────────
 
@@ -312,7 +312,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
       try {
         confirmed = await _repo.sendMessageViaRest(jobId, local.text ?? '');
       } catch (e) {
-        debugPrint('[Chat] send ${local.id} failed: $e');
+        logDebug('[Chat] send ${local.id} failed: $e');
         state = state.copyWith(failedIds: {...state.failedIds, local.id});
         return;
       }

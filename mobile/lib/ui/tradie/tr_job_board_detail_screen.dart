@@ -222,9 +222,18 @@ class _TrJobBoardDetailScreenState
               TrPhotoStrip(
                 photoUrls: job.photoUrls,
                 baseUrl: resolveBaseUrl(),
+                onExpired: () =>
+                    ref.read(availableJobsProvider.notifier).load(),
                 onOpen: (i) => showTrPhotoViewer(
                   context,
                   photoUrls: job.photoUrls,
+                  onExpired: () async {
+                    await ref.read(availableJobsProvider.notifier).load();
+                    for (final fresh in ref.read(availableJobsProvider).jobs) {
+                      if (fresh.id == job.id) return fresh.photoUrls;
+                    }
+                    return const <String>[];
+                  },
                   baseUrl: resolveBaseUrl(),
                   initialIndex: i,
                 ),

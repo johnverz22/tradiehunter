@@ -2,13 +2,13 @@ import 'dart:io';
 
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../models/credential_check.dart';
 import '../models/marketplace.dart';
 import '../network/api_error.dart';
 import 'profile_repository.dart';
+import '../utils/log.dart';
 
 /// Jobs + matching repository.
 ///
@@ -180,7 +180,7 @@ class JobsRepository {
       );
       return CancellationQuote.fromJson(res.data as Map<String, dynamic>);
     } catch (e) {
-      debugPrint('[Jobs] getCancellationQuote failed: $e');
+      logDebug('[Jobs] getCancellationQuote failed: $e');
       return null;
     }
   }
@@ -218,7 +218,7 @@ class JobsRepository {
           CancellationQuote.fromJson(body['quote'] as Map<String, dynamic>),
         );
       }
-      debugPrint(
+      logDebug(
         '[Jobs] cancelJobWithReason failed: ${friendlyDioError(e, tag: "Cancel")}',
       );
       return false;
@@ -368,7 +368,7 @@ class JobsRepository {
       await _dio.post('/api/jobs/$jobId/match');
       return true;
     } on DioException catch (e) {
-      debugPrint(
+      logDebug(
         '[Jobs] triggerMatch failed: ${friendlyDioError(e, tag: 'Match')}',
       );
       return false;
@@ -401,7 +401,7 @@ class JobsRepository {
       await _dio.post('/api/jobs/$jobId/request', data: {'tradieId': tradieId});
       return true;
     } on DioException catch (e) {
-      debugPrint(
+      logDebug(
         '[Jobs] requestTradie failed: ${friendlyDioError(e, tag: 'Request')}',
       );
       return false;
@@ -496,9 +496,7 @@ class JobsRepository {
       await _dio.post('/api/jobs/$jobId/check-in');
       return true;
     } on DioException catch (e) {
-      debugPrint(
-        '[Jobs] checkIn failed: ${friendlyDioError(e, tag: 'CheckIn')}',
-      );
+      logDebug('[Jobs] checkIn failed: ${friendlyDioError(e, tag: 'CheckIn')}');
       final data = e.response?.data;
       if (data is Map && data['code'] == 'credential_check_required') {
         throw const CredentialCheckRequiredException();
@@ -532,7 +530,7 @@ class JobsRepository {
       );
       return CheckOutSummary.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
-      debugPrint(
+      logDebug(
         '[Jobs] checkOut failed: ${friendlyDioError(e, tag: 'CheckOut')}',
       );
       return null;
@@ -640,7 +638,7 @@ class JobsRepository {
               .toList() ??
           const [];
     } on DioException catch (e) {
-      debugPrint(
+      logDebug(
         '[Jobs] getAdjustments failed: '
         '${friendlyDioError(e, tag: 'Adjustments')}',
       );
@@ -734,7 +732,7 @@ class JobsRepository {
               .toList() ??
           const [];
     } on DioException catch (e) {
-      debugPrint(
+      logDebug(
         '[Jobs] getQuotes failed: ${friendlyDioError(e, tag: 'Quotes')}',
       );
       return const [];
@@ -800,7 +798,7 @@ class JobsRepository {
       await _dio.post('/api/jobs/$jobId/confirm');
       return true;
     } on DioException catch (e) {
-      debugPrint(
+      logDebug(
         '[Jobs] confirmCompletion failed: ${friendlyDioError(e, tag: 'Confirm')}',
       );
       return false;
@@ -855,7 +853,7 @@ class JobsRepository {
       await _dio.post('/api/jobs/$jobId/offers/$offerId/withdraw');
       return true;
     } on DioException catch (e) {
-      debugPrint(
+      logDebug(
         '[Jobs] withdrawOffer failed: ${friendlyDioError(e, tag: 'Offers')}',
       );
       return false;
@@ -891,7 +889,7 @@ class JobsRepository {
       final body = e.response?.data;
       final code = extractServerCode(body);
       _lastOfferErrorCode = code;
-      debugPrint(
+      logDebug(
         '[Jobs] respondToOffer failed'
         '${code != null ? ' ($code)' : ''}: '
         '${friendlyDioError(e, tag: 'Offers')}',
@@ -977,7 +975,7 @@ class JobsRepository {
       );
       return true;
     } on DioException catch (e) {
-      debugPrint(
+      logDebug(
         '[Jobs] reportNoShow failed: ${friendlyDioError(e, tag: "NoShow")}',
       );
       return false;

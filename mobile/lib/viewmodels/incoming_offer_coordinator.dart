@@ -10,6 +10,7 @@ import 'auth_viewmodel.dart' show resolveBaseUrl;
 import 'incoming_offer_queue.dart';
 import 'jobs_viewmodel.dart';
 import 'offer_responder.dart';
+import '../utils/log.dart';
 
 /// Result of answering an offer from the incoming-request alert.
 class IncomingOfferResult {
@@ -64,7 +65,7 @@ class IncomingOfferCoordinator extends StateNotifier<IncomingOfferQueue>
       await hub.connect(baseUrl: resolveBaseUrl());
     } catch (e) {
       // The hub retries on its own; the HTTP fetch below still works.
-      debugPrint('IncomingOfferCoordinator: hub connect failed: $e');
+      logDebug('IncomingOfferCoordinator: hub connect failed: $e');
     }
     await refresh();
   }
@@ -94,7 +95,7 @@ class IncomingOfferCoordinator extends StateNotifier<IncomingOfferQueue>
       if (!mounted || !_started) return;
       state = state.replaceAll(fetched);
     } catch (e) {
-      debugPrint('IncomingOfferCoordinator: refresh failed: $e');
+      logDebug('IncomingOfferCoordinator: refresh failed: $e');
     }
   }
 

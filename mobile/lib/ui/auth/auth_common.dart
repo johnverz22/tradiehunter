@@ -7,8 +7,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../network/external_launcher.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import '../../viewmodels/locale_viewmodel.dart';
@@ -281,8 +281,7 @@ class ThTermsLine extends ConsumerWidget {
                 fontWeight: FW.semibold,
               ),
             ),
-            onPressed: () =>
-                launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+            onPressed: () => ref.read(externalLauncherProvider).openWeb(url),
             child: Text(label),
           );
 

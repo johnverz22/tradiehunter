@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../services/secure_screen.dart';
 import '../../models/tradie_onboarding.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 import '../../viewmodels/incoming_offer_coordinator.dart';
@@ -704,59 +705,68 @@ class _ThProfileScreenState extends ConsumerState<ThProfileScreen> {
                             ),
                           ],
                         ),
-                        THCard(
-                          key: const Key('details_payout_card'),
-                          children: [
-                            THText(
-                              directMode ? 'Payment details' : 'Payout Details',
-                              style: THTextStyle.title,
-                            ),
-                            const SizedBox(height: Space.s1),
-                            THText(
-                              directMode
-                                  ? 'Homeowners see your account name and '
-                                        'number so they can pay you directly.'
-                                  : _bankVerified
-                                  ? 'Verified — used for your weekly payout.'
-                                  : 'Used for your weekly payout. Only you can see this.',
-                              style: THTextStyle.meta,
-                              tone: THTone.soft,
-                            ),
-                            const SizedBox(height: Space.s2),
-                            if (_isEditing) ...[
-                              Column(
-                                spacing: Space.s3,
-                                children: [
-                                  THTextField(
-                                    label: 'Bank Account Name',
-                                    controller: _bankNameCtrl,
-                                  ),
-                                  THTextField(
-                                    label: 'Bank Account Number',
-                                    hint: 'XX-XXXX-XXXXXXX-XX',
-                                    controller: _bankNumberCtrl,
-                                    keyboardType: TextInputType.number,
-                                    validator: _bankNumberValidator,
-                                  ),
-                                ],
-                              ),
-                            ] else ...[
-                              valueRow('Bank Account Name', _bankNameCtrl.text),
-                              valueRow(
-                                'Bank Account Number',
-                                _bankNumberCtrl.text,
-                                divider: true,
-                              ),
-                            ],
-                            if (_isEditing && _bankVerified && !directMode) ...[
-                              const SizedBox(height: Space.s2),
+                        SecureScreen(
+                          child: THCard(
+                            key: const Key('details_payout_card'),
+                            children: [
                               THText(
-                                'If you change your bank account number, we will re-verify it before your next payout.',
+                                directMode
+                                    ? 'Payment details'
+                                    : 'Payout Details',
+                                style: THTextStyle.title,
+                              ),
+                              const SizedBox(height: Space.s1),
+                              THText(
+                                directMode
+                                    ? 'Homeowners see your account name and '
+                                          'number so they can pay you directly.'
+                                    : _bankVerified
+                                    ? 'Verified — used for your weekly payout.'
+                                    : 'Used for your weekly payout. Only you can see this.',
                                 style: THTextStyle.meta,
                                 tone: THTone.soft,
                               ),
+                              const SizedBox(height: Space.s2),
+                              if (_isEditing) ...[
+                                Column(
+                                  spacing: Space.s3,
+                                  children: [
+                                    THTextField(
+                                      label: 'Bank Account Name',
+                                      controller: _bankNameCtrl,
+                                    ),
+                                    THTextField(
+                                      label: 'Bank Account Number',
+                                      hint: 'XX-XXXX-XXXXXXX-XX',
+                                      controller: _bankNumberCtrl,
+                                      keyboardType: TextInputType.number,
+                                      validator: _bankNumberValidator,
+                                    ),
+                                  ],
+                                ),
+                              ] else ...[
+                                valueRow(
+                                  'Bank Account Name',
+                                  _bankNameCtrl.text,
+                                ),
+                                valueRow(
+                                  'Bank Account Number',
+                                  _bankNumberCtrl.text,
+                                  divider: true,
+                                ),
+                              ],
+                              if (_isEditing &&
+                                  _bankVerified &&
+                                  !directMode) ...[
+                                const SizedBox(height: Space.s2),
+                                THText(
+                                  'If you change your bank account number, we will re-verify it before your next payout.',
+                                  style: THTextStyle.meta,
+                                  tone: THTone.soft,
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ],
 

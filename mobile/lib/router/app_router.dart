@@ -16,6 +16,7 @@ import '../ui/tradie/tr_warnings_screen.dart';
 import '../ui/homeowner/ho_matching_screen.dart';
 import '../ui/homeowner/ho_direct_payment_screen.dart';
 import '../ui/homeowner/ho_payment_screen.dart';
+import '../services/secure_screen.dart';
 import '../ui/auth/splash_screen.dart';
 import '../ui/auth/onboarding_screen.dart';
 import '../ui/auth/sign_in_screen.dart';
@@ -256,16 +257,20 @@ final GoRouter appRouter = GoRouter(
       path: '/jobs/:jobId/payment',
       builder: (context, state) {
         final jobId = state.pathParameters['jobId']!;
-        return HoPaymentScreen(key: ValueKey('payment_$jobId'), jobId: jobId);
+        return SecureScreen(
+          child: HoPaymentScreen(key: ValueKey('payment_$jobId'), jobId: jobId),
+        );
       },
     ),
     GoRoute(
       path: '/jobs/:jobId/payment/status',
       builder: (context, state) {
         final jobId = state.pathParameters['jobId']!;
-        return HoPaymentStatusScreen(
-          key: ValueKey('payment_status_$jobId'),
-          jobId: jobId,
+        return SecureScreen(
+          child: HoPaymentStatusScreen(
+            key: ValueKey('payment_status_$jobId'),
+            jobId: jobId,
+          ),
         );
       },
     ),
@@ -275,9 +280,11 @@ final GoRouter appRouter = GoRouter(
       path: '/jobs/:jobId/direct-payment',
       builder: (context, state) {
         final jobId = state.pathParameters['jobId']!;
-        return HoDirectPaymentScreen(
-          key: ValueKey('direct_payment_$jobId'),
-          jobId: jobId,
+        return SecureScreen(
+          child: HoDirectPaymentScreen(
+            key: ValueKey('direct_payment_$jobId'),
+            jobId: jobId,
+          ),
         );
       },
     ),
@@ -320,7 +327,7 @@ final GoRouter appRouter = GoRouter(
         // `?step=N` opens one wizard step on its own (13b S2/S4): the setup
         // checklist and profile rows use it instead of restarting at step 1.
         final step = int.tryParse(state.uri.queryParameters['step'] ?? '');
-        return TrOnboardingScreen(initialStep: step);
+        return SecureScreen(child: TrOnboardingScreen(initialStep: step));
       },
     ),
     // 13b S2: setup checklist. Before `/tradie/:id`.
@@ -333,7 +340,8 @@ final GoRouter appRouter = GoRouter(
     //   context.push('/tradie/earnings')
     GoRoute(
       path: '/tradie/earnings',
-      builder: (context, state) => const TrEarningsScreen(),
+      builder: (context, state) =>
+          const SecureScreen(child: TrEarningsScreen()),
     ),
     // P14 (M7.6): warnings and disputes. Before `/tradie/:id`.
     GoRoute(
@@ -346,16 +354,18 @@ final GoRouter appRouter = GoRouter(
     //   context.push('/tradie/fees/:statementId')
     GoRoute(
       path: TrFeesScreen.route,
-      builder: (context, state) => const TrFeesScreen(),
+      builder: (context, state) => const SecureScreen(child: TrFeesScreen()),
     ),
     GoRoute(
       path: '/tradie/fees/:statementId',
       builder: (context, state) {
         final id = int.tryParse(state.pathParameters['statementId'] ?? '');
-        if (id == null) return const TrFeesScreen();
-        return TrFeeStatementScreen(
-          key: ValueKey('fee_statement_$id'),
-          statementId: id,
+        if (id == null) return const SecureScreen(child: TrFeesScreen());
+        return SecureScreen(
+          child: TrFeeStatementScreen(
+            key: ValueKey('fee_statement_$id'),
+            statementId: id,
+          ),
         );
       },
     ),

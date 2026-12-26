@@ -1,8 +1,9 @@
 import 'dart:convert';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+import '../utils/log.dart';
 
 /// OS-level notifications while the app is in the foreground (QA plan §6).
 ///
@@ -93,7 +94,7 @@ class LocalNotifications {
       return s.authorizationStatus == AuthorizationStatus.authorized ||
           s.authorizationStatus == AuthorizationStatus.provisional;
     } catch (e) {
-      debugPrint('LocalNotifications.isPermitted failed: $e');
+      logDebug('LocalNotifications.isPermitted failed: $e');
       return false;
     }
   }
@@ -115,6 +116,7 @@ class LocalNotifications {
     required String title,
     required String body,
     required Map<String, dynamic> data,
+    bool availableTradie = false,
   }) async {
     if (!_ready) return false;
     final channel = channelFor(data);
@@ -129,7 +131,9 @@ class LocalNotifications {
         },
         importance: isOffer ? Importance.max : Importance.high,
         priority: Priority.high,
-        fullScreenIntent: isOffer,
+        // Only a tradie who is taking work gets the screen taken over.
+        fullScreenIntent: isOffer && availableTradie,
+        visibility: NotificationVisibility.private,
         category: isOffer ? AndroidNotificationCategory.call : null,
         icon: 'ic_stat_notification',
       ),
@@ -150,7 +154,7 @@ class LocalNotifications {
       await _plugin.show(id, title, body, details, payload: jsonEncode(data));
       return true;
     } catch (e) {
-      debugPrint('LocalNotifications.show failed: $e');
+      logDebug('LocalNotifications.show failed: $e');
       return false;
     }
   }

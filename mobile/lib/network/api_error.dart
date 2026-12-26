@@ -1,7 +1,8 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+
+import '../utils/log.dart';
 
 /// Shared translation of transport/HTTP failures into short, user-facing
 /// copy so every screen reports the same thing for the same failure.
@@ -27,7 +28,7 @@ String friendlyDioError(
     case DioExceptionType.badResponse:
       final status = e.response?.statusCode;
       final body = e.response?.data;
-      debugPrint('[$tag] HTTP $status body: $body');
+      logDebug('[$tag] HTTP $status body: $body');
       return switch (status) {
         400 =>
           extractServerMessage(body) ??

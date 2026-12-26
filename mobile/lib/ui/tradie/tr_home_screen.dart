@@ -49,6 +49,7 @@ import 'tr_home_parts.dart';
 import 'tr_fee_parts.dart' show TrFreezeBanner;
 import 'tr_home_providers.dart';
 import 'tr_profile_summary.dart' show trProfileRatesProvider;
+import '../../utils/log.dart';
 
 class TradieHomeScreen extends ConsumerStatefulWidget {
   const TradieHomeScreen({super.key});
@@ -173,7 +174,7 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
           .then((_) => _loadPendingOffers())
           .catchError((Object e, StackTrace s) {
             // The view model reports its own errors into state.
-            debugPrint('tr_home refresh failed: $e');
+            logDebug('tr_home refresh failed: $e');
           }),
     );
   }
@@ -286,7 +287,7 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
       final errorAfter = ref.read(profileViewModelProvider).error;
       failed = errorAfter != null && errorAfter != errorBefore;
     } catch (e) {
-      debugPrint('tr_home availability failed: $e');
+      logDebug('tr_home availability failed: $e');
       failed = true;
     }
     if (!mounted) return;

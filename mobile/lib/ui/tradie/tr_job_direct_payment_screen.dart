@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../services/secure_screen.dart';
 import '../../models/direct_payment.dart';
 import '../../models/marketplace.dart';
 import '../../utils/money.dart';
@@ -15,6 +16,7 @@ import '../feedback/th_notice.dart';
 import '../shared/th_dialog.dart';
 import '../shared/th_direct_receipt_tile.dart';
 import '../shared/th_reason_sheet.dart';
+import '../shared/th_signed_image.dart';
 import 'tr_job_parts.dart';
 import 'tr_job_providers.dart';
 
@@ -156,13 +158,27 @@ class _TrJobDirectPaymentScreenState
         themeMode: themeMode,
         child: THDialog(
           title: formatMoney(receipt.amount),
-          content: Image.network(
-            url,
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => const THText(
-              'The receipt image could not be loaded.',
-              tone: THTone.danger,
-            ),
+          // Watches the summary so a reload swaps in the fresh signed URL.
+          content: Consumer(
+            builder: (_, ref, _) {
+              final id = widget.job.id;
+              final current = ref
+                  .watch(directPaymentProvider(id))
+                  .summary
+                  ?.receipts
+                  .where((r) => r.id == receipt.id)
+                  .firstOrNull;
+              return ThSignedImage(
+                current?.receiptUrl ?? url,
+                fit: BoxFit.contain,
+                onExpired: () =>
+                    ref.read(directPaymentProvider(id).notifier).load(),
+                errorBuilder: (_) => const THText(
+                  'The receipt image could not be loaded.',
+                  tone: THTone.danger,
+                ),
+              );
+            },
           ),
           actions: [
             THButton(
@@ -181,13 +197,17 @@ class _TrJobDirectPaymentScreenState
     final job = widget.job;
     final state = ref.watch(directPaymentProvider(job.id));
     final summary = state.summary;
-    return ThScope(
-      themeMode: ref.watch(themeModeProvider),
-      child: THScaffold(
-        key: ValueKey('tradie_job_${job.id}'),
-        appBar: THAppBar(title: job.title, subtitle: job.categoryLabel),
-        scrollable: true,
-        body: summary == null ? _unavailable(state) : _content(summary, state),
+    return SecureScreen(
+      child: ThScope(
+        themeMode: ref.watch(themeModeProvider),
+        child: THScaffold(
+          key: ValueKey('tradie_job_${job.id}'),
+          appBar: THAppBar(title: job.title, subtitle: job.categoryLabel),
+          scrollable: true,
+          body: summary == null
+              ? _unavailable(state)
+              : _content(summary, state),
+        ),
       ),
     );
   }

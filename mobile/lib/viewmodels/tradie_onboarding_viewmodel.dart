@@ -1,6 +1,5 @@
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,6 +8,7 @@ import '../models/tradie_onboarding.dart';
 import '../network/api_error.dart';
 import '../repositories/profile_repository.dart';
 import 'profile_viewmodel.dart';
+import '../utils/log.dart';
 
 /// Wizard-scoped state for the tradie onboarding flow (P1-09).
 ///
@@ -259,7 +259,7 @@ class TradieOnboardingNotifier extends StateNotifier<TradieOnboardingState> {
     } on ProfileApiException catch (e) {
       state = state.copyWith(isLoading: false, error: e.message);
     } catch (e, s) {
-      debugPrint('[TradieOnboarding] load failed: $e\n$s');
+      logDebug('[TradieOnboarding] load failed: $e\n$s');
       state = state.copyWith(
         isLoading: false,
         error: 'Could not load your onboarding details. Please try again.',

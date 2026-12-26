@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../services/session_storage.dart';
+import '../../utils/log.dart';
 
 /// Client-side notification centre (H20 mockup).
 ///
@@ -10,14 +12,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// over Firebase Cloud Messaging and the foreground/background handlers in
 /// main.dart already receive every message. This store records those runtime
 /// messages (title/body/category) locally so the Notifications screen shows
-/// the user's real feed, persisted across launches via SharedPreferences.
+/// the user's real feed, persisted across launches in secure storage and cleared on sign-out.
 ///
 /// Categories mirror the H20 filter chips: jobs / payments / reminders.
 class NotificationCenter extends ChangeNotifier {
-  static const _storageKey = 'fixo.notifications.v1';
   static const _maxEntries = 50;
 
-  NotificationCenter._();
+  NotificationCenter._() {
+    sessionCleared.addListener(_forget);
+  }
+
+  void _forget() {
+    _items.clear();
+    _readIds.clear();
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    sessionCleared.removeListener(_forget);
+    super.dispose();
+  }
 
   final List<ThNotification> _items = [];
   bool _loaded = false;
@@ -36,41 +51,53 @@ class NotificationCenter extends ChangeNotifier {
   Future<void> ensureLoaded() async {
     if (_loaded) return;
     _loaded = true;
+    final session = sessionCleared.value;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_storageKey);
+      final raw = await readMigrated(appSecureStorage, notificationsKey);
+      final readRaw = await readMigrated(
+        appSecureStorage,
+        notificationsReadKey,
+      );
+      // Signed out while reading: what was read belongs to the old session.
+      if (session != sessionCleared.value) return;
       if (raw != null) {
-        final decoded = jsonDecode(raw) as List<dynamic>;
-        _items
-          ..clear()
-          ..addAll(
-            decoded
-                .map((e) => ThNotification.fromJson(e as Map<String, dynamic>))
-                .toList(),
-          );
+        final stored = (jsonDecode(raw) as List<dynamic>).map(
+          (e) => ThNotification.fromJson(e as Map<String, dynamic>),
+        );
+        // Merge: a push can arrive while the stored feed is still loading.
+        final live = _items.map((n) => n.id).toSet();
+        _items.addAll(stored.where((n) => !live.contains(n.id)).toList());
+        _trim();
       }
-      final readRaw = prefs.getString('$_storageKey.read');
       if (readRaw != null) {
-        _readIds
-          ..clear()
-          ..addAll((jsonDecode(readRaw) as List<dynamic>).cast<String>());
+        _readIds.addAll((jsonDecode(readRaw) as List<dynamic>).cast<String>());
       }
       notifyListeners();
     } catch (e) {
-      debugPrint('NotificationCenter load failed: $e');
+      logDebug('NotificationCenter load failed: $e');
+    }
+  }
+
+  void _trim() {
+    if (_items.length > _maxEntries) {
+      _items.removeRange(_maxEntries, _items.length);
     }
   }
 
   Future<void> _persist() async {
+    // Read marks for entries that fell off the list are dropped with them.
+    _readIds.retainAll(_items.map((n) => n.id).toSet());
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-        _storageKey,
-        jsonEncode(_items.map((e) => e.toJson()).toList()),
+      await appSecureStorage.write(
+        key: notificationsKey,
+        value: jsonEncode(_items.map((e) => e.toJson()).toList()),
       );
-      await prefs.setString('$_storageKey.read', jsonEncode(_readIds.toList()));
+      await appSecureStorage.write(
+        key: notificationsReadKey,
+        value: jsonEncode(_readIds.toList()),
+      );
     } catch (e) {
-      debugPrint('NotificationCenter persist failed: $e');
+      logDebug('NotificationCenter persist failed: $e');
     }
   }
 
@@ -78,9 +105,7 @@ class NotificationCenter extends ChangeNotifier {
   Future<void> add(ThNotification notification) async {
     if (_items.any((n) => n.id == notification.id)) return;
     _items.insert(0, notification);
-    if (_items.length > _maxEntries) {
-      _items.removeRange(_maxEntries, _items.length);
-    }
+    _trim();
     notifyListeners();
     await _persist();
   }

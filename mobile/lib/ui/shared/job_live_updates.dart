@@ -7,6 +7,7 @@ import '../../models/marketplace.dart' show Job;
 import '../../repositories/job_hub_client.dart';
 import '../../viewmodels/auth_viewmodel.dart' show resolveBaseUrl;
 import '../../viewmodels/jobs_viewmodel.dart' show jobHubClientProvider;
+import '../../utils/log.dart';
 
 /// Keeps a screen live for one job.
 ///
@@ -69,7 +70,7 @@ mixin JobLiveUpdates<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       await _liveHub.connect(baseUrl: resolveBaseUrl());
     } catch (e) {
       // Live updates are best-effort; the screen still works from its load.
-      debugPrint('JobLiveUpdates connect failed for $liveJobId: $e');
+      logDebug('JobLiveUpdates connect failed for $liveJobId: $e');
     }
   }
 

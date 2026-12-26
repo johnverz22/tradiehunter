@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../design/th_test_id.dart';
 import '../design/th_tokens.dart';
+import '../shared/th_signed_image.dart';
 import 'tr_lead_mapper.dart';
 
 /// Horizontal strip of tappable photo thumbnails.
@@ -14,11 +15,15 @@ class TrPhotoStrip extends StatelessWidget {
     required this.photoUrls,
     required this.baseUrl,
     required this.onOpen,
+    this.onExpired,
   });
 
   final List<String> photoUrls;
   final String baseUrl;
   final void Function(int index) onOpen;
+
+  /// Reloads the owner of [photoUrls] when a signed URL has expired.
+  final VoidCallback? onExpired;
 
   static const double _thumb = 96;
 
@@ -34,6 +39,7 @@ class TrPhotoStrip extends StatelessWidget {
         total: photoUrls.length,
         url: trResolvePhotoUrl(photoUrls[i], baseUrl),
         onTap: () => onOpen(i),
+        onExpired: onExpired,
       ),
     ),
   );
@@ -45,12 +51,14 @@ class _Thumb extends StatelessWidget {
     required this.total,
     required this.url,
     required this.onTap,
+    this.onExpired,
   });
 
   final int index;
   final int total;
   final String url;
   final VoidCallback onTap;
+  final VoidCallback? onExpired;
 
   @override
   Widget build(BuildContext context) {
@@ -65,12 +73,13 @@ class _Thumb extends StatelessWidget {
           onTap: onTap,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(Radii.control),
-            child: Image.network(
+            child: ThSignedImage(
               url,
+              onExpired: onExpired,
               width: TrPhotoStrip._thumb,
               height: TrPhotoStrip._thumb,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
+              errorBuilder: (_) => Container(
                 width: TrPhotoStrip._thumb,
                 height: TrPhotoStrip._thumb,
                 color: c.tintBrand,
@@ -92,6 +101,7 @@ void showTrPhotoViewer(
   required List<String> photoUrls,
   required int initialIndex,
   required String baseUrl,
+  Future<List<String>> Function()? onExpired,
 }) {
   if (photoUrls.isEmpty) return;
   Navigator.of(context, rootNavigator: true).push(
@@ -101,6 +111,7 @@ void showTrPhotoViewer(
         photoUrls: photoUrls,
         initialIndex: initialIndex,
         baseUrl: baseUrl,
+        onExpired: onExpired,
       ),
     ),
   );
@@ -113,9 +124,11 @@ class TrPhotoViewer extends StatefulWidget {
     required this.photoUrls,
     required this.initialIndex,
     required this.baseUrl,
+    this.onExpired,
   });
 
   final List<String> photoUrls;
+  final Future<List<String>> Function()? onExpired;
   final int initialIndex;
   final String baseUrl;
 
@@ -128,6 +141,14 @@ class _TrPhotoViewerState extends State<TrPhotoViewer> {
     initialPage: widget.initialIndex,
   );
   late int _index = widget.initialIndex;
+  late List<String> _urls = widget.photoUrls;
+
+  Future<void> _refresh() async {
+    final fresh = await widget.onExpired?.call();
+    if (mounted && fresh != null && fresh.length == _urls.length) {
+      setState(() => _urls = fresh);
+    }
+  }
 
   @override
   void dispose() {
@@ -161,10 +182,11 @@ class _TrPhotoViewerState extends State<TrPhotoViewer> {
         child: InteractiveViewer(
           minScale: 1,
           maxScale: 4,
-          child: Image.network(
-            trResolvePhotoUrl(widget.photoUrls[i], widget.baseUrl),
+          child: ThSignedImage(
+            trResolvePhotoUrl(_urls[i], widget.baseUrl),
+            onExpired: _refresh,
             fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => Padding(
+            errorBuilder: (_) => Padding(
               padding: const EdgeInsets.all(Space.s6),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

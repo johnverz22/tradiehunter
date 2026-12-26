@@ -11,6 +11,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import 'firebase_options.dart';
 import 'services/local_notifications.dart';
+import 'services/session_storage.dart';
 import 'ui/feedback/th_notice.dart';
 import 'ui/shared/incoming_offer_host.dart';
 import 'router/app_router.dart';
@@ -25,6 +26,7 @@ import 'viewmodels/locale_viewmodel.dart'; // localeConfigProvider
 import 'viewmodels/profile_viewmodel.dart'; // profileViewModelProvider
 import 'viewmodels/theme_mode_viewmodel.dart'; // themeModeProvider
 import 'viewmodels/verification_config_viewmodel.dart';
+import 'utils/log.dart';
 
 // ─── FCM background handler ─────────────────────────────────────────────────
 // Must be a top-level function — it runs in a separate Dart isolate when the
@@ -33,7 +35,7 @@ import 'viewmodels/verification_config_viewmodel.dart';
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // Firebase must be re-initialised in the background isolate.
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  debugPrint('FCM background message: ${message.messageId}');
+  logDebug('FCM background message: ${message.messageId}');
   // The OS notification tray handles display.
   // Any local-state updates (badge counts, etc.) can be done here.
 }
@@ -44,6 +46,9 @@ void main() async {
 
   // A release build without an https API_BASE_URL stops here, not at first use.
   resolveBaseUrl();
+
+  // Before anything reads a token.
+  await clearStorageAfterReinstall(appSecureStorage);
 
   try {
     await Firebase.initializeApp(
@@ -95,7 +100,7 @@ void main() async {
     unawaited(
       LocalNotifications.instance
           .init(onTap: (data) => appRouter.go(routeForMessage(data)))
-          .catchError((Object e) => debugPrint('Local notifications init: $e')),
+          .catchError((Object e) => logDebug('Local notifications init: $e')),
     );
   }
 
@@ -115,7 +120,7 @@ Future<void> _requestNotificationPermission() async {
     badge: true,
     sound: true,
   );
-  debugPrint('FCM permission: ${settings.authorizationStatus}');
+  logDebug('FCM permission: ${settings.authorizationStatus}');
 }
 
 // ─── Root widget ─────────────────────────────────────────────────────────────
@@ -157,7 +162,7 @@ class _ThAppState extends ConsumerState<ThApp> {
         const Duration(seconds: 10),
       );
     } catch (e) {
-      debugPrint('FCM registration on launch failed: $e');
+      logDebug('FCM registration on launch failed: $e');
     }
   }
 
@@ -165,20 +170,20 @@ class _ThAppState extends ConsumerState<ThApp> {
     // FID registration/rotation — register() (launch + post-login) and FCM
     // itself emit the installation id here. Always sync it to the backend.
     FirebaseMessaging.instance.onRegistered.listen((newToken) async {
-      debugPrint('FCM token refreshed');
+      logDebug('FCM token refreshed');
       final repo = ref.read(authRepositoryProvider);
       await repo.registerDeviceToken(newToken);
     });
 
     // Foreground messages — the app is open and active.
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      debugPrint('FCM foreground: ${message.notification?.title}');
+      logDebug('FCM foreground: ${message.notification?.title}');
       _handleForegroundMessage(message);
     });
 
     // User tapped a notification while the app was backgrounded (not terminated).
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      debugPrint('FCM tapped (backgrounded): ${message.data}');
+      logDebug('FCM tapped (backgrounded): ${message.data}');
       if (!mounted) return;
       _recordNotification(message);
       _applyDataSideEffects(message);
@@ -252,12 +257,15 @@ class _ThAppState extends ConsumerState<ThApp> {
     final title = notification?.title ?? 'TradieHunter';
     final body = notification?.body ?? '';
     final permitted = await LocalNotifications.instance.isPermitted();
+    if (!mounted) return;
+    final profile = ref.read(profileViewModelProvider).profile;
     final shown =
         permitted &&
         await LocalNotifications.instance.show(
           title: title,
           body: body,
           data: message.data,
+          availableTradie: profile?['role'] == 1 && profile?['online'] == true,
         );
     if (shown || !mounted) return;
 
