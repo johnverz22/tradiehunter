@@ -94,7 +94,7 @@ Still to check on real devices (release build): screenshot block and app-switche
 
 ## Phase 6 — CI and repo hygiene
 Done when: a new high advisory or a committed secret fails the build.
-- [~] P6.1 (XC-02) Security job: gitleaks, `dotnet list package --vulnerable` (fail on output), `npm audit --audit-level=high` (after P1.2), OSV-Scanner, CodeQL; `permissions:` blocks; actions pinned to SHAs; `dependabot.yml`; branch protection on `main`. (Workflow, pinned SHAs, permissions, `dependabot.yml` and `.gitleaks.toml` written. First GitHub run: NuGet check failed on GHSA-fq9x-gv3c-8fxr and GHSA-47j5-f64q-w7xc, fixed by moving to 10.0.16, not yet re-run; the other security jobs passed. Parked: branch protection (owner, see OPERATIONS).)
+- [~] P6.1 (XC-02) Security job: gitleaks, `dotnet list package --vulnerable` (fail on output), `npm audit --audit-level=high` (after P1.2), OSV-Scanner, CodeQL; `permissions:` blocks; actions pinned to SHAs; `dependabot.yml`; branch protection on `main`. (Workflow, pinned SHAs, permissions, `dependabot.yml` and `.gitleaks.toml` written. CI green on `aa0cf2a`: all security jobs pass (gitleaks, NuGet, npm, OSV, CodeQL) after moving the Identity/OpenApi/JwtBearer/Bcl.Cryptography packages to 10.0.16. Parked: branch protection (owner, see OPERATIONS).)
 - [x] P6.2 (XC-01) Replace the three committed MCP configs with `*.example` files and ignore the real ones; remove the database tool auto-approval. (Five configs found, not three; all are now `*.example` and ignored. `opencode.json` stays: it asks before acting and has no database server.)
 
 ## Verification
