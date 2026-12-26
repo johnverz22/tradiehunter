@@ -40,6 +40,9 @@ backend/client_secret*.json
 mobile/.env.json
 backend/appsettings.Development.json
 
+# Production secrets mounted by docker-compose.prod.yml
+secrets/
+
 # Playwright artifacts
 web/**/test-results/
 web/**/playwright-report/

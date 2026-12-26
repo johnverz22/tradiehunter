@@ -29,13 +29,17 @@ public class OfferTimeoutJob
     // The system user ID used when performing automated status transitions.
     internal const string SystemUserId = "system";
 
+    private readonly JobGroupPruner? _pruner;
+
     public OfferTimeoutJob(
         FixoDbContext context,
         IMatchingService matching,
         IHubContext<JobHub> jobHub,
         INotificationService notifications,
-        ILogger<OfferTimeoutJob> logger)
+        ILogger<OfferTimeoutJob> logger,
+        JobGroupPruner? pruner = null)
     {
+        _pruner        = pruner;
         _context       = context;
         _matching      = matching;
         _jobHub        = jobHub;
@@ -89,6 +93,7 @@ public class OfferTimeoutJob
             .SendAsync("OfferLifecycleEvent", payload);
         await _jobHub.Clients.User(offer.TradieId)
             .SendAsync("OfferLifecycleEvent", payload);
+        if (_pruner != null) await _pruner.PruneAsync(offer.JobId);
 
         var data = new Dictionary<string, string>
         {

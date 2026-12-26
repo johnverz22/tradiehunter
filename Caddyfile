@@ -1,0 +1,43 @@
+# Production reverse proxy (docker-compose.prod.yml). Certificates are automatic.
+{
+	log default {
+		# Hub URLs carry the JWT as ?access_token=; keep it out of error logs.
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					replace access_token REDACTED
+				}
+			}
+		}
+	}
+}
+
+{$API_DOMAIN} {
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					replace access_token REDACTED
+				}
+			}
+		}
+	}
+	# The API sets its own security headers.
+	reverse_proxy api:8080
+}
+
+{$ADMIN_DOMAIN} {
+	header {
+		# style-src needs 'unsafe-inline' for React style attributes.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$BLOB_ORIGIN}; font-src 'self'; connect-src 'self' https://{$API_DOMAIN} wss://{$API_DOMAIN}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	reverse_proxy web:8080
+}

@@ -9,6 +9,8 @@ const API_BASE_URL = (
 const api = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true, // Send cookies with every request
+  // The API refuses cookie-authenticated unsafe requests without this header (CSRF).
+  headers: { 'X-Requested-With': 'XMLHttpRequest' },
 });
 
 api.interceptors.response.use(

@@ -27,7 +27,7 @@ Deploys the .NET 10 API, React admin web app, PostgreSQL+PostGIS and Redis on a 
 **Trial caveats:**
 - Hangfire jobs (offer timeouts, reminders, payout batches) only run while the VM is on.
 - Firebase Spark is free but still Google — acceptable since push isn't "Google sign-in". If even that must go, `FirebaseApp.Create` in `Program.cs` needs a config-gated skip first.
-- `AdminSeed`/`DemoSeed` passwords in `appsettings.json` are dev defaults — override `AdminSeed__Password` in `.env` for the trial.
+- `appsettings.json` ships no passwords: set `ADMIN_SEED_PASSWORD` in `.env` for the first boot.
 - Take a nightly `pg_dump` off-box (cron → Blob storage) before real users.
 
 ## Architecture
@@ -35,7 +35,7 @@ Deploys the .NET 10 API, React admin web app, PostgreSQL+PostGIS and Redis on a 
 ```
 GoDaddy DNS
   api.tradiehunter.com ──► VM public IP :443 ──► Caddy ──► api:8080   (.NET API + SignalR + Hangfire)
-  admin.tradiehunter.com ─► VM public IP :443 ──► Caddy ──► web:80    (React admin static build)
+  admin.tradiehunter.com ─► VM public IP :443 ──► Caddy ──► web:8080  (React admin static build)
                                                   │
                                           docker compose
                                             ├── db      (PostGIS 16, volume)
@@ -54,10 +54,8 @@ Mobile (Flutter) is **not** deployed — it runs on devices and points at `API_B
 
 ## Known repo constraints
 
-- `backend/Dockerfile` is a **dev** image (`dotnet watch`, source mount). You must create a production Dockerfile first (§3).
-- `web/Dockerfile` is a **dev** Vite server. The web app builds to static files (`dist/`) that Caddy/nginx serves (§3).
-- The API does **not** run EF migrations on startup — apply them manually (§7).
-- `docker-compose.yml` is dev-oriented (dev Dockerfiles, Azurite, MailHog, source bind mounts). Deploy with a **production override file**, not the dev compose (§4).
+- `docker-compose.yml` is for development only (dev Dockerfiles, Azurite, MailHog, source mounts, seeded demo accounts). Production uses `docker-compose.prod.yml` **on its own**: never pass both with `-f`.
+- The API does **not** run EF migrations on startup — apply them with the `migrate` service (§5).
 
 ## 1. Provision the VM
 
@@ -98,191 +96,51 @@ GoDaddy → `tradiehunter.com` → **DNS** → **Add New Record**:
 - These are plain `A` records — no CNAME/ALIAS problem, unlike the apex.
 - Don't touch existing MX/SPF/email records.
 
-## 3. Production Dockerfiles (create before deploying)
+## 3. Production files (committed)
 
-The committed Dockerfiles are dev-only. Add these two files (they can live next to the dev ones):
+| File | Purpose |
+|---|---|
+| `docker-compose.prod.yml` | db, redis (password), api, web, caddy, one-off `migrate`. Only Caddy publishes ports (80, 443). |
+| `backend/Dockerfile.prod` | Published API, runs as a non-root user. |
+| `web/Dockerfile.prod`, `web/nginx.conf` | Static build on `nginx-unprivileged` (port 8080). `VITE_API_URL` is baked in from `API_DOMAIN`. |
+| `Caddyfile` | TLS, admin security headers and CSP, `access_token` redaction in logs. |
+| `.env.prod.example` | Every value the stack reads. |
 
-**`backend/Dockerfile.prod`** — multi-stage publish:
-
-```dockerfile
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-WORKDIR /src
-COPY *.csproj ./
-RUN dotnet restore
-COPY . .
-RUN dotnet publish -c Release -o /app
-
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
-WORKDIR /app
-COPY --from=build /app .
-ENV ASPNETCORE_URLS=http://+:8080
-EXPOSE 8080
-ENTRYPOINT ["dotnet", "FixoApi.dll"]
-```
-
-**`web/Dockerfile.prod`** — build static assets, serve with nginx:
-
-```dockerfile
-FROM node:20-alpine AS build
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-COPY . .
-ARG VITE_API_URL
-ENV VITE_API_URL=$VITE_API_URL
-RUN npm run build
-
-FROM nginx:alpine
-COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80
-```
-
-(`VITE_API_URL` is baked in at build time — pass `https://api.tradiehunter.com/api` as a build arg.)
-
-## 4. Production compose override
-
-Create `docker-compose.prod.yml` at repo root. It reuses the dev compose's `db`/`redis` but replaces `api`/`web` and drops dev-only services:
-
-```yaml
-services:
-  api:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile.prod
-    restart: unless-stopped
-    environment:
-      ASPNETCORE_ENVIRONMENT: Production
-      ASPNETCORE_URLS: "http://+:8080"
-      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=${POSTGRES_DB:-fixo};Username=${POSTGRES_USER:-fixo};Password=${POSTGRES_PASSWORD:?set in .env}"
-      ConnectionStrings__Redis: "redis:6379"
-      Jwt__Secret: ${JWT_SECRET:?set in .env}
-      Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
-      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
-      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-sa.json
-      AddressResolution__Provider: Linz
-      AddressResolution__Linz__ApiKey: ${LINZ_API_KEY:-}
-      AzureBlob__ServiceUrl: ${AZUREBLOB_SERVICEURL}
-      AzureBlob__AccountName: ${AZUREBLOB_ACCOUNT}
-      AzureBlob__AccountKey: ${AZUREBLOB_KEY}
-      AzureBlob__PhotosContainer: th-photos
-      AzureBlob__CredentialsContainer: th-credentials
-      AzureBlob__PaymentsContainer: th-payments
-      AzureBlob__DisputesContainer: th-disputes
-      Cors__AllowedOrigins__0: https://admin.tradiehunter.com
-      Brand__FrontendBaseUrl: https://admin.tradiehunter.com
-      DemoSeed__Enabled: "false"
-      AdminSeed__Password: ${ADMIN_SEED_PASSWORD:?set a strong password in .env}
-      DemoSeed__Password: ${DEMO_SEED_PASSWORD:-Demo1!TH}
-      EmailSender__Host: ${SMTP_HOST}
-      EmailSender__Port: ${SMTP_PORT:-587}
-      EmailSender__Username: ${SMTP_USER}
-      EmailSender__Password: ${SMTP_PASS}
-      EmailSender__TlsMode: StartTls
-      EmailSender__SandboxMode: "false"
-      EmailSender__UseTemplates: "true"
-      # Trial: set EMAIL_OTP_ONLY=true in .env — only sign-up/login OTP emails send;
-      # everything else is in-app + push (backend/Services/OtpOnlyEmailSender.cs).
-      EmailSender__OtpOnly: ${EMAIL_OTP_ONLY:-false}
-      EmailSender__FromEmail: noreply@tradiehunter.com
-      EmailSender__MailDomain: tradiehunter.com
-      EmailSender__BounceAddress: bounces@tradiehunter.com
-    volumes:
-      - firebase-sa:/run/secrets:ro
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    # no source bind-mount — production image is self-contained
-
-  web:
-    build:
-      context: ./web
-      dockerfile: Dockerfile.prod
-      args:
-        VITE_API_URL: https://api.tradiehunter.com/api
-    restart: unless-stopped
-    depends_on:
-      - api
-
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - api
-      - web
-
-volumes:
-  firebase-sa:
-  caddy_data:
-  caddy_config:
-```
-
-Deploy with both files:
+## 4. Environment and secrets
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+cp .env.prod.example .env && chmod 600 .env      # fill it in
+mkdir -p secrets                                  # git-ignored
+# copy the Firebase service-account JSON to secrets/firebase-sa.json, then let the
+# API's non-root user (group of $APP_UID in the aspnet image, 1654) read it:
+sudo chown root:1654 secrets/firebase-sa.json && sudo chmod 640 secrets/firebase-sa.json
 ```
 
-## 5. Caddyfile (automatic HTTPS)
+Generate passwords and `JWT_SECRET` fresh (`openssl rand -hex 32`); never reuse dev values. Create the real Azure Blob Storage account and the containers `th-photos`, `th-credentials`, `th-payments`, `th-disputes` first. Uploading malware scanning is a Defender for Storage setting on that account.
 
-```caddy
-api.tradiehunter.com {
-    reverse_proxy api:8080
-}
-
-admin.tradiehunter.com {
-    reverse_proxy web:80
-}
-```
-
-Caddy obtains and renews Let's Encrypt certificates automatically once DNS resolves. First boot may take a minute while it validates.
-
-## 6. Environment file
-
-On the VM, create `.env` (chmod 600, never commit — it's already gitignored):
+## 5. Deploy and migrate
 
 ```bash
-POSTGRES_USER=fixo
-POSTGRES_PASSWORD=<strong random>
-POSTGRES_DB=fixo
-JWT_SECRET=<strong random, 64+ chars>
-# Optional — omit entirely to disable Google sign-in (trial):
-# GOOGLE_CLIENT_ID=<web OAuth client id>
-FIREBASE_PROJECT_ID=<project id>
-LINZ_API_KEY=<key>
-AZUREBLOB_SERVICEURL=https://<account>.blob.core.windows.net
-AZUREBLOB_ACCOUNT=<account>
-AZUREBLOB_KEY=<key>
-SMTP_HOST=<relay host>
-SMTP_PORT=587
-SMTP_USER=<user>
-SMTP_PASS=<pass>
-EMAIL_OTP_ONLY=true
-ADMIN_SEED_PASSWORD=<strong random — appsettings.json ships a dev default>
+alias prod='docker compose -f docker-compose.prod.yml'
+prod config --quiet                      # fails on any missing value
+prod up -d db redis
+prod run --rm --build migrate            # take a pg_dump first when the database has data
+prod up -d --build
 ```
 
-Put the Firebase service-account JSON at a path mounted to `/run/secrets/firebase-sa.json` (e.g. `./secrets/firebase-sa.json` via a bind mount — adjust the volume in the override to match).
+After the first boot, remove `ADMIN_SEED_PASSWORD` from `.env`.
 
-**Before first boot:** create the real Azure Blob Storage account + containers (`th-photos`, `th-credentials`, `th-payments`, `th-disputes`). The API creates containers lazily, but the account and key must be real.
+Moving a VM that ran the old `-f` layering: the `fixo-pgdata` and `fixo-redisdata` volumes are reused, so `POSTGRES_PASSWORD` must match the password the database was created with. Stop the old stack first (`docker compose down`, without `-v`).
 
-## 7. Database migrations
+## 6. Caddy and certificates
 
-The API does not auto-migrate. After first deploy:
+Caddy obtains and renews Let's Encrypt certificates once DNS resolves. It has the fixed address `172.30.0.250`, which is the only proxy the API believes for client IP and scheme. If that subnet clashes with the host network, change it in both places in the compose file.
 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml \
-  run --rm --entrypoint /bin/bash api -c "dotnet ef database update"
-```
+## 7. Backups and firewall
 
-(dotnet-ef isn't in the runtime image — either add `dotnet tool install -g dotnet-ef` in a one-off SDK container pointed at the prod DB, or run migrations from CI. Take a `pg_dump` backup first.)
+- Nightly, off the box: `docker compose -f docker-compose.prod.yml exec -T db pg_dump -U fixo fixo | gzip > fixo-$(date +%F).sql.gz`, then upload to Blob storage. Restore one before trusting it.
+- Keep the `fixo-dpkeys` volume: losing it signs staff out and breaks pending invites.
+- NSG inbound: 22 (your IP only), 80, 443. Nothing else.
 
 ## 8. Verification checklist
 
@@ -293,7 +151,12 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml \
 - [ ] Photo upload/download works against real Blob storage
 - [ ] Email sends via SMTP relay
 - [ ] Hangfire dashboard `/hangfire` loads for Superadmin only
-- [ ] `docker compose ps` shows api/web/db/redis/caddy all healthy after a VM reboot (`restart: unless-stopped`)
+- [ ] `docker compose -f docker-compose.prod.yml ps` shows api/web/db/redis/caddy running after a VM reboot, and only caddy has published ports
+- [ ] `curl -I https://admin.tradiehunter.com` shows `content-security-policy`, `strict-transport-security` and `x-frame-options`
+- [ ] The browser console shows no CSP violations on photo, receipt and credential screens
+- [ ] A scan from outside shows only 22, 80, 443
+- [ ] Bank account details in the admin Settings page are real, not the `00-0000-0000000-00` placeholder
+- [ ] The last `pg_dump` restores
 
 ## 9. Cost control & caveats
 

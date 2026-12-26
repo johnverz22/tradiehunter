@@ -18,7 +18,11 @@ export const useUserRealtime = () => {
 
   useEffect(() => {
     const connection = new signalR.HubConnectionBuilder()
-      .withUrl(HUB_URL, { withCredentials: true })
+      .withUrl(HUB_URL, {
+        withCredentials: true,
+        // The API refuses cookie-authenticated POSTs (the hub negotiate) without it.
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      })
       .withAutomaticReconnect()
       .build();
 

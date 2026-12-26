@@ -26,16 +26,20 @@ public class ChatHub : Hub
     private readonly ILogger<ChatHub> _logger;
     private readonly HubConnectionRegistry? _hubRegistry;
 
+    private readonly ChatRateLimiter? _rateLimiter;
+
     public ChatHub(
         IChatService chatService,
         ILogger<ChatHub> logger,
         IConnectionMultiplexer? redis = null,
-        HubConnectionRegistry? hubRegistry = null)
+        HubConnectionRegistry? hubRegistry = null,
+        ChatRateLimiter? rateLimiter = null)
     {
         _chatService = chatService;
         _logger      = logger;
         _redis       = redis;
         _hubRegistry = hubRegistry;
+        _rateLimiter = rateLimiter;
     }
 
     /// <summary>
@@ -101,6 +105,11 @@ public class ChatHub : Hub
 
         var userId = Context.UserIdentifier;
         if (userId == null) return null;
+
+        if (_rateLimiter?.TryAcquire(userId) == false)
+        {
+            throw new HubException("You are sending messages too quickly. Wait a moment and try again.");
+        }
 
         if (!await _chatService.IsParticipantAsync(id, userId))
         {

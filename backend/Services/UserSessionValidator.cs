@@ -34,6 +34,9 @@ public sealed class HubConnectionRegistry
         }
     }
 
+    public IReadOnlyCollection<string> ConnectionIds(string userId) =>
+        _byUser.TryGetValue(userId, out var conns) ? conns.Keys.ToArray() : [];
+
     public void AbortUser(string userId)
     {
         if (!_byUser.TryRemove(userId, out var conns)) return;

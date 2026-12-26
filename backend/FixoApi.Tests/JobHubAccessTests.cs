@@ -68,6 +68,38 @@ public class JobHubAccessTests
         Assert.False(await JobHub.CanJoinAsync(db, id, "tradie-2", isStaff: false));
     }
 
+    [Theory]
+    [InlineData(OfferResponse.Pending, true)]
+    [InlineData(OfferResponse.Declined, false)]
+    [InlineData(OfferResponse.TimedOut, false)]
+    [InlineData(OfferResponse.Withdrawn, false)]
+    [InlineData(OfferResponse.Superseded, false)]
+    [InlineData(OfferResponse.JobClosed, false)]
+    [InlineData(OfferResponse.Accepted, false)] // accepted but no longer the matched tradie
+    public async Task OfferHolder_CanJoinOnlyWhileTheOfferIsLive(OfferResponse response, bool expected)
+    {
+        await using var db = MakeDb();
+        var id = await SeedJobAsync(db);
+        db.JobOffers.Add(new JobOffer { JobId = id, TradieId = "tradie-2", Response = response });
+        await db.SaveChangesAsync();
+
+        Assert.Equal(expected, await JobHub.CanJoinAsync(db, id, "tradie-2", isStaff: false));
+    }
+
+    [Theory]
+    [InlineData(QuoteStatus.Submitted, true)]
+    [InlineData(QuoteStatus.Declined, false)]
+    public async Task QuotingTradie_CanJoinOnlyWhileTheQuoteIsOpen(QuoteStatus status, bool expected)
+    {
+        await using var db = MakeDb();
+        var id = await SeedJobAsync(db);
+        db.JobOffers.Add(new JobOffer { JobId = id, TradieId = "tradie-2", Response = OfferResponse.Accepted });
+        db.Quotes.Add(new Quote { JobId = id, TradieId = "tradie-2", Status = status });
+        await db.SaveChangesAsync();
+
+        Assert.Equal(expected, await JobHub.CanJoinAsync(db, id, "tradie-2", isStaff: false));
+    }
+
     [Fact]
     public async Task UnknownJob_IsRejected_EvenForStaff()
     {

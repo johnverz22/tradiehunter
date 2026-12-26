@@ -1,0 +1,9 @@
+# Copy to key.properties (git-ignored) and fill in. Keep the keystore and passwords backed up
+# somewhere safe: without them you cannot ship an update signed with the same key.
+# Create a keystore:
+#   keytool -genkeypair -v -keystore upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+# storeFile is relative to mobile/android/.
+storeFile=upload-keystore.jks
+storePassword=
+keyAlias=upload
+keyPassword=

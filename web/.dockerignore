@@ -1,0 +1,17 @@
+# This build context does not read the root .dockerignore.
+# Local env files are excluded so only build args reach the bundle.
+.env
+.env.*
+*.local
+
+node_modules/
+dist/
+dist-ssr/
+.vite/
+.probe/
+test-results/
+playwright-report/
+e2e/.auth/
+.vscode/
+.idea/
+.DS_Store

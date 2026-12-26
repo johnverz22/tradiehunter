@@ -38,6 +38,8 @@ FirebaseApp.Create(new AppOptions
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<HubConnectionRegistry>();
+builder.Services.AddSingleton<ChatRateLimiter>();
+builder.Services.AddScoped<JobGroupPruner>();
 builder.Services.AddSingleton<UserSessionValidator>();
 builder.Services.AddSwaggerGen();
 builder.Services.Configure<FixoApi.Options.AddressResolutionOptions>(builder.Configuration.GetSection("AddressResolution"));
@@ -132,6 +134,12 @@ if (string.IsNullOrWhiteSpace(secret))
 if (Encoding.UTF8.GetByteCount(secret) < 32 || secret.StartsWith("GOCSPX-", StringComparison.Ordinal))
     throw new InvalidOperationException("Jwt:Secret must be at least 32 bytes and must not use a GOCSPX- OAuth secret.");
 
+// Over plain http (local dev / Playwright e2e) browsers refuse to store a
+// `Secure` + `__Host-` prefixed cookie at all, so in Development we fall
+// back to a plain name and SameAsRequest. Production keeps the hardened
+// cookie. If you rename, update the QA docs that mention __Host-th-admin.
+var adminCookieName = builder.Environment.IsDevelopment() ? "th-admin" : "__Host-th-admin";
+
 builder.Services.AddAuthentication(options =>
 {
     // The default scheme is still JWT Bearer so mobile continues to work
@@ -141,12 +149,8 @@ builder.Services.AddAuthentication(options =>
 })
 .AddCookie("AdminCookie", options =>
 {
-    // Over plain http (local dev / Playwright e2e) browsers refuse to store a
-    // `Secure` + `__Host-` prefixed cookie at all, so in Development we fall
-    // back to a plain name and SameAsRequest. Production keeps the hardened
-    // cookie. If you rename, update the QA docs that mention __Host-th-admin.
     var isDev = builder.Environment.IsDevelopment();
-    options.Cookie.Name        = isDev ? "th-admin" : "__Host-th-admin";
+    options.Cookie.Name        = adminCookieName;
     options.Cookie.HttpOnly    = true;
     options.Cookie.SecurePolicy = isDev ? CookieSecurePolicy.SameAsRequest
                                         : CookieSecurePolicy.Always;
@@ -495,6 +499,8 @@ app.UseHttpsRedirection();
 app.UseCors("WebClients");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<FixoApi.Middleware.CookieCsrfMiddleware>(adminCookieName);
+app.UseMiddleware<FixoApi.Middleware.HubOriginMiddleware>((object)corsOrigins);
 app.UseRateLimiter();
 app.UseMiddleware<FixoApi.Middleware.ConcurrencyConflictMiddleware>();
 app.MapControllers();

@@ -86,6 +86,7 @@ services:
       RateLimits__RefreshPerMinute: ${RATE_LIMIT_REFRESH_PER_MINUTE:-600}
       RateLimits__UploadsPerMinute: ${RATE_LIMIT_UPLOADS_PER_MINUTE:-600}
       RateLimits__PerEmailPer15Minutes: ${RATE_LIMIT_PER_EMAIL:-1000}
+      RateLimits__ChatMessagesPerMinute: ${RATE_LIMIT_CHAT_PER_MINUTE:-600}
       DataProtection__KeysPath: /keys
       AdminSeed__Password: ${ADMIN_SEED_PASSWORD:-Admin1!TH}
       DemoSeed__Enabled: "true"

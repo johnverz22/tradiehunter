@@ -23,7 +23,7 @@ namespace FixoApi.Hubs;
 ///
 /// Client → Server methods:
 ///   • JoinJobGroup(jobId) — client subscribes to a specific job's updates
-///     (authorised: homeowner, matched/offered tradie, staff)
+///     (authorised: homeowner, matched tradie, tradie with a live offer, staff)
 ///   • LeaveJobGroup(jobId)
 ///
 /// Staff connections are added to <see cref="StaffGroup"/> automatically.
@@ -59,7 +59,7 @@ public class JobHub : Hub
     /// <summary>
     /// Called by clients to subscribe to updates for a specific job.
     /// Group name: "job-{jobId}". Only the job's homeowner, its matched
-    /// tradie, a tradie holding an offer on it, or staff may join; anyone else
+    /// tradie, a tradie holding a live offer on it, or staff may join; anyone else
     /// gets a <see cref="HubException"/> (same rule shape as ChatHub.JoinJob).
     /// </summary>
     public async Task JoinJobGroup(string jobId)
@@ -84,7 +84,7 @@ public class JobHub : Hub
 
     /// <summary>
     /// Group-membership rule for <see cref="JoinJobGroup"/>: homeowner, matched
-    /// tradie, any tradie with an offer on the job, or staff.
+    /// tradie, a tradie whose offer is pending or whose quote is awaiting an answer, or staff.
     /// </summary>
     public static async Task<bool> CanJoinAsync(
         FixoDbContext context, int jobId, string userId, bool isStaff)
@@ -99,9 +99,15 @@ public class JobHub : Hub
         if (isStaff) return true;
         if (job.HomeownerId == userId || job.MatchedTradieId == userId) return true;
 
-        return await context.JobOffers
-            .AsNoTracking()
-            .AnyAsync(o => o.JobId == jobId && o.TradieId == userId);
+        // A declined, expired or withdrawn offer gives no claim. An accepted one counts only
+        // while the quote it produced is open; after that the matched tradie rule applies.
+        var offers = context.JobOffers.AsNoTracking()
+            .Where(o => o.JobId == jobId && o.TradieId == userId);
+        if (await offers.AnyAsync(o => o.Response == OfferResponse.Pending)) return true;
+
+        return await offers.AnyAsync(o => o.Response == OfferResponse.Accepted)
+            && await context.Quotes.AsNoTracking().AnyAsync(q =>
+                q.JobId == jobId && q.TradieId == userId && q.Status == QuoteStatus.Submitted);
     }
 
     /// <summary>Called by clients to unsubscribe from a job's updates.</summary>

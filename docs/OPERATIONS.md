@@ -56,3 +56,11 @@ Project `fixo-dev-75df4`; Flutter package `fixo`; Android/iOS bundle ID `com.tra
 Google login failures: `503 google_not_configured` = the API container has no `GOOGLE_CLIENT_ID` (set it in the root `.env`; compose maps it to `Authentication__Google__ClientId`); `401 invalid_google_token` = the token audience differs from that client ID (mobile `GOOGLE_CLIENT_ID` must be the same web client). A Google account that quit at role select resumes it on the next Google login (fresh `registrationToken`). Password login on a Google-only account returns `401 use_google_sign_in`.
 
 Checks worth re-confirming in code (the old guide listed them as to-do while the features ship): `GoogleSignIn` uses the web `serverClientId`; iOS `Info.plist` has the `REVERSED_CLIENT_ID` URL scheme; Google token validation sets the audience, requires `EmailVerified` and rejects inactive users.
+
+## 3. Mobile release builds
+
+- **Android signing:** copy `mobile/android/key.properties.example` to `key.properties` and fill it in (both it and the keystore are git-ignored; back them up off the machine). A release build fails without it. Debug and profile builds need nothing.
+- **API address:** `API_BASE_URL` must be `https` or the release app stops at startup. Cleartext http works in debug and profile builds only.
+- **After the first signed build:** add the release SHA-1 and SHA-256 (and the Play app-signing ones, if Play signs) to the Android app in Firebase, download `google-services.json` again, and remove or restrict registrations for old app IDs. Check that mobile `GOOGLE_CLIENT_ID` equals the API's.
+- **Verify:** `apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk` shows the release key. R8 is on, so smoke-test push, local notifications, Google sign-in and uploads on a release build.
+- **iOS push:** Debug and Profile use the APNs `development` environment, Release uses `production` (`APS_ENVIRONMENT` in the Xcode project). Test push on a TestFlight build.

@@ -1,0 +1,20 @@
+# This build context does not read the root .dockerignore.
+# Local secrets must never be copied into an image.
+.env
+.env.*
+appsettings.Development.json
+appsettings.Local.json
+firebase-service-account.json
+client_secret*.json
+**/*.pfx
+**/*.pem
+**/*.key
+
+**/bin/
+**/obj/
+**/*.user
+FixoApi.Tests/
+.vs/
+.vscode/
+.idea/
+.DS_Store

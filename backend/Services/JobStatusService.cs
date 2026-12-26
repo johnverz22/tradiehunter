@@ -33,6 +33,7 @@ public class JobStatusService : IJobStatusService
     private readonly INotificationService _notifications;
     private readonly BrandOptions _brand;
     private readonly ICancellationFeeService? _cancellationFee;
+    private readonly JobGroupPruner? _pruner;
 
     public JobStatusService(
         FixoDbContext context,
@@ -46,8 +47,10 @@ public class JobStatusService : IJobStatusService
         IServiceProvider serviceProvider,
         INotificationService notifications,
         IOptions<BrandOptions> brandOptions,
-        ICancellationFeeService? cancellationFee = null)
+        ICancellationFeeService? cancellationFee = null,
+        JobGroupPruner? pruner = null)
     {
+        _pruner = pruner;
         _context = context;
         _jobHub = jobHub;
         _push = push;
@@ -286,6 +289,8 @@ public class JobStatusService : IJobStatusService
 
         // Determine if the actor is a tradie for address privacy (P5-01)
         var isTradieActor = actorRole == UserRole.Tradie;
+        if (_pruner != null) await _pruner.PruneAsync(job.Id);
+
         return MapToDto(job, await CategoryTree.LoadAsync(_context), isTradieActor);
     }
 
@@ -680,6 +685,8 @@ public class JobStatusService : IJobStatusService
             }
         }
 
+        if (_pruner != null) await _pruner.PruneAsync(job.Id);
+
         return MapToDto(job, await CategoryTree.LoadAsync(_context));
     }
 
@@ -777,6 +784,8 @@ public class JobStatusService : IJobStatusService
         {
             _logger.LogError(ex, "Could not enqueue re-match for job {JobId} after tradie cancellation.", job.Id);
         }
+
+        if (_pruner != null) await _pruner.PruneAsync(job.Id, cancellingTradieId);
 
         return MapToDto(job, await CategoryTree.LoadAsync(_context));
     }
@@ -944,8 +953,11 @@ public class JobStatusService : IJobStatusService
             else
             {
                 // Revert to Requested to allow reassignment
+                var noShowTradieId = job.MatchedTradieId;
                 job.MatchedTradieId = null;
-                return await TransitionAsync(jobId, JobStatus.Requested, userId, actorRole, ReasonCode.tradie_no_show);
+                var reopened = await TransitionAsync(jobId, JobStatus.Requested, userId, actorRole, ReasonCode.tradie_no_show);
+                if (_pruner != null) await _pruner.PruneAsync(jobId, noShowTradieId);
+                return reopened;
             }
         }
         else if (actorRole == UserRole.Tradie)

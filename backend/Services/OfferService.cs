@@ -42,6 +42,7 @@ public class OfferService
     private readonly ILogger<OfferService> _logger;
     private readonly ITradiePresenceService? _presence;
     private readonly IMatchingService? _matching;
+    private readonly JobGroupPruner? _pruner;
     private readonly double _radiusKm;
 
     public OfferService(
@@ -54,9 +55,11 @@ public class OfferService
         ILogger<OfferService> logger,
         ITradiePresenceService? presence = null,
         IConfiguration? config = null,
-        IMatchingService? matching = null)
+        IMatchingService? matching = null,
+        JobGroupPruner? pruner = null)
     {
         _matching = matching;
+        _pruner = pruner;
         _context = context;
         _jobStatusService = jobStatusService;
         _jobHub = jobHub;
@@ -491,6 +494,7 @@ public class OfferService
         };
         await _jobHub.Clients.Group(JobHub.GroupName(jobId)).SendAsync("OfferLifecycleEvent", lifecycle);
         await _jobHub.Clients.User(tradieId).SendAsync("OfferLifecycleEvent", lifecycle);
+        if (_pruner != null) await _pruner.PruneAsync(jobId);
 
         await _notifications.NotifyAsync(
             NotificationEvents.OfferDeclined,
@@ -553,6 +557,7 @@ public class OfferService
         };
         await _jobHub.Clients.Group(JobHub.GroupName(jobId)).SendAsync("OfferLifecycleEvent", lifecycle);
         await _jobHub.Clients.User(offer.TradieId).SendAsync("OfferLifecycleEvent", lifecycle);
+        if (_pruner != null) await _pruner.PruneAsync(jobId);
 
         var data = new Dictionary<string, string>
         {

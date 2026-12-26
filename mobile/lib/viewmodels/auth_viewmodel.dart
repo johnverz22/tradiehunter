@@ -25,44 +25,49 @@ export '../repositories/auth_repository.dart'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-/// Returns the API base URL, rewriting localhost → 10.0.2.2 on Android
-/// emulators so a single .env.json works everywhere.
+/// Returns the API base URL for Dio and the SignalR hubs.
 ///
-/// Use this anywhere you need a raw URL string (e.g. SignalR hub connections).
-/// Dio already applies the same rewrite internally via [dioProvider].
-String resolveBaseUrl() {
-  const configured = String.fromEnvironment(
+/// Debug and profile builds rewrite localhost → 10.0.2.2 on Android emulators,
+/// so a single .env.json works everywhere:
+///   iOS Simulator   → localhost resolves to the Mac host directly.
+///   Android Emul.   → rewritten to 10.0.2.2.
+///   Physical device → set API_BASE_URL to your LAN IP (e.g. http://192.168.1.x:5000).
+///
+/// Release builds require an https API_BASE_URL and are never rewritten.
+String resolveBaseUrl() => baseUrlFor(
+  // Injected via --dart-define-from-file=.env.json.
+  const String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'http://localhost:5000',
-  );
-  if (!kIsWeb && Platform.isAndroid) {
-    return configured
-        .replaceFirst('localhost', '10.0.2.2')
-        .replaceFirst('127.0.0.1', '10.0.2.2');
+  ),
+  release: kReleaseMode,
+  android: !kIsWeb && Platform.isAndroid,
+);
+
+/// The rule behind [resolveBaseUrl], with the build facts passed in.
+@visibleForTesting
+String baseUrlFor(
+  String configured, {
+  required bool release,
+  required bool android,
+}) {
+  if (release) {
+    final uri = Uri.tryParse(configured);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      throw StateError('Release builds need an https API_BASE_URL.');
+    }
+    return configured;
   }
-  return configured;
+  if (!android) return configured;
+  return configured
+      .replaceFirst('localhost', '10.0.2.2')
+      .replaceFirst('127.0.0.1', '10.0.2.2');
 }
 
 // ─── Providers ────────────────────────────────────────────────────────────────
 
 final dioProvider = Provider<Dio>((ref) {
-  // API_BASE_URL is injected via --dart-define-from-file=.env.json.
-  // Use http://localhost:5000 in .env.json for all platforms:
-  //   iOS Simulator  → localhost resolves to the Mac host directly.
-  //   Android Emul.  → localhost is auto-rewritten to 10.0.2.2 below.
-  //   Physical device → set API_BASE_URL to your LAN IP (e.g. http://192.168.1.x:5000).
-  const configuredUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://localhost:5000',
-  );
-
-  // Android emulator uses 10.0.2.2 as the loopback alias for the host machine.
-  // Transparently rewrite so a single .env.json works for both simulators.
-  final baseUrl = (!kIsWeb && Platform.isAndroid)
-      ? configuredUrl
-            .replaceFirst('localhost', '10.0.2.2')
-            .replaceFirst('127.0.0.1', '10.0.2.2')
-      : configuredUrl;
+  final baseUrl = resolveBaseUrl();
 
   debugPrint('[Dio] baseUrl: $baseUrl');
 

@@ -1,0 +1,152 @@
+# TradieHunter — production stack. Standalone: never combine it with docker-compose.yml.
+#   cp .env.prod.example .env      # then fill it in
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Only Caddy publishes ports. Steps and checks: docs/RUNBOOK-AZURE.md.
+
+services:
+  db:
+    image: sogis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fixo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-fixo}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fixo}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set in .env}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?set in .env}
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-off: docker compose -f docker-compose.prod.yml run --rm --build migrate
+  migrate:
+    profiles: ["migrate"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+      target: migrate
+    environment:
+      ConnectionStrings__DefaultConnection: &db "Host=db;Port=5432;Database=${POSTGRES_DB:-fixo};Username=${POSTGRES_USER:-fixo};Password=${POSTGRES_PASSWORD:?set in .env}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+      target: runtime
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      AllowedHosts: ${API_DOMAIN:?set in .env}
+      DataProtection__KeysPath: /var/lib/tradiehunter/keys
+      # Client IP and https are believed only from Caddy.
+      ForwardedHeaders__KnownProxies__0: 172.30.0.250
+      # Both entries: appsettings.json lists two localhost origins.
+      Cors__AllowedOrigins__0: https://${ADMIN_DOMAIN:?set in .env}
+      Cors__AllowedOrigins__1: https://${ADMIN_DOMAIN:?set in .env}
+      ConnectionStrings__DefaultConnection: *db
+      ConnectionStrings__Redis: "redis:6379,password=${REDIS_PASSWORD:?set in .env}"
+      Jwt__Secret: ${JWT_SECRET:?set in .env}
+      Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?set in .env}
+      Firebase__ProjectId: ${FIREBASE_PROJECT_ID:?set in .env}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-sa.json
+      AddressResolution__Provider: Linz
+      AddressResolution__Linz__ApiKey: ${LINZ_API_KEY:-}
+      AzureBlob__ServiceUrl: ${AZUREBLOB_SERVICEURL:?set in .env}
+      AzureBlob__AccountName: ${AZUREBLOB_ACCOUNT:?set in .env}
+      AzureBlob__AccountKey: ${AZUREBLOB_KEY:?set in .env}
+      AzureBlob__PhotosContainer: th-photos
+      AzureBlob__CredentialsContainer: th-credentials
+      AzureBlob__PaymentsContainer: th-payments
+      AzureBlob__DisputesContainer: th-disputes
+      Brand__FrontendBaseUrl: https://${ADMIN_DOMAIN:?set in .env}
+      AdminSeed__Email: ${ADMIN_SEED_EMAIL:-admin@tradiehunter.nz}
+      # Only needed for the first boot; no admin is seeded while empty.
+      AdminSeed__Password: ${ADMIN_SEED_PASSWORD:-}
+      DemoSeed__Enabled: "false"
+      EmailSender__Host: ${SMTP_HOST:?set in .env}
+      EmailSender__Port: ${SMTP_PORT:-587}
+      EmailSender__Username: ${SMTP_USER:-}
+      EmailSender__Password: ${SMTP_PASS:-}
+      EmailSender__TlsMode: StartTls
+      EmailSender__SandboxMode: "false"
+      EmailSender__UseTemplates: "true"
+      EmailSender__OtpOnly: ${EMAIL_OTP_ONLY:-false}
+      EmailSender__FromEmail: ${EMAIL_FROM:-noreply@tradiehunter.com}
+      EmailSender__MailDomain: ${EMAIL_DOMAIN:-tradiehunter.com}
+      EmailSender__BounceAddress: ${EMAIL_BOUNCE:-bounces@tradiehunter.com}
+    volumes:
+      # Readable by the image's non-root user (see the runbook).
+      - ./secrets/firebase-sa.json:/run/secrets/firebase-sa.json:ro
+      - dpkeys:/var/lib/tradiehunter/keys
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile.prod
+      args:
+        VITE_API_URL: https://${API_DOMAIN:?set in .env}/api
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set in .env}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?set in .env}
+      BLOB_ORIGIN: ${AZUREBLOB_SERVICEURL:?set in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      default:
+        ipv4_address: 172.30.0.250
+    depends_on:
+      - api
+      - web
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+# pgdata and redisdata keep the names the dev compose uses, so an existing VM keeps its data.
+volumes:
+  pgdata:
+    name: fixo-pgdata
+  redisdata:
+    name: fixo-redisdata
+  dpkeys:
+    name: fixo-dpkeys
+  caddy_data:
+  caddy_config:

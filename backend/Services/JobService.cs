@@ -38,6 +38,8 @@ public class JobService : IJobService
     private readonly IPhotoUrlSigner _photoSigner; // §4: signed photo URLs
     private readonly ILogger<JobService> _logger;
 
+    private readonly JobGroupPruner? _pruner;
+
     public JobService(
         IJobRepository jobRepo,
         IJobStatusService jobStatusService,
@@ -50,8 +52,10 @@ public class JobService : IJobService
         IPaymentSettings paymentSettings,
         IPhotoUrlSigner photoSigner,
         ILogger<JobService> logger,
-        IBackgroundJobClient? hangfire = null)
+        IBackgroundJobClient? hangfire = null,
+        JobGroupPruner? pruner = null)
     {
+        _pruner           = pruner;
         _jobRepo          = jobRepo;
         _jobStatusService = jobStatusService;
         _matchingService  = matchingService;
@@ -370,6 +374,7 @@ public class JobService : IJobService
         job.MatchedTradieId = null;
         await _jobRepo.UpdateAsync(job);
         await _jobStatusService.TransitionAsync(job.Id, JobStatus.Requested, tradieId, UserRole.Tradie);
+        if (_pruner != null) await _pruner.PruneAsync(job.Id, tradieId);
         return true;
     }
 
