@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { UNREACHABLE_MESSAGE } from '../../../utils/messages';
 
 export const MIN_PASSWORD_LENGTH = 12;
 
@@ -45,7 +46,7 @@ export function activationRequest(v: ActivationValues, token: string) {
 export function activationErrorMessage(err: unknown): string {
   if (!axios.isAxiosError(err)) return 'Could not activate the account. Try again.';
   if (!err.response) {
-    return `Cannot reach the API at ${err.config?.baseURL ?? 'the configured URL'}. Check your connection and try again.`;
+    return UNREACHABLE_MESSAGE;
   }
   const data: unknown = err.response.data;
   if (Array.isArray(data)) {

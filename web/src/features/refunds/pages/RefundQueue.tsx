@@ -9,6 +9,7 @@ import { Pagination } from '../../../components/Pagination';
 import { useRefundQueue, useProcessRefund } from '../hooks/useRefunds';
 import { ProcessRefundModal } from '../components/ProcessRefundModal';
 import type { RefundSummary } from '../../../services/adminApi';
+import { UNREACHABLE_MESSAGE } from '../../../utils/messages';
 
 const PAGE_SIZE = 20;
 
@@ -26,7 +27,7 @@ const createdAgo = (iso: string) => {
 function describeError(error: unknown): string {
   if (axios.isAxiosError(error)) {
     if (!error.response)
-      return `Cannot reach the API at ${error.config?.baseURL ?? 'the configured URL'}.`;
+      return UNREACHABLE_MESSAGE;
     const data: unknown = error.response.data;
     if (Array.isArray(data)) {
       const first = data.find(

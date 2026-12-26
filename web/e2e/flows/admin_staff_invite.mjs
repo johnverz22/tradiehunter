@@ -92,13 +92,14 @@ export default async function run(ctx) {
       const quotes = page.getByRole('region', { name: 'Quotes' });
       const board = quotes.getByLabel('Board window (hours)');
       await board.waitFor({ state: 'visible', timeout: 15_000 });
-      const current = Number(await board.inputValue());
-      await ctx.glide(board);
-      await board.fill(String(current >= 720 ? current - 1 : current + 1));
-      await ctx.click(quotes.getByRole('button', { name: 'Save quote settings' }));
       await quotes
-        .getByText('Failed to save quote settings. Only a Superadmin can change them.')
+        .getByText('Only a Superadmin can change quote settings.')
         .waitFor({ state: 'visible', timeout: 15_000 });
+      await ctx.glide(board);
+      if (await board.isEditable()) throw new Error('Staff must not be able to edit the board window');
+      if ((await quotes.getByRole('button', { name: 'Save quote settings' }).count()) !== 0) {
+        throw new Error('Staff must not be offered a Save button');
+      }
       await ctx.beat(2);
     });
   } catch (err) {

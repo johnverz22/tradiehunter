@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { Lock, Mail } from 'lucide-react';
 import api from '../../services/api';
@@ -11,6 +11,8 @@ import { Banner } from '../../components/Banner';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { CodeStep } from './CodeStep';
+import { markActivity } from './lib/idle';
+import { UNREACHABLE_MESSAGE } from '../../utils/messages';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -29,6 +31,7 @@ export const AdminLogin: React.FC = () => {
   // Set once the password is accepted and a code has been emailed.
   const [codeStep, setCodeStep] = useState<(LoginFormValues & { challenge: string }) | null>(null);
   const navigate = useNavigate();
+  const signedOutIdle = useSearchParams()[0].get('reason') === 'idle';
   const appName = useAppName();
 
   // The login screen is public, so the tab title can't rely on a session — but
@@ -40,6 +43,7 @@ export const AdminLogin: React.FC = () => {
   // ── Shared post-auth handler ───────────────────────────────────────────────
   const handleAuthSuccess = useCallback(
     () => {
+      markActivity(); // a new session, whatever an earlier one left behind
       navigate('/dashboard');
     },
     [navigate],
@@ -60,11 +64,7 @@ export const AdminLogin: React.FC = () => {
         if (err.response) {
           setError(err.response.data?.message ?? 'Failed to login');
         } else if (err.request) {
-          // No response — backend unreachable or CORS preflight failed.
-          setError(
-            `Cannot reach the API at ${err.config?.baseURL ?? 'the configured URL'}. ` +
-            'Check the backend is running and CORS allows this origin.',
-          );
+          setError(UNREACHABLE_MESSAGE);
         } else {
           setError('Failed to login');
         }
@@ -107,6 +107,12 @@ export const AdminLogin: React.FC = () => {
               ? `Enter the 6-digit code we emailed to ${codeStep.email}.`
               : 'Use your staff account to continue.'}
           </p>
+
+          {signedOutIdle && !error && !codeStep && (
+            <Banner variant="info">
+              You were signed out after 15 minutes without activity. Sign in again.
+            </Banner>
+          )}
 
           {error && (
             <Banner variant="error" title="Sign-in failed">

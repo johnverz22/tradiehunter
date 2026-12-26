@@ -11,11 +11,12 @@ import { BatchStatusBadge, PayoutStatusBadge } from '../components/PayoutStatusB
 import { createdAgo, money, periodLabel } from '../format';
 import { useCompletePayoutBatch, usePayoutBatch } from '../hooks/usePayouts';
 import type { PayoutQueueItem } from '../../../services/adminApi';
+import { UNREACHABLE_MESSAGE } from '../../../utils/messages';
 
 function describeBatchError(error: unknown): string {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
-      return `Cannot reach the API at ${error.config?.baseURL ?? 'the configured URL'}. Check the backend is running and VITE_API_URL is correct.`;
+      return UNREACHABLE_MESSAGE;
     }
 
     const data: unknown = error.response.data;

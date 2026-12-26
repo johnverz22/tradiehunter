@@ -4,6 +4,7 @@ import { Badge } from '../../../components/Badge';
 import { DescriptionList, InfoRow } from '../../../components/DescriptionList';
 import type { AdminJobDetail } from '../../../services/adminApi';
 import { formatDateTime, formatMoney } from '../../../utils/format';
+import { safeHref } from '../../../utils/safeHref';
 
 const tone = (s: string) => (s === 'Confirmed' ? 'ok' : s === 'Rejected' ? 'danger' : 'warn');
 
@@ -53,7 +54,7 @@ export const JobPaymentCard: React.FC<{ job: AdminJobDetail }> = ({ job }) => {
                   <p className="money">{formatMoney(r.amount)}</p>
                   {r.rejectReason && <p className="t-meta muted">Rejected: {r.rejectReason}</p>}
                   {r.receiptUrl && (
-                    <a href={r.receiptUrl} target="_blank" rel="noopener noreferrer" className="cell-link">
+                    <a href={safeHref(r.receiptUrl)} target="_blank" rel="noopener noreferrer" className="cell-link">
                       Open receipt
                     </a>
                   )}

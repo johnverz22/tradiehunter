@@ -1,6 +1,7 @@
 import axios from 'axios';
 import type { BadgeTone } from '../../../components/Badge';
 import type { ReadinessState, SlaColour } from '../../../services/adminApi';
+import { UNREACHABLE_MESSAGE } from '../../../utils/messages';
 
 /** Badge tone and the words that carry the meaning; colour only reinforces them. */
 export const SLA_TONE: Record<SlaColour, BadgeTone> = {
@@ -43,7 +44,7 @@ export function formatWaiting(minutes: number): string {
 /** The API answers with `{ message }`, or a FluentValidation array — show whichever came. */
 export function describeApplicationError(error: unknown): string {
   if (axios.isAxiosError(error)) {
-    if (!error.response) return 'Cannot reach the API. Check the backend is running.';
+    if (!error.response) return UNREACHABLE_MESSAGE;
     const data: unknown = error.response.data;
     if (Array.isArray(data)) {
       const first = data.find(

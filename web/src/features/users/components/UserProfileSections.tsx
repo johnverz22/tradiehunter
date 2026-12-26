@@ -27,6 +27,7 @@ import { BankAccountReviewModal } from '../../payouts/components/BankAccountRevi
 import { EligibilityReasonsList } from './EligibilityReasons';
 import { useReviewCredential } from '../../credentials/hooks/useCredentials';
 import { describeReviewError, reviewSummary } from '../../credentials/lib/reviewMessages';
+import { safeHref } from '../../../utils/safeHref';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -193,7 +194,7 @@ const CredentialDocumentModal: React.FC<{ credential: AdminCredential; onClose: 
           {!isPdfName(credential.originalFileName) && (
             <img src={credential.downloadUrl} alt={`${credential.type} document`} className="receipt-img" />
           )}
-          <a href={credential.downloadUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-block">
+          <a href={safeHref(credential.downloadUrl)} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-block">
             Open in new tab
           </a>
         </>
@@ -457,13 +458,13 @@ export const TopReviewsCard: React.FC<{ reviews: AdminReviewSummary[] }> = ({ re
 
 // ── Account state notices ─────────────────────────────────────────────────────
 
-export const AccountNotices: React.FC<{ user: AdminUserDetail; onReactivate: () => void }> = ({
+export const AccountNotices: React.FC<{ user: AdminUserDetail; onReactivate?: () => void }> = ({
   user,
   onReactivate,
 }) => (
   <>
     {!user.isActive && (
-      <Banner variant="error" title="Account deactivated" action={{ label: 'Reactivate', onClick: onReactivate }}>
+      <Banner variant="error" title="Account deactivated" action={onReactivate && { label: 'Reactivate', onClick: onReactivate }}>
         {user.deactivation ? (
           <>
             {user.deactivation.note || 'No note recorded.'}

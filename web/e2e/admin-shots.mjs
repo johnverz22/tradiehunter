@@ -14,6 +14,7 @@ import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { requireEnv } from './fixtures/env.mjs';
 import { lastStaffMailId, waitForStaffCode } from './fixtures/staffCode.mjs';
 
 const BASE = process.env.SHOTS_BASE_URL || 'http://localhost:5173';
@@ -74,11 +75,11 @@ for (const vp of VIEWPORTS) {
 
     const emailInput = page.getByLabel('Email Address');
     if (await emailInput.isVisible().catch(() => false)) {
-      await emailInput.fill('staff@fixo.test');
-      await page.getByLabel('Password').fill('Staff-dev-only-2026!');
-      const before = await lastStaffMailId('staff@fixo.test');
+      await emailInput.fill(requireEnv('E2E_STAFF_EMAIL'));
+      await page.getByLabel('Password').fill(requireEnv('E2E_STAFF_PASSWORD'));
+      const before = await lastStaffMailId(requireEnv('E2E_STAFF_EMAIL'));
       await page.getByRole('button', { name: 'Sign In' }).click();
-      await page.getByLabel('Sign-in code').fill(await waitForStaffCode('staff@fixo.test', before));
+      await page.getByLabel('Sign-in code').fill(await waitForStaffCode(requireEnv('E2E_STAFF_EMAIL'), before));
       await page.getByRole('button', { name: 'Verify code' }).click();
       await page.waitForURL('**/dashboard', { timeout: 10_000 }).catch(() => {});
     }

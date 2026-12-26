@@ -23,6 +23,7 @@ import {
   todayIso,
   type LicenceFormValues,
 } from '../lib/licenceForm';
+import { safeHref } from '../../../utils/safeHref';
 
 /** Mirrors `ReviewCredentialRequestValidator.RejectReason` (MaximumLength(500)). */
 const REJECT_REASON_MAX = 500;
@@ -220,7 +221,7 @@ export const CredentialReviewModal: React.FC<CredentialReviewModalProps> = ({
           <Banner variant="error">The file could not be loaded.</Banner>
         ) : isImage(credential.downloadUrl) ? (
           <div>
-            <a href={credential.downloadUrl} target="_blank" rel="noopener noreferrer" className="block">
+            <a href={safeHref(credential.downloadUrl)} target="_blank" rel="noopener noreferrer" className="block">
               <img
                 src={credential.downloadUrl}
                 alt={`${credential.type} document from ${credential.tradieName}`}
@@ -231,7 +232,7 @@ export const CredentialReviewModal: React.FC<CredentialReviewModalProps> = ({
           </div>
         ) : (
           <a
-            href={credential.downloadUrl}
+            href={safeHref(credential.downloadUrl)}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-secondary btn-block"

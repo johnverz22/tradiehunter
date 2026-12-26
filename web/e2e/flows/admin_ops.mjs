@@ -12,7 +12,6 @@ export default async function run(ctx) {
     origValidity: Number(await ctx.waitData('orig_validity')),
     newBoard: Number(await ctx.waitData('new_board')),
     newValidity: Number(await ctx.waitData('new_validity')),
-    staffBoard: Number(await ctx.waitData('staff_board')),
     wrongPassword: await ctx.waitData('wrong_password'),
     auditAction: await ctx.waitData('audit_action'),
   };
@@ -60,12 +59,11 @@ export default async function run(ctx) {
     if ((await validity().inputValue()) !== String(d.origValidity)) {
       throw new Error(`Quotes card shows ${await validity().inputValue()} for validity, API says ${d.origValidity}`);
     }
-    if (!(await save().isDisabled())) throw new Error('Save must stay disabled until a value changes');
-    await setField(board(), d.staffBoard);
-    await ctx.click(save());
     await quotes()
-      .getByText('Failed to save quote settings. Only a Superadmin can change them.')
+      .getByText('Only a Superadmin can change quote settings.')
       .waitFor({ state: 'visible', timeout: 15_000 });
+    if ((await save().count()) !== 0) throw new Error('Staff must not be offered a Save button');
+    if (await board().isEditable()) throw new Error('Staff must not be able to edit the board window');
     await ctx.beat(2);
   });
 

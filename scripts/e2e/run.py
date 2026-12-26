@@ -232,12 +232,15 @@ def run_single_flow(
                 http("POST", f"{ctl}/data/{k}", {"value": str(v)})
 
         if flow.has_admin:
+            sa_email, sa_password = superadmin_creds()  # the web scenes read env only
             admin = Actor(
                 "admin",
                 ["node", str(WEB_FLOW_RUNNER)],
                 REPO,
                 {
                     **os.environ,
+                    "FIXO_ADMIN_EMAIL": sa_email,
+                    "FIXO_ADMIN_PASSWORD": sa_password,
                     "FLOW": flow.id,
                     "E2E_MANIFEST": str(manifest_path),
                     "DEMO_CTL": ctl,

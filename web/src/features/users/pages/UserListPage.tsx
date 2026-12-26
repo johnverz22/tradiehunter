@@ -10,6 +10,7 @@ import { Pagination } from '../../../components/Pagination';
 import { useUserList } from '../hooks/useUsers';
 import { AccountStatusModal, type AccountStatusAction } from '../components/AccountStatusModal';
 import type { AdminUserListItem } from '../../../services/adminApi';
+import { canManageAccount, useAdminSession } from '../../auth/session';
 
 const PAGE_SIZE = 20;
 
@@ -19,6 +20,7 @@ export const UserListPage: React.FC = () => {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('');
+  const session = useAdminSession();
   const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState<SortKey>('createdAt');
@@ -114,6 +116,7 @@ export const UserListPage: React.FC = () => {
         primary: true,
       });
     }
+    if (!canManageAccount(session, user.role)) return actions;
     if (user.isActive) {
       actions.push({
         label: 'Deactivate',

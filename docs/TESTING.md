@@ -118,13 +118,15 @@ Helpers: `test_config.dart` (URL, accounts, timeouts), `auth_helper.dart`, `api_
 
 ```sh
 cd web
+# accounts come from the environment only (values: the staff account from scripts/seed-test-accounts.sh)
+export E2E_STAFF_EMAIL=… E2E_STAFF_PASSWORD=…
 npm run test:e2e              # headless, starts Vite
 npm run test:e2e:ui           # interactive
 npx playwright test e2e/checks
 npm run test:e2e:report
 ```
 
-Playwright specs are kept only as non-flow checks in `web/e2e/checks/` (`responsive`, `job-progress`; plan 12 O6), outside `run.py` and the tour. Every other admin spec was absorbed by flows and deleted (plan 12, U7.3): `auth`, `payments`, `payouts`, `refunds`, `users`, `credentials`, `admin-quotes-settings*`, `disputes`, `persona-fabric`. Login state is saved once by `e2e/fixtures/auth.setup.ts` (staff account) to `e2e/.auth/staff.json` (gitignored; delete if the token expires). On CI set `VITE_API_URL=http://localhost:5000`. The admin user page's online/last-seen row and the warn/suspend/resolve-flags actions have API/backend coverage but no dedicated Playwright assertion yet; check them by hand (MT-13).
+Playwright specs are kept only as non-flow checks in `web/e2e/checks/` (`responsive`, `job-progress`; plan 12 O6), outside `run.py` and the tour. Every other admin spec was absorbed by flows and deleted (plan 12, U7.3): `auth`, `payments`, `payouts`, `refunds`, `users`, `credentials`, `admin-quotes-settings*`, `disputes`, `persona-fabric`. Login state is saved once by `e2e/fixtures/auth.setup.ts` (staff account) to `e2e/.auth/staff.json` (gitignored; delete if the token expires). `web/e2e/admin-shots.mjs` needs the same two variables. The web flow scenes read the superadmin from `FIXO_ADMIN_EMAIL` / `FIXO_ADMIN_PASSWORD`, which `run.py` sets for them. On CI set `VITE_API_URL=http://localhost:5000/api`. The admin user page's online/last-seen row and the warn/suspend/resolve-flags actions have API/backend coverage but no dedicated Playwright assertion yet; check them by hand (MT-13).
 
 ## Verification scripts
 
@@ -218,7 +220,7 @@ Demo run: log HO in, post a Plumbing job at the Ponsonby address (service 1), op
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) builds and tests backend and mobile. For Playwright on CI install browsers (`npx playwright install --with-deps chromium`) and set `VITE_API_URL`.
+GitHub Actions (`.github/workflows/ci.yml`) builds and tests backend and mobile. For Playwright on CI install browsers (`npx playwright install --with-deps chromium`) and set `VITE_API_URL`. A production web build (`npm run build`) fails unless it is an `https` URL.
 
 ## Regression gate (design system)
 

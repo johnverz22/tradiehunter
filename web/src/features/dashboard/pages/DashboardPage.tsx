@@ -16,14 +16,12 @@ import { useUserList } from '../../users/hooks/useUsers';
 import { useCredentialQueue } from '../../credentials/hooks/useCredentials';
 import { usePaymentSettings } from '../../settings/hooks/usePaymentSettings';
 import type { AdminJobSummary, AdminUserListItem, AdminDisputeListItem } from '../../../services/adminApi';
+import { UNREACHABLE_MESSAGE } from '../../../utils/messages';
 
 function describeStatsError(error: unknown): string {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
-      return (
-        `Cannot reach the API at ${error.config?.baseURL ?? 'the configured URL'}. ` +
-        'Check the backend is running (docker compose up), VITE_API_URL is correct, and CORS allows this origin.'
-      );
+      return UNREACHABLE_MESSAGE;
     }
     const status = error.response.status;
     if (status === 401 || status === 403)

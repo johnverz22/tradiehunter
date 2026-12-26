@@ -91,3 +91,6 @@ jobs:
     - name: Build
       run: npm run build
       working-directory: ./web
+      env:
+        # Placeholder: production builds require an https API address.
+        VITE_API_URL: https://api.example.invalid/api

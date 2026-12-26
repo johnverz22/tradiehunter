@@ -45,6 +45,7 @@ import {
   describeApplicationError,
   formatWaiting,
 } from '../lib/applicationUi';
+import { safeHref } from '../../../utils/safeHref';
 
 const NOTE_MAX = 500;
 
@@ -305,7 +306,7 @@ export const ApplicationDetail: React.FC = () => {
               </div>
               {c.downloadUrl && (
                 <a
-                  href={c.downloadUrl}
+                  href={safeHref(c.downloadUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="cell-link inline-flex items-center gap-1.5"

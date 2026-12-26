@@ -19,6 +19,7 @@ import { StatusBadge } from '../../../components/StatusBadge';
 import { ConfirmModal } from '../../../components/ConfirmModal';
 import { useDisputeDetail, useResolveDispute } from '../hooks/useDisputes';
 import type { PaymentDecision } from '../../../services/adminApi';
+import { safeHref } from '../../../utils/safeHref';
 
 type DisputeAction = 'FullRefund' | 'PartialRefund' | 'NoRefund' | 'None';
 
@@ -169,7 +170,7 @@ export const DisputeDetailPage: React.FC = () => {
                       {ev.type === 'Text' && <p className="desc-text">{ev.textContent}</p>}
                       {(ev.type === 'Photo' || ev.type === 'Document') && (
                         <a
-                          href={ev.downloadUrl}
+                          href={safeHref(ev.downloadUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="cell-link row nowrap"

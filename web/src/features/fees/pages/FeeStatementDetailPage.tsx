@@ -13,6 +13,7 @@ import { formatDate, formatDateTime, formatMoney } from '../../../utils/format';
 import { useFeeStatement, useReviewFeeReceipt } from '../hooks/useFees';
 import { FeeReceiptDialog, type FeeReceiptDialogKind } from '../components/FeeReceiptDialog';
 import { DueBadge } from '../components/DueBadge';
+import { safeHref } from '../../../utils/safeHref';
 
 const isPdf = (url: string) => url.split('?')[0].toLowerCase().endsWith('.pdf');
 
@@ -125,11 +126,11 @@ export const FeeStatementDetailPage: React.FC = () => {
                       </DescriptionList>
                       {r.receiptUrl ? (
                         isPdf(r.receiptUrl) ? (
-                          <a href={r.receiptUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
+                          <a href={safeHref(r.receiptUrl)} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
                             Open receipt PDF
                           </a>
                         ) : (
-                          <a href={r.receiptUrl} target="_blank" rel="noopener noreferrer" className="block">
+                          <a href={safeHref(r.receiptUrl)} target="_blank" rel="noopener noreferrer" className="block">
                             <img
                               src={r.receiptUrl}
                               alt={`Fee receipt for ${formatMoney(r.declaredAmount)}`}

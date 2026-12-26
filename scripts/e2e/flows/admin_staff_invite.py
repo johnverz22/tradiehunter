@@ -19,7 +19,7 @@ Story (web console)
      confirmation that does not match is refused, then the matching password activates the account and the
      page links back to /login.
   4. staff_signin: the new staff member signs in on the web and reaches /dashboard.
-  5. staff_role_limits: in Settings, the Quotes card refuses a save: only a Superadmin may change it.
+  5. staff_role_limits: in Settings, the Quotes card is read-only: only a Superadmin may change it.
 
 Cleanup: the throwaway is deactivated with a reason by the post-asserts `finally`, by the web module if a scene
 fails (post-asserts do not run then), and by the pre-roll if it fails after the invite.

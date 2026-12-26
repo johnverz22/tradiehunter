@@ -13,6 +13,7 @@ import { JobOffersCard } from '../components/JobOffersCard';
 import { JobPaymentCard } from '../components/JobPaymentCard';
 import { useJobDetail } from '../hooks/useJobs';
 import { waiveCancellationFee, markCancellationFeePaid } from '../../../services/adminApi';
+import { safeHref } from '../../../utils/safeHref';
 
 // ── Formatters ────────────────────────────────────────────────────────────────
 
@@ -114,7 +115,7 @@ export const JobDetailPage: React.FC = () => {
                   {job.photos.map((photo) => (
                     <a
                       key={photo.id}
-                      href={photo.url}
+                      href={safeHref(photo.url)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="photo-tile"

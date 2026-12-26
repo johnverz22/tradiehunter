@@ -93,29 +93,31 @@ const AuditLogs = React.lazy(() =>
 
 import { useEffect, useState } from 'react';
 import api from './services/api';
-
-// ── Auth helpers ──────────────────────────────────────────────────────────────
-
-function isAdminAuthenticated(): Promise<boolean> {
-  return api.get('/auth/admin-me')
-    .then(() => true)
-    .catch(() => false);
-}
+import { AdminSessionContext, isStaffRole, type AdminSession } from './features/auth/session';
 
 // ── Route guards ──────────────────────────────────────────────────────────────
 
 /**
- * Requires an active AdminCookie session.
- * Checks via GET /api/auth/admin-me on mount.
+ * Requires an active AdminCookie session for a staff role.
+ * Checks via GET /api/auth/admin-me on mount and shares the answer with the pages below.
  */
 const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [session, setSession] = useState<AdminSession | 'anonymous' | 'forbidden' | null>(null);
 
   useEffect(() => {
-    isAdminAuthenticated().then(setIsAuthenticated);
+    api
+      .get<{ name?: string; role?: string }>('/auth/admin-me')
+      .then(({ data }) =>
+        setSession(
+          isStaffRole(data.role) ? { name: data.name || 'Admin', role: data.role } : 'forbidden',
+        ),
+      )
+      .catch((error) =>
+        setSession(error?.response?.status === 403 ? 'forbidden' : 'anonymous'),
+      );
   }, []);
 
-  if (isAuthenticated === null) {
+  if (session === null) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--paper)]">
         <span role="status" className="text-[var(--ink-soft)] text-sm">Checking session…</span>
@@ -123,9 +125,10 @@ const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     );
   }
 
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (session === 'anonymous') return <Navigate to="/login" replace />;
+  if (session === 'forbidden') return <Navigate to="/403" replace />;
 
-  return <>{children}</>;
+  return <AdminSessionContext.Provider value={session}>{children}</AdminSessionContext.Provider>;
 };
 
 // ── App ───────────────────────────────────────────────────────────────────────

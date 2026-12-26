@@ -12,6 +12,7 @@ import { formatDate } from '../../../utils/format';
 import { usePaymentQueue, usePaymentReview } from '../hooks/usePayments';
 import { PaymentReviewModal, type PaymentActionKind, type PaymentModalKind } from '../components/PaymentReviewModal';
 import type { PendingPayment } from '../../../services/adminApi';
+import { UNREACHABLE_MESSAGE } from '../../../utils/messages';
 
 const PAGE_SIZE = 20;
 
@@ -97,7 +98,7 @@ function describeReviewError(error: unknown): string {
     const status = error.response?.status;
 
     if (!error.response) {
-      return `Cannot reach the API at ${error.config?.baseURL ?? 'the configured URL'}. Check the backend is running and VITE_API_URL is correct.`;
+      return UNREACHABLE_MESSAGE;
     }
 
     const data: unknown = error.response.data;

@@ -1,9 +1,9 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import api from '../../../services/api';
+import { useAdminSession } from '../../auth/session';
 import { PageHeader } from '../../../components/PageHeader';
 import { Banner } from '../../../components/Banner';
 import { Button } from '../../../components/Button';
@@ -59,14 +59,7 @@ export const SettingsPage: React.FC = () => {
 
   const { data: settings, isLoading } = useSettings();
   const updateMutation = useUpdateSettings();
-  const [isSuperadmin, setIsSuperadmin] = useState<boolean>(false);
-
-  useEffect(() => {
-    api
-      .get('/auth/admin-me')
-      .then((res) => setIsSuperadmin(res.data?.role === 'Superadmin'))
-      .catch(() => setIsSuperadmin(false));
-  }, []);
+  const isSuperadmin = useAdminSession()?.role === 'Superadmin';
 
   const {
     register,

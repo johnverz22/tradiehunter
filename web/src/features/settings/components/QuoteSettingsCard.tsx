@@ -6,6 +6,7 @@ import { Banner } from '../../../components/Banner';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
 import { useQuoteSettings, useUpdateQuoteSettings } from '../hooks/useQuoteSettings';
+import { useAdminSession } from '../../auth/session';
 
 const hours = (label: string) =>
   z
@@ -25,6 +26,7 @@ type QuoteForm = z.infer<typeof schema>;
 export const QuoteSettingsCard: React.FC = () => {
   const { data, isLoading, isError } = useQuoteSettings();
   const update = useUpdateQuoteSettings();
+  const canEdit = useAdminSession()?.role === 'Superadmin';
 
   const {
     register,
@@ -56,10 +58,9 @@ export const QuoteSettingsCard: React.FC = () => {
         {isError && <Banner variant="error">Could not load quote settings.</Banner>}
         {update.isSuccess && !isDirty && <Banner variant="success">Quote settings saved.</Banner>}
         {update.isError && (
-          <Banner variant="error">
-            Failed to save quote settings. Only a Superadmin can change them.
-          </Banner>
+          <Banner variant="error">Failed to save quote settings. Please try again.</Banner>
         )}
+        {!canEdit && <Banner variant="info">Only a Superadmin can change quote settings.</Banner>}
         {data && (
           <form onSubmit={handleSubmit(onSubmit)} className="stack" noValidate>
             <div className="grid c2">
@@ -73,6 +74,7 @@ export const QuoteSettingsCard: React.FC = () => {
                     {...a11y}
                     className="field"
                     type="number"
+                    readOnly={!canEdit}
                     inputMode="numeric"
                     {...register('boardWindowHours', { valueAsNumber: true })}
                   />
@@ -88,17 +90,20 @@ export const QuoteSettingsCard: React.FC = () => {
                     {...a11y}
                     className="field"
                     type="number"
+                    readOnly={!canEdit}
                     inputMode="numeric"
                     {...register('validityHours', { valueAsNumber: true })}
                   />
                 )}
               </Field>
             </div>
-            <div>
-              <Button type="submit" kind="accent" disabled={!isDirty} loading={update.isPending}>
-                {update.isPending ? 'Saving…' : 'Save quote settings'}
-              </Button>
-            </div>
+            {canEdit && (
+              <div>
+                <Button type="submit" kind="accent" disabled={!isDirty} loading={update.isPending}>
+                  {update.isPending ? 'Saving…' : 'Save quote settings'}
+                </Button>
+              </div>
+            )}
           </form>
         )}
       </div>

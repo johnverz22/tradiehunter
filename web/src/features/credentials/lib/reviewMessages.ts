@@ -1,6 +1,7 @@
 import axios from 'axios';
 import type { ReviewedCredential } from '../../../services/adminApi';
 import { formatDate } from '../../../utils/format';
+import { UNREACHABLE_MESSAGE } from '../../../utils/messages';
 
 /**
  * The backend answers 400/404 with `{ message }` and validation failures with a
@@ -11,7 +12,7 @@ export function describeReviewError(error: unknown): string {
     const status = error.response?.status;
 
     if (!error.response) {
-      return `Cannot reach the API at ${error.config?.baseURL ?? 'the configured URL'}. Check the backend is running and VITE_API_URL is correct.`;
+      return UNREACHABLE_MESSAGE;
     }
 
     const data: unknown = error.response.data;

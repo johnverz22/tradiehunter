@@ -84,6 +84,6 @@ describe('activationErrorMessage', () => {
 
   it('says the API is unreachable when there was no response', () => {
     const err = new AxiosError('Network Error', 'ERR_NETWORK', { baseURL: 'http://x/api', headers: {} } as InternalAxiosRequestConfig);
-    expect(activationErrorMessage(err)).toMatch(/Cannot reach the API at http:\/\/x\/api/);
+    expect(activationErrorMessage(err)).toMatch(/^Cannot reach the server\./);
   });
 });

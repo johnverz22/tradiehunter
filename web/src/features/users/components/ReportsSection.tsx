@@ -12,6 +12,7 @@ import { StatusBadge } from '../../../components/StatusBadge';
 import type { TradieReport, UserWarning } from '../../../services/adminApi';
 import { useDecideWarning, useReviewReport, useTradieReports, useUserWarnings } from '../hooks/useReports';
 import { useWarnUser } from '../hooks/useUsers';
+import { safeHref } from '../../../utils/safeHref';
 
 const REPORT_TYPES: Record<string, string> = {
   CredentialRejected: 'Credential check rejected',
@@ -173,7 +174,7 @@ export const WarningsCard: React.FC<{ userId: string }> = ({ userId }) => {
               </Banner>
             )}
             {w.attachmentUrls.map((url, i) => (
-              <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="cell-link">
+              <a key={url} href={safeHref(url)} target="_blank" rel="noopener noreferrer" className="cell-link">
                 Attachment {i + 1}
               </a>
             ))}

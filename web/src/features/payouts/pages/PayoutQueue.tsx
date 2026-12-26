@@ -12,6 +12,7 @@ import { PayoutStatusBadge } from '../components/PayoutStatusBadge';
 import { createdAgo, money } from '../format';
 import { usePayoutQueue, useProcessPayout } from '../hooks/usePayouts';
 import type { PayoutQueueItem } from '../../../services/adminApi';
+import { UNREACHABLE_MESSAGE } from '../../../utils/messages';
 
 const PAGE_SIZE = 20;
 
@@ -21,7 +22,7 @@ const REFERENCE_MAX = 64;
 function describePayoutError(error: unknown): string {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
-      return `Cannot reach the API at ${error.config?.baseURL ?? 'the configured URL'}. Check the backend is running and VITE_API_URL is correct.`;
+      return UNREACHABLE_MESSAGE;
     }
 
     const data: unknown = error.response.data;

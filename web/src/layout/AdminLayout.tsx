@@ -6,6 +6,8 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import { AppShell } from './AppShell';
 import { useNavItems } from './useNavItems';
 import { StepUpDialog } from '../features/auth/StepUpDialog';
+import { useAdminSession } from '../features/auth/session';
+import { useIdleLogout } from '../features/auth/useIdleLogout';
 
 type ThemeMode = 'light' | 'dark';
 
@@ -37,14 +39,8 @@ const AdminLayout: React.FC = () => {
     document.title = `${appName} Admin`;
   }, [appName]);
 
-  const [adminName, setAdminName] = useState<string>('Admin');
-
-  useEffect(() => {
-    // Fetch profile instead of parsing JWT
-    api.get('/auth/admin-me').then(res => {
-      if (res.data.name) setAdminName(res.data.name);
-    }).catch(() => {});
-  }, []);
+  const adminName = useAdminSession()?.name ?? 'Admin';
+  useIdleLogout();
 
   const handleLogout = useCallback(async () => {
     try {

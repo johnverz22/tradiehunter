@@ -35,12 +35,14 @@ import {
   TopReviewsCard,
 } from '../components/UserProfileSections';
 import { ReportsCard, WarningsCard } from '../components/ReportsSection';
+import { UNREACHABLE_MESSAGE } from '../../../utils/messages';
+import { canManageAccount, useAdminSession } from '../../auth/session';
 
 function describeUserError(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
     if (!error.response) {
-      return `Cannot reach the API at ${error.config?.baseURL ?? 'the configured URL'}. Check the backend is running and VITE_API_URL is correct.`;
+      return UNREACHABLE_MESSAGE;
     }
     if (status === 404) return 'No user exists with this ID (API returned 404).';
     if (status === 401 || status === 403)
@@ -60,6 +62,7 @@ export const UserDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { isPhone } = useBreakpoint();
+  const session = useAdminSession();
   const { data: user, isLoading, isError, error, refetch } = useUserDetail(id ?? '');
   const overrideMutation = useOverrideVerify();
   const revokeMutation = useRevokeVerifyOverride();
@@ -201,6 +204,7 @@ export const UserDetailPage: React.FC = () => {
   const hasOpenFlags = user.flags?.some((f) => !f.resolved) ?? false;
   const canVerify = !user.isVerified && user.role === 'Tradie';
   const hasOverride = !!user.tradieDetails?.verifiedOverrideAtUtc;
+  const canManage = canManageAccount(session, user.role);
 
   const actionButtons = (
     <>
@@ -219,7 +223,7 @@ export const UserDetailPage: React.FC = () => {
           Resolve Flags
         </Button>
       )}
-      {user.isActive && (
+      {canManage && user.isActive && (
         <>
           <Button kind="secondary" onClick={() => setConfirmModal('warn')}>
             Warn
@@ -232,7 +236,7 @@ export const UserDetailPage: React.FC = () => {
           </Button>
         </>
       )}
-      {!user.isActive && (
+      {canManage && !user.isActive && (
         <Button kind="primary" onClick={() => setStatusAction('reactivate')}>
           Reactivate
         </Button>
@@ -257,7 +261,11 @@ export const UserDetailPage: React.FC = () => {
         actions={!isPhone ? actionButtons : undefined}
       />
 
-      <AccountNotices user={user} onReactivate={() => setStatusAction('reactivate')} />
+      <AccountNotices
+        user={user}
+        onReactivate={canManage ? () => setStatusAction('reactivate') : undefined}
+      />
+      {!canManage && <Banner variant="info">Only a Superadmin can manage staff accounts.</Banner>}
 
       <div className="grid side">
         <div className="stack">
@@ -368,7 +376,7 @@ export const UserDetailPage: React.FC = () => {
       </div>
 
       {/* Phone sticky bottom action bar */}
-      {isPhone && (
+      {isPhone && (canVerify || hasOpenFlags || canManage) && (
         <div className="action-bar">
           {/* Primary / main action */}
           {canVerify ? (
@@ -379,7 +387,7 @@ export const UserDetailPage: React.FC = () => {
             <Button kind="primary" block onClick={() => setConfirmModal('resolveFlags')}>
               Resolve Flags
             </Button>
-          ) : user.isActive ? (
+          ) : !canManage ? null : user.isActive ? (
             <Button kind="primary" block onClick={() => setConfirmModal('warn')}>
               Warn User
             </Button>
@@ -390,36 +398,38 @@ export const UserDetailPage: React.FC = () => {
           )}
 
           {/* More menu for destructive / secondary operations */}
-          <details className="more-menu">
-            <summary className="btn btn-secondary btn-icon" aria-label="More actions">
-              <MoreHorizontal size={20} aria-hidden="true" />
-            </summary>
-            <div className="more-menu-list">
-              {hasOpenFlags && (
-                <button type="button" onClick={() => openFromMenu('resolveFlags')}>
-                  Resolve Flags
-                </button>
-              )}
-              {user.isActive && (
-                <>
-                  <button type="button" onClick={() => openFromMenu('warn')}>
-                    Warn
+          {(hasOpenFlags || canManage) && (
+            <details className="more-menu">
+              <summary className="btn btn-secondary btn-icon" aria-label="More actions">
+                <MoreHorizontal size={20} aria-hidden="true" />
+              </summary>
+              <div className="more-menu-list">
+                {hasOpenFlags && (
+                  <button type="button" onClick={() => openFromMenu('resolveFlags')}>
+                    Resolve Flags
                   </button>
-                  <button type="button" className="danger" onClick={() => openFromMenu('suspend')}>
-                    Suspend
+                )}
+                {canManage && user.isActive && (
+                  <>
+                    <button type="button" onClick={() => openFromMenu('warn')}>
+                      Warn
+                    </button>
+                    <button type="button" className="danger" onClick={() => openFromMenu('suspend')}>
+                      Suspend
+                    </button>
+                    <button type="button" className="danger" onClick={() => openFromMenu('deactivate')}>
+                      Deactivate
+                    </button>
+                  </>
+                )}
+                {canManage && !user.isActive && (
+                  <button type="button" onClick={() => openFromMenu('reactivate')}>
+                    Reactivate
                   </button>
-                  <button type="button" className="danger" onClick={() => openFromMenu('deactivate')}>
-                    Deactivate
-                  </button>
-                </>
-              )}
-              {!user.isActive && (
-                <button type="button" onClick={() => openFromMenu('reactivate')}>
-                  Reactivate
-                </button>
-              )}
-            </div>
-          </details>
+                )}
+              </div>
+            </details>
+          )}
         </div>
       )}
 

@@ -7,6 +7,7 @@ import { Banner } from '../../../components/Banner';
 import { ConfirmModal } from '../../../components/ConfirmModal';
 import { Field } from '../../../components/Field';
 import type { PendingPayment } from '../../../services/adminApi';
+import { safeHref } from '../../../utils/safeHref';
 
 export type PaymentActionKind = 'verify' | 'reject';
 export type PaymentModalKind = PaymentActionKind | 'view';
@@ -137,7 +138,7 @@ export const PaymentReviewModal: React.FC<PaymentReviewModalProps> = ({
         {payment.receiptUrl ? (
           isPdf(payment.receiptUrl) ? (
             <a
-              href={payment.receiptUrl}
+              href={safeHref(payment.receiptUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-secondary btn-block"
@@ -147,7 +148,7 @@ export const PaymentReviewModal: React.FC<PaymentReviewModalProps> = ({
             </a>
           ) : (
             <div>
-              <a href={payment.receiptUrl} target="_blank" rel="noopener noreferrer" className="block">
+              <a href={safeHref(payment.receiptUrl)} target="_blank" rel="noopener noreferrer" className="block">
                 <img
                   src={payment.receiptUrl}
                   alt={`Bank transfer receipt for ${payment.reference}`}

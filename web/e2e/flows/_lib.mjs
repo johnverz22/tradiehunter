@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { requireEnv } from '../fixtures/env.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const webRequire = createRequire(path.resolve(here, '../../package.json'));
@@ -54,11 +55,15 @@ export async function createAdminContext() {
     throw new Error('admin flow: manifest has no staff persona (provision with --staff 1)');
   }
 
-  // Superadmin for scenes that staff may not do (quote-settings write, staff invite). Same env names and
-  // defaults as scripts/e2e-personas.py. Use only when a flow needs it; staff stays the default login.
+  // Superadmin for scenes that staff may not do (quote-settings write, staff invite). Read when a
+  // flow first uses it; run.py passes the same values as scripts/e2e. Staff stays the default login.
   const superadmin = {
-    email: process.env.FIXO_ADMIN_EMAIL ?? 'admin@tradiehunter.nz',
-    password: process.env.FIXO_ADMIN_PASSWORD ?? 'Admin1!TH',
+    get email() {
+      return requireEnv('FIXO_ADMIN_EMAIL');
+    },
+    get password() {
+      return requireEnv('FIXO_ADMIN_PASSWORD');
+    },
   };
 
   const win = (process.env.DEMO_WINDOW ?? '1280x860+0+0').match(/(\d+)x(\d+)\+(\d+)\+(\d+)/);
