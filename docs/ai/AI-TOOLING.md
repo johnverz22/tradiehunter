@@ -55,7 +55,7 @@ New screen: edit `docs/design/mobile/ast/screens.mjs`, rebuild, review `docs/des
 | **Maestro** | `maestro mcp` | Out-of-process device automation, screen inspection, screenshot capture, and ad hoc exploration against Android emulators and iOS simulators. Not a pass/fail suite: the `.maestro/` flows were retired in plan 12 |
 | **GitHub** | `@modelcontextprotocol/server-github` (needs `GITHUB_PERSONAL_ACCESS_TOKEN` in the environment) | Issues, PRs, CI status. Scope the token to this repo; never commit it |
 
-Config files by tool: `.cursor/mcp.json` (Cursor), `.kiro/mcp.json` (Kiro), `mcp.json` (OpenCode), `.agents/mcp_config.json` (Antigravity). Known fix: OpenCode and Antigravity configs that use the bare `dart` command are broken; use the full SDK path. Optional: `fetch` MCP (needs `uv`), Playwright MCP for richer E2E. No .NET or Docker MCP exists; use `docker compose` and `dotnet` in the container, and Swagger at `http://localhost:5000/swagger`.
+Config files by tool: `.cursor/mcp.json` (Cursor), `.agents/.kiro/mcp.json` (Kiro), `mcp.json` (OpenCode), `.agents/mcp_config.json` and `.agent/mcp_config.json` (Antigravity). The real files are ignored by git: copy the matching `*.example`, set your Flutter SDK path, and do not auto-approve database tools. Known fix: OpenCode and Antigravity configs that use the bare `dart` command are broken; use the full SDK path. Optional: `fetch` MCP (needs `uv`), Playwright MCP for richer E2E. No .NET or Docker MCP exists; use `docker compose` and `dotnet` in the container, and Swagger at `http://localhost:5000/swagger`.
 
 | MCP | Permission | Notes |
 |---|---|---|

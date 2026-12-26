@@ -16,6 +16,13 @@ mobile/**/.dart_tool/
 mobile/**/build/
 mobile/**/.flutter-plugin-dependencies
 
+# Local MCP configs (copy from the matching *.example)
+/mcp.json
+.cursor/mcp.json
+.agent/mcp_config.json
+.agents/mcp_config.json
+.agents/.kiro/mcp.json
+
 # General
 .DS_Store
 *.log

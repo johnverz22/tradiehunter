@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "dart": {
+      "command": "/path/to/flutter/bin/dart",
+      "args": ["mcp-server", "--flutter-sdk", "/path/to/flutter"]
+    },
+    "maestro": {
+      "command": "maestro",
+      "args": ["mcp"]
+    }
+  }
+}

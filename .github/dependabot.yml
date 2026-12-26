@@ -1,0 +1,23 @@
+# Plan 17 P6.1. The cooldown skips releases younger than two weeks (security updates are not delayed).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+  - package-ecosystem: nuget
+    directories: [ /backend, /backend/FixoApi.Tests ]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+  - package-ecosystem: npm
+    directories: [ /, /web, /tools/design2flutter ]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+  - package-ecosystem: pub
+    directory: /mobile
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+  - package-ecosystem: docker
+    directories: [ /backend, /web ]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }

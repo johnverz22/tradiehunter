@@ -1,0 +1,97 @@
+# Plan 17 P6.1 (XC-02). The weekly run catches advisories published after the last push.
+name: Security
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  schedule:
+    - cron: '0 18 * * 0' # Monday morning in New Zealand
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      with:
+        fetch-depth: 0 # scan the whole history
+    - name: Install gitleaks
+      env:
+        VERSION: 8.30.1
+        SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+      run: |
+        curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+        echo "${SHA256}  gitleaks.tar.gz" | sha256sum --check
+        tar xzf gitleaks.tar.gz -C "$RUNNER_TEMP" gitleaks
+    - name: Scan for committed secrets
+      run: '"$RUNNER_TEMP/gitleaks" git . --redact --no-banner --verbose'
+
+  nuget:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+    - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+      with:
+        dotnet-version: '10.0.x'
+    - name: Vulnerable NuGet packages
+      shell: bash
+      # `dotnet list package` exits 0 even when it finds something, so check the output.
+      run: |
+        for project in backend/FixoApi.csproj backend/FixoApi.Tests/FixoApi.Tests.csproj scripts/*/*.csproj; do
+          dotnet restore "$project"
+          dotnet list "$project" package --vulnerable --include-transitive | tee -a "$RUNNER_TEMP/nuget.txt"
+        done
+        if grep -q "has the following vulnerable packages" "$RUNNER_TEMP/nuget.txt"; then
+          echo "::error::Vulnerable NuGet packages found"
+          exit 1
+        fi
+
+  npm:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        directory: [ ".", "web", "tools/design2flutter" ]
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version: '20'
+    - run: npm audit --audit-level=high
+      working-directory: ${{ matrix.directory }}
+
+  osv:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+    - uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+      with:
+        scan-args: |-
+          --lockfile=mobile/pubspec.lock
+          --lockfile=package-lock.json
+          --lockfile=web/package-lock.json
+          --lockfile=tools/design2flutter/package-lock.json
+
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [ "csharp", "javascript-typescript" ]
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+    - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      with:
+        languages: ${{ matrix.language }}
+        build-mode: none
+    - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      with:
+        category: "/language:${{ matrix.language }}"

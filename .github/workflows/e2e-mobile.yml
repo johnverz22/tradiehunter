@@ -16,6 +16,9 @@ on:
         description: "Space-separated flow ids (default: all non-parked flows, see `run.py --list`)"
         default: ""
 
+permissions:
+  contents: read
+
 jobs:
   ios-flows:
     runs-on: macos-latest
@@ -24,7 +27,7 @@ jobs:
       TMPDIR: ${{ github.workspace }}/.e2e-tmp   # run.py writes reports to $TMPDIR/fixo-e2e/<run>
       LINZ_API_KEY: ${{ secrets.LINZ_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Prepare temp dir
         run: mkdir -p "$TMPDIR"
@@ -42,7 +45,7 @@ jobs:
           done
           echo "API did not come up"; docker compose logs --tail=100; exit 1
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
 
@@ -50,7 +53,7 @@ jobs:
         working-directory: mobile
         run: flutter pub get
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '20'
 
@@ -82,7 +85,7 @@ jobs:
 
       - name: Upload run reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: e2e-flow-reports
           path: .e2e-tmp/fixo-e2e/

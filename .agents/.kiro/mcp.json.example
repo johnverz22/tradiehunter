@@ -1,11 +1,11 @@
 {
   "mcpServers": {
     "dart": {
-      "command": "/Users/john/Develop/flutter/bin/dart",
+      "command": "/path/to/flutter/bin/dart",
       "args": [
         "mcp-server",
         "--flutter-sdk",
-        "/Users/john/Develop/flutter"
+        "/path/to/flutter"
       ],
       "env": {},
       "autoApprove": [
@@ -24,9 +24,7 @@
         "postgresql://fixo:fixo_dev@localhost:5432/fixo"
       ],
       "env": {},
-      "autoApprove": [
-        "query"
-      ]
+      "autoApprove": []
     },
     "puppeteer-react": {
       "command": "npx",

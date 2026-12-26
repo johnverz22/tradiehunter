@@ -71,7 +71,7 @@ Done when: every item is done or parked with a reason.
 
 ### Phase 5 follow-ups (recommended and written 2026-12-26)
 
-**Pick up here.** Phase 5 is done except parked items. Verified: backend build clean, 764/764 tests; flutter analyze clean, 774/774 tests; debug APK builds and its merged manifest has no `USE_FULL_SCREEN_INTENT`. Next is Phase 6.
+**Pick up here.** Phase 5 is done except parked items. Verified: backend build clean, 764/764 tests; flutter analyze clean, 774/774 tests; debug APK builds and its merged manifest has no `USE_FULL_SCREEN_INTENT`. Phase 6 is written; next, confirm the Security workflow passes on GitHub, then the Verification items.
 
 - [x] P5.15 (BE-20, rest of P5.1) A licence number goes to staff (stays `Pending`, not refused) when staff rejected it on **any** account, or another active tradie already holds it as `Declared` or `Approved`. No new dependency. (Backend build clean; 764/764 tests pass.)
   - Where: `backend/Services/DeclaredVerification.cs`. `NeedsStaffAsync` covers both upload (`ProfileService`) and backfill; `LicenceNumberRejectedAsync` looks at the same profile only today.
@@ -94,8 +94,8 @@ Still to check on real devices (release build): screenshot block and app-switche
 
 ## Phase 6 — CI and repo hygiene
 Done when: a new high advisory or a committed secret fails the build.
-- [ ] P6.1 (XC-02) Security job: gitleaks, `dotnet list package --vulnerable` (fail on output), `npm audit --audit-level=high` (after P1.2), OSV-Scanner, CodeQL; `permissions:` blocks; actions pinned to SHAs; `dependabot.yml`; branch protection on `main`.
-- [ ] P6.2 (XC-01) Replace the three committed MCP configs with `*.example` files and ignore the real ones; remove the database tool auto-approval.
+- [~] P6.1 (XC-02) Security job: gitleaks, `dotnet list package --vulnerable` (fail on output), `npm audit --audit-level=high` (after P1.2), OSV-Scanner, CodeQL; `permissions:` blocks; actions pinned to SHAs; `dependabot.yml`; branch protection on `main`. (Workflow, pinned SHAs, permissions, `dependabot.yml` and `.gitleaks.toml` written; not yet run on GitHub. Parked: branch protection (owner, see OPERATIONS).)
+- [x] P6.2 (XC-01) Replace the three committed MCP configs with `*.example` files and ignore the real ones; remove the database tool auto-approval. (Five configs found, not three; all are now `*.example` and ignored. `opencode.json` stays: it asks before acting and has no database server.)
 
 ## Verification
 - [ ] V.1 Backend tests: dispute and review access, deactivation, upload spoofing, concurrent confirm; Postgres smoke for 429, OTP parallel attempts and refresh reuse.

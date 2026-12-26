@@ -1,0 +1,21 @@
+# Plan 17 P6.1. Default gitleaks rules plus the project's own additions.
+[extend]
+useDefault = true
+
+# The default rules miss this: a Google OAuth client secret was once the JWT fallback (P1.4).
+[[rules]]
+id = "google-oauth-client-secret"
+description = "Google OAuth client secret"
+regex = '''GOCSPX-[A-Za-z0-9_-]{20,}'''
+keywords = ["gocspx-"]
+
+[[allowlists]]
+description = "Azurite's published emulator account key, not a secret"
+regexes = ['''Eby8vdM02xNOcqFlqUwJPLl''']
+
+[[allowlists]]
+description = "Firebase client API keys ship inside the app; restrict them in Google Cloud (OPERATIONS)"
+targetRules = ["gcp-api-key", "generic-api-key"]
+condition = "AND"
+paths = ['''mobile/lib/firebase_options\.dart''', '''mobile/android/app/google-services\.json''']
+regexes = ['''AIza[A-Za-z0-9_-]{35}''']
