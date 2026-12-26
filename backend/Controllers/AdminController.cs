@@ -4,6 +4,7 @@ using FixoApi.Services;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 
 namespace FixoApi.Controllers;
@@ -329,7 +330,8 @@ public partial class AdminController : ControllerBase
     /// <summary>Activate an invited staff account by setting its password. Public — the emailed token authorizes it.</summary>
     [HttpPost("staff/set-password")]
     [AllowAnonymous]
-    [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> SetStaffPassword([FromBody] SetStaffPasswordRequest request)
     {
@@ -338,7 +340,8 @@ public partial class AdminController : ControllerBase
 
         var result = await _admin.SetStaffPasswordAsync(request);
         if (!result.Succeeded) return BadRequest(new { message = result.Error });
-        return Ok(new AuthResponse { Token = result.Token!, RefreshToken = "stub-refresh-token" });
+        // BE-13: activation opens no session; the invitee signs in next.
+        return Ok(new { message = "Account activated. Please log in." });
     }
 
     // ══════════════════════════════════════════════════════════════════════════

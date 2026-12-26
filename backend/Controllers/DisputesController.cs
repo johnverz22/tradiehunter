@@ -3,6 +3,7 @@ using FixoApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System;
 using System.Collections.Generic;
 using System.Security.Claims;
@@ -91,6 +92,7 @@ public class DisputesController : ControllerBase
     }
 
     [HttpPost("{id}/evidence/files")]
+    [EnableRateLimiting("uploads")]
     [RequestSizeLimit(5 * 10 * 1024 * 1024 + 65536)]
     public async Task<IActionResult> AddEvidenceFiles(int id, [FromForm] List<IFormFile> files)
     {

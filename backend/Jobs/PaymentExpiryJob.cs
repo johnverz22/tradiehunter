@@ -52,7 +52,7 @@ public class PaymentExpiryJob
     /// Called by Hangfire at the payment deadline. Side effects must fire exactly
     /// once, so retries are disabled — a re-run is a no-op by construction.
     /// </summary>
-    [AutomaticRetry(Attempts = 0)]
+    [AutomaticRetry(Attempts = 3, OnlyOn = new[] { typeof(DbUpdateConcurrencyException) })]
     public async Task ExecuteAsync(int jobId)
     {
         var job = await _context.Jobs.FirstOrDefaultAsync(j => j.Id == jobId);
@@ -104,7 +104,7 @@ public class PaymentExpiryJob
         {
             payment.Status       = PaymentStatus.Expired;
             payment.UpdatedAtUtc = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
+            // Saved by the transition below (BE-14).
         }
 
         _logger.LogInformation(

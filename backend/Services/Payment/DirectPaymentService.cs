@@ -144,11 +144,13 @@ public class DirectPaymentService : IDirectPaymentService
             SubmittedAtUtc = DateTime.UtcNow,
         };
         _db.DirectPaymentReceipts.Add(row);
+        // Writing the job too makes two simultaneous submissions conflict, so they cannot overpay.
+        job.UpdatedAtUtc = DateTime.UtcNow;
         try
         {
             await _db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException dbEx) when (dbEx is not DbUpdateConcurrencyException)
         {
             // Lost a race on the unique hash index. Drop the orphaned blob and report it as a duplicate.
             _db.Entry(row).State = EntityState.Detached;
@@ -189,7 +191,6 @@ public class DirectPaymentService : IDirectPaymentService
         row.RejectReason = null;
         row.ReviewedAtUtc = now;
         row.ReviewedByTradieId = tradieUserId;
-        await _db.SaveChangesAsync(ct);
 
         await ApplyJobEffectAsync(job, tradieUserId, UserRole.Tradie, "Direct payment confirmed.", ct);
 
@@ -215,7 +216,6 @@ public class DirectPaymentService : IDirectPaymentService
         row.RejectReason = reason.Trim();
         row.ReviewedAtUtc = DateTime.UtcNow;
         row.ReviewedByTradieId = tradieUserId;
-        await _db.SaveChangesAsync(ct);
 
         await ApplyJobEffectAsync(job, tradieUserId, UserRole.Tradie, $"Direct payment receipt rejected: {row.RejectReason}", ct);
 
@@ -277,7 +277,6 @@ public class DirectPaymentService : IDirectPaymentService
         row.Status = DirectReceiptStatus.Confirmed;
         row.AutoConfirmed = true;
         row.ReviewedAtUtc = DateTime.UtcNow;
-        await _db.SaveChangesAsync(ct);
 
         // The system acts as Staff, like the other scheduled jobs.
         await ApplyJobEffectAsync(job, SystemUserId, UserRole.Staff,
@@ -420,13 +419,15 @@ public class DirectPaymentService : IDirectPaymentService
     // ── Shared pieces ────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Moves the job after a review, from the receipts as they now stand. Callers have already saved the
-    /// receipt's new status, so the totals include it.
+    /// Moves the job after a review, from the receipts as they now stand, and saves the caller's receipt
+    /// change with it. The tracked receipt already carries its new status, so the totals include it.
     /// </summary>
     private async Task ApplyJobEffectAsync(Job job, string actorId, UserRole actorRole, string note, CancellationToken ct)
     {
         var amountDue = DirectJobFees.AmountDue(job) ?? 0m;
         var receipts = await _db.DirectPaymentReceipts.Where(r => r.JobId == job.Id).ToListAsync(ct);
+        // BE-14: every review writes the job, so two reviews of the same job cannot both pass.
+        job.UpdatedAtUtc = DateTime.UtcNow;
 
         switch (DirectReceiptRules.EffectOfReview(amountDue, receipts))
         {
@@ -438,6 +439,9 @@ public class DirectPaymentService : IDirectPaymentService
                 break;
             case DirectReceiptRules.JobEffect.ReopenPayment:
                 await _jobStatus.TransitionAsync(job.Id, JobStatus.AwaitingPayment, actorId, actorRole, note: note);
+                break;
+            default:
+                await _db.SaveChangesAsync(ct);
                 break;
         }
     }

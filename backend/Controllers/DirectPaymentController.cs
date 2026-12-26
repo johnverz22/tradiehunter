@@ -3,6 +3,7 @@ using FixoApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -47,6 +48,7 @@ public class DirectPaymentController : ControllerBase
         Run(userId => _direct.GetSummaryAsync(jobId, userId, ct), jobId);
 
     [HttpPost("{jobId:int}/direct-receipts")]
+    [EnableRateLimiting("uploads")]
     [RequestSizeLimit(MaxReceiptBytes + 4096)]
     [ProducesResponseType<DirectPaymentSummaryDto>(StatusCodes.Status200OK)]
     public Task<IActionResult> SubmitReceipt(

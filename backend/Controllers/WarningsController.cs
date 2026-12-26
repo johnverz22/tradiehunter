@@ -3,6 +3,7 @@ using FixoApi.DTOs;
 using FixoApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace FixoApi.Controllers;
 
@@ -27,6 +28,7 @@ public class WarningsController : ControllerBase
     }
 
     [HttpPost("tradie/warnings/{id:int}/dispute")]
+    [EnableRateLimiting("uploads")]
     [Authorize]
     [RequestSizeLimit(WarningService.MaxFileBytes * WarningService.MaxFiles + 65536)]
     public async Task<IActionResult> Dispute(

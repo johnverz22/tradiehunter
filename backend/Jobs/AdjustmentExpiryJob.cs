@@ -41,7 +41,7 @@ public class AdjustmentExpiryJob
         _logger = logger;
     }
 
-    [AutomaticRetry(Attempts = 0)]
+    [AutomaticRetry(Attempts = 3, OnlyOn = new[] { typeof(DbUpdateConcurrencyException) })]
     public async Task ExecuteAsync(int adjustmentId)
     {
         var adjustment = await _context.JobPriceAdjustments
@@ -126,7 +126,7 @@ public class AdjustmentReminderJob
         _logger = logger;
     }
 
-    [AutomaticRetry(Attempts = 0)]
+    [AutomaticRetry(Attempts = 3, OnlyOn = new[] { typeof(DbUpdateConcurrencyException) })]
     public async Task ExecuteAsync(int adjustmentId)
     {
         var adjustment = await _context.JobPriceAdjustments

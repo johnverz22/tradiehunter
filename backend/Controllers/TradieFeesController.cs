@@ -3,6 +3,7 @@ using FixoApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -53,6 +54,7 @@ public class TradieFeesController : ControllerBase
         Run(userId => _statements.GetTradieStatementAsync(userId, statementId, ct), statementId);
 
     [HttpPost("statements/{statementId:int}/receipts")]
+    [EnableRateLimiting("uploads")]
     [RequestSizeLimit(MaxReceiptBytes + 4096)]
     [ProducesResponseType<FeeStatementDetailDto>(StatusCodes.Status200OK)]
     public Task<IActionResult> SubmitReceipt(

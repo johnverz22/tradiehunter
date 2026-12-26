@@ -4,6 +4,7 @@ using FixoApi.Services;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System;
 using System.Collections.Generic;
 using System.Security.Claims;
@@ -79,6 +80,7 @@ public class PaymentController : ControllerBase
     /// it in the admin queue until staff verify or reject it.
     /// </summary>
     [HttpPost("{jobId:int}/payment/upload-receipt")]
+    [EnableRateLimiting("uploads")]
     [RequestSizeLimit(MaxReceiptBytes + 4096)]
     [ProducesResponseType<PaymentStatusDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

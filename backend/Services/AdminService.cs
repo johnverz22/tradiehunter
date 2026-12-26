@@ -541,15 +541,7 @@ public partial class AdminService : IAdminService
         await _db.SaveChangesAsync();
 
         // Refresh tokens would otherwise keep the session alive until they expire.
-        var liveTokens = await _db.RefreshTokens
-            .Where(t => t.UserId == userId && t.ConsumedAtUtc == null)
-            .ToListAsync();
-        if (liveTokens.Count > 0)
-        {
-            var revokedAt = DateTime.UtcNow;
-            foreach (var t in liveTokens) t.ConsumedAtUtc = revokedAt;
-            await _db.SaveChangesAsync();
-        }
+        await RefreshTokenRevocation.RevokeAllAsync(_db, userId);
 
         _sessionValidator?.Invalidate(userId);
         _hubRegistry?.AbortUser(userId);
@@ -1116,61 +1108,46 @@ public partial class AdminService : IAdminService
                 outcome = parsed;
             }
 
-            await ApplyPaymentDecisionAsync(job, request.PaymentDecision, adminUserId, request.Note);
-
+            // Set first: a Direct decision saves these together with the receipts and job status.
             job.DisputeStatus = "Resolved";
             job.DisputeNote = request.Note;
             job.UpdatedAtUtc = DateTime.UtcNow;
             await StampDisputeResolutionAsync(jobId, DisputeStatus.Resolved, outcome, adminUserId, request.Note);
+            await ApplyPaymentDecisionAsync(job, request.PaymentDecision, adminUserId, request.Note);
             await _db.SaveChangesAsync();
         }
         else
         {
-            switch (request.Action)
+            if (request.Action is not ("Resolved" or "Escalated" or "CancelJob"))
             {
-                case "Resolved":
-                    await ApplyPaymentDecisionAsync(job, request.PaymentDecision, adminUserId, request.Note);
-                    job.DisputeStatus = "Resolved";
-                    break;
-                case "Escalated":
-                    job.DisputeStatus = "Escalated";
-                    break;
-                case "CancelJob":
-                    // A Direct job waiting for payment is cancelled by the "close unpaid" decision.
-                    if (DirectReceiptRules.NeedsStaffDecision(job.PaymentMode, job.Status))
-                    {
-                        await ApplyPaymentDecisionAsync(
-                            job, nameof(DirectDisputeDecision.CloseUnpaid), adminUserId, request.Note);
-                        job.DisputeStatus = "Resolved";
-                        job.DisputeNote = request.Note;
-                        job.UpdatedAtUtc = DateTime.UtcNow;
-                        await StampDisputeResolutionAsync(jobId, DisputeStatus.Resolved, null, adminUserId, request.Note);
-                        await _db.SaveChangesAsync();
-                        break;
-                    }
-                    job.DisputeStatus = "Resolved";
-                    job.DisputeNote = request.Note;
-                    job.UpdatedAtUtc = DateTime.UtcNow;
-                    await _db.SaveChangesAsync();
-                    await StampDisputeResolutionAsync(jobId, DisputeStatus.Resolved, null, adminUserId, request.Note);
-                    await _db.SaveChangesAsync();
+                _logger.LogWarning("Unknown dispute action {Action}", request.Action);
+                return false;
+            }
+
+            // BE-14: nothing is saved until the decision or transition saves it all at once.
+            job.DisputeStatus = request.Action == "Escalated" ? "Escalated" : "Resolved";
+            job.DisputeNote = request.Note;
+            job.UpdatedAtUtc = DateTime.UtcNow;
+            if (request.Action != "Escalated")
+                await StampDisputeResolutionAsync(jobId, DisputeStatus.Resolved, null, adminUserId, request.Note);
+
+            if (request.Action == "Resolved")
+            {
+                await ApplyPaymentDecisionAsync(job, request.PaymentDecision, adminUserId, request.Note);
+            }
+            else if (request.Action == "CancelJob")
+            {
+                // A Direct job waiting for payment is cancelled by the "close unpaid" decision.
+                if (DirectReceiptRules.NeedsStaffDecision(job.PaymentMode, job.Status))
+                    await ApplyPaymentDecisionAsync(
+                        job, nameof(DirectDisputeDecision.CloseUnpaid), adminUserId, request.Note);
+                else
                     await _jobStatusService.TransitionAsync(
                         job.Id, JobStatus.Cancelled, adminUserId, UserRole.Staff,
                         null, $"[Admin dispute resolution] {request.Note}");
-                    break;
-                default:
-                    _logger.LogWarning("Unknown dispute action {Action}", request.Action);
-                    return false;
             }
 
-            if (request.Action != "CancelJob")
-            {
-                job.DisputeNote = request.Note;
-                job.UpdatedAtUtc = DateTime.UtcNow;
-                if (request.Action == "Resolved")
-                    await StampDisputeResolutionAsync(jobId, DisputeStatus.Resolved, null, adminUserId, request.Note);
-                await _db.SaveChangesAsync();
-            }
+            await _db.SaveChangesAsync();
         }
 
         var resolution = request.Action ?? request.Outcome;

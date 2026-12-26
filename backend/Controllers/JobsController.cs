@@ -6,6 +6,7 @@ using FixoApi.Services;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System.Security.Claims;
@@ -235,6 +236,7 @@ public class JobsController : ControllerBase
     // v1.7 (P12-21): size limit covers the raised project attachment cap too.
 
     [HttpPost("{id:int}/photos")]
+    [EnableRateLimiting("uploads")]
     [RequestSizeLimit(MaxPhotoBytes * 12 + 4096)]
     public async Task<IActionResult> UploadPhotos(int id, [FromForm] List<IFormFile> files)
     {
@@ -511,7 +513,7 @@ public class JobsController : ControllerBase
             return BadRequest(ApiError.From(ex.Code, ex.Message));
         }
         catch (BusinessRuleException ex) { return Conflict(ApiError.From(ex.Code, ex.Message)); }
-        catch (DbUpdateException)
+        catch (DbUpdateException dbEx) when (dbEx is not DbUpdateConcurrencyException)
         {
             return Conflict(ApiError.From("completion_feedback_conflict", "Feedback was just sent. Refresh and try again."));
         }
@@ -546,7 +548,7 @@ public class JobsController : ControllerBase
             return BadRequest(ApiError.From(ex.Code, ex.Message));
         }
         catch (BusinessRuleException ex) { return Conflict(ApiError.From(ex.Code, ex.Message)); }
-        catch (DbUpdateException)
+        catch (DbUpdateException dbEx) when (dbEx is not DbUpdateConcurrencyException)
         {
             // Two answers at once: the unique index keeps the first.
             return Conflict(ApiError.From("credential_check_conflict", "This check was just answered. Refresh and try again."));

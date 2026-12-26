@@ -349,6 +349,12 @@ namespace FixoApi.Migrations
 
             modelBuilder.Entity("FixoApi.Models.DirectPaymentReceipt", b =>
                 {
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
@@ -409,6 +415,12 @@ namespace FixoApi.Migrations
 
             modelBuilder.Entity("FixoApi.Models.Dispute", b =>
                 {
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
@@ -500,6 +512,12 @@ namespace FixoApi.Migrations
 
             modelBuilder.Entity("FixoApi.Models.EmailOtp", b =>
                 {
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
@@ -577,6 +595,12 @@ namespace FixoApi.Migrations
 
             modelBuilder.Entity("FixoApi.Models.FeeStatement", b =>
                 {
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
@@ -633,6 +657,12 @@ namespace FixoApi.Migrations
 
             modelBuilder.Entity("FixoApi.Models.FeeStatementReceipt", b =>
                 {
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
@@ -693,6 +723,12 @@ namespace FixoApi.Migrations
 
             modelBuilder.Entity("FixoApi.Models.Job", b =>
                 {
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
@@ -1195,6 +1231,12 @@ namespace FixoApi.Migrations
 
             modelBuilder.Entity("FixoApi.Models.Payment", b =>
                 {
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
@@ -1281,6 +1323,12 @@ namespace FixoApi.Migrations
 
             modelBuilder.Entity("FixoApi.Models.PayoutBatch", b =>
                 {
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -1419,6 +1467,12 @@ namespace FixoApi.Migrations
 
             modelBuilder.Entity("FixoApi.Models.RefreshToken", b =>
                 {
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
@@ -1460,6 +1514,12 @@ namespace FixoApi.Migrations
 
             modelBuilder.Entity("FixoApi.Models.Refund", b =>
                 {
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -1867,6 +1927,12 @@ namespace FixoApi.Migrations
 
             modelBuilder.Entity("FixoApi.Models.TradiePayout", b =>
                 {
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -2297,6 +2363,12 @@ namespace FixoApi.Migrations
 
             modelBuilder.Entity("FixoApi.Models.UserWarning", b =>
                 {
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");

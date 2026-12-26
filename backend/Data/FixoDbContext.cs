@@ -49,9 +49,20 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<PlatformSetting> PlatformSettings { get; set; } = null!;
     public DbSet<CancellationFee> CancellationFees { get; set; } = null!;
 
+    private static readonly Type[] ConcurrencyCheckedTypes =
+    [
+        typeof(Payment), typeof(TradiePayout), typeof(PayoutBatch), typeof(Refund), typeof(Dispute),
+        typeof(Job), typeof(EmailOtp), typeof(RefreshToken), typeof(DirectPaymentReceipt),
+        typeof(FeeStatement), typeof(FeeStatementReceipt), typeof(UserWarning),
+    ];
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        // BE-14: optimistic concurrency. On Npgsql a uint row version is the built-in xmin column.
+        foreach (var type in ConcurrencyCheckedTypes)
+            builder.Entity(type).Property<uint>("RowVersion").IsRowVersion();
 
         builder.Entity<RefreshToken>()
             .HasIndex(r => r.TokenHash).IsUnique();

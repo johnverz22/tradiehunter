@@ -148,6 +148,7 @@ public class ExpirationWorker : BackgroundService
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Could not expire job {JobId}.", job.Id);
+                db.ChangeTracker.Clear(); // a conflicted row must not fail the next job's save
             }
         }
 
@@ -245,6 +246,7 @@ public class ExpirationWorker : BackgroundService
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Could not expire board job {JobId}.", job.Id);
+                db.ChangeTracker.Clear();
             }
         }
 

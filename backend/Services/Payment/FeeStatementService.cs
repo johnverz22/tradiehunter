@@ -130,7 +130,7 @@ public class FeeStatementService : IFeeStatementService
         {
             await _db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException dbEx) when (dbEx is not DbUpdateConcurrencyException)
         {
             // Lost a race on the unique (tradie, period end) index: another run already issued it.
             _db.ChangeTracker.Clear();
@@ -273,7 +273,16 @@ public class FeeStatementService : IFeeStatementService
             }
 
             // Saved per tradie, so a failure later in the run does not resend these.
-            await _db.SaveChangesAsync(ct);
+            try
+            {
+                await _db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                // Staff changed a statement meanwhile; drop it so the other tradies still save.
+                _logger.LogWarning(ex, "Fee reminder for tradie {TradieId} raced another change.", group.Key);
+                foreach (var entry in ex.Entries) entry.State = EntityState.Detached;
+            }
         }
         return sent;
     }
@@ -381,7 +390,7 @@ public class FeeStatementService : IFeeStatementService
         {
             await _db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException dbEx) when (dbEx is not DbUpdateConcurrencyException)
         {
             // Lost a race on the unique hash index. Drop the orphaned blob and report it as a duplicate.
             _db.ChangeTracker.Clear();

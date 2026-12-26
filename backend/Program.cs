@@ -11,6 +11,8 @@ using Hangfire.Redis.StackExchange;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -51,9 +53,35 @@ builder.Services.AddScoped<IAddressResolver>(services =>
         "Linz" => services.GetRequiredService<LinzAddressResolver>(),
         _ => throw new InvalidOperationException("Unsupported address resolution provider.")
     });
+builder.Services.AddSingleton<AuthThrottle>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, ct) =>
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { message = "Too many requests. Please wait before trying again." }, ct);
+
+    // BE-07: per caller, per minute. Anonymous auth calls are keyed by IP, uploads by user.
+    void AddPerMinute(string policy, string setting, int fallback)
+    {
+        var permits = Math.Max(1, builder.Configuration.GetValue($"RateLimits:{setting}", fallback));
+        options.AddPolicy(policy, context =>
+            System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+                context.User.FindFirst("sub")?.Value
+                    ?? context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                    ?? context.Connection.RemoteIpAddress?.ToString()
+                    ?? "anonymous",
+                _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = permits,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                }));
+    }
+    AddPerMinute("auth", "AuthPerMinute", 20);
+    AddPerMinute("auth-refresh", "RefreshPerMinute", 60);
+    AddPerMinute("uploads", "UploadsPerMinute", 20);
+
     options.AddPolicy("address-search", context =>
         System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
@@ -390,6 +418,42 @@ builder.Services.AddSingleton<IPushSender>(sp => sp.GetRequiredService<PushNotif
 
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 
+// ── Proxy, host and key hardening (BE-15) ────────────────────────────────────
+// Forwarded headers are read only from the proxies named in configuration.
+var knownProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
+var knownNetworks = builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [];
+var trustProxy = knownProxies.Length > 0 || knownNetworks.Length > 0;
+if (trustProxy)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownProxies.Clear();
+        options.KnownIPNetworks.Clear();
+        foreach (var proxy in knownProxies)
+            options.KnownProxies.Add(System.Net.IPAddress.Parse(proxy));
+        foreach (var network in knownNetworks)
+            options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+    });
+}
+
+builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
+
+// Without a persisted key ring a restart invalidates admin cookies and invite tokens.
+var keysPath = builder.Configuration["DataProtection:KeysPath"];
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("TradieHunter");
+if (!string.IsNullOrWhiteSpace(keysPath))
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+
+if (!builder.Environment.IsDevelopment())
+{
+    var allowedHosts = builder.Configuration["AllowedHosts"];
+    if (string.IsNullOrWhiteSpace(allowedHosts) || allowedHosts.Split(';').Contains("*"))
+        throw new InvalidOperationException("Set AllowedHosts to the real host names outside Development.");
+    if (string.IsNullOrWhiteSpace(keysPath))
+        throw new InvalidOperationException("Set DataProtection:KeysPath to a persistent directory outside Development.");
+}
+
 // ── Middleware pipeline ──────────────────────────────────────────────────────
 // Credentials not yet linked to a service keep counting by licence board while this is on.
 LicenceRules.LegacyFallbackEnabled = builder.Configuration.GetValue("Matching:LegacyLicenceFallback", true);
@@ -405,12 +469,25 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+if (trustProxy)
+    app.UseForwardedHeaders();
+
+if (!app.Environment.IsDevelopment())
+    app.UseHsts();
+
 app.Use(async (context, next) =>
 {
-    context.Response.Headers.Append(
-        "Content-Security-Policy",
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' wss:;"
-    );
+    var headers = context.Response.Headers;
+    // API responses load nothing. Swagger, Hangfire and the email preview are pages and need more.
+    var path = context.Request.Path;
+    headers.ContentSecurityPolicy =
+        path.StartsWithSegments("/api") && !path.StartsWithSegments("/api/admin/email-preview")
+            ? "default-src 'none'; frame-ancestors 'none'"
+            : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' wss:; frame-ancestors 'none';";
+    headers.XContentTypeOptions = "nosniff";
+    headers.XFrameOptions = "DENY";
+    headers["Referrer-Policy"] = "no-referrer";
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
     await next();
 });
 
@@ -419,6 +496,7 @@ app.UseCors("WebClients");
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+app.UseMiddleware<FixoApi.Middleware.ConcurrencyConflictMiddleware>();
 app.MapControllers();
 
 // Dev convenience: serve the email header mark over HTTP so Brand:EmailLogoUrl

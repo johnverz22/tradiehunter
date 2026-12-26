@@ -3,6 +3,7 @@ using FixoApi.Services;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 
 namespace FixoApi.Controllers;
@@ -159,6 +160,7 @@ public class TradieController : ControllerBase
     }
 
     [HttpPost("credentials")]
+    [EnableRateLimiting("uploads")]
     [RequestSizeLimit(MaxCredentialBytes + 4096)]
     public async Task<IActionResult> UploadCredential(
         [FromForm] IFormFile? file, [FromForm] string type, [FromForm] int? serviceId = null,

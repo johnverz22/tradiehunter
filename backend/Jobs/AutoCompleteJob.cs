@@ -51,7 +51,7 @@ public class AutoCompleteJob
         _logger = logger;
     }
 
-    [AutomaticRetry(Attempts = 0)]
+    [AutomaticRetry(Attempts = 3, OnlyOn = new[] { typeof(DbUpdateConcurrencyException) })]
     public async Task ExecuteAsync(int jobId)
     {
         var job = await _context.Jobs

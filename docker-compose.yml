@@ -81,6 +81,12 @@ services:
       # Empty => Google sign-in returns 503 (must match the mobile GOOGLE_CLIENT_ID).
       Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       Jwt__Secret: ${JWT_SECRET:?Set JWT_SECRET in .env or environment (at least 32 bytes)}
+      # Generous for local work and e2e runs; the code defaults are strict (20 auth calls a minute).
+      RateLimits__AuthPerMinute: ${RATE_LIMIT_AUTH_PER_MINUTE:-600}
+      RateLimits__RefreshPerMinute: ${RATE_LIMIT_REFRESH_PER_MINUTE:-600}
+      RateLimits__UploadsPerMinute: ${RATE_LIMIT_UPLOADS_PER_MINUTE:-600}
+      RateLimits__PerEmailPer15Minutes: ${RATE_LIMIT_PER_EMAIL:-1000}
+      DataProtection__KeysPath: /keys
       AdminSeed__Password: ${ADMIN_SEED_PASSWORD:-Admin1!TH}
       DemoSeed__Enabled: "true"
       DemoSeed__Password: ${DEMO_SEED_PASSWORD:-Demo1!TH}
@@ -120,6 +126,7 @@ services:
     volumes:
       - ./backend:/app   # mount source for hot reload (dev)
       - ./backend/firebase-service-account.json:/app/firebase-service-account.json:ro
+      - dpkeys:/keys
 
   web:
     build:
@@ -146,3 +153,5 @@ volumes:
     name: fixo-redisdata
   azuritedata:
     name: fixo-azuritedata
+  dpkeys:
+    name: fixo-dpkeys

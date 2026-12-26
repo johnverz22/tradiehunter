@@ -140,7 +140,7 @@ public class PaymentService : IPaymentService
         payment.SubmittedAtUtc  = submittedAt;
         payment.UpdatedAtUtc    = submittedAt;
         payment.RejectReason    = null;
-        await _db.SaveChangesAsync(ct);
+        // Saved by the transition below, so payment and job change together (BE-14).
 
         _logger.LogInformation(
             "Receipt {Hash} uploaded for payment {PaymentId} (job {JobId}) by {UserId}.",
@@ -295,7 +295,7 @@ public class PaymentService : IPaymentService
         payment.VerifiedAtUtc  = verifiedAt;
         payment.UpdatedAtUtc   = verifiedAt;
         payment.RejectReason   = null;
-        await _db.SaveChangesAsync(ct);
+        // Saved by the transition below, so payment and job change together (BE-14).
 
         // v1 (P4-05): PaymentReview → Booked releases the tradie.
         // v2 (P12-13/16): the work is already done — verification COMPLETES the
@@ -355,7 +355,8 @@ public class PaymentService : IPaymentService
         // attempts it has taken, and staff can spot a payment that keeps failing.
         payment.ReUploadCount += 1;
         payment.UpdatedAtUtc  = DateTime.UtcNow;
-        await _db.SaveChangesAsync(ct);
+        // Saved by the transition below, so payment and job change together (BE-14).
+
         // PaymentReview → AwaitingPayment re-opens the payment window. The
         // transition also re-baselines Job.PaymentDueAtUtc and re-schedules the
         // expiry job, so the homeowner gets a fresh deadline.
@@ -451,7 +452,7 @@ public class PaymentService : IPaymentService
         {
             await _db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException dbEx) when (dbEx is not DbUpdateConcurrencyException)
         {
             // Two devices opened the payment screen at once; the unique index on
             // JobId decided the winner. Re-read and use that row.

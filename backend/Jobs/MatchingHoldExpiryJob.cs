@@ -35,7 +35,7 @@ public class MatchingHoldExpiryJob
         _holdHours = Math.Max(1, config.GetValue<int>("Matching:ExhaustedHoldHours", 24));
     }
 
-    [AutomaticRetry(Attempts = 0)]
+    [AutomaticRetry(Attempts = 3, OnlyOn = new[] { typeof(DbUpdateConcurrencyException) })]
     public async Task ExecuteAsync(int jobId)
     {
         var job = await _context.Jobs.Include(j => j.Offers).FirstOrDefaultAsync(j => j.Id == jobId);

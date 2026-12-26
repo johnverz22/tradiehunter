@@ -169,7 +169,7 @@ public class PayoutService : IPayoutService
     public async Task<bool> ProcessPayoutAsync(Guid payoutId, string transferReference, string adminId)
     {
         var payout = await _context.TradiePayouts
-            .Include(p => p.PayoutBatch)
+            .Include(p => p.PayoutBatch!).ThenInclude(b => b.Payouts)
             .FirstOrDefaultAsync(p => p.Id == payoutId);
 
         if (payout == null || payout.Status == PayoutStatus.Processed)
@@ -180,26 +180,31 @@ public class PayoutService : IPayoutService
         payout.ProcessedById = adminId;
         payout.ProcessedAtUtc = DateTime.UtcNow;
 
+        // BE-14: the payout and its batch are saved together. The batch row is written even when
+        // the batch stays open, so two "last" payouts processed at once cannot both miss completion.
+        var batch = payout.PayoutBatch;
+        var batchCompleted = false;
+        if (batch != null)
+        {
+            batchCompleted = batch.Payouts.All(p => p.Status == PayoutStatus.Processed);
+            if (batchCompleted)
+            {
+                batch.Status = PayoutBatchStatus.Completed;
+                batch.CompletedAtUtc = DateTime.UtcNow;
+            }
+            else
+            {
+                _context.Entry(batch).Property(b => b.Status).IsModified = true;
+            }
+        }
+
         await _context.SaveChangesAsync();
 
         await SendPushToUserAsync(payout.TradieId, "Payout processed", 
             $"Your payout of ${payout.NetAmount:F2} has been processed. Ref: {transferReference}.", payout.JobId);
 
-        // Check if batch is complete
-        if (payout.PayoutBatchId.HasValue)
-        {
-            var batch = await _context.PayoutBatches
-                .Include(b => b.Payouts)
-                .FirstOrDefaultAsync(b => b.Id == payout.PayoutBatchId.Value);
-
-            if (batch != null && batch.Payouts.All(p => p.Status == PayoutStatus.Processed))
-            {
-                batch.Status = PayoutBatchStatus.Completed;
-                batch.CompletedAtUtc = DateTime.UtcNow;
-                await _context.SaveChangesAsync();
-                await NotifyBatchCompletedAsync(batch);
-            }
-        }
+        if (batchCompleted)
+            await NotifyBatchCompletedAsync(batch!);
 
         return true;
     }
