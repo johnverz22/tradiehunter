@@ -30,7 +30,7 @@
     <PackageReference Include="StackExchange.Redis" Version="2.8.24" />
     <!-- Hangfire: background job scheduling (M4-09) -->
     <PackageReference Include="Hangfire.Core" Version="1.8.15" />
-    <PackageReference Include="Hangfire.AspNetCore" Version="1.8.15" />
+    <PackageReference Include="Hangfire.AspNetCore" Version="1.8.25" />
     <PackageReference Include="Hangfire.Redis.StackExchange" Version="1.9.3" />
     <!-- MailKit: modern SMTP client (System.Net.Mail.SmtpClient is obsolete-flagged
          by Microsoft and negotiates TLS poorly — see EMAIL-TEMPLATE-REVISION-PLAN §4). -->
