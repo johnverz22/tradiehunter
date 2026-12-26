@@ -9,7 +9,7 @@
 | Role | Notes |
 |---|---|
 | Homeowner, Tradie | Self-registration. `RegisterRequestValidator` accepts only these two. |
-| Staff, Superadmin | Created only via invite (`POST /api/admin/staff/invite`, Superadmin only; 24 h token). Inviting (including a re-sent invite) is audited as `staff.invite` (actor: the superadmin) and accepting it as `staff.activate` (actor: the invitee). Until accepted the account is inactive with no password, and sign-in answers 401 `invite_pending`: "This invite hasn't been accepted yet. Use the link in your invite email." (a deactivated account still answers "Account is deactivated."). There is no `Admin` role. |
+| Staff, Superadmin | Created only via invite (`POST /api/admin/staff/invite`, Superadmin only; 24 h token). Inviting (including a re-sent invite) is audited as `staff.invite` (actor: the superadmin) and accepting it as `staff.activate` (actor: the invitee). Until accepted the account is inactive with no password, and sign-in answers 401 `invite_pending`: "This invite hasn't been accepted yet. Use the link in your invite email." (a deactivated account still answers "Account is deactivated."). There is no `Admin` role. Passwords are 12+ characters and refused if found in a known breach (skipped with a logged warning if the lookup service is unreachable). |
 
 - **Registration:** email + password → 6-digit OTP email → verified. Google login returns `RequiresRegistration` + a one-time `registrationToken` that `completeRegistration` must present (expired/reused → 400).
 - **Tokens:** short-lived JWT (HS256 pinned, `alg:none` rejected, 30 s clock skew, `MapInboundClaims=false`), refresh tokens stored hashed (SHA-256), 30-day expiry, rotation endpoint and `DELETE /api/auth/refresh` on logout. Secret comes from config and the API refuses to start without it.
@@ -18,7 +18,8 @@
 - **Browser requests:** an unsafe request carrying the admin cookie without `X-Requested-With` answers 403. `/hubs/*` refuses a browser `Origin` that is neither in `Cors:AllowedOrigins` nor the API's own.
 - **Hubs:** a job group admits the homeowner, the matched tradie, a tradie with a pending offer or open quote, and staff; others are removed when their claim ends. Chat sends are limited per user (`RateLimits:ChatMessagesPerMinute`, default 30).
 - **Lockout:** Identity lockout enabled; locked accounts get HTTP 429.
-- **Web admin:** httpOnly `AdminCookie` scheme (`admin-login`, `admin-logout`, `admin-me`), SameSite=Strict, custom-header CSRF check, CSP, credentialed CORS for admin origins only. No tokens in `localStorage`.
+- **Staff sign-in:** `admin-login` (password) emails a 6-digit code and returns a `challenge`; `admin-verify-code` opens the session. A code lasts 10 minutes, allows 5 attempts and can be re-sent after 60 s. Refunds, payout processing and batch completion, and staff invites answer 403 `step_up_required` when the last accepted code is older than `StaffSignIn:StepUpMinutes` (10); the console then asks for a new one (`admin-step-up/send`, `admin-step-up/verify`). Outside Development staff get no JWT or refresh token (`/auth/login` answers 401 `staff_use_web`). `StaffSignIn:AllowApiTokens` lifts that for local scripts only.
+- **Web admin:** httpOnly `AdminCookie` scheme (`admin-login`, `admin-verify-code`, `admin-logout`, `admin-me`), SameSite=Strict, custom-header CSRF check, CSP, credentialed CORS for admin origins only. No tokens in `localStorage`.
 - **Hangfire dashboard** (`/hangfire`) requires an authenticated Superadmin in every environment.
 - **Android:** cleartext traffic allowed only in the debug network-security config.
 

@@ -146,7 +146,8 @@ Caddy obtains and renews Let's Encrypt certificates once DNS resolves. It has th
 
 - [ ] `https://api.tradiehunter.com` responds (no Swagger in Production — hit a public endpoint like `/api/config/locale`)
 - [ ] `https://admin.tradiehunter.com` loads login
-- [ ] Admin login works (secure `__Host-` cookie over HTTPS, same-site subdomains)
+- [ ] Admin login works: the emailed code arrives (set the SMTP relay first; staff addresses must be real mailboxes) and the cookie is the secure `__Host-` one over HTTPS
+- [ ] A staff account is refused at `/api/auth/login`
 - [ ] SignalR connects through Caddy (admin realtime / tradie presence)
 - [ ] Photo upload/download works against real Blob storage
 - [ ] Email sends via SMTP relay

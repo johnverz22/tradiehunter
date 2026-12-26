@@ -1,4 +1,5 @@
-import axios, { AxiosError } from 'axios';
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { requestStepUp } from './stepUp';
 
 // NOTE: VITE_API_URL must include the /api suffix,
 // e.g. http://localhost:5000/api (see docker-compose.yml and .env.example).
@@ -15,7 +16,25 @@ const api = axios.create({
 
 api.interceptors.response.use(
   (response) => response,
-  (error: AxiosError) => {
+  async (error: AxiosError<{ code?: string }>) => {
+    // A refund, payout or invite after the code has aged out: ask for a new one, then repeat once.
+    const config = error.config as (InternalAxiosRequestConfig & { steppedUp?: boolean }) | undefined;
+    if (
+      error.response?.status === 403 &&
+      error.response.data?.code === 'step_up_required' &&
+      config &&
+      !config.steppedUp
+    ) {
+      const confirmed = await requestStepUp().then(
+        () => true,
+        () => false,
+      );
+      if (confirmed) {
+        config.steppedUp = true;
+        return api(config);
+      }
+    }
+
     // If the server returns 401 Unauthorized, the cookie is missing or invalid.
     // We redirect to login to force a new session.
     if (error.response?.status === 401) {

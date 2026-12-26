@@ -82,14 +82,25 @@ public sealed class OtpModel : IEmailTextModel
     public required string Otp { get; init; }
     public required BrandOptions Brand { get; init; }
 
-    public string TextHeading => "Verify your email";
+    /// <summary>P3.4: the same layout, worded for the admin website.</summary>
+    public bool ForStaff { get; init; }
+
+    public string Instruction => ForStaff ? "Enter it on the admin website" : "Enter it in the app";
+    public string TextHeading => ForStaff ? "Your staff sign-in code" : "Verify your email";
     public string? TextPreheader => $"Code {Otp} — it expires in 10 minutes.";
     public string? TextHeroLine => Otp;
     public IReadOnlyList<string> TextBodyLines =>
-    [
-        "Enter this code in the TradieHunter app to finish signing in. It expires in 10 minutes.",
-        "Didn't request it? Ignore this email — nothing will happen.",
-    ];
+    ForStaff
+        ?
+        [
+            "Enter this code on the TradieHunter admin website. It expires in 10 minutes.",
+            "Didn't request it? Someone may know your password — tell a Superadmin.",
+        ]
+        :
+        [
+            "Enter this code in the TradieHunter app to finish signing in. It expires in 10 minutes.",
+            "Didn't request it? Ignore this email — nothing will happen.",
+        ];
     public IReadOnlyList<EmailSummaryRow> TextSummaryRows => [];
     public string? TextCtaLabel => null;
     public string? TextCtaUrl => null;

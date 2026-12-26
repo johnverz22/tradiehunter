@@ -299,7 +299,8 @@ function Invoke-SeedTestAccounts([string]$ApiBase, [string]$MailhogBase) {
 
     # 4. staff@fixo.test
     $email = "staff@fixo.test"
-    $staffToken = Get-AuthToken $email $pass
+    $staffPass = "Staff-dev-only-2026!"  # staff passwords are 12+ characters
+    $staffToken = Get-AuthToken $email $staffPass
     if ($staffToken) {
         Write-Host "PASS  $email already exists and active (login succeeded)" -ForegroundColor Green
     } else {
@@ -323,7 +324,7 @@ function Invoke-SeedTestAccounts([string]$ApiBase, [string]$MailhogBase) {
                 $setToken = Invoke-Psql "SELECT `"RegistrationToken`" FROM `"AspNetUsers`" WHERE `"Email`"='$email';"
             }
             if ($setToken) {
-                $sr = Invoke-ApiJson "POST" "$api/admin/staff/set-password" @{ email = $email; token = $setToken; newPassword = $pass }
+                $sr = Invoke-ApiJson "POST" "$api/admin/staff/set-password" @{ email = $email; token = $setToken; newPassword = $staffPass }
                 if ($sr.Status -eq 200) {
                     Write-Host "PASS  Created/activated $email (Staff, password set)" -ForegroundColor Green
                 } else {
@@ -394,7 +395,7 @@ function Invoke-QaSetup {
     Write-Host ""
     Write-Host "  Accounts:"
     Write-Host "    admin@tradiehunter.nz     / Admin1!TH  (Superadmin)"
-    Write-Host "    staff@fixo.test           / Test1234!  (Staff / Web Admin)"
+    Write-Host "    staff@fixo.test           / Staff-dev-only-2026!  (Staff / Web Admin, plus emailed code)"
     Write-Host "    homeowner-a@fixo.test     / Test1234!  (Homeowner, verified)"
     Write-Host "    unverified@fixo.test      / Test1234!  (Homeowner, OTP gate)"
     Write-Host "    tradie-verified@fixo.test / Test1234!  (Tradie, verified, Plumbing `$85.50/h)"

@@ -10,6 +10,7 @@ import { BrandWordmark } from '../branding/components/BrandWordmark';
 import { Banner } from '../../components/Banner';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
+import { CodeStep } from './CodeStep';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -25,6 +26,8 @@ export const AdminLogin: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
+  // Set once the password is accepted and a code has been emailed.
+  const [codeStep, setCodeStep] = useState<(LoginFormValues & { challenge: string }) | null>(null);
   const navigate = useNavigate();
   const appName = useAppName();
 
@@ -47,11 +50,11 @@ export const AdminLogin: React.FC = () => {
     setIsLoading(true);
     setError(null);
     try {
-      await api.post('/auth/admin-login', {
+      const res = await api.post<{ challenge: string }>('/auth/admin-login', {
         email: data.email,
         password: data.password,
       });
-      handleAuthSuccess();
+      setCodeStep({ ...data, challenge: res.data.challenge });
     } catch (err: unknown) {
       if (axios.isAxiosError<{ message?: string }>(err)) {
         if (err.response) {
@@ -99,7 +102,11 @@ export const AdminLogin: React.FC = () => {
             <BrandWordmark className="wordmark-lg" />
           </span>
           <h1 className="t-h1">Sign in</h1>
-          <p className="t-body c-soft">Use your staff account to continue.</p>
+          <p className="t-body c-soft">
+            {codeStep
+              ? `Enter the 6-digit code we emailed to ${codeStep.email}.`
+              : 'Use your staff account to continue.'}
+          </p>
 
           {error && (
             <Banner variant="error" title="Sign-in failed">
@@ -107,6 +114,18 @@ export const AdminLogin: React.FC = () => {
             </Banner>
           )}
 
+          {codeStep ? (
+            <CodeStep
+              email={codeStep.email}
+              challenge={codeStep.challenge}
+              onVerified={handleAuthSuccess}
+              onResend={() => onSubmit(codeStep)}
+              onBack={() => {
+                setCodeStep(null);
+                setError(null);
+              }}
+            />
+          ) : (
           <form onSubmit={handleSubmit(onSubmit)} noValidate>
             <Field label="Email Address" error={errors.email?.message}>
               {(control) => (
@@ -169,6 +188,7 @@ export const AdminLogin: React.FC = () => {
               {isLoading ? 'Signing in…' : 'Sign in'}
             </Button>
           </form>
+          )}
         </div>
       </main>
     </div>

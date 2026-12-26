@@ -9,7 +9,8 @@ Runbooks for email delivery and Firebase/Google sign-in. Secrets never go in the
 |---|---|
 | Rendering | RazorLight compiles embedded `.cshtml` templates (`backend/Email/Templates/`, one layout + 4 partials, 8 email types) to HTML, with a plain-text twin composed from the same model |
 | Transport | MailKit SMTP, TLS from config, `multipart/alternative` with the text part first |
-| Senders | OTP and staff invite → `security@` (no Reply-To); payment/refund → `billing@`; everything else → `hello@` (Reply-To `support@`). One domain |
+| Staff code | Staff cannot sign in to the web admin without email delivery; the code is sent even with `OtpOnly`. Each staff address, including the seeded Superadmin, must be a real mailbox |
+| Senders | OTP, staff code and staff invite → `security@` (no Reply-To); payment/refund → `billing@`; everything else → `hello@` (Reply-To `support@`). One domain |
 | Feature flag | `EmailSender:UseTemplates` (false in base config, true in dev canary); remove after the production flip |
 | Sandbox | `EmailSender:SandboxMode=true` prefixes subjects with `[SANDBOX]` |
 | Bounces | Permanent (5xx) failures set `ApplicationUser.EmailBouncedAtUtc` and later sends are skipped; `EmailBounceReportJob` logs bounces + per-template counters Mondays 06:00 UTC |
@@ -26,7 +27,7 @@ Runbooks for email delivery and Firebase/Google sign-in. Secrets never go in the
 | `TlsMode` | `None` | `StartTls` |
 | `SandboxMode` | `true` | `false` |
 | `UseTemplates` | `true` | `true` after the client matrix passes |
-| `OtpOnly` | `false` | `true` for the soft trial — only `SendOtpAsync` reaches the relay; all other sends are logged and dropped (`OtpOnlyEmailSender`). User-facing comms are in-app + push. Flip to `false` to restore full email without a redeploy |
+| `OtpOnly` | `false` | `true` for the soft trial — only `SendOtpAsync` and the staff sign-in code reach the relay; all other sends are logged and dropped (`OtpOnlyEmailSender`). User-facing comms are in-app + push. Flip to `false` to restore full email without a redeploy |
 | `MailDomain`, `BounceAddress` | `tradiehunter.nz`, `bounces@…` | authenticated domain; relay Return-Path |
 | `Brand:EmailLogoUrl` | `http://localhost:5000/email-assets/th-mark.png` (compose) | empty → `cid:th-mark` attachment. Dev uses the URL form because MailHog cannot parse the nested `multipart/related` that CID images require — its HTML preview only works without it |
 

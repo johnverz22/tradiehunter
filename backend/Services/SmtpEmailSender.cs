@@ -65,6 +65,26 @@ public class SmtpEmailSender : IEmailSender
             SecurityIdentity(), template: "Otp");
     }
 
+    public async Task SendStaffSignInCodeAsync(string toEmail, string code)
+    {
+        if (!_options.UseTemplates)
+        {
+            await SendLegacyAsync(toEmail, EmailSubjects.StaffSignInCode,
+                $"Your TradieHunter staff code is:\n\n{code}\n\nIt expires in 10 minutes.",
+                SecurityIdentity());
+            return;
+        }
+
+        var rendered = await RenderAsync("Otp", "Otp", new OtpModel
+        {
+            Otp = code,
+            Brand = _brand,
+            ForStaff = true,
+        });
+        await SendAsync(toEmail, EmailSubjects.StaffSignInCode, rendered,
+            SecurityIdentity(), template: "Otp");
+    }
+
     public async Task SendStaffInviteAsync(string toEmail, string inviteToken)
     {
         if (!_options.UseTemplates)

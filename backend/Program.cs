@@ -41,6 +41,13 @@ builder.Services.AddSingleton<HubConnectionRegistry>();
 builder.Services.AddSingleton<ChatRateLimiter>();
 builder.Services.AddScoped<JobGroupPruner>();
 builder.Services.AddSingleton<UserSessionValidator>();
+builder.Services.AddScoped<StaffSignInCodes>(); // P3.4
+builder.Services.AddHttpClient<IBreachedPasswordCheck, PwnedPasswordsCheck>(client =>
+{
+    client.BaseAddress = new Uri("https://api.pwnedpasswords.com/");
+    client.Timeout = TimeSpan.FromSeconds(5);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("TradieHunter");
+});
 builder.Services.AddSwaggerGen();
 builder.Services.Configure<FixoApi.Options.AddressResolutionOptions>(builder.Configuration.GetSection("AddressResolution"));
 builder.Services.AddHttpClient<LinzAddressResolver>(client =>
@@ -165,7 +172,9 @@ builder.Services.AddAuthentication(options =>
     options.Events.OnValidatePrincipal = async ctx =>
     {
         var validator = ctx.HttpContext.RequestServices.GetRequiredService<UserSessionValidator>();
-        if (!await validator.IsSessionValidAsync(ctx.Principal, ctx.HttpContext.RequestAborted))
+        // P3.4: cookies issued before the emailed code existed are refused too.
+        if (!StaffSession.SignedInWithCode(ctx.Principal)
+            || !await validator.IsSessionValidAsync(ctx.Principal, ctx.HttpContext.RequestAborted))
         {
             ctx.RejectPrincipal();
             await ctx.HttpContext.SignOutAsync("AdminCookie");
@@ -227,6 +236,9 @@ builder.Services.AddAuthentication(options =>
             var validator = context.HttpContext.RequestServices.GetRequiredService<UserSessionValidator>();
             if (!await validator.IsSessionValidAsync(context.Principal, context.HttpContext.RequestAborted))
                 context.Fail("Account is inactive, locked, or role has changed.");
+            else if (!StaffSession.AllowsApiTokens(builder.Configuration)
+                && (context.Principal!.IsInRole("Staff") || context.Principal.IsInRole("Superadmin")))
+                context.Fail("Staff accounts sign in on the admin website.");
         }
     };
 });
@@ -466,6 +478,8 @@ var app = builder.Build();
 
 if (!app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("DemoSeed:Enabled"))
     throw new InvalidOperationException("DemoSeed:Enabled cannot be true outside Development.");
+if (!app.Environment.IsDevelopment() && StaffSession.AllowsApiTokens(builder.Configuration))
+    throw new InvalidOperationException("StaffSignIn:AllowApiTokens cannot be true outside Development.");
 
 if (app.Environment.IsDevelopment())
 {

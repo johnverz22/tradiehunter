@@ -382,6 +382,7 @@ public class NotificationServiceTests
         }
 
         public Task SendOtpAsync(string toEmail, string otpCode) => Task.CompletedTask;
+        public Task SendStaffSignInCodeAsync(string toEmail, string code) => Task.CompletedTask;
         public Task SendStaffInviteAsync(string toEmail, string inviteToken) => Task.CompletedTask;
         public Task SendPaymentVerifiedAsync(string toEmail, string jobTitle, decimal amount, string currency,
             string? tradieName = null, string? reference = null, int? jobId = null) => Task.CompletedTask;

@@ -7,6 +7,9 @@ public interface IEmailSender
     Task SendOtpAsync(string toEmail, string otpCode);
     Task SendStaffInviteAsync(string toEmail, string inviteToken);
 
+    /// <summary>P3.4: the code staff need to sign in or to confirm a money action or invite.</summary>
+    Task SendStaffSignInCodeAsync(string toEmail, string code);
+
     /// <summary>Staff confirmed a homeowner's transfer — the job is now booked (P4-05).
     /// tradieName/reference/jobId enrich the template (summary rows, deep link, X-Entity-Ref).</summary>
     Task SendPaymentVerifiedAsync(

@@ -68,7 +68,7 @@ Flutter `Key` values live inside the Dart VM and are invisible to out-of-process
 |---|---|---|---|
 | Homeowner | `homeowner-a@fixo.test` | `Test1234!` | Primary homeowner persona |
 | Tradie | `tradie-verified@fixo.test` | `Test1234!` | Verified & insured tradie persona |
-| Staff / Admin | `staff@fixo.test` | `Test1234!` | Admin review & manual payment confirmation |
+| Staff / Admin | `staff@fixo.test` | `Staff-dev-only-2026!` (plus emailed code on the web) | Admin review & manual payment confirmation |
 | Unverified | `unverified@fixo.test` | `Test1234!` | Unverified account (tests OTP gate) |
 
 Seeding command: `python3 scripts/e2e-credentials.py --keep` and `scripts/seed-test-accounts.sh`.

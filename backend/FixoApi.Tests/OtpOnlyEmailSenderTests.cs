@@ -44,6 +44,8 @@ public class OtpOnlyEmailSenderTests
             return Task.CompletedTask;
         }
 
+        public Task SendStaffSignInCodeAsync(string toEmail, string code) => Task.CompletedTask;
+
         private Task Skip(string name)
         {
             OtherCalls.Add(name);

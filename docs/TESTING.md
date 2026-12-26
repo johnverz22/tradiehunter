@@ -149,7 +149,7 @@ Auto-seeded on API startup in Development (`DemoSeedService`, `AdminSeedService`
 | `tradie@tradiehunter.nz` | `Demo1!TH` | Tradie "James Ruru" / Ruru Plumbing Ltd, verified, Auckland CBD |
 | `admin@tradiehunter.nz` | `Admin1!TH` | Superadmin |
 
-From `seed-test-accounts.sh` (all password `Test1234!`): `homeowner-a@fixo.test` (verified), `tradie-verified@fixo.test` (verified, approved licence, $85.50/hr, **no bank details**), `unverified@fixo.test` (OTP gate), `staff@fixo.test`. Create by hand: a paused tradie (`POST /api/profile/availability {"available": false}`), and bank details via `PUT /api/profile` for payout tests. The `@fixo.*` domains are test identifiers and stay.
+From `seed-test-accounts.sh` (password `Test1234!`, except `staff@fixo.test`: `Staff-dev-only-2026!`): `homeowner-a@fixo.test` (verified), `tradie-verified@fixo.test` (verified, approved licence, $85.50/hr, **no bank details**), `unverified@fixo.test` (OTP gate), `staff@fixo.test`. Web admin sign-in also asks for the emailed code (read it in MailHog). A dev database seeded before this change still has the old staff password: reset it with `./dev.sh qa --fresh`. Create by hand: a paused tradie (`POST /api/profile/availability {"available": false}`), and bank details via `PUT /api/profile` for payout tests. The `@fixo.*` domains are test identifiers and stay.
 
 ### Demo request set: 1 homeowner + 2 nearby tradies (default 25 km radius)
 

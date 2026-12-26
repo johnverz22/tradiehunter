@@ -30,7 +30,7 @@ const kTradieEmail = 'tradie-verified@fixo.test';
 const kTradiePassword = 'Test1234!';
 
 const kStaffEmail = 'staff@fixo.test';
-const kStaffPassword = 'Test1234!';
+const kStaffPassword = 'Staff-dev-only-2026!';
 
 /// Unverified account — used to assert OTP gate (P1-06).
 const kUnverifiedEmail = 'unverified@fixo.test';

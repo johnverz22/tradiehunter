@@ -9,6 +9,7 @@ namespace FixoApi.Email;
 public static class EmailSubjects
 {
     public static string Otp => "Your TradieHunter verification code";
+    public static string StaffSignInCode => "Your TradieHunter staff sign-in code";
 
     public static string StaffInvite => "You've been invited to the TradieHunter admin panel";
 

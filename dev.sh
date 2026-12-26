@@ -196,7 +196,7 @@ cmd_qa() {
   echo ""
   echo "  Accounts:"
   echo "    admin@tradiehunter.nz     / Admin1!TH  (Superadmin)"
-  echo "    staff@fixo.test           / Test1234!  (Staff / Web Admin)"
+  echo "    staff@fixo.test           / Staff-dev-only-2026!  (Staff / Web Admin, plus emailed code)"
   echo "    homeowner-a@fixo.test     / Test1234!  (Homeowner, verified)"
   echo "    unverified@fixo.test      / Test1234!  (Homeowner, OTP gate)"
   echo "    tradie-verified@fixo.test / Test1234!  (Tradie, verified, Plumbing \$85.50/h)"

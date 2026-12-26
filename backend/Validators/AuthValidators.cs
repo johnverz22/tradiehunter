@@ -74,6 +74,7 @@ public class SetStaffPasswordRequestValidator : AbstractValidator<SetStaffPasswo
     {
         RuleFor(x => x.Email).NotEmpty().EmailAddress();
         RuleFor(x => x.Token).NotEmpty();
-        RuleFor(x => x.NewPassword).NotEmpty().MinimumLength(8);
+        // P3.4: staff passwords are 12 characters or more.
+        RuleFor(x => x.NewPassword).NotEmpty().MinimumLength(12);
     }
 }

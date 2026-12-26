@@ -88,6 +88,11 @@ services:
       RateLimits__PerEmailPer15Minutes: ${RATE_LIMIT_PER_EMAIL:-1000}
       RateLimits__ChatMessagesPerMinute: ${RATE_LIMIT_CHAT_PER_MINUTE:-600}
       DataProtection__KeysPath: /keys
+      # Dev only (the API refuses to start with it elsewhere): seed, smoke and e2e scripts call the
+      # admin API with a password token. The admin website always asks for the emailed code.
+      StaffSignIn__AllowApiTokens: "true"
+      # No wait between codes, so scripted sign-ins can follow each other. Default is 60.
+      StaffSignIn__ResendCooldownSeconds: ${STAFF_CODE_COOLDOWN_SECONDS:-0}
       AdminSeed__Password: ${ADMIN_SEED_PASSWORD:-Admin1!TH}
       DemoSeed__Enabled: "true"
       DemoSeed__Password: ${DEMO_SEED_PASSWORD:-Demo1!TH}

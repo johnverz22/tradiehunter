@@ -1,5 +1,6 @@
 using FixoApi.DTOs;
 using FixoApi.Enums;
+using FixoApi.Filters;
 using FixoApi.Services;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
@@ -313,6 +314,7 @@ public partial class AdminController : ControllerBase
     /// <summary>Invite a staff member — creates an inactive account and emails a set-password token. Superadmin only.</summary>
     [HttpPost("staff/invite")]
     [Authorize(Policy = "RequireSuperadminRole")]
+    [RequireRecentCode]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -333,10 +335,14 @@ public partial class AdminController : ControllerBase
     [EnableRateLimiting("auth")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> SetStaffPassword([FromBody] SetStaffPasswordRequest request)
+    public async Task<IActionResult> SetStaffPassword(
+        [FromBody] SetStaffPasswordRequest request, [FromServices] IBreachedPasswordCheck breached)
     {
         var validation = await _setPasswordValidator.ValidateAsync(request);
         if (!validation.IsValid) return BadRequest(validation.Errors);
+
+        if (await breached.IsBreachedAsync(request.NewPassword, HttpContext.RequestAborted))
+            return BadRequest(new { message = "This password has appeared in a data breach. Choose a different one." });
 
         var result = await _admin.SetStaffPasswordAsync(request);
         if (!result.Succeeded) return BadRequest(new { message = result.Error });
@@ -812,6 +818,7 @@ public partial class AdminController : ControllerBase
     /// and an optional proof file (receipt screenshot) is in the `proof` part.
     /// </summary>
     [HttpPost("refunds/{id:guid}/process")]
+    [RequireRecentCode]
     [ProducesResponseType<RefundSummaryDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -872,6 +879,7 @@ public partial class AdminController : ControllerBase
     }
 
     [HttpPost("payouts/{id:guid}/process")]
+    [RequireRecentCode]
     public async Task<IActionResult> ProcessPayout(Guid id, [FromBody] ProcessPayoutRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.TransferReference))
@@ -884,6 +892,7 @@ public partial class AdminController : ControllerBase
     }
 
     [HttpPost("payouts/batches/{id:guid}/complete")]
+    [RequireRecentCode]
     public async Task<IActionResult> CompletePayoutBatch(Guid id)
     {
         if (await _payouts.CompleteBatchAsync(id))

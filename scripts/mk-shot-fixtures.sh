@@ -21,7 +21,7 @@ token() { curl -sf -X POST $API/auth/login -H 'Content-Type: application/json' \
 
 HT=$(token $HOMEOWNER $PW)
 TT=$(token $TRADIE $PW)
-ST=$(token $STAFF $PW)
+ST=$(token $STAFF 'Staff-dev-only-2026!')
 
 # Park the demo tradie so sequential matching targets tradie-verified.
 curl -s -X POST $API/auth/login -H 'Content-Type: application/json' \

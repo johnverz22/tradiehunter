@@ -22,6 +22,10 @@ public class OtpOnlyEmailSender : IEmailSender
     public Task SendOtpAsync(string toEmail, string otpCode) =>
         _inner.SendOtpAsync(toEmail, otpCode);
 
+    // Staff cannot sign in without it, so it is a sign-in code like the OTP.
+    public Task SendStaffSignInCodeAsync(string toEmail, string code) =>
+        _inner.SendStaffSignInCodeAsync(toEmail, code);
+
     public Task SendStaffInviteAsync(string toEmail, string inviteToken) =>
         Skip(nameof(SendStaffInviteAsync), toEmail);
 

@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { AppShell } from './AppShell';
 import { useNavItems } from './useNavItems';
+import { StepUpDialog } from '../features/auth/StepUpDialog';
 
 type ThemeMode = 'light' | 'dark';
 
@@ -66,6 +67,7 @@ const AdminLayout: React.FC = () => {
       onLogout={handleLogout}
     >
       <Outlet />
+      <StepUpDialog />
     </AppShell>
   );
 };

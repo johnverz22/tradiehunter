@@ -305,6 +305,7 @@ public class NotificationN5StaffAlertTests
     private sealed class NullEmailSender : IEmailSender
     {
         public Task SendOtpAsync(string toEmail, string otp) => Task.CompletedTask;
+        public Task SendStaffSignInCodeAsync(string toEmail, string code) => Task.CompletedTask;
         public Task SendStaffInviteAsync(string toEmail, string inviteToken) => Task.CompletedTask;
         public Task SendStaffInviteAsync(string toEmail, string inviteToken, int expiresInHours) => Task.CompletedTask;
         public Task SendPaymentVerifiedAsync(string toEmail, string jobTitle, decimal amount, string currency = "NZD", string? tradieName = null, string? reference = null, int? jobId = null) => Task.CompletedTask;

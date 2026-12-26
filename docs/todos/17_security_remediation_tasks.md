@@ -10,7 +10,7 @@
 - [ ] O0.1 (BE-01) The fallback signing secret in `docker-compose.yml` is public and in history since the first commit. If Google issued it, reset that OAuth client secret. Set a new random `JWT_SECRET` in every environment built from this compose file (signs everyone out).
 - [ ] O0.2 (BE-05) In every deployed environment, rotate or delete the seeded Superadmin and demo accounts.
 - [ ] O0.3 (XC-03) Revoke the GitHub token that was pasted into the audit chat; use short-lived read-only tokens.
-- [ ] O0.4 Decide: auto-verification rules (BE-20, changes P14 decisions), auto-confirm cap (BE-21, changes P13 D0.1), staff MFA or SSO (WEB-02), certificate pinning and root detection (MOB-04), and each **[dep]** below.
+- [~] O0.4 Decided: no two-person approval; auto-confirm cap NZ$500 (BE-21); staff sign-in with a short-lived emailed code (WEB-02); no certificate pinning or root detection (MOB-04). Still open: the other auto-verification rules (BE-20) and each **[dep]** below.
 
 ## Phase 1 — stop the immediate exposure
 Done when: no default secret or password reaches a running non-dev app, `npm audit` shows no critical, and dev services listen on loopback only.
@@ -35,7 +35,7 @@ Done when: spoofed files are refused, auth endpoints return 429 under load, and 
 - [x] P3.1 (BE-11) One `FileUploadValidator` (size, magic bytes, server-chosen extension and content type, sanitised name) for job photos, payment, Direct and fee receipts and dispute evidence; serve as attachment with `nosniff`; strip photo GPS data **[dep if a library is needed]** (JPEG/PNG EXIF stripped in pure C#; no new dep); enable malware scanning in production (ops/Defender for Storage). Include HEIC.
 - [x] P3.2 (BE-15) Forwarded headers (trusted proxy only), HSTS, security headers, real `AllowedHosts`, persisted Data Protection keys **[dep: Redis key store package]**. **Watch:** scope `default-src 'none'` to `/api`, or Swagger and the Hangfire dashboard break. (Keys persisted to a directory, `DataProtection:KeysPath`, so no Redis package. Keys are not encrypted at rest. Not yet built or run.)
 - [x] P3.3 (BE-07, WEB-02) After P3.2: rate limits on login, register, google, refresh, verify-email, resend-otp, admin-login, set-password and complete-registration, plus a per-user limit on uploads; count OTP attempts atomically and throttle per email. **Watch:** do not limit the whole `AuthController` (the web calls `admin-me` constantly); make limits configurable so e2e runs do not hit 429. (Built-in rate limiter; per-email counts are in memory, per instance. Not yet built or run.)
-- [~] P3.4 (WEB-02) TOTP for Staff and Superadmin with recovery codes, web code step, re-auth before refunds, payouts and invites; staff password length 12 or more and a breached-password check. Parked: waits on the O0.4 MFA-or-SSO decision.
+- [x] P3.4 (WEB-02) Emailed 6-digit code (10 min, 5 attempts) for Staff and Superadmin sign-in, and again before refunds, payouts and invites when the last code is over 10 minutes old; no authenticator app and so no recovery codes. Staff passwords 12+ and checked against Have I Been Pwned. Staff get no mobile/API token outside Development, so the code cannot be bypassed. **Owner:** every staff address, including the seeded Superadmin, must receive email before deploying; existing admin sessions end. (Web lint, unit tests and build run. Backend not yet built or run; e2e not run.)
 - [x] P3.5 (BE-08) Re-registering an unverified email replaces the password, revokes tokens and sends a new OTP. (Not yet built or run.)
 - [x] P3.6 (BE-09) Check the password before reporting verified, active or role state; one generic admin-login error; `resend-otp` always 200; equalise timing. Keep the pending-invite message (plan 12 D6) and decide whether the Google-only and "Email already exists" messages stay. (Google-only, "Email already exists" and lockout 429 messages kept; change if the owner wants them generic. Not yet built or run.)
 - [x] P3.7 (BE-13) Atomic refresh-token consume, revoke all on reuse, require an active user; no `stub-refresh-token` from set-password. **Watch:** a lost refresh response followed by a retry now signs the user out; test with P2.5. (Not yet built or run.)
@@ -54,15 +54,15 @@ Done when: the production compose publishes only Caddy's 80 and 443, headers are
 
 ## Phase 5 — remaining hardening
 Done when: every item is done or parked with a reason.
-- [ ] P5.1 (BE-20) Per O0.4: conditions for auto-verification, no auto-verify after a staff rejection, second person for overrides and payout-account approval. **Watch:** `/api/config/verification` already requires sign-in and the app reads `adminEnabled`; do not just remove the field.
-- [ ] P5.2 (BE-21) Payment reference on transfers, soft duplicate signal **[dep]**, auto-confirm cap, generic duplicate message.
+- [ ] P5.1 (BE-20) Per O0.4: conditions for auto-verification, no auto-verify after a staff rejection. **Watch:** `/api/config/verification` already requires sign-in and the app reads `adminEnabled`; do not just remove the field. (O0.4: no second person for overrides or payout-account approval.)
+- [ ] P5.2 (BE-21) Payment reference on transfers, soft duplicate signal **[dep]**, auto-confirm cap of NZ$500, generic duplicate message.
 - [ ] P5.3 (BE-22) A changed bank account name also resets `BankAccountVerified`.
 - [ ] P5.4 (BE-18) Encrypt bank account numbers (backfill rows, mask in staff UI); HMAC OTPs with a server pepper. **Watch:** only after P3.2 persists Data Protection keys, or a restart makes the numbers unreadable.
 - [ ] P5.5 (BE-19) Stop logging FCM tokens; SMTP TLS by default; move `userId` and `registrationToken` to the body (server accepts both until old app builds are gone); Hangfire filter authenticates the admin cookie; fix the duplicated `JobStatus.Requested` condition.
 - [ ] P5.6 (WEB-05) `safeHref()` for every server-supplied link; lint `target="_blank"`.
 - [ ] P5.7 (WEB-06, WEB-07, WEB-08) Role-aware routes and buttons; production build fails without an `https` `VITE_API_URL`; generic unreachable-server message; 15 min idle logout that ignores background polling.
 - [ ] P5.8 (WEB-09) Delete `web/pwdebug.mjs`; e2e credentials from env only; remove `jwt-decode`.
-- [ ] P5.9 (MOB-04) `FLAG_SECURE` and app-switcher blur on payment and credential screens (platform channel); pinning per O0.4.
+- [ ] P5.9 (MOB-04) `FLAG_SECURE` and app-switcher blur on payment and credential screens (platform channel). (O0.4: no pinning or root detection.)
 - [ ] P5.10 (MOB-05, MOB-06) Move notification feed and address history to secure storage, cap and clear on logout; one configured storage instance; clear it on first run after reinstall; test upgrade from a v9 storage build.
 - [ ] P5.11 (MOB-08, MOB-09) `https` only for external links and photos in release (dev photos are `http` Azurite); do not persist signed photo URLs, refetch on 403.
 - [ ] P5.12 (MOB-10) Obfuscate and keep symbols; run `osv-scanner` on `pubspec.lock`; restrict Firebase API keys and enable App Check **[dep]**; delete `mobile/firepit-log.txt`.

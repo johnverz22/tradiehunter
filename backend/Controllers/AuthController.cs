@@ -188,6 +188,9 @@ public class AuthController : ControllerBase
     internal const string InvitePendingCode = "invite_pending";
     internal const string InvitePendingMessage = "This invite hasn't been accepted yet. Use the link in your invite email.";
 
+    private static object StaffUseWebBody =>
+        new { code = "staff_use_web", message = "Staff accounts sign in on the admin website." };
+
     private static object InvitePendingBody => new { code = InvitePendingCode, message = InvitePendingMessage };
 
     /// <summary>
@@ -241,6 +244,10 @@ public class AuthController : ControllerBase
             return StatusCode(429, new { message = "Account temporarily locked. Please try again later." });
         if (!result.Succeeded)
             return Unauthorized(new { message = BadCredentialsMessage });
+
+        // P3.4: a password alone never gives staff a token; they use admin-login and an emailed code.
+        if (StaffSession.RefusesApiToken(user.Role, _config))
+            return Unauthorized(StaffUseWebBody);
 
         // P1-03: unverified accounts must complete OTP verification first —
         // no JWT is issued here; the client routes to the OTP screen.
@@ -404,7 +411,7 @@ public class AuthController : ControllerBase
         if (stored.ExpiresAtUtc < now)
             return Unauthorized(invalid);
 
-        if (!stored.User.IsActive)
+        if (!stored.User.IsActive || StaffSession.RefusesApiToken(stored.User.Role, _config))
         {
             await RefreshTokenRevocation.RevokeAllAsync(_context, stored.UserId);
             return Unauthorized(invalid);
@@ -537,6 +544,9 @@ public class AuthController : ControllerBase
         if (!user.IsActive)
             return Unauthorized(new { message = "Account is deactivated." });
 
+        if (StaffSession.RefusesApiToken(user.Role, _config))
+            return Unauthorized(StaffUseWebBody);
+
         // A Google stub account whose owner never finished the role-select step
         // still carries its RegistrationToken (cleared only by
         // complete-registration). Signing in again must resume role selection
@@ -616,7 +626,8 @@ public class AuthController : ControllerBase
 
     [HttpPost("admin-login")]
     [EnableRateLimiting("auth")]
-    public async Task<IActionResult> AdminLogin([FromBody] LoginRequest request)
+    public async Task<IActionResult> AdminLogin(
+        [FromBody] LoginRequest request, [FromServices] StaffSignInCodes codes)
     {
         var validationResult = await _loginValidator.ValidateAsync(request);
         if (!validationResult.IsValid)
@@ -648,20 +659,93 @@ public class AuthController : ControllerBase
             || user.Role is not (UserRole.Staff or UserRole.Superadmin))
             return Unauthorized(refused);
 
-        var claims = new List<Claim>
-        {
-            new Claim(ClaimTypes.NameIdentifier, user.Id),
-            new Claim(ClaimTypes.Email, user.Email!),
-            new Claim(ClaimTypes.Role, user.Role.ToString()),
-            new Claim(ClaimTypes.Name, $"{user.FirstName} {user.LastName}")
-        };
+        // P3.4: the password only earns an emailed code; admin-verify-code opens the session.
+        var issued = await codes.IssueAsync(user, StaffCodePurpose.SignIn);
+        if (issued == null)
+            return StatusCode(429, new { message = "Please wait a minute before requesting a new code." });
+        if (!await TrySendStaffCodeAsync(user, issued.Code, StaffCodePurpose.SignIn, codes))
+            return StatusCode(503, new { message = CodeNotSentMessage });
 
-        var identity = new ClaimsIdentity(claims, "AdminCookie");
-        var principal = new ClaimsPrincipal(identity);
+        return Ok(new { codeRequired = true, challenge = issued.Challenge });
+    }
 
-        await HttpContext.SignInAsync("AdminCookie", principal);
+    [HttpPost("admin-verify-code")]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> AdminVerifyCode(
+        [FromBody] AdminVerifyCodeRequest request, [FromServices] StaffSignInCodes codes)
+    {
+        if (!_throttle.TryAcquire("admin-code", request.Email))
+            return TooManyAttempts();
+
+        var refused = new { message = BadCodeMessage };
+        var user = await _userManager.FindByEmailAsync(request.Email);
+        if (user is not { IsActive: true, EmailVerified: true }
+            || !StaffSession.IsStaff(user.Role)
+            || await _userManager.IsLockedOutAsync(user)
+            || !await codes.VerifyAsync(user, StaffCodePurpose.SignIn, request.Code, request.Challenge))
+            return Unauthorized(refused);
+
+        await HttpContext.SignInAsync(
+            StaffSession.Scheme, StaffSession.CreatePrincipal(user, DateTimeOffset.UtcNow));
 
         return Ok(new { name = $"{user.FirstName} {user.LastName}", role = user.Role.ToString() });
+    }
+
+    /// <summary>P3.4: emails the signed-in staff member a code before a refund, payout or invite.</summary>
+    [Authorize(AuthenticationSchemes = StaffSession.Scheme, Roles = "Staff,Superadmin")]
+    [HttpPost("admin-step-up/send")]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> SendStepUpCode([FromServices] StaffSignInCodes codes)
+    {
+        var user = await _userManager.FindByIdAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        if (user == null) return Unauthorized();
+
+        var issued = await codes.IssueAsync(user, StaffCodePurpose.StepUp);
+        if (issued == null)
+            return StatusCode(429, new { message = "Please wait a minute before requesting a new code." });
+        if (!await TrySendStaffCodeAsync(user, issued.Code, StaffCodePurpose.StepUp, codes))
+            return StatusCode(503, new { message = CodeNotSentMessage });
+        return NoContent();
+    }
+
+    [Authorize(AuthenticationSchemes = StaffSession.Scheme, Roles = "Staff,Superadmin")]
+    [HttpPost("admin-step-up/verify")]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> VerifyStepUpCode(
+        [FromBody] StepUpVerifyRequest request, [FromServices] StaffSignInCodes codes)
+    {
+        var user = await _userManager.FindByIdAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        if (user == null) return Unauthorized();
+        if (!_throttle.TryAcquire("step-up", user.Email!))
+            return TooManyAttempts();
+
+        // 400, not 401: the session is fine, only the code is wrong.
+        if (!await codes.VerifyAsync(user, StaffCodePurpose.StepUp, request.Code))
+            return BadRequest(new { message = BadCodeMessage });
+
+        // Keeping the ticket's properties means a step-up does not extend the session.
+        var current = await HttpContext.AuthenticateAsync(StaffSession.Scheme);
+        await HttpContext.SignInAsync(
+            StaffSession.Scheme, StaffSession.CreatePrincipal(user, DateTimeOffset.UtcNow), current.Properties);
+        return NoContent();
+    }
+
+    private const string CodeNotSentMessage = "We could not email your code. Please try again.";
+
+    private async Task<bool> TrySendStaffCodeAsync(
+        ApplicationUser user, string code, StaffCodePurpose purpose, StaffSignInCodes codes)
+    {
+        try
+        {
+            await _emailSender.SendStaffSignInCodeAsync(user.Email!, code);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not send a staff sign-in code to user {UserId}.", user.Id);
+            await codes.DiscardAsync(user, purpose);
+            return false;
+        }
     }
 
     [HttpPost("admin-logout")]

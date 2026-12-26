@@ -80,7 +80,7 @@ describe('StaffActivate', () => {
     renderAt('/staff/activate?token=abc');
     await fill(user, 'new.staff@test.nz', 'Ab1!', 'Ab1!');
     await user.click(submit());
-    expect(await screen.findByText(/at least 8 characters$/)).toBeTruthy();
+    expect(await screen.findByText(/at least 12 characters$/)).toBeTruthy();
     expect(post).not.toHaveBeenCalled();
   });
 

@@ -34,12 +34,12 @@ describe('validateActivation', () => {
     expect(validateActivation({ ...ok, email: 'not-an-email' }).email).toMatch(/valid email/);
   });
 
-  it('rejects a password under 8 characters', () => {
-    expect(validateActivation({ ...ok, password: 'Ab1!', confirm: 'Ab1!' }).password).toMatch(/at least 8/);
+  it('rejects a password under 12 characters', () => {
+    expect(validateActivation({ ...ok, password: 'Ab1!', confirm: 'Ab1!' }).password).toMatch(/at least 12/);
   });
 
-  it('accepts exactly 8 characters', () => {
-    expect(validateActivation({ ...ok, password: 'Ab1!Cd2@', confirm: 'Ab1!Cd2@' })).toEqual({});
+  it('accepts exactly 12 characters', () => {
+    expect(validateActivation({ ...ok, password: 'Ab1!Cd2@Ef3#', confirm: 'Ab1!Cd2@Ef3#' })).toEqual({});
   });
 
   it('blocks a mismatched confirmation', () => {

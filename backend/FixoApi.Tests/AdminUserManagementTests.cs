@@ -73,6 +73,7 @@ public class AdminUserManagementTests
 
         public Task SendOtpAsync(string toEmail, string otpCode) => Task.CompletedTask;
         public List<(string To, string Token)> Invites { get; } = [];
+        public Task SendStaffSignInCodeAsync(string toEmail, string code) => Task.CompletedTask;
         public Task SendStaffInviteAsync(string toEmail, string inviteToken)
         {
             Invites.Add((toEmail, inviteToken));

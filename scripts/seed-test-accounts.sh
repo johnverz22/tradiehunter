@@ -8,7 +8,7 @@
 #   homeowner-a@fixo.test  / Test1234!  (Homeowner, verified)
 #   tradie-verified@fixo.test / Test1234! (Tradie, verified, profile + credential approved)
 #   unverified@fixo.test   / Test1234!  (Homeowner, email NOT verified — for P1-06)
-#   staff@fixo.test        / Test1234!  (Staff — created via superadmin invite endpoint)
+#   staff@fixo.test        / Staff-dev-only-2026!  (Staff — created via superadmin invite endpoint)
 #
 # Prerequisites:
 #   docker compose up -d   (API must be running)
@@ -21,6 +21,7 @@ set -euo pipefail
 
 API="${FIXO_API_URL:-http://localhost:5000}/api"
 PASS="Test1234!"
+STAFF_PASS="Staff-dev-only-2026!"  # staff passwords are 12+ characters
 ADMIN_EMAIL="admin@tradiehunter.nz"
 ADMIN_PASS="Admin1!TH"
 
@@ -153,7 +154,7 @@ fi
 
 # ── 4. staff@fixo.test ───────────────────────────────────────────────────────
 EMAIL="staff@fixo.test"
-STAFF_TOKEN=$(get_token "$EMAIL" "$PASS")
+STAFF_TOKEN=$(get_token "$EMAIL" "$STAFF_PASS")
 if [ -n "$STAFF_TOKEN" ]; then
   pass "$EMAIL already exists and active (login succeeded)"
 else
@@ -187,7 +188,7 @@ except Exception:
     fi
 
     if [ -n "$SET_TOKEN" ]; then
-      SET_STATUS=$(post "/admin/staff/set-password" "{\"email\":\"$EMAIL\",\"token\":\"$SET_TOKEN\",\"newPassword\":\"$PASS\"}")
+      SET_STATUS=$(post "/admin/staff/set-password" "{\"email\":\"$EMAIL\",\"token\":\"$SET_TOKEN\",\"newPassword\":\"$STAFF_PASS\"}")
       if [ "$SET_STATUS" = "200" ]; then
         pass "Created/activated $EMAIL (Staff, password set)"
       else
@@ -208,5 +209,5 @@ echo "Test accounts:"
 echo "  homeowner-a@fixo.test     / $PASS  (Homeowner)"
 echo "  tradie-verified@fixo.test / $PASS  (Tradie, verified)"
 echo "  unverified@fixo.test      / $PASS  (Homeowner, OTP not done)"
-echo "  staff@fixo.test           / $PASS  (Staff / admin web)"
+echo "  staff@fixo.test           / $STAFF_PASS  (Staff / admin web, plus emailed code)"
 echo ""

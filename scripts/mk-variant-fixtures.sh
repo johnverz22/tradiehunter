@@ -25,7 +25,7 @@ token() {
 
 HT=$(token $HOMEOWNER $PW)
 TT=$(token $TRADIE $PW)
-ST=$(token $STAFF $PW)
+ST=$(token $STAFF 'Staff-dev-only-2026!')
 
 # Park competing demo tradie.
 curl -s -X POST $API/auth/login -H 'Content-Type: application/json' \

@@ -33,6 +33,7 @@ TRADIE = "tradie-verified@fixo.test"
 STAFF = "staff@fixo.test"
 DEMO_TRADIE = "tradie@fixo.nz"
 PW = "Test1234!"
+STAFF_PW = "Staff-dev-only-2026!"  # staff passwords are 12+ characters
 
 PNG_B64 = (
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGA"
@@ -66,7 +67,7 @@ def req(method, path, token=None, body=None, raw=None, ctype="application/json")
 def login(email):
     for _ in range(5):
         try:
-            return req("POST", "/auth/login", body={"email": email, "password": PW})["token"]
+            return req("POST", "/auth/login", body={"email": email, "password": STAFF_PW if email == STAFF else PW})["token"]
         except Exception:
             time.sleep(1)
     raise RuntimeError(f"login failed for {email}")
