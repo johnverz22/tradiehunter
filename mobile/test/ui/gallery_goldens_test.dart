@@ -5,8 +5,9 @@
 // Until a baseline PNG is committed the golden comparison for that screen is
 // skipped (the render smoke check still runs); once committed it is enforced.
 //
-// Baselines are generated on the Flutter version pinned in
-// .github/workflows/ci.yml. Text anti-aliasing shifts slightly between Flutter
+// Baselines are generated on Linux (.github/workflows/goldens.yml) with the
+// Flutter version pinned in .github/workflows/ci.yml. Other operating systems
+// run only the render smoke check. Text anti-aliasing shifts slightly between Flutter
 // patch releases, so local runs on another patch version tolerate up to
 // [_kPixelTolerance] of differing pixels; real layout/colour regressions are
 // far above that. Refresh baselines only on the CI version.
@@ -116,6 +117,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
 
         expect(tester.takeException(), isNull);
+        // Baselines are Linux renders; other hosts rasterise text differently.
+        if (!Platform.isLinux) return;
         await expectLater(
           find.byType(MaterialApp),
           matchesGoldenFile('goldens/$name.png'),

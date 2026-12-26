@@ -232,7 +232,7 @@ cd mobile && dart format --set-exit-if-changed lib test integration_test
 cd mobile && flutter analyze --fatal-infos && flutter test
 ```
 
-Goldens live in `mobile/test/ui/goldens/`; regenerate with `flutter test --update-goldens test/ui` and review the diff by eye. **Regenerate only on the Flutter version pinned in `.github/workflows/ci.yml` (3.47.9).** `gallery_goldens_test.dart` tolerates up to 1% differing pixels so local runs on another patch version (text anti-aliasing) don't fail; bump the CI pin and the baselines together.
+Goldens live in `mobile/test/ui/goldens/`. Gallery baselines are Linux renders and are compared only on Linux; on macOS and Windows `gallery_goldens_test.dart` runs the render smoke check only. To refresh them, run the **Update goldens** workflow (Actions tab), download the `goldens` artifact into `mobile/test/ui/goldens/`, review the images by eye and commit. It uses the Flutter version pinned in `.github/workflows/goldens.yml`; keep that pin equal to the one in `ci.yml` (3.47.9). The test tolerates up to 1% differing pixels.
 
 ---
 

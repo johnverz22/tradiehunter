@@ -1,0 +1,30 @@
+# Regenerates the gallery golden baselines on Linux, where CI compares them.
+name: Update goldens
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update-goldens:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+    - name: Setup Flutter
+      uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      with:
+        flutter-version: '3.47.9' # keep equal to ci.yml
+        channel: 'stable'
+    - name: Install dependencies
+      run: flutter pub get
+      working-directory: ./mobile
+    - name: Regenerate baselines
+      run: flutter test --update-goldens test/ui/gallery_goldens_test.dart
+      working-directory: ./mobile
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: goldens
+        path: mobile/test/ui/goldens/
+        if-no-files-found: error
