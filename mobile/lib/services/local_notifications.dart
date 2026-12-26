@@ -116,7 +116,6 @@ class LocalNotifications {
     required String title,
     required String body,
     required Map<String, dynamic> data,
-    bool availableTradie = false,
   }) async {
     if (!_ready) return false;
     final channel = channelFor(data);
@@ -131,8 +130,6 @@ class LocalNotifications {
         },
         importance: isOffer ? Importance.max : Importance.high,
         priority: Priority.high,
-        // Only a tradie who is taking work gets the screen taken over.
-        fullScreenIntent: isOffer && availableTradie,
         visibility: NotificationVisibility.private,
         category: isOffer ? AndroidNotificationCategory.call : null,
         icon: 'ic_stat_notification',

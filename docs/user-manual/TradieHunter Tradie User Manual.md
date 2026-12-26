@@ -98,7 +98,7 @@ You only receive offers while you are **available and online** (the app has a sh
 
 ## 4. Receiving and answering requests
 
-When a homeowner requests you, the app shows a **full-screen request alert** (or a heads-up notification if full-screen permission is off). **Please allow notifications and, on Android, full-screen alerts** so you don't miss work.
+When a homeowner requests you, the app shows a **full-screen request alert** while it is open, or a notification when it isn't. **Please allow notifications** so you don't miss work.
 
 Each request shows:
 

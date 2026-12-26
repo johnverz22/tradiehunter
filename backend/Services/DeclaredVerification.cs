@@ -57,17 +57,24 @@ public static class DeclaredVerification
         return approved == null || approved <= rejected;
     }
 
-    /// <summary>Staff already rejected a licence with this number, so declaring it again needs them.</summary>
-    public static async Task<bool> LicenceNumberRejectedAsync(
-        FixoDbContext db, int profileId, string number, CancellationToken ct = default)
+    /// <summary>
+    /// BE-20: staff rejected this licence number on any account, or another active tradie already
+    /// holds it, so declaring it needs staff. A rejected row with no board matches on number alone.
+    /// </summary>
+    public static async Task<bool> LicenceNumberNeedsStaffAsync(
+        FixoDbContext db, int profileId, string? board, string number, CancellationToken ct = default)
     {
-        var rejected = await db.TradieCredentials
-            .Where(c => c.TradieProfileId == profileId && c.Type == CredentialType.License &&
-                        c.Status == CredentialStatus.Rejected && c.LicenceNumber != null)
+        var numbers = await db.TradieCredentials
+            .Where(c => c.Type == CredentialType.License && c.LicenceNumber != null &&
+                        ((c.Status == CredentialStatus.Rejected &&
+                          (c.LicenceBoard == board || c.LicenceBoard == null)) ||
+                         (c.LicenceBoard == board && c.TradieProfileId != profileId &&
+                          c.TradieProfile.User.IsActive &&
+                          (c.Status == CredentialStatus.Declared || c.Status == CredentialStatus.Approved))))
             .Select(c => c.LicenceNumber!)
             .ToListAsync(ct);
         var wanted = ComparableNumber(number);
-        return rejected.Any(n => ComparableNumber(n) == wanted);
+        return numbers.Any(n => ComparableNumber(n) == wanted);
     }
 
     /// <summary>"E 123-4" and "e1234" are the same licence.</summary>
@@ -83,7 +90,8 @@ public static class DeclaredVerification
     {
         if (await TypeRejectedAsync(db, c.TradieProfileId, c.Type, ct)) return true;
         if (c.Type == CredentialType.License && c.LicenceNumber != null &&
-            await LicenceNumberRejectedAsync(db, c.TradieProfileId, c.LicenceNumber, ct)) return true;
+            await LicenceNumberNeedsStaffAsync(db, c.TradieProfileId, c.LicenceBoard, c.LicenceNumber, ct))
+            return true;
         if (c.Type != CredentialType.Identity) return false;
         return await db.TradieProfiles.AnyAsync(p => p.Id == c.TradieProfileId && !p.IsVerified &&
                                                      p.VerificationSource == Enums.VerificationSource.Staff, ct);
@@ -172,12 +180,20 @@ public static class DeclaredVerification
             .Include(c => c.TradieProfile)
             .Where(c => c.Status == CredentialStatus.Pending &&
                         c.TradieProfile.User.IsActive && c.TradieProfile.User.EmailVerified)
+            .OrderBy(c => c.Id)
             .ToListAsync(ct);
         var declared = 0;
+        // Nothing is saved until the end, so the query above cannot see numbers declared in this run.
+        var claimed = new Dictionary<(string? Board, string Number), int>();
         foreach (var c in pending)
         {
             if (!IsComplete(c, now)) continue;
             if (await NeedsStaffAsync(db, c, ct)) continue;
+            if (c.Type == CredentialType.License)
+            {
+                var key = (c.LicenceBoard, ComparableNumber(c.LicenceNumber!));
+                if (!claimed.TryAdd(key, c.TradieProfileId) && claimed[key] != c.TradieProfileId) continue;
+            }
             c.Status = CredentialStatus.Declared;
             if (c.Type == CredentialType.Insurance) c.TradieProfile.HasInsurance = true;
             declared++;

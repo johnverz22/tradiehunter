@@ -142,7 +142,7 @@ public class PushNotificationService : IPushSender
     /// <summary>Data key carrying the Android notification channel id (QA plan §3).</summary>
     public const string ChannelKey = "channel";
 
-    /// <summary>Channel for incoming job requests: heads-up, sound, full-screen intent.</summary>
+    /// <summary>Channel for incoming job requests: heads-up and sound.</summary>
     public const string IncomingRequestsChannel = "incoming_requests";
 
     /// <summary>Channel for chat messages.</summary>
@@ -154,7 +154,7 @@ public class PushNotificationService : IPushSender
     /// <summary>
     /// Android config: always high priority; routes to the named channel when the
     /// payload carries <see cref="ChannelKey"/> so the device plays the channel's
-    /// sound and can raise a full-screen intent.
+    /// sound and heads-up.
     /// </summary>
     public static AndroidConfig BuildAndroid(Dictionary<string, string>? data)
     {

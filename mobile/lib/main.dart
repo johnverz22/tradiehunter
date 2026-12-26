@@ -258,14 +258,12 @@ class _ThAppState extends ConsumerState<ThApp> {
     final body = notification?.body ?? '';
     final permitted = await LocalNotifications.instance.isPermitted();
     if (!mounted) return;
-    final profile = ref.read(profileViewModelProvider).profile;
     final shown =
         permitted &&
         await LocalNotifications.instance.show(
           title: title,
           body: body,
           data: message.data,
-          availableTradie: profile?['role'] == 1 && profile?['online'] == true,
         );
     if (shown || !mounted) return;
 

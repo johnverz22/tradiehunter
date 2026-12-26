@@ -202,6 +202,86 @@ public class DeclaredVerificationTests
         Assert.Equal(IneligibilityReason.NotLicensed, await CheckAsync(db));
     }
 
+    /// <summary>A second tradie (profile 2) holding one licence.</summary>
+    private static async Task AddOtherLicenceAsync(
+        FixoDbContext db, CredentialStatus status, string number = "P123", string? board = "PGDB",
+        bool active = true)
+    {
+        db.Users.Add(new ApplicationUser
+        {
+            Id = "other", UserName = "other", Email = "other@test.nz", FirstName = "O", LastName = "T",
+            Role = UserRole.Tradie, IsActive = active, EmailVerified = true,
+        });
+        db.TradieProfiles.Add(new TradieProfile { Id = 2, UserId = "other", TradeType = "Plumber", IsVerified = true });
+        db.TradieCredentials.Add(new TradieCredential
+        {
+            TradieProfileId = 2, Type = CredentialType.License, Status = status, OriginalFileName = "",
+            LicenceBoard = board, LicenceNumber = number, LicenceExpiresUtc = NextYear,
+        });
+        await db.SaveChangesAsync();
+    }
+
+    [Theory]
+    [InlineData(CredentialStatus.Rejected, "PGDB")]
+    [InlineData(CredentialStatus.Rejected, null)]
+    [InlineData(CredentialStatus.Declared, "PGDB")]
+    [InlineData(CredentialStatus.Approved, "PGDB")]
+    public async Task A_number_on_another_account_waits_for_staff(CredentialStatus status, string? board)
+    {
+        var db = await SeedAsync();
+        await AddOtherLicenceAsync(db, status, "P-123", board);
+
+        var result = await DeclareLicenceAsync(db, "p 123");
+
+        Assert.Equal("Pending", result.Credential!.Status);
+    }
+
+    [Theory]
+    [InlineData(CredentialStatus.Declared, "PGDB", false)]
+    [InlineData(CredentialStatus.Declared, "EWRB", true)]
+    [InlineData(CredentialStatus.Rejected, "EWRB", true)]
+    public async Task An_inactive_holder_or_another_board_does_not_block(
+        CredentialStatus status, string board, bool active)
+    {
+        var db = await SeedAsync();
+        await AddOtherLicenceAsync(db, status, board: board, active: active);
+
+        var result = await DeclareLicenceAsync(db);
+
+        Assert.Equal("Declared", result.Credential!.Status);
+    }
+
+    [Fact]
+    public async Task A_tradie_can_declare_their_own_number_again()
+    {
+        var db = await SeedAsync();
+        await DeclareLicenceAsync(db);
+
+        var again = await DeclareLicenceAsync(db);
+
+        Assert.Equal("Declared", again.Credential!.Status);
+    }
+
+    [Fact]
+    public async Task Backfill_declares_a_shared_number_only_once()
+    {
+        var db = await SeedAsync();
+        var mine = Cred(CredentialType.License, CredentialStatus.Pending);
+        mine.LicenceBoard = "PGDB";
+        mine.LicenceNumber = "P123";
+        mine.LicenceExpiresUtc = NextYear;
+        db.TradieCredentials.Add(mine);
+        await db.SaveChangesAsync();
+        await AddOtherLicenceAsync(db, CredentialStatus.Pending, "p-123");
+
+        await DeclaredVerification.BackfillAsync(db);
+
+        var creds = await db.TradieCredentials.OrderBy(c => c.Id).ToListAsync();
+        Assert.Equal(
+            new[] { CredentialStatus.Declared, CredentialStatus.Pending },
+            creds.Select(c => c.Status));
+    }
+
     [Fact]
     public async Task New_profiles_follow_the_switch()
     {

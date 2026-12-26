@@ -421,7 +421,7 @@ Triple check on the `Requested → Booked` transition: history row, event to bot
 | Foreground, on another screen (chat, profile, job) | Alert still opens (listeners are app-root, not Home-only) |
 | Backgrounded | High-importance heads-up from the `incoming_requests` channel (custom ring comes from the channel, not the app); tap opens the alert |
 | Terminated | Push arrives; tap cold-starts into the alert; pending offers fetched on start |
-| Screen locked | Full-screen intent where allowed (Android) / time-sensitive banner (iOS) |
+| Screen locked | Heads-up notification, no screen takeover (Android) / time-sensitive banner (iOS); private content hidden per lock-screen settings |
 | Silent mode / DND | The in-app alert sound follows the OS silent switch/volume; haptics and visuals still present; iOS time-sensitive may break through Focus if allowed |
 
 More checks:
@@ -429,7 +429,7 @@ More checks:
 2. The list **auto-dismisses** when the queue empties. **Close** leaves the offers pending and reachable from the tradie home/leads list.
 3. Accept/Decline (on the lead screen) failures map to the typed copy (MT-12), no toast spam.
 4. **Sound stops** on every exit: open a card, Close, accept, decline, expiry of the last offer. Nothing keeps ringing in the background after the screen closes.
-5. **Permissions:** Android 13+ `POST_NOTIFICATIONS` denied → in-app `THNotice` fallback; Android 14+ `USE_FULL_SCREEN_INTENT` not granted → heads-up notification with sound, in-app alert still works when open; iOS time-sensitive denied → normal banner.
+5. **Permissions:** Android 13+ `POST_NOTIFICATIONS` denied → in-app `THNotice` fallback; Android 14+ → no full-screen-intent special access listed for the app; iOS time-sensitive denied → normal banner.
 6. Offers are **no longer a toast** (toast stays for non-offer events).
 7. Text scale 2.0 and 320 px width: cards and Close are not clipped.
 
@@ -440,7 +440,7 @@ Matrix to cover: Android 13, Android 14+, iOS current, plus one low-end Android.
 *Setup:* TR1 and HO on real devices; trigger chat, offer and job-status events.
 
 1. **Foreground:** an OS heads-up notification appears (not only an in-app toast) for chat, offer and job updates; iOS foreground presentation options are set.
-2. **Channels (Android settings → app → notifications):** `incoming_requests` (heads-up/sound/full-screen), `chat` (Messages), `job_updates` exist with the right names/importance. Disabling one falls back to `THNotice` in-app.
+2. **Channels (Android settings → app → notifications):** `incoming_requests` (heads-up/sound), `chat` (Messages), `job_updates` exist with the right names/importance. Disabling one falls back to `THNotice` in-app.
 3. **Tap routing:** each notification opens the right screen (offer → alert; chat → that job's chat; status → job detail), from foreground, background and terminated.
 4. **Inbox:** every notification also lands in the in-app inbox (Profile → Notifications) once.
 5. **Logout:** sign out on a shared device, then trigger events for the previous user: **no** notification arrives for them on that device.
@@ -512,14 +512,14 @@ Run the 15-minute smoke in QA.md §10, then, with the same devices still logged 
 | Dimension | Minimum for a release pass |
 |---|---|
 | iOS | Current iOS on a **physical** iPhone (push, time-sensitive, lock screen) + one simulator for two-device runs |
-| Android | One Android 13 and one Android 14+ physical device (notification and full-screen-intent permission paths); one low-end device for performance |
+| Android | One Android 13 and one Android 14+ physical device (notification permission paths); one low-end device for performance |
 | Network | Wi-Fi, mobile data, airplane-mode toggle, captive/slow link |
 | App state | Foreground, background, terminated, locked screen |
 | Display | Light + dark, text scale 2.0, 320 px width, safe areas/keyboard |
 | Time | NZST and NZDT boundary for any schedule/timestamp case; UTC on the wire |
 | Browsers (admin) | Latest Chrome + one other; mobile viewport check |
 
-Simulators **cannot** prove: real push delivery, full-screen intents, sound/DND behaviour, camera upload, or background/killed delivery. Those cases (MT-08, MT-09, MT-10 push rows) must run on hardware before sign-off.
+Simulators **cannot** prove: real push delivery, sound/DND behaviour, camera upload, or background/killed delivery. Those cases (MT-08, MT-09, MT-10 push rows) must run on hardware before sign-off.
 
 ## 12. Troubleshooting a manual run
 
@@ -529,7 +529,7 @@ Simulators **cannot** prove: real push delivery, full-screen intents, sound/DND 
 | Tradie never gets requests | Not **effectively** online (grace lapsed) or `isAvailable=false` | Foreground the app, wait a heartbeat; check MT-03; see `Presence.GraceMinutes` |
 | Photos 404/blank on phone | `AzureBlob:ExternalServiceUrl` not reachable from device | Point it at a host/IP the phone can reach; HTTPS in staging |
 | 409 on every request | Leftover `Pending` offer or job not `Requested` | Withdraw/cancel leftovers; use a fresh job or persona accounts |
-| No sound/full-screen alert | Notification/FSI permission or channel disabled; DND | Check OS settings per MT-08/09; expect heads-up fallback |
+| No sound or heads-up | Notification permission or channel disabled; DND | Check OS settings per MT-08/09; expect heads-up fallback |
 | Second simulator build fails | Shared `mobile/build` | Wait for the first "Xcode build done", use a different device id |
 | Push works on one device only | Stale/missing FCM token after logout/login | Relogin on both; confirm token registered; check logout unregisters |
 | Admin web auth loops | Expired `e2e/.auth/staff.json` or cookie | Delete the file, relogin |
