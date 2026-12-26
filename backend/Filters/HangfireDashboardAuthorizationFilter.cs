@@ -1,18 +1,18 @@
+using FixoApi.Services;
 using Hangfire.Dashboard;
+using Microsoft.AspNetCore.Authentication;
 
 namespace FixoApi.Filters;
 
 /// <summary>
-/// P9-09: Restricts the Hangfire dashboard to authenticated Superadmin users
-/// in all environments. An unauthenticated or non-Superadmin request gets
-/// a 401 / redirect rather than the dashboard HTML.
+/// P9-09: Restricts the Hangfire dashboard to Superadmin users in all environments. A browser only
+/// has the admin cookie, which is not the default scheme, so it is authenticated here (BE-19).
 /// </summary>
-public class HangfireDashboardAuthorizationFilter : IDashboardAuthorizationFilter
+public class HangfireDashboardAuthorizationFilter : IDashboardAsyncAuthorizationFilter
 {
-    public bool Authorize(DashboardContext context)
+    public async Task<bool> AuthorizeAsync(DashboardContext context)
     {
-        var httpContext = context.GetHttpContext();
-        return httpContext.User.Identity?.IsAuthenticated == true
-            && httpContext.User.IsInRole("Superadmin");
+        var result = await context.GetHttpContext().AuthenticateAsync(StaffSession.Scheme);
+        return result.Succeeded && result.Principal!.IsInRole("Superadmin");
     }
 }

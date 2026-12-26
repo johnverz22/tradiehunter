@@ -101,9 +101,7 @@ public class PaymentService : IPaymentService
         // P4-03: a receipt image is evidence of one specific bank line. Re-using
         // one screenshot across jobs would let a single transfer book two tradies.
         if (string.Equals(payment.ReceiptHash, hash, StringComparison.Ordinal))
-            throw new InvalidOperationException(
-                "This exact receipt was already submitted for this job and was not accepted. "
-                + "Upload the corrected bank receipt.");
+            throw new InvalidOperationException(ReceiptMessages.Duplicate);
 
         var reused = await _db.Payments
             .Where(p => p.ReceiptHash == hash && p.Id != payment.Id)
@@ -114,9 +112,7 @@ public class PaymentService : IPaymentService
             || await _db.DirectPaymentReceipts.AnyAsync(r => r.ReceiptHash == hash, ct)
             || await _db.FeeStatementReceipts.AnyAsync(r => r.ReceiptHash == hash, ct);
         if (reusedElsewhere)
-            throw new InvalidOperationException(
-                "This receipt has already been uploaded for another payment. "
-                + "Upload the original bank receipt.");
+            throw new InvalidOperationException(ReceiptMessages.Duplicate);
 
         var validated = FileUploadValidator.ValidateBytes(bytes, receipt.FileName, allowPdf: true);
 

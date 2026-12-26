@@ -36,6 +36,10 @@ public class GoogleAuthRequest
 public class CompleteRegistrationRequest
 {
     public UserRole Role { get; set; }
+
+    /// <summary>Sent in the body so they stay out of URLs and logs (BE-19).</summary>
+    public string? UserId { get; set; }
+    public string? RegistrationToken { get; set; }
 }
 
 public class VerifyEmailRequest

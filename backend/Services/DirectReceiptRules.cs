@@ -51,6 +51,29 @@ public static class DirectReceiptRules
         return anyWaiting ? JobEffect.None : JobEffect.ReopenPayment;
     }
 
+    /// <summary>
+    /// BE-21 (owner decision O0.4): the most, in NZD, the system confirms on one job without the
+    /// tradie. It counts per job so that splitting a payment into small receipts does not get past it.
+    /// </summary>
+    public const decimal AutoConfirmCap = 500m;
+
+    /// <summary>The Submitted receipts that fit under <see cref="AutoConfirmCap"/>, oldest first.</summary>
+    public static HashSet<int> AutoConfirmable(IReadOnlyCollection<DirectPaymentReceipt> receipts)
+    {
+        var total = receipts
+            .Where(r => r.Status == DirectReceiptStatus.Confirmed && r.AutoConfirmed)
+            .Sum(r => r.Amount);
+        var ids = new HashSet<int>();
+        foreach (var r in receipts.Where(r => r.Status == DirectReceiptStatus.Submitted)
+                     .OrderBy(r => r.SubmittedAtUtc).ThenBy(r => r.Id))
+        {
+            if (total + r.Amount > AutoConfirmCap) continue;
+            total += r.Amount;
+            ids.Add(r.Id);
+        }
+        return ids;
+    }
+
     /// <summary>The moment a Submitted receipt is auto-confirmed.</summary>
     public static DateTime AutoConfirmAt(DateTime submittedAtUtc, int autoConfirmHours) =>
         submittedAtUtc.AddHours(Math.Max(1, autoConfirmHours));

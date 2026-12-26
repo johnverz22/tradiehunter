@@ -579,9 +579,12 @@ public class AuthController : ControllerBase
     [EnableRateLimiting("auth")]
     public async Task<IActionResult> CompleteRegistration(
         [FromBody] CompleteRegistrationRequest request,
-        [FromQuery] string userId,
-        [FromQuery] string registrationToken)
+        // Query values are for app builds older than BE-19. Remove once they are gone.
+        [FromQuery] string? userId = null,
+        [FromQuery] string? registrationToken = null)
     {
+        userId = request.UserId ?? userId;
+        registrationToken = request.RegistrationToken ?? registrationToken;
         // P9-02: constrain the role before touching the account — the caller
         // must hold a valid registration token AND may only pick a self-service
         // role (Staff/Superadmin remain invite-only via P9-01).
@@ -592,6 +595,7 @@ public class AuthController : ControllerBase
         if (string.IsNullOrEmpty(registrationToken))
             return BadRequest(new { message = "Registration token is required." });
 
+        if (string.IsNullOrEmpty(userId)) return NotFound();
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null) return NotFound();
 
@@ -815,16 +819,8 @@ public class AuthController : ControllerBase
         return code;
     }
 
-    private static string HashCode(string code)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(code));
-        return Convert.ToHexString(bytes);
-    }
+    private static string HashCode(string code) => OtpHasher.Hash(code);
 
-    private static bool VerifyCodeHash(string code, string expectedHash)
-    {
-        var actual = SHA256.HashData(Encoding.UTF8.GetBytes(code.Trim()));
-        var expected = Convert.FromHexString(expectedHash);
-        return CryptographicOperations.FixedTimeEquals(actual, expected);
-    }
+    private static bool VerifyCodeHash(string code, string expectedHash) =>
+        OtpHasher.Matches(code.Trim(), expectedHash);
 }

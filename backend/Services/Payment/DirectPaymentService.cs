@@ -114,8 +114,7 @@ public class DirectPaymentService : IDirectPaymentService
                         || await _db.Payments.AnyAsync(p => p.ReceiptHash == hash, ct)
                         || await _db.FeeStatementReceipts.AnyAsync(r => r.ReceiptHash == hash, ct);
         if (duplicate)
-            throw new BusinessRuleException("duplicate_receipt",
-                "This receipt has already been uploaded. Upload the original bank receipt for this payment.");
+            throw new BusinessRuleException("duplicate_receipt", ReceiptMessages.Duplicate);
 
         ValidatedUpload validated;
         try
@@ -156,8 +155,7 @@ public class DirectPaymentService : IDirectPaymentService
             _db.Entry(row).State = EntityState.Detached;
             try { await _blob.DeleteAsync(key, ReceiptsContainer); }
             catch (Exception ex) { _logger.LogWarning(ex, "Could not delete orphaned receipt blob {Key}", key); }
-            throw new BusinessRuleException("duplicate_receipt",
-                "This receipt has already been uploaded. Upload the original bank receipt for this payment.");
+            throw new BusinessRuleException("duplicate_receipt", ReceiptMessages.Duplicate);
         }
 
         _logger.LogInformation(
@@ -171,7 +169,8 @@ public class DirectPaymentService : IDirectPaymentService
 
         await NotifyAsync(NotificationEvents.DirectReceiptSubmitted, job.MatchedTradieId,
             "Payment receipt to confirm",
-            $"The homeowner uploaded a receipt for {Format(amount)} on \"{job.Title}\". Confirm it once the money has arrived.",
+            $"The homeowner uploaded a receipt for {Format(amount)} on \"{job.Title}\". " +
+            $"Confirm it once the money has arrived. Look for reference {_paymentOptions.Value.BuildReference(jobId)} on your bank statement.",
             job, row, ct);
         await BroadcastAsync(job.Id, row, ct);
 
@@ -274,6 +273,13 @@ public class DirectPaymentService : IDirectPaymentService
         if (job.PaymentMode != PaymentMode.Direct || job.Status != JobStatus.PaymentReview) return false;
         if (await HasOpenDisputeAsync(job.Id, ct)) return false;
 
+        var receipts = await _db.DirectPaymentReceipts.Where(r => r.JobId == job.Id).ToListAsync(ct);
+        if (!DirectReceiptRules.AutoConfirmable(receipts).Contains(row.Id))
+        {
+            await AlertStaffAboveCapAsync(job, row, ct);
+            return false;
+        }
+
         row.Status = DirectReceiptStatus.Confirmed;
         row.AutoConfirmed = true;
         row.ReviewedAtUtc = DateTime.UtcNow;
@@ -290,6 +296,28 @@ public class DirectPaymentService : IDirectPaymentService
             body + " If the money did not arrive, open a dispute.", job, row, ct);
         await BroadcastAsync(job.Id, row, ct);
         return true;
+    }
+
+    /// <summary>
+    /// BE-21: a receipt above the cap waits for the tradie however long that takes, so staff are
+    /// told once when the window has passed.
+    /// </summary>
+    private async Task AlertStaffAboveCapAsync(Job job, DirectPaymentReceipt row, CancellationToken ct)
+    {
+        // The stored alert is the "already told" marker; the in-memory dedup window is not enough.
+        var entityId = row.Id.ToString();
+        if (await _db.StaffNotifications.AnyAsync(n =>
+                n.Type == NotificationEvents.DirectReceiptAboveCapStaff && n.EntityId == entityId, ct))
+            return;
+
+        await _notifications.SendToStaffAsync(new StaffAlert(
+            EventKey: NotificationEvents.DirectReceiptAboveCapStaff,
+            EntityKey: $"directreceipt:{row.Id}",
+            Heading: $"Direct receipt needs the tradie — job #{job.Id}",
+            Body: $"The receipt for {Format(row.Amount)} on \"{job.Title}\" (#{job.Id}) has not been reviewed. " +
+                  $"It is over the {Format(DirectReceiptRules.AutoConfirmCap)} auto-confirm limit for a job, so it will not confirm itself. " +
+                  "Follow up with the tradie.",
+            AdminPath: $"/jobs/{job.Id}"), ct);
     }
 
     // ── Escalate (R3.8) ──────────────────────────────────────────────────────
@@ -509,6 +537,8 @@ public class DirectPaymentService : IDirectPaymentService
         var isHomeowner = job.HomeownerId == viewerId;
         var payable = job.Status is JobStatus.AwaitingPayment or JobStatus.PaymentReview;
         var remaining = DirectReceiptRules.Remaining(amountDue, receipts);
+        var autoConfirmable = DirectReceiptRules.AutoConfirmable(receipts);
+        var reference = _paymentOptions.Value.BuildReference(job.Id);
 
         var dto = new DirectPaymentSummaryDto
         {
@@ -527,6 +557,7 @@ public class DirectPaymentService : IDirectPaymentService
             CanEscalate = payable && !await _db.Disputes.AnyAsync(d => d.JobId == job.Id, ct),
             SuggestEscalation = rejections >= DirectReceiptRules.SuggestEscalationAfterRejections,
             DisputeOpen = disputeOpen,
+            Reference = reference,
         };
 
         foreach (var r in receipts)
@@ -552,7 +583,7 @@ public class DirectPaymentService : IDirectPaymentService
                 AutoConfirmed = r.AutoConfirmed,
                 SubmittedAtUtc = r.SubmittedAtUtc,
                 ReviewedAtUtc = r.ReviewedAtUtc,
-                AutoConfirmAtUtc = r.Status == DirectReceiptStatus.Submitted
+                AutoConfirmAtUtc = autoConfirmable.Contains(r.Id)
                     ? DirectReceiptRules.AutoConfirmAt(r.SubmittedAtUtc, settings.AutoConfirmHours)
                     : null,
                 ReceiptUrl = url,
@@ -572,7 +603,7 @@ public class DirectPaymentService : IDirectPaymentService
                 {
                     AccountName = bank.BankAccountName!,
                     AccountNumber = bank.BankAccountNumber!,
-                    Reference = _paymentOptions.Value.BuildReference(job.Id),
+                    Reference = reference,
                 };
             }
         }

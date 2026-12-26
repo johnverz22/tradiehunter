@@ -453,8 +453,9 @@ public class SmtpEmailSender : IEmailSender
         "starttls" => SecureSocketOptions.StartTls,
         "starttlswhenavailable" => SecureSocketOptions.StartTlsWhenAvailable,
         "sslonconnect" => SecureSocketOptions.SslOnConnect,
-        "auto" or null or "" => SecureSocketOptions.Auto,
-        _ => SecureSocketOptions.Auto,
+        "auto" => SecureSocketOptions.Auto,
+        // Unset or mistyped must not quietly allow plain text.
+        _ => SecureSocketOptions.StartTls,
     };
 
     // ── Bounce handling (§5.4) ────────────────────────────────────────────────

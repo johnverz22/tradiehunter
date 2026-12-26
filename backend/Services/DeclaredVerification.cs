@@ -11,7 +11,8 @@ public sealed record CredentialDeclaration(
 
 /// <summary>
 /// P14 (SPECS §16): approval without staff. Identity is approved automatically and complete
-/// uploads become <see cref="CredentialStatus.Declared"/>. A staff rejection is never undone.
+/// uploads become <see cref="CredentialStatus.Declared"/>. A staff rejection is never undone:
+/// after one, that kind of credential waits for staff until they approve one.
 /// </summary>
 public static class DeclaredVerification
 {
@@ -32,15 +33,28 @@ public static class DeclaredVerification
         };
     }
 
-    /// <summary>An Identity document was rejected and none is approved.</summary>
-    public static async Task<bool> IdentityRejectedAsync(
-        FixoDbContext db, int profileId, CancellationToken ct = default)
+    /// <summary>
+    /// BE-20: staff rejected a credential of this type and have not approved one since.
+    /// Per type, not per service, because the tradie chooses the service link on upload.
+    /// </summary>
+    public static async Task<bool> TypeRejectedAsync(
+        FixoDbContext db, int profileId, CredentialType type, CancellationToken ct = default)
     {
-        var statuses = await db.TradieCredentials
-            .Where(c => c.TradieProfileId == profileId && c.Type == CredentialType.Identity)
-            .Select(c => c.Status)
+        var reviewed = await db.TradieCredentials
+            .Where(c => c.TradieProfileId == profileId && c.Type == type &&
+                        (c.Status == CredentialStatus.Rejected || c.Status == CredentialStatus.Approved))
+            .Select(c => new { c.Status, c.ReviewedAtUtc })
             .ToListAsync(ct);
-        return statuses.Contains(CredentialStatus.Rejected) && !statuses.Contains(CredentialStatus.Approved);
+
+        DateTime? Latest(CredentialStatus status) => reviewed
+            .Where(c => c.Status == status)
+            .Select(c => (DateTime?)(c.ReviewedAtUtc ?? DateTime.MinValue))
+            .Max();
+
+        var rejected = Latest(CredentialStatus.Rejected);
+        if (rejected == null) return false;
+        var approved = Latest(CredentialStatus.Approved);
+        return approved == null || approved <= rejected;
     }
 
     /// <summary>Staff already rejected a licence with this number, so declaring it again needs them.</summary>
@@ -52,7 +66,27 @@ public static class DeclaredVerification
                         c.Status == CredentialStatus.Rejected && c.LicenceNumber != null)
             .Select(c => c.LicenceNumber!)
             .ToListAsync(ct);
-        return rejected.Any(n => string.Equals(n.Trim(), number.Trim(), StringComparison.OrdinalIgnoreCase));
+        var wanted = ComparableNumber(number);
+        return rejected.Any(n => ComparableNumber(n) == wanted);
+    }
+
+    /// <summary>"E 123-4" and "e1234" are the same licence.</summary>
+    private static string ComparableNumber(string number) =>
+        new(number.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
+
+    /// <summary>
+    /// BE-20: whether a new or waiting credential must be decided by staff. Also covers a manual
+    /// verification staff removed, which leaves the profile unverified with a Staff decision.
+    /// </summary>
+    public static async Task<bool> NeedsStaffAsync(
+        FixoDbContext db, TradieCredential c, CancellationToken ct = default)
+    {
+        if (await TypeRejectedAsync(db, c.TradieProfileId, c.Type, ct)) return true;
+        if (c.Type == CredentialType.License && c.LicenceNumber != null &&
+            await LicenceNumberRejectedAsync(db, c.TradieProfileId, c.LicenceNumber, ct)) return true;
+        if (c.Type != CredentialType.Identity) return false;
+        return await db.TradieProfiles.AnyAsync(p => p.Id == c.TradieProfileId && !p.IsVerified &&
+                                                     p.VerificationSource == Enums.VerificationSource.Staff, ct);
     }
 
     /// <summary>Whether a credential has what it needs to count without a staff check.</summary>
@@ -62,8 +96,8 @@ public static class DeclaredVerification
             !string.IsNullOrWhiteSpace(c.LicenceBoard) && !string.IsNullOrWhiteSpace(c.LicenceNumber) &&
             c.LicenceExpiresUtc > nowUtc,
         CredentialType.Insurance => c.LicenceExpiresUtc > nowUtc,
-        CredentialType.Identity => !string.IsNullOrEmpty(c.FileKey),
-        _ => true,
+        // Identity, certifications and anything else have no details to declare, only the file.
+        _ => !string.IsNullOrEmpty(c.FileKey),
     };
 
     /// <summary>
@@ -120,14 +154,15 @@ public static class DeclaredVerification
         if (await VerificationSettings.IsAdminEnabledAsync(db, ct)) return (0, 0);
         var now = DateTime.UtcNow;
 
+        // BE-20: only an active account with a confirmed email is approved without staff.
         var unverified = await db.TradieProfiles
-            .Where(p => !p.IsVerified &&
+            .Where(p => !p.IsVerified && p.User.IsActive && p.User.EmailVerified &&
                         (p.VerificationSource == null || p.VerificationSource != Enums.VerificationSource.Staff))
             .ToListAsync(ct);
         var approved = 0;
         foreach (var p in unverified)
         {
-            if (await IdentityRejectedAsync(db, p.Id, ct)) continue;
+            if (await TypeRejectedAsync(db, p.Id, CredentialType.Identity, ct)) continue;
             p.IsVerified = true;
             p.VerificationSource = Enums.VerificationSource.Auto;
             approved++;
@@ -135,15 +170,14 @@ public static class DeclaredVerification
 
         var pending = await db.TradieCredentials
             .Include(c => c.TradieProfile)
-            .Where(c => c.Status == CredentialStatus.Pending)
+            .Where(c => c.Status == CredentialStatus.Pending &&
+                        c.TradieProfile.User.IsActive && c.TradieProfile.User.EmailVerified)
             .ToListAsync(ct);
         var declared = 0;
         foreach (var c in pending)
         {
             if (!IsComplete(c, now)) continue;
-            if (c.Type == CredentialType.Identity && await IdentityRejectedAsync(db, c.TradieProfileId, ct)) continue;
-            if (c.Type == CredentialType.License &&
-                await LicenceNumberRejectedAsync(db, c.TradieProfileId, c.LicenceNumber!, ct)) continue;
+            if (await NeedsStaffAsync(db, c, ct)) continue;
             c.Status = CredentialStatus.Declared;
             if (c.Type == CredentialType.Insurance) c.TradieProfile.HasInsurance = true;
             declared++;

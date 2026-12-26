@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using FixoApi.Enums;
 using FixoApi.Models;
@@ -79,7 +78,7 @@ public sealed class StaffSignInCodes(UserManager<ApplicationUser> users, IConfig
 
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
         var challenge = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        var saved = await WriteAsync(user, purpose, new Stored(Hash(code), Hash(challenge), now, 0));
+        var saved = await WriteAsync(user, purpose, new Stored(OtpHasher.Hash(code), OtpHasher.Hash(challenge), now, 0));
         return saved.Succeeded ? new IssuedStaffCode(code, challenge) : null;
     }
 
@@ -91,13 +90,13 @@ public sealed class StaffSignInCodes(UserManager<ApplicationUser> users, IConfig
         if (stored == null || DateTimeOffset.UtcNow - stored.IssuedAt >= Lifetime || stored.Attempts >= MaxAttempts)
             return false;
         // A wrong challenge costs no attempt, so a stranger cannot use up someone else's code.
-        if (purpose == StaffCodePurpose.SignIn && !Matches(challenge ?? "", stored.ChallengeHash))
+        if (purpose == StaffCodePurpose.SignIn && !OtpHasher.Matches(challenge ?? "", stored.ChallengeHash))
             return false;
 
         // The attempt is counted before the code is compared.
         if (!(await WriteAsync(user, purpose, stored with { Attempts = stored.Attempts + 1 })).Succeeded)
             return false;
-        if (!Matches(code.Trim(), stored.CodeHash))
+        if (!OtpHasher.Matches(code.Trim(), stored.CodeHash))
             return false;
 
         return (await users.RemoveAuthenticationTokenAsync(user, Provider, purpose.ToString())).Succeeded;
@@ -115,11 +114,4 @@ public sealed class StaffSignInCodes(UserManager<ApplicationUser> users, IConfig
 
     private Task<IdentityResult> WriteAsync(ApplicationUser user, StaffCodePurpose purpose, Stored value) =>
         users.SetAuthenticationTokenAsync(user, Provider, purpose.ToString(), JsonSerializer.Serialize(value));
-
-    private static string Hash(string value) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
-
-    private static bool Matches(string value, string expectedHash) =>
-        CryptographicOperations.FixedTimeEquals(
-            SHA256.HashData(Encoding.UTF8.GetBytes(value)), Convert.FromHexString(expectedHash));
 }

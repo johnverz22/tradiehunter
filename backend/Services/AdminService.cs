@@ -1630,7 +1630,6 @@ public partial class AdminService : IAdminService
         // Jobs that reached Matched status (notification sent) in window
         var matchedJobs = await _db.Jobs
             .Where(j => j.Status != JobStatus.Requested &&
-                        j.Status != JobStatus.Requested &&
                         j.CreatedAtUtc >= windowStart)
             .ToListAsync();
 

@@ -14,8 +14,11 @@ public class EmailSenderOptions
     public string? Username { get; set; }
     public string? Password { get; set; }
 
-    /// <summary>"None" | "StartTls" | "SslOnConnect" (MailKit SecureSocketOptions).</summary>
-    public string TlsMode { get; set; } = "None";
+    /// <summary>
+    /// "StartTls" (default, refuses a relay without it) | "SslOnConnect" | "Auto" |
+    /// "StartTlsWhenAvailable" | "None" (local mail catchers only).
+    /// </summary>
+    public string TlsMode { get; set; } = "StartTls";
 
     /// <summary>
     /// Dev default: subjects are stamped with a visible "[SANDBOX]" prefix so

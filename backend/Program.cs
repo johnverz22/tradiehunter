@@ -417,6 +417,7 @@ builder.Services.AddScoped<FixoApi.Jobs.AdjustmentReminderJob>();
 builder.Services.AddScoped<FixoApi.Jobs.EmailBounceReportJob>();
 
 // Admin seed — creates the default admin user on first startup if it doesn't exist.
+builder.Services.AddHostedService<FixoApi.Services.BankAccountEncryptionStartup>(); // BE-18
 builder.Services.AddHostedService<AdminSeedService>();
 builder.Services.AddHostedService<DeclaredVerificationStartup>(); // P14 E2.4
 
@@ -476,6 +477,11 @@ LicenceRules.LegacyFallbackEnabled = builder.Configuration.GetValue("Matching:Le
 
 var app = builder.Build();
 
+// BE-18: both must be set before anything reads the database or issues a code.
+FixoApi.Data.BankAccountCipher.Configure(
+    app.Services.GetRequiredService<IDataProtectionProvider>(), app.Logger);
+OtpHasher.Configure(app.Configuration["Security:OtpPepper"], secret);
+
 if (!app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("DemoSeed:Enabled"))
     throw new InvalidOperationException("DemoSeed:Enabled cannot be true outside Development.");
 if (!app.Environment.IsDevelopment() && StaffSession.AllowsApiTokens(builder.Configuration))
@@ -532,7 +538,9 @@ app.MapHub<ChatHub>("/hubs/chat");
 // Hangfire dashboard — requires Superadmin auth in all environments (P9-09).
 app.UseHangfireDashboard("/hangfire", new DashboardOptions
 {
-    Authorization = [new FixoApi.Filters.HangfireDashboardAuthorizationFilter()]
+    // Empty replaces the default local-requests-only filter.
+    Authorization = [],
+    AsyncAuthorization = [new FixoApi.Filters.HangfireDashboardAuthorizationFilter()]
 });
 
 // ── Recurring Hangfire jobs ──────────────────────────────────────────────────

@@ -355,6 +355,13 @@ class _TrJobDirectPaymentScreenState
     children: [
       const THText('Receipts', style: THTextStyle.title),
       const SizedBox(height: Space.s3),
+      if (summary.reference.isNotEmpty)
+        THKeyValue(
+          'Bank reference',
+          summary.reference,
+          bold: true,
+          divider: true,
+        ),
       for (var i = 0; i < summary.receipts.length; i++) ...[
         if (i > 0) const THDivider(),
         ThDirectReceiptTile(

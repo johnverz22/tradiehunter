@@ -11,16 +11,17 @@
 | Homeowner, Tradie | Self-registration. `RegisterRequestValidator` accepts only these two. |
 | Staff, Superadmin | Created only via invite (`POST /api/admin/staff/invite`, Superadmin only; 24 h token). Inviting (including a re-sent invite) is audited as `staff.invite` (actor: the superadmin) and accepting it as `staff.activate` (actor: the invitee). Until accepted the account is inactive with no password, and sign-in answers 401 `invite_pending`: "This invite hasn't been accepted yet. Use the link in your invite email." (a deactivated account still answers "Account is deactivated."). There is no `Admin` role. Passwords are 12+ characters and refused if found in a known breach (skipped with a logged warning if the lookup service is unreachable). |
 
-- **Registration:** email + password → 6-digit OTP email → verified. Google login returns `RequiresRegistration` + a one-time `registrationToken` that `completeRegistration` must present (expired/reused → 400).
+- **Registration:** email + password → 6-digit OTP email → verified. Google login returns `RequiresRegistration` + a one-time `registrationToken` that `completeRegistration` must present in the request body with `userId` (expired/reused → 400; query values are still accepted for older app builds).
 - **Tokens:** short-lived JWT (HS256 pinned, `alg:none` rejected, 30 s clock skew, `MapInboundClaims=false`), refresh tokens stored hashed (SHA-256), 30-day expiry, rotation endpoint and `DELETE /api/auth/refresh` on logout. Secret comes from config and the API refuses to start without it.
 - **Auth hardening:** rotation is atomic; reusing a rotated refresh token revokes all of the user's tokens. Auth and upload endpoints are rate limited (`RateLimits:*`, plus a per-email limit). Account state is reported only after a correct password, `admin-login` has one generic error (pending invites excepted), and `resend-otp` always answers 200. Registering an unverified email again replaces its password and sends a new code. Lost concurrent updates on money, job, OTP and token rows answer 409.
+- **Secrets at rest:** email codes, registration tokens and staff sign-in codes are stored as HMAC-SHA-256 with a server pepper (`Security:OtpPepper`, at least 32 characters; derived from the JWT secret when unset). Tradie bank account numbers (profile and payout rows) are encrypted with the Data Protection key ring, so losing `DataProtection:KeysPath` loses them. Rows written before this are encrypted once at startup.
 - **Outside Development:** `AllowedHosts` and `DataProtection:KeysPath` are required; forwarded headers are read only from `ForwardedHeaders:KnownProxies` / `KnownNetworks`.
 - **Browser requests:** an unsafe request carrying the admin cookie without `X-Requested-With` answers 403. `/hubs/*` refuses a browser `Origin` that is neither in `Cors:AllowedOrigins` nor the API's own.
 - **Hubs:** a job group admits the homeowner, the matched tradie, a tradie with a pending offer or open quote, and staff; others are removed when their claim ends. Chat sends are limited per user (`RateLimits:ChatMessagesPerMinute`, default 30).
 - **Lockout:** Identity lockout enabled; locked accounts get HTTP 429.
 - **Staff sign-in:** `admin-login` (password) emails a 6-digit code and returns a `challenge`; `admin-verify-code` opens the session. A code lasts 10 minutes, allows 5 attempts and can be re-sent after 60 s. Refunds, payout processing and batch completion, and staff invites answer 403 `step_up_required` when the last accepted code is older than `StaffSignIn:StepUpMinutes` (10); the console then asks for a new one (`admin-step-up/send`, `admin-step-up/verify`). Outside Development staff get no JWT or refresh token (`/auth/login` answers 401 `staff_use_web`). `StaffSignIn:AllowApiTokens` lifts that for local scripts only.
 - **Web admin:** httpOnly `AdminCookie` scheme (`admin-login`, `admin-verify-code`, `admin-logout`, `admin-me`), SameSite=Strict, custom-header CSRF check, CSP, credentialed CORS for admin origins only. No tokens in `localStorage`.
-- **Hangfire dashboard** (`/hangfire`) requires an authenticated Superadmin in every environment.
+- **Hangfire dashboard** (`/hangfire`) requires a Superadmin signed in to the web admin (admin cookie) in every environment.
 - **Android:** cleartext traffic allowed only in the debug network-security config.
 
 ## 2. Data model
@@ -288,6 +289,9 @@ PlatformOwed = HomeownerFee + TradieFee                              // what the
 | Any active → Disputed | Either party | Existing dispute; staff decide only when asked |
 
 - **Auto-confirm:** a Submitted receipt with no tradie action after `Fees.AutoConfirmHours` (default 72) is confirmed by the system (`AutoConfirmed = true`) and both users are told. A tradie who disagrees must reject or escalate. Auto-confirm is paused while a dispute is open.
+- **Auto-confirm cap:** the system confirms at most NZ$500 per job without the tradie (the sum of auto-confirmed receipts, so splitting does not get past it). A receipt that would exceed it stays `Submitted`, shows no auto-confirm time, and staff are alerted once after the window passes.
+- **Bank reference:** the job's transfer reference is shown to both parties and named in the tradie's "receipt to confirm" notice.
+- **Duplicate receipts:** every upload path refuses a reused image with the same message.
 - **Staff resolving a disputed payment.** A dispute never changes the job's status, so a job in `AwaitingPayment` or `PaymentReview` would carry on once the dispute closed (auto-confirm would pick up an old receipt). Staff therefore choose a payment decision with the resolution: **Paid** (pending receipts confirmed, job `Completed`, fee charged; a note is required when receipts are short of the amount due), **NotPaid** (pending receipts rejected with the note, job back to `AwaitingPayment`, payment due again), or **CloseUnpaid** (pending receipts rejected, job `Cancelled`, no fee). `POST /api/admin/disputes/{jobId}/resolve` takes `paymentDecision` and refuses without it; the settlement and status change commit together before the dispute is marked resolved. For this the staff actor may move a Direct job `AwaitingPayment → Completed` and `AwaitingPayment` or `PaymentReview → Cancelled`; Platform jobs are unchanged.
 - **Resubmit:** the homeowner can submit a new receipt after a rejection. After two rejections on one job, the app offers "Escalate to staff" prominently; it is available at any time.
 - **Overdue homeowner:** the 24 h and 72 h reminders and the `OverduePayment` flag apply as in §6, but the notified party is the tradie (who may escalate), not staff.
@@ -400,7 +404,9 @@ Stored in `PlatformSettings`; a missing row means the default.
 - **Insurance and required certificates.** A `Declared` credential is enough to be matched. Insurance takes an expiry date and sets `HasInsurance`.
 - **Gates.** `TradieEligibility`, matching, the tradie list, the board, quotes and notifications accept `Approved` or `Declared`. Board, service link and expiry rules are unchanged, and the expiry job covers declared items.
 - **Existing items.** Pending licence, insurance and certificate uploads become `Declared` if they have the fields above; otherwise the tradie is asked to complete them. `Rejected` items stay rejected.
-- **Rejected licence.** Declaring a licence number that staff rejected stays `Pending` until staff decide.
+- **After a staff rejection.** A later credential of the same type stays `Pending` until staff approve one, and so does an Identity upload after a removed manual verification. A rejected licence number stays `Pending` whenever it is declared again, however it is punctuated.
+- **Automatic approval conditions.** The backfill only approves active accounts with a confirmed email. Identity, certifications and other documents need a file.
+- **Payout details.** A changed account name or number clears the staff bank check.
 - **Staff queue.** Credential and application queues are hidden unless they hold open items. Bank account checks, payment checks and disputes are unchanged.
 
 ### Switching the setting back on

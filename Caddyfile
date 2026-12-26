@@ -1,12 +1,15 @@
 # Production reverse proxy (docker-compose.prod.yml). Certificates are automatic.
 {
 	log default {
-		# Hub URLs carry the JWT as ?access_token=; keep it out of error logs.
+		# Keep credentials in URLs out of error logs: the hub JWT (?access_token=) and, from older
+		# app builds, the registration and device tokens.
 		format filter {
 			wrap json
 			fields {
 				request>uri query {
 					replace access_token REDACTED
+					replace registrationToken REDACTED
+					replace token REDACTED
 				}
 			}
 		}
@@ -20,6 +23,8 @@
 			fields {
 				request>uri query {
 					replace access_token REDACTED
+					replace registrationToken REDACTED
+					replace token REDACTED
 				}
 			}
 		}

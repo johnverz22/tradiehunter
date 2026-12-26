@@ -64,6 +64,12 @@ public class FixoDbContext : IdentityDbContext<ApplicationUser>
         foreach (var type in ConcurrencyCheckedTypes)
             builder.Entity(type).Property<uint>("RowVersion").IsRowVersion();
 
+        // BE-18: account numbers are encrypted at rest.
+        builder.Entity<TradieProfile>().Property(p => p.BankAccountNumber)
+            .HasConversion((Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter)BankAccountCipher.Converter);
+        builder.Entity<TradiePayout>().Property(p => p.BankAccountNumber)
+            .HasConversion((Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter)BankAccountCipher.Converter);
+
         builder.Entity<RefreshToken>()
             .HasIndex(r => r.TokenHash).IsUnique();
 

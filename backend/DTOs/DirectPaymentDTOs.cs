@@ -14,7 +14,10 @@ public class DirectReceiptDto
     public bool AutoConfirmed { get; set; }
     public DateTime SubmittedAtUtc { get; set; }
     public DateTime? ReviewedAtUtc { get; set; }
-    /// <summary>When a Submitted receipt will be auto-confirmed. Null once reviewed.</summary>
+    /// <summary>
+    /// When a Submitted receipt will be auto-confirmed. Null once reviewed, and when it is over the
+    /// auto-confirm cap.
+    /// </summary>
     public DateTime? AutoConfirmAtUtc { get; set; }
     public string? ReceiptUrl { get; set; }
 }
@@ -48,6 +51,8 @@ public class DirectPaymentSummaryDto
     /// <summary>True after two rejections: the app should put "Escalate to staff" up front.</summary>
     public bool SuggestEscalation { get; set; }
     public bool DisputeOpen { get; set; }
+    /// <summary>The transfer reference for this job, for both parties to match against the bank line.</summary>
+    public string Reference { get; set; } = string.Empty;
     public DirectPayToDto? PayTo { get; set; }
     public List<DirectReceiptDto> Receipts { get; set; } = new();
 }

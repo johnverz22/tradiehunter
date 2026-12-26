@@ -123,6 +123,7 @@ public static class NotificationEvents
     public const string DirectReceiptConfirmed = "direct_receipt_confirmed";
     public const string DirectReceiptRejected = "direct_receipt_rejected";
     public const string DirectReceiptAutoConfirmed = "direct_receipt_auto_confirmed";
+    public const string DirectReceiptAboveCapStaff = "direct_receipt_above_cap_staff";
     public const string DirectPaymentOverdue = "direct_payment_overdue";
 
     // Direct payment mode fee statements (P13 F5.2 to F5.4): what the tradie owes TradieHunter.
@@ -249,6 +250,7 @@ public static class NotificationPolicy
         Def(NotificationEvents.PaymentOverdueStaff, Staff, false, EmailPolicy.Always, "A homeowner payment is overdue."),
         Def(NotificationEvents.FeeReceiptAwaitingVerification, Staff, false, EmailPolicy.Always, "A tradie fee receipt is waiting for verification."),
         Def(NotificationEvents.FeeTradieFrozenStaff, Staff, false, EmailPolicy.Always, "A tradie was frozen for overdue fees."),
+        Def(NotificationEvents.DirectReceiptAboveCapStaff, Staff, false, EmailPolicy.Always, "A direct receipt above the auto-confirm cap was not reviewed in time."),
         Def(NotificationEvents.JobNeedsReview, Staff, false, EmailPolicy.Always, "Auto-complete escalated a job for staff review."),
         Def(NotificationEvents.PayoutBatchReady, Staff, false, EmailPolicy.Always, "A payout batch is ready to process."),
         Def(NotificationEvents.PayoutBatchCompleted, Staff, false, EmailPolicy.Always, "A payout batch was completed."),

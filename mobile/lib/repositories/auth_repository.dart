@@ -221,11 +221,11 @@ class AuthRepository {
     try {
       final response = await _dio.patch(
         '/api/auth/complete-registration',
-        queryParameters: {
+        data: {
           'userId': userId,
           'registrationToken': registrationToken,
+          'role': role,
         },
-        data: {'role': role},
       );
       await _storeTokens(response.data);
     } on DioException catch (e) {

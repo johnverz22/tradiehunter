@@ -61,12 +61,14 @@ public class PushNotificationService : IPushSender
                                    or MessagingErrorCode.InvalidArgument)
         {
             // Stale or invalid token — callers should remove it from DeviceTokens
-            _logger.LogWarning("FCM send failed (stale token {Token}): {Error}", deviceToken, ex.Message);
+            // The token and the provider's message are left out: a token is a push credential.
+            _logger.LogWarning("FCM send failed (stale token): {ErrorCode}", ex.MessagingErrorCode);
             throw;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "FCM send failed for token {Token}", deviceToken);
+            _logger.LogError("FCM send failed: {ErrorType} {ErrorCode}",
+                ex.GetType().Name, (ex as FirebaseMessagingException)?.MessagingErrorCode);
             throw;
         }
     }

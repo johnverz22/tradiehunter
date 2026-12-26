@@ -24,7 +24,7 @@ Runbooks for email delivery and Firebase/Google sign-in. Secrets never go in the
 |---|---|---|
 | `Host` / `Port` | `mailhog` / `1025` | relay host |
 | `Username` / `Password` | empty | relay credentials |
-| `TlsMode` | `None` | `StartTls` |
+| `TlsMode` | `None` (set by compose; MailHog is plain SMTP) | `StartTls` (also the default when unset) |
 | `SandboxMode` | `true` | `false` |
 | `UseTemplates` | `true` | `true` after the client matrix passes |
 | `OtpOnly` | `false` | `true` for the soft trial — only `SendOtpAsync` and the staff sign-in code reach the relay; all other sends are logged and dropped (`OtpOnlyEmailSender`). User-facing comms are in-app + push. Flip to `false` to restore full email without a redeploy |

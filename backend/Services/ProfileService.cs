@@ -179,13 +179,25 @@ public class ProfileService : IProfileService
                 tradie.Location = new Point(dto.Longitude.Value, dto.Latitude.Value) { SRID = 4326 };
             }
 
-            if (dto.BankAccountName != null) tradie.BankAccountName = dto.BankAccountName;
+            var bankChanged = false;
+            if (dto.BankAccountName != null &&
+                dto.BankAccountName != tradie.BankAccountName)
+            {
+                tradie.BankAccountName = dto.BankAccountName;
+                bankChanged = true;
+            }
             if (dto.BankAccountNumber != null &&
                 dto.BankAccountNumber != tradie.BankAccountNumber)
             {
-                tradie.BankAccountNumber   = dto.BankAccountNumber;
-                // A changed number needs re-verification before payouts.
+                tradie.BankAccountNumber = dto.BankAccountNumber;
+                bankChanged = true;
+            }
+            if (bankChanged)
+            {
+                // A changed name or number needs re-verification before payouts (BE-22).
                 tradie.BankAccountVerified = false;
+                tradie.BankVerifiedById    = null;
+                tradie.BankVerifiedAtUtc   = null;
             }
         }
 
@@ -369,12 +381,8 @@ public class ProfileService : IProfileService
             if (error != null)
                 return new CredentialUploadResult { Error = "InvalidDeclaration", Message = error };
 
-            var needsStaff =
-                (credType == CredentialType.Identity &&
-                 await DeclaredVerification.IdentityRejectedAsync(_context, tradie.Id)) ||
-                (credType == CredentialType.License && cred.LicenceNumber != null &&
-                 await DeclaredVerification.LicenceNumberRejectedAsync(_context, tradie.Id, cred.LicenceNumber));
-            if (!needsStaff && DeclaredVerification.IsComplete(cred, now))
+            if (!await DeclaredVerification.NeedsStaffAsync(_context, cred) &&
+                DeclaredVerification.IsComplete(cred, now))
                 cred.Status = CredentialStatus.Declared;
         }
 

@@ -232,6 +232,11 @@ public class DeclaredVerificationTests
 
         // Registered while staff checks were on, then they are switched off.
         var late = await DeclaredVerification.NewProfileAsync(db, "late");
+        db.Users.Add(new ApplicationUser
+        {
+            Id = "late", UserName = "late", Email = "late@test.nz", FirstName = "L", LastName = "T",
+            Role = UserRole.Tradie, IsActive = true, EmailVerified = true,
+        });
         db.TradieProfiles.Add(late);
         await db.SaveChangesAsync();
         await SetAdminAsync(db, false);

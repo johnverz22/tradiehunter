@@ -351,6 +351,26 @@ public class DirectPaymentServiceTests
     }
 
     [Fact]
+    public async Task A_receipt_over_the_cap_waits_for_the_tradie_and_alerts_staff()
+    {
+        using var db = NewDb();
+        await SeedDirectJobAsync(db, JobStatus.PaymentReview);
+        var job = await db.Jobs.SingleAsync();
+        job.FinalAmount = 900m;
+        await db.SaveChangesAsync();
+        var h = Make(db, autoConfirmHours: 72);
+        await AddReceiptAsync(db, 600m, DirectReceiptStatus.Submitted, DateTime.UtcNow.AddHours(-80));
+
+        Assert.Equal(0, await h.Sut.AutoConfirmDueAsync());
+
+        Assert.Equal(DirectReceiptStatus.Submitted, (await db.DirectPaymentReceipts.AsNoTracking().SingleAsync()).Status);
+        Assert.Equal(1, h.Notes.StaffAlerts);
+        var summary = await h.Sut.GetSummaryAsync(1, "tr");
+        Assert.Null(summary.Receipts.Single().AutoConfirmAtUtc);
+        Assert.NotEmpty(summary.Reference);
+    }
+
+    [Fact]
     public async Task A_receipt_inside_the_window_is_left_alone()
     {
         using var db = NewDb();

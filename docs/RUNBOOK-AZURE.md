@@ -103,7 +103,7 @@ GoDaddy → `tradiehunter.com` → **DNS** → **Add New Record**:
 | `docker-compose.prod.yml` | db, redis (password), api, web, caddy, one-off `migrate`. Only Caddy publishes ports (80, 443). |
 | `backend/Dockerfile.prod` | Published API, runs as a non-root user. |
 | `web/Dockerfile.prod`, `web/nginx.conf` | Static build on `nginx-unprivileged` (port 8080). `VITE_API_URL` is baked in from `API_DOMAIN`. |
-| `Caddyfile` | TLS, admin security headers and CSP, `access_token` redaction in logs. |
+| `Caddyfile` | TLS, admin security headers and CSP, token redaction in logs. |
 | `.env.prod.example` | Every value the stack reads. |
 
 ## 4. Environment and secrets
@@ -116,7 +116,11 @@ mkdir -p secrets                                  # git-ignored
 sudo chown root:1654 secrets/firebase-sa.json && sudo chmod 640 secrets/firebase-sa.json
 ```
 
-Generate passwords and `JWT_SECRET` fresh (`openssl rand -hex 32`); never reuse dev values. Create the real Azure Blob Storage account and the containers `th-photos`, `th-credentials`, `th-payments`, `th-disputes` first. Uploading malware scanning is a Defender for Storage setting on that account.
+Generate passwords and `JWT_SECRET` fresh (`openssl rand -hex 32`); never reuse dev values. `OTP_PEPPER` is optional (derived from `JWT_SECRET` when unset).
+
+**Back up the Data Protection key directory together with the database.** Bank account numbers are encrypted with it, and a database restored without those keys cannot read them. Once the API has started on a build that encrypts them, rolling back to an older build shows encrypted text as account numbers: restore the pre-deploy `pg_dump` instead.
+
+Create the real Azure Blob Storage account and the containers `th-photos`, `th-credentials`, `th-payments`, `th-disputes` first. Uploading malware scanning is a Defender for Storage setting on that account.
 
 ## 5. Deploy and migrate
 

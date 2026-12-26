@@ -236,8 +236,8 @@ public class JobService : IJobService
         var job = await _jobRepo.GetByIdAsync(id);
         if (job == null || job.HomeownerId != homeownerId) return false;
 
-        // Only Draft or Requested jobs can be edited.
-        if (job.Status is not (JobStatus.Requested or JobStatus.Requested)) return false;
+        // Only Requested jobs can be edited.
+        if (job.Status != JobStatus.Requested) return false;
 
         if (request.Title       != null) job.Title       = request.Title;
         if (request.Description != null) job.Description = request.Description;

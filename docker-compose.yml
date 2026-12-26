@@ -115,6 +115,8 @@ services:
       AddressResolution__Linz__LayerId: ${LINZ_ADDRESS_LAYER_ID:-123113}
       EmailSender__Host: "mailhog"
       EmailSender__Port: "1025"
+      # MailHog speaks plain SMTP; the default is StartTls.
+      EmailSender__TlsMode: "None"
       EmailSender__FromEmail: "noreply@fixo.nz"
       # Dev only: logo via URL (not cid:) so MailHog's HTML preview renders —
       # it can't parse the nested multipart/related that CID images require.

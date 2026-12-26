@@ -549,7 +549,7 @@ public class FeeStatementService : IFeeStatementService
     }
 
     private static BusinessRuleException DuplicateReceipt() =>
-        new("duplicate_receipt", "This receipt has already been uploaded. Upload the original bank receipt for this payment.");
+        new("duplicate_receipt", ReceiptMessages.Duplicate);
 
     private static bool HasAccount(PaymentSettingsSnapshot s) =>
         !string.IsNullOrWhiteSpace(s.AccountName) && !string.IsNullOrWhiteSpace(s.AccountNumber);

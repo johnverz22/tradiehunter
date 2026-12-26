@@ -124,6 +124,7 @@ class DirectPaymentSummary {
     required this.disputeOpen,
     required this.receipts,
     this.payTo,
+    this.reference = '',
   });
 
   final String jobId;
@@ -146,6 +147,9 @@ class DirectPaymentSummary {
   final bool suggestEscalation;
   final bool disputeOpen;
   final DirectPayTo? payTo;
+
+  /// The transfer reference for this job. Empty from older servers.
+  final String reference;
   final List<DirectReceipt> receipts;
 
   /// What is still owed once confirmed receipts are taken off. Pending
@@ -185,6 +189,7 @@ class DirectPaymentSummary {
       suggestEscalation: json['suggestEscalation'] == true,
       disputeOpen: json['disputeOpen'] == true,
       payTo: DirectPayTo.tryFromJson(json['payTo']),
+      reference: '${json['reference'] ?? ''}',
       receipts: receipts,
     );
   }

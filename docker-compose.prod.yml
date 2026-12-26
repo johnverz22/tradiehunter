@@ -64,6 +64,8 @@ services:
       ConnectionStrings__DefaultConnection: *db
       ConnectionStrings__Redis: "redis:6379,password=${REDIS_PASSWORD:?set in .env}"
       Jwt__Secret: ${JWT_SECRET:?set in .env}
+      # Optional. Empty => derived from JWT_SECRET.
+      Security__OtpPepper: ${OTP_PEPPER:-}
       Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?set in .env}
       Firebase__ProjectId: ${FIREBASE_PROJECT_ID:?set in .env}
