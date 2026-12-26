@@ -69,6 +69,29 @@ Done when: every item is done or parked with a reason.
 - [x] P5.13 (MOB-11) Replace `debugPrint` of exceptions with a logger that is silent in release. (`logDebug` in `lib/utils/log.dart`, silent in release. flutter analyze clean; 774/774 tests; debug APK and iOS builds pass.)
 - [~] P5.14 (MOB-13) Validate `jobId` as digits before routing; private lock-screen visibility; full-screen alert only for an available tradie; Play justification. (Done: digit check on push `jobId`, private visibility on local notifications, full-screen intent only for an online tradie. Parked: the Play justification. No current path raises a full-screen intent, so the owner decides whether to keep the permission, see OPERATIONS §3.)
 
+### Phase 5 follow-ups (recommended 2026-12-26, not started)
+
+**Pick up here.** `main` at `b90360b`: backend builds, 755/755 pass; `flutter analyze` clean, 774/774 pass, debug APK and iOS builds pass. That run also covers backend code whose Phase 3 and 4 notes still say "not yet built". Do P5.15, then P5.16, then Phase 6.
+
+- [ ] P5.15 (BE-20, rest of P5.1) A licence number goes to staff (stays `Pending`, not refused) when staff rejected it on **any** account, or another active tradie already holds it as `Declared` or `Approved`. No new dependency.
+  - Where: `backend/Services/DeclaredVerification.cs`. `NeedsStaffAsync` covers both upload (`ProfileService`) and backfill; `LicenceNumberRejectedAsync` looks at the same profile only today.
+  - Match on licence board and number, comparing numbers with `ComparableNumber` (in memory, after filtering by board in the query). For rejections, a row with no board still matches on number.
+  - **Watch:** `BackfillAsync` saves once at the end, so two waiting uploads with the same number would both pass. Track numbers declared within the run.
+  - **Watch:** do not tell the uploader that the number belongs to someone else. Already `Declared` duplicates are not revisited.
+  - Tests in `DeclaredVerificationTests`: other account rejected, other account declared, inactive holder, same number on another board, both in one backfill, own re-declare still passes. Then update SPECS §16 "After a staff rejection" (skill `docs-sync`) and mark P5.1 `[x]`.
+- [ ] P5.16 (MOB-13, rest of P5.14) Remove the unused full-screen notification path, so there is nothing to declare to Play.
+  - `mobile/android/app/src/main/AndroidManifest.xml`: drop `USE_FULL_SCREEN_INTENT` and its comment.
+  - `mobile/lib/services/local_notifications.dart`: drop `fullScreenIntent` and the `availableTradie` parameter; `mobile/lib/main.dart`: drop the argument and the `profile` read.
+  - Update the two comments in `backend/Services/PushNotificationService.cs`, SPECS §5 item 7, TESTING (permissions case), and the Play bullet in OPERATIONS §3. Leave `docs/qa/1.md` as history. The in-app full-screen alert does not change.
+  - Then mark P5.14 `[x]`. A background full-screen alert would be new scope (data-only push shown by a local notification).
+
+Parked with a reason, no code to do:
+- **P5.2 soft duplicate signal: won't do.** Identical files are already refused across all three receipt types. Catching re-screenshots needs an image library, and receipts from one bank look alike, so false matches are likely. The payment reference and NZ$500 cap limit the risk. Mark P5.2 `[x]`.
+- **P5.12 Firebase keys (owner):** after the release key exists (P4.5), restrict the Android key to the package name and release SHA-1 (plus the Play app-signing one), and the iOS key to the bundle ID.
+- **P5.12 App Check:** defer until after the first release; needs **[dep]** sign-off. **`osv-scanner`:** covered by P6.1.
+
+Still to check on real devices (release build): screenshot block and app-switcher blur (P5.9), and the one-time sign-out when upgrading from a v9 storage build (P5.10).
+
 ## Phase 6 — CI and repo hygiene
 Done when: a new high advisory or a committed secret fails the build.
 - [ ] P6.1 (XC-02) Security job: gitleaks, `dotnet list package --vulnerable` (fail on output), `npm audit --audit-level=high` (after P1.2), OSV-Scanner, CodeQL; `permissions:` blocks; actions pinned to SHAs; `dependabot.yml`; branch protection on `main`.
