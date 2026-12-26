@@ -1,7 +1,7 @@
 # Fixo Admin Web — React Development Dockerfile
 # Used by docker-compose.yml for local dev with hot reload.
 
-FROM node:20-alpine AS dev
+FROM node:25-alpine AS dev
 
 WORKDIR /app
 
