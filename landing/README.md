@@ -18,7 +18,7 @@ landing/
 │   │                 # tradiehunter-promo-720p.webm + .mp4 + tradiehunter-promo-poster.jpg (hero slide 2)
 │   └── favicon*, apple-touch-icon.png
 ├── IMAGE_PROMPTS.md  # prompt for the one remaining photo, and how og-image.jpg is made
-├── terms/ privacy/   # legal pages (draft), styled by assets/site.css + assets/legal.css
+├── terms/ privacy/   # legal pages, styled by assets/site.css + assets/legal.css
 ├── robots.txt
 └── sitemap.xml
 ```
@@ -49,7 +49,7 @@ cd landing && python3 -m http.server 8080   # open http://localhost:8080
 
 1. **Store links:** edit `STORE_LINKS` at the bottom of `index.html`. While a value is `#`, tapping a store button shows a "coming soon" toast.
 2. **Images:** the only raster images left are `trust-photo.webp` (a photo, see `IMAGE_PROMPTS.md`) and `og-image.jpg`. Keep filenames and sizes when replacing. `og-image.jpg` is a render of the real app screen: re-export it if the headline or the Choose-a-tradie screen changes.
-3. **Terms / Privacy:** drafts live in `terms/index.html` and `privacy/index.html` (served at `/terms/` and `/privacy/`, matching `backend/appsettings.json`). They are **unreviewed drafts**: have a NZ lawyer review them, fill every yellow `<mark class="review">` item, then delete the `.draft-banner` and the highlights. Keep them in step with `docs/SPECS.md` (cancellation fee, commission, retention, providers). The retention periods are specified but the purge jobs aren't built yet.
+3. **Terms / Privacy:** version 1.0 lives in `terms/index.html` and `privacy/index.html` (served at `/terms/` and `/privacy/`). Have a NZ lawyer review them before launch, and confirm the company name and registration. Keep them in step with `docs/SPECS.md` (fees, cancellation, retention, providers). Account deletion is by email, and retention purge jobs aren't built yet, so someone has to action both by hand. When you change either page, update its date and version.
 4. **Hosting:** any static host works (Cloudflare Pages, Netlify, GitHub Pages, Azure Static Web Apps). Point the publish directory at `landing/` and the `tradiehunter.com` domain at it.
 
 ## Hero slider
