@@ -168,7 +168,7 @@ If your receipt is rejected, you'll see the reason and can upload a new one. Par
 
 **Free period:** you pay only the job total. After it ends, jobs posted from then show a **TradieHunter fee** (1% of labour by default) as a separate line, paid to your tradie with the job total.
 
-**Overdue payments:** you'll get reminders, and your account can be flagged so you can't post new jobs until the job is paid in full.
+**Overdue payments:** if the job isn't paid within the payment window (2 hours after you approve, by default), you're notified and your account is flagged, so you **can't post new jobs** until the job is paid in full. A receipt waiting for your tradie to check doesn't count as late.
 
 ### Approve and pay (Platform payment, only for jobs posted in that mode)
 
@@ -181,7 +181,7 @@ If your receipt is rejected, you'll see the reason and can upload a new one. Par
 
 If we can't verify the receipt, you'll see the reason and the job returns to *awaiting payment* so you can upload again. The same receipt file can't be used for two jobs.
 
-**Overdue payments:** if payment isn't made, you'll get reminders at 24 and 72 hours. After that your account is flagged and **you can't post new jobs until the payment is verified**. The job itself stays payable.
+**Overdue payments:** if payment isn't verified within the payment window (2 hours after you approve, by default), you're notified and your account is flagged, so **you can't post new jobs until the payment is verified**. The job itself stays payable.
 
 ## 9. Reviews
 
@@ -199,7 +199,7 @@ Tap **Cancel** on the job and choose a reason. The screen shows any fee **before
 | **Booked**, within 30 minutes of booking | None |
 | **Booked**, more than 24 hours before the scheduled start | None |
 | **Booked** with no exemption | 10% of the estimate, minimum $20, maximum $100 |
-| **In progress** | Time worked so far in quarter-hour steps (minimum one hour) at the agreed rate, never more than the estimate |
+| **In progress** | Time worked so far in quarter-hour steps (minimum one hour) at the agreed rate, **plus** the booking fee (10% of the estimate, minimum $20, maximum $100). Never more than the estimate |
 | Tradie unavailable or no-show, emergency, system failure, scope change you declined | None |
 
 Fee amounts are set by the platform and can change; the cancel screen always shows the current figure. Most of any fee goes to the tradie.

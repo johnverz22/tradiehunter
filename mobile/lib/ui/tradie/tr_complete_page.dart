@@ -128,9 +128,8 @@ class _TrCompletePageState extends ConsumerState<TrCompletePage> {
       if (amount == null) return;
     }
     setState(() => _submitting = true);
-    Navigator.of(
-      context,
-    ).pop(TrCompleteResult(hours, finalLabourAmount: amount));
+    Navigator.of(context)
+        .pop(TrCompleteResult(hours, finalLabourAmount: amount));
   }
 
   @override

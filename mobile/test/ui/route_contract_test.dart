@@ -90,6 +90,7 @@ void main() {
       '/',
       '/onboarding',
       '/auth',
+      '/terms',
       '/signup',
       '/role-select',
       '/verify-email',

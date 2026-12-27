@@ -155,95 +155,98 @@ void main() {
       expect(result, 2.5);
     });
 
-    testWidgets('Fixed project shows agreed fixed price instead of hours × rate', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        buildPage(
-          job: _job(
-            hours: 2,
-            agreedPricingModel: 'Fixed',
-            hourlyRate: Decimal.zero,
-            estimatedTotal: Decimal.parse('1200.00'),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('final_hours_field')), findsOneWidget);
-      expect(find.text('Agreed fixed price'), findsOneWidget);
-      expect(find.textContaining('1,200.00'), findsWidgets);
-    });
-
-    testWidgets('HourlyWithCap shows cap-applied notice when hours × rate exceeds cap', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        buildPage(
-          job: _job(
-            hours: 12,
-            agreedPricingModel: 'HourlyWithCap',
-            hourlyRate: Decimal.parse('90.00'),
-            estimatedTotal: Decimal.parse('900.00'),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('Your hourly cap of'), findsOneWidget);
-      expect(find.textContaining('(capped)'), findsOneWidget);
-    });
-
-    testWidgets('EstimateRange shows checkout_amount_field and pops with entered amount', (
-      tester,
-    ) async {
-      TrCompleteResult? result;
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            localeConfigProvider.overrideWith(
-              (ref) async => {'commissionPercent': '10'},
+    testWidgets(
+      'Fixed project shows agreed fixed price instead of hours × rate',
+      (tester) async {
+        await tester.pumpWidget(
+          buildPage(
+            job: _job(
+              hours: 2,
+              agreedPricingModel: 'Fixed',
+              hourlyRate: Decimal.zero,
+              estimatedTotal: Decimal.parse('1200.00'),
             ),
-          ],
-          child: MaterialApp(
-            home: Builder(
-              builder: (ctx) => Scaffold(
-                body: ElevatedButton(
-                  onPressed: () async {
-                    result = await pushTrCompleteDetails(
-                      ctx,
-                      job: _job(
-                        hours: 5,
-                        agreedPricingModel: 'EstimateRange',
-                        hourlyRate: Decimal.zero,
-                        estimatedTotal: Decimal.parse('1200.00'),
-                      ),
-                      approvedAdjustmentsTotal: Decimal.zero,
-                    );
-                  },
-                  child: const Text('Open'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('final_hours_field')), findsOneWidget);
+        expect(find.text('Agreed fixed price'), findsOneWidget);
+        expect(find.textContaining('1,200.00'), findsWidgets);
+      },
+    );
+
+    testWidgets(
+      'HourlyWithCap shows cap-applied notice when hours × rate exceeds cap',
+      (tester) async {
+        await tester.pumpWidget(
+          buildPage(
+            job: _job(
+              hours: 12,
+              agreedPricingModel: 'HourlyWithCap',
+              hourlyRate: Decimal.parse('90.00'),
+              estimatedTotal: Decimal.parse('900.00'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('Your hourly cap of'), findsOneWidget);
+        expect(find.textContaining('(capped)'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'EstimateRange shows checkout_amount_field and pops with entered amount',
+      (tester) async {
+        TrCompleteResult? result;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              localeConfigProvider.overrideWith(
+                (ref) async => {'commissionPercent': '10'},
+              ),
+            ],
+            child: MaterialApp(
+              home: Builder(
+                builder: (ctx) => Scaffold(
+                  body: ElevatedButton(
+                    onPressed: () async {
+                      result = await pushTrCompleteDetails(
+                        ctx,
+                        job: _job(
+                          hours: 5,
+                          agreedPricingModel: 'EstimateRange',
+                          hourlyRate: Decimal.zero,
+                          estimatedTotal: Decimal.parse('1200.00'),
+                        ),
+                        approvedAdjustmentsTotal: Decimal.zero,
+                      );
+                    },
+                    child: const Text('Open'),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.tap(find.text('Open'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.byKey(const Key('checkout_amount_field')),
-        '1000.00',
-      );
-      await tester.pump();
+        await tester.enterText(
+          find.byKey(const Key('checkout_amount_field')),
+          '1000.00',
+        );
+        await tester.pump();
 
-      await tester.tap(find.byKey(const Key('check_out_submit_button')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('check_out_submit_button')));
+        await tester.pumpAndSettle();
 
-      expect(result?.finalHours, 5.0);
-      expect(result?.finalLabourAmount, 1000.0);
-    });
+        expect(result?.finalHours, 5.0);
+        expect(result?.finalLabourAmount, 1000.0);
+      },
+    );
   });
 }

@@ -37,3 +37,9 @@ String regionLabel(Map<String, dynamic>? config) {
       countries[(locale?['legalEntityCountry'] as String?)?.toUpperCase()];
   return country == null ? currency : '$country ($currency)';
 }
+
+/// A URL from GET /api/config/locale, or null when the backend supplies none.
+String? localeConfigUrl(Map<String, dynamic>? config, String key) {
+  final value = (config?['locale'] as Map?)?[key] ?? config?[key];
+  return value is String && value.trim().isNotEmpty ? value : null;
+}

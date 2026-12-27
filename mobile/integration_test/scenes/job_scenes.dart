@@ -13,14 +13,11 @@ import 'api_scenes.dart';
 
 /// Rows of the service sheet's category browser (keys `category_*` /
 /// `service_*`) — present only while the sheet is open.
-Finder _serviceSheetRows() => find.byWidgetPredicate(
-      (w) {
-        final key = w.key;
-        if (key is! ValueKey<String>) return false;
-        return key.value.startsWith('category_') ||
-            key.value.startsWith('service_');
-      },
-    );
+Finder _serviceSheetRows() => find.byWidgetPredicate((w) {
+  final key = w.key;
+  if (key is! ValueKey<String>) return false;
+  return key.value.startsWith('category_') || key.value.startsWith('service_');
+});
 
 /// Opens the post-job form's service sheet and selects the fabric's
 /// canonical service ([ManifestData.serviceId]) through the real category
@@ -52,9 +49,7 @@ Future<void> _selectManifestService(
     var category = find.byWidgetPredicate(
       (w) =>
           w is Semantics &&
-          w.properties.label?.startsWith(
-                'Category ${manifest.tradeType}',
-              ) ==
+          w.properties.label?.startsWith('Category ${manifest.tradeType}') ==
               true,
     );
     if (category.evaluate().isEmpty) {

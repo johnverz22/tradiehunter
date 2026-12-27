@@ -200,6 +200,45 @@ public class NotificationN2PathTests
         Assert.Contains(notifications.UserEvents, e => e.UserId == TradieId);
     }
 
+    [Theory]
+    [InlineData(JobStatus.AwaitingPayment)]
+    [InlineData(JobStatus.PaymentReview)]
+    public async Task ResolveDisputeAsync_refused_cancel_saves_nothing(JobStatus status)
+    {
+        // Platform job: staff have no edge from the payment states to Cancelled.
+        Assert.False(JobFlowTransitions.IsValid(status, JobStatus.Cancelled, UserRole.Staff, 2));
+
+        var (db, job) = await SeedJobAsync(status, flagged: true);
+        var disputeStatusBefore = job.DisputeStatus;
+        var notifications = new RecordingNotificationService();
+
+        var sut = new AdminService(
+            db,
+            userManager: null!,
+            emailSender: null!,
+            tokenService: null!,
+            blob: new NullBlobStorageService(),
+            photoSigner: null!,
+            new ConfigurationBuilder().AddInMemoryCollection().Build(),
+            Microsoft.Extensions.Options.Options.Create(new LocaleOptions()),
+            notifications,
+            new RecordingJobStatusService { RefuseTransitions = true },
+            new NullAuditLogService(),
+            NullLogger<AdminService>.Instance);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.ResolveDisputeAsync(
+            job.Id,
+            new ResolveDisputeRequest { Action = "CancelJob", Note = "Cancel" },
+            StaffId));
+
+        // Drop the request's unsaved edits and read what was actually stored.
+        db.ChangeTracker.Clear();
+        var stored = await db.Jobs.SingleAsync(j => j.Id == job.Id);
+        Assert.Equal(disputeStatusBefore, stored.DisputeStatus);
+        Assert.Equal(status, stored.Status);
+        Assert.Empty(notifications.UserEvents);
+    }
+
     // ── Test doubles ──────────────────────────────────────────────────────────
 
     private sealed class RecordingNotificationService : INotificationService
@@ -238,6 +277,7 @@ public class NotificationN2PathTests
 
     private sealed class RecordingJobStatusService : IJobStatusService
     {
+        public bool RefuseTransitions { get; init; }
         public List<(int JobId, string UserId, string Reason)> RecordedFlags { get; } = [];
         public List<(int JobId, JobStatus NewStatus, UserRole ActorRole)> Transitions { get; } = [];
 
@@ -250,6 +290,7 @@ public class NotificationN2PathTests
         public Task<JobDto> TransitionAsync(int jobId, JobStatus newStatus, string userId,
             UserRole actorRole, ReasonCode? reasonCode = null, string? note = null)
         {
+            if (RefuseTransitions) throw new InvalidOperationException("Invalid transition.");
             Transitions.Add((jobId, newStatus, actorRole));
             return Task.FromResult(new JobDto { Id = jobId, Status = newStatus.ToString() });
         }

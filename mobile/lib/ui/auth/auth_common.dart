@@ -251,21 +251,16 @@ class ThRoleToggle extends StatelessWidget {
   }
 }
 
-/// Terms line. Terms opens the bundled screen. Privacy Policy is tappable only
-/// when the backend supplies its URL (GET /api/config/locale).
+/// Terms line. Terms opens the terms screen, which links to the web page.
+/// Privacy Policy is tappable only when the backend supplies its URL (GET /api/config/locale).
 class ThTermsLine extends ConsumerWidget {
   const ThTermsLine({super.key});
-
-  static String? _url(Map<String, dynamic>? config, String key) {
-    final value = (config?['locale'] as Map?)?[key] ?? config?[key];
-    return value is String && value.trim().isNotEmpty ? value : null;
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.th;
     final config = ref.watch(localeConfigProvider).valueOrNull;
-    final privacy = _url(config, 'privacyPolicyUrl');
+    final privacy = localeConfigUrl(config, 'privacyPolicyUrl');
     final style = THType.meta.copyWith(color: c.textSoft);
 
     Widget link(String label, VoidCallback? onTap) => onTap == null

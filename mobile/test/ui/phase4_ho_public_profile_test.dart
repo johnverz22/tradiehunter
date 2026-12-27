@@ -139,45 +139,48 @@ void main() {
     expect(find.text('Block user'), findsOneWidget);
   });
 
-  testWidgets('renders New to TradieHunter and no reviews note when rating is absent', (
-    tester,
-  ) async {
-    const unratedHomeowner = UserProfile(
-      id: 'ho-2',
-      firstName: 'Tom',
-      lastName: 'Hanks',
-      role: 'Homeowner',
-      averageRating: null,
-      reviewCount: 0,
-    );
-    final fixture = _ReviewsFixture(profile: unratedHomeowner, reviews: []);
+  testWidgets(
+    'renders New to TradieHunter and no reviews note when rating is absent',
+    (tester) async {
+      const unratedHomeowner = UserProfile(
+        id: 'ho-2',
+        firstName: 'Tom',
+        lastName: 'Hanks',
+        role: 'Homeowner',
+        averageRating: null,
+        reviewCount: 0,
+      );
+      final fixture = _ReviewsFixture(profile: unratedHomeowner, reviews: []);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          reviewsRepositoryProvider.overrideWithValue(fixture),
-          themeModeProvider.overrideWith((ref) => ThemeModeNotifier()),
-          profileViewModelProvider.overrideWith(
-            (ref) => _FakeProfileNotifier({'id': 'ho-2', 'role': 0}),
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            reviewsRepositoryProvider.overrideWithValue(fixture),
+            themeModeProvider.overrideWith((ref) => ThemeModeNotifier()),
+            profileViewModelProvider.overrideWith(
+              (ref) => _FakeProfileNotifier({'id': 'ho-2', 'role': 0}),
+            ),
+          ],
+          child: const MaterialApp(
+            home: HoPublicProfileScreen(profileId: 'ho-2'),
           ),
-        ],
-        child: const MaterialApp(
-          home: HoPublicProfileScreen(profileId: 'ho-2'),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Tom Hanks'), findsOneWidget);
-    expect(find.text('Homeowner'), findsOneWidget);
-    expect(find.byKey(const Key('profile_new_to_fixo')), findsOneWidget);
-    expect(
-      find.text('No reviews yet — reviews appear here after a completed job.'),
-      findsOneWidget,
-    );
-    // Own profile viewer does not see the report/block menu
-    expect(find.byTooltip('More actions'), findsNothing);
-  });
+      expect(find.text('Tom Hanks'), findsOneWidget);
+      expect(find.text('Homeowner'), findsOneWidget);
+      expect(find.byKey(const Key('profile_new_to_fixo')), findsOneWidget);
+      expect(
+        find.text(
+          'No reviews yet — reviews appear here after a completed job.',
+        ),
+        findsOneWidget,
+      );
+      // Own profile viewer does not see the report/block menu
+      expect(find.byTooltip('More actions'), findsNothing);
+    },
+  );
 
   testWidgets('renders empty state when profile is null', (tester) async {
     final fixture = _ReviewsFixture(profile: null);

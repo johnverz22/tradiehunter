@@ -72,3 +72,14 @@ Checks worth re-confirming in code (the old guide listed them as to-do while the
 - **Branch protection (owner):** in GitHub, protect `main` against force pushes and deletion. Requiring the checks above also means merging through pull requests.
 - **Firebase keys (owner):** in Google Cloud, restrict the Android API key to the package name and release SHA-1, and the iOS key to the bundle ID.
 - **Full-screen intent:** the app does not request `USE_FULL_SCREEN_INTENT`, so there is no Play declaration for it. A background full-screen alert would need a data-only push shown by a local notification, plus the permission and the declaration.
+
+## Account closure requests
+
+For email requests to close an account or delete personal information. Reply **within 20 working days** (Privacy Policy, Privacy Act 2020).
+
+1. Check the request came from the address on the account. If in doubt, confirm identity before doing anything.
+2. Check for open jobs, payments, fees owed, refunds, payouts and disputes. Tell the person what must be settled first.
+3. In the web admin, open the user and **deactivate** the account with a note giving the request date. This blocks sign-in and ends sessions. It also sends the "account suspended" email, so tell the person to expect it.
+4. Deactivating does **not** delete or anonymise anything, and there is no admin action that does. Pass the deletion to the system owner to do by hand.
+5. Keep what the law requires (financial records for at least 7 years) and what is needed for claims and safety.
+6. Reply saying what was closed, what was deleted and what is kept, and why.

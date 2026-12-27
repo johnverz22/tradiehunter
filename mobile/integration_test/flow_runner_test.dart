@@ -384,15 +384,15 @@ Future<void> _bookingUrgentDirectTradie(
   await Demo.waitSignal(tester, 'go');
 
   await signInAs(tester, manifest.tradieEmail, manifest.tradiePassword);
-  final urgentSignal = await Demo.waitSignalAny(
-    tester,
-    const ['urgent_requested', 'urgent_skipped'],
-  );
+  final urgentSignal = await Demo.waitSignalAny(tester, const [
+    'urgent_requested',
+    'urgent_skipped',
+  ]);
   if (urgentSignal == 'urgent_skipped') {
     await Demo.gap(
       'tradie',
       'urgent offer not played — homeowner post-job form skipped '
-      '(LINZ_API_KEY missing or no address suggestions)',
+          '(LINZ_API_KEY missing or no address suggestions)',
     );
     return;
   }

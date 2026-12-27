@@ -111,7 +111,7 @@ A good order for a working day:
 | **Insurance** | Gives the tradie the **insured** badge | An **expiry date** |
 | Certification / Other | Counts toward services that require it | You may link it to a specific service |
 
-The **Confirm** button stays disabled until every required licence field is filled. The board is stored in upper case.
+The **Approve** button stays disabled until every required licence field is filled. The board is stored in upper case.
 
 > Only an **Identity** decision changes whether a tradie is verified. Rejecting a licence or insurance document does **not** unverify a tradie, so they keep working while you re-check. Rejecting the Identity document does unverify them, unless you have manually verified them.
 
@@ -217,7 +217,7 @@ Homeowners pay **after** approving the final amount, by bank transfer to the pla
 4. **Verify** — the job becomes **Completed** and a payout is created for the tradie (status Pending).
 5. **Reject** — a reason is required. The homeowner sees the reason, the job returns to *awaiting payment*, and they can upload again.
 
-The system blocks the same receipt file being used twice (duplicate detection). **Overdue** (`/payments/overdue`) lists new-flow jobs past their payment date. Homeowners get reminders at 24 and 72 hours, then an overdue-payment flag which stops them posting new jobs until paid; the job itself stays payable.
+The system blocks the same receipt file being used twice (duplicate detection). **Overdue** (`/payments/overdue`) lists new-flow jobs past their payment date. When the payment window ends (2 hours after approval by default), the homeowner is notified and gets an overdue-payment flag, which stops them posting new jobs until the payment is verified. Staff are alerted about Platform jobs. No 24-hour or 72-hour reminders are sent. The job itself stays payable.
 
 ## 11. Payouts — paying tradies
 
@@ -246,7 +246,7 @@ Example: 3.5 h at $80.00 = $280.00 labour, plus $120.00 approved materials = $40
 
 > Platform mode only. In Direct mode the platform never holds the homeowner's money.
 
-The **Refund queue** shows amounts owed to homeowners — mainly after a dispute is resolved in the homeowner's favour once they have paid, and for older-flow jobs. Each row shows the suggested amount, any penalty, and the reason. You can edit the penalty and hours-worked amount. To process: transfer the money back, **upload proof**, and click **Process**. The homeowner is notified of the amount and reference. Under the new flow there are no refunds before completion, because nothing has been paid yet.
+The **Refund queue** shows amounts owed to homeowners — mainly after a dispute is resolved in the homeowner's favour once they have paid, and for older-flow jobs. Each row shows the suggested amount, any penalty, and the reason. You can edit the penalty and hours-worked amount. To process: transfer the money back, enter the **Transfer reference** (required), attach proof of the transfer if you have it (optional), and click **Process**. The homeowner is notified of the amount and reference. Under the new flow there are no refunds before completion, because nothing has been paid yet.
 
 ## 13. Disputes
 
@@ -289,7 +289,14 @@ Settings has five tabs:
 - **Quotes** — how long an open project stays on the board and how long a quote stays valid (1–720 hours; defaults 72). Staff see this read-only; a Superadmin can save. New values apply to new jobs only.
 - **Cancellation** — the settings behind the cancellation fee homeowners pay for cancelling a booked or in-progress job.
 
-The cancellation rules in force by default: free within 30 minutes of booking and when cancelling more than 24 hours before a scheduled start; free for reasons such as tradie unavailable, tradie no-show, emergency or system failure; otherwise 10% of the estimate (minimum $20, maximum $100) for a booked job, or elapsed time billed in quarter-hours (minimum one hour) for a job in progress, capped at the estimate. The tradie receives 80% of the fee.
+The cancellation rules in force by default: free within 30 minutes of booking and when cancelling more than 24 hours before a scheduled start; free for reasons such as tradie unavailable, tradie no-show, emergency or system failure; otherwise 10% of the estimate (minimum $20, maximum $100) for a booked job. For a job in progress it is the elapsed time billed in quarter-hours (minimum one hour) **plus** the booked-job fee, capped at the estimate. The tradie receives 80% of the fee. These fees apply to Platform jobs only.
+
+Staff and Superadmins can edit these fields, and changes apply to new bookings:
+
+- Grace window (minutes) and Free before start (hours).
+- Booked fee (%), Booked fee min ($) and Booked fee max ($).
+- In-progress min billable hours, Hours rounding increment and In-progress cap (% of estimate).
+- Tradie share (%) and Extra waived reason codes.
 
 ### 15.1 Direct payment and the free period
 
@@ -348,7 +355,7 @@ Account active · verified (approved Identity or manual override) · available a
 ## 19. Troubleshooting
 
 - **I can't approve an application.** Someone else holds the claim. Use **Take over**, or wait 60 minutes.
-- **Licence "Confirm" is greyed out.** Fill in board, number and an expiry date of today or later.
+- **Licence "Approve" is greyed out.** Fill in board, number and an expiry date of today or later.
 - **A payout won't join the batch.** Check the tradie's bank account name (tick **Account name matches**) and that details exist.
 - **A tradie says they get no jobs.** Open their user page and read the eligibility reason codes.
 - **Receipt rejected as a duplicate.** The same file was used for another payment; ask the homeowner for the correct receipt.
@@ -356,4 +363,8 @@ Account active · verified (approved Identity or manual override) · available a
 
 ## 20. Notes on this manual
 
-Compliance items from the PRD are still open (financial-services registration, dispute-resolution scheme, legal terms, data-retention). Data purging is specified but not built. Field-level details for the Credentials, Refunds and Cancellation settings screens were taken from the specification rather than step-by-step screen walkthroughs, so confirm wording against your build.
+Status at 27 December 2026:
+
+- **Legal (before launch):** a New Zealand lawyer has not yet reviewed the Terms and Privacy Policy. The company name and registration details, the "Need help?" wording and the security owner actions are also still to be confirmed. Project jobs need a legal review before they are enabled in production.
+- **Data lifecycle:** automatic purging and account deletion are not built. Staff handle requests by hand (see Account closure requests in `docs/OPERATIONS.md`).
+- **Parked for the Direct payment trial:** financial-services registration, a dispute-resolution scheme, AML/CFT assessment and trust-account separation. Revisit them before the free period ends or Platform mode is used.
