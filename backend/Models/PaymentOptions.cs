@@ -28,6 +28,9 @@ public class PaymentOptions
     /// </summary>
     public int WindowHours { get; set; } = 24;
 
+    /// <summary>Hours before the deadline to warn that payment is due. 0 turns it off.</summary>
+    public int DueSoonHours { get; set; } = 12;
+
     /// <summary>Hours after the deadline for the first overdue reminder. 0 turns it off.</summary>
     public int FirstReminderHours { get; set; } = 24;
 

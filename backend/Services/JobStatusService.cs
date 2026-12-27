@@ -123,6 +123,8 @@ public class JobStatusService : IJobStatusService
             DirectJobFees.ApplyAtApproval(job);
             job.PaymentDueAtUtc = DateTime.UtcNow.AddHours(PaymentWindowHours());
             SchedulePaymentExpiry(jobId, job.PaymentDueAtUtc.Value);
+            if (job.FlowVersion >= 2)
+                SchedulePaymentDueSoon(jobId, job.PaymentDueAtUtc.Value);
         }
         else if (newStatus is not (JobStatus.PaymentReview or JobStatus.Expired))
         {
@@ -375,6 +377,22 @@ public class JobStatusService : IJobStatusService
     }
 
     private int PaymentWindowHours() => Math.Max(0, _paymentOptions.Value.WindowHours);
+
+    private void SchedulePaymentDueSoon(int jobId, DateTime dueAtUtc)
+    {
+        var hours = _paymentOptions.Value.DueSoonHours;
+        // A window no longer than the lead time would warn at once; the approval notice covers that.
+        if (hours <= 0 || hours >= PaymentWindowHours()) return;
+
+        try
+        {
+            _hangfire.Schedule<PaymentReminderJob>(j => j.DueSoonAsync(jobId, dueAtUtc, hours), dueAtUtc.AddHours(-hours));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not schedule the payment due-soon reminder for job {JobId}.", jobId);
+        }
+    }
 
     private void SchedulePaymentExpiry(int jobId, DateTime dueAtUtc)
     {

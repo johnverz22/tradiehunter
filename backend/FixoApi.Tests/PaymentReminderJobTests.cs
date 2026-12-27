@@ -47,4 +47,24 @@ public class PaymentReminderJobTests
 
         Assert.Equal(expected, notifications.Calls.Count);
     }
+
+    [Theory]
+    [InlineData(2, 6, 1)]
+    [InlineData(2, -1, 0)] // ran after the deadline
+    [InlineData(1, 6, 0)]  // v1 jobs are not flagged
+    public async Task Warns_only_before_the_deadline_of_a_v2_job(int flow, int hoursToDeadline, int expected)
+    {
+        var (db, job) = await Seed(JobStatus.AwaitingPayment);
+        var dueAt = DateTime.UtcNow.AddHours(hoursToDeadline);
+        job.FlowVersion = flow;
+        job.PaymentDueAtUtc = dueAt;
+        await db.SaveChangesAsync();
+        var notifications = new P1OfferLifecycleTests.RecordingNotificationService();
+        var sut = new PaymentReminderJob(db, notifications, new InMemoryNotificationDeduplicator());
+
+        await sut.DueSoonAsync(job.Id, dueAt, 12);
+        await sut.DueSoonAsync(job.Id, dueAt, 12);
+
+        Assert.Equal(expected, notifications.Calls.Count);
+    }
 }

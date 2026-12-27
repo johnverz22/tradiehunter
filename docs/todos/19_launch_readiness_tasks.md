@@ -25,7 +25,9 @@ Done when: QA §7a is recorded as passed and SPECS §15 matches it.
 
 ## Phase 2 — payment reminders
 - [x] R2.1 Homeowner payment reminders.
-  - Owner decision 2026-12-27: build. `PaymentReminderJob` sends at 24 h and 72 h after the deadline. Jobs already overdue at deploy get none. Not yet run.
+  - Owner decision 2026-12-27: build. `PaymentReminderJob` sends at 24 h and 72 h after the deadline. Jobs already overdue at deploy get none.
+  - 2026-12-27: at `1fca6e3`, `dotnet test` (783) and web `npm test` (84) pass (owner run).
+  - Owner decision 2026-12-27: also warn 12 h before the deadline (`DueSoonHours`). Not yet run.
 - [x] R2.2 Payment window.
   - Owner decision 2026-12-27: `WindowHours` is 24.
 
@@ -47,7 +49,7 @@ Done when: the system does what the Privacy Policy says, or the policy says what
   - Default URLs now point to `https://tradiehunter.com/terms/` and `/privacy/`. Open: check they load on the deployed site and that no environment overrides them with `.nz`.
 
 ## Phase 5 — documentation
-- [ ] M5.1 Merge the three user manuals into one `docs/user-manual/TradieHunter User Manual.md`, if still wanted.
+- [~] M5.1 Merge the three user manuals into one `docs/user-manual/TradieHunter User Manual.md`. Parked: owner decision 2026-12-27, skipped for launch.
 - [x] M5.2 Admin manual: the licence button is **Approve**, not Confirm (review and troubleshooting sections).
 - [x] M5.3 Admin manual: refund **Transfer reference** is required; proof is optional.
 - [x] M5.4 Admin and homeowner manuals: an in-progress cancellation costs time worked **plus** the booking fee, capped at the estimate (Platform jobs).

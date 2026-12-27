@@ -137,7 +137,7 @@ Net           = Gross − Commission
 - Bank details, account name and reference format come from `PaymentOptions`, never hard-coded. Missing or sentinel details show a "contact support" state, not a transferable placeholder. A unique reference code per job goes in the transfer reference.
 - One `Payment` row per job, reused across re-uploads; receipt SHA-256 is unique-indexed so one bank confirmation cannot back two payments.
 - **Staff queue:** shows expected amount beside the receipt and age since submission: amber over 15 min, red over 30 min, Hangfire escalation after 30 min (`PaymentSlaJob`).
-- **Overdue payment (v2):** `PaymentExpiryJob` no longer cancels. When the payment window (24 h after approval) ends, the homeowner is notified and gets an `OverduePayment` flag, and staff are notified. `PaymentReminderJob` reminds the homeowner 24 h and 72 h after the deadline while the job is still `AwaitingPayment`. A flagged homeowner cannot post or request jobs until the payment is verified.
+- **Overdue payment (v2):** `PaymentExpiryJob` no longer cancels. When the payment window (24 h after approval) ends, the homeowner is notified and gets an `OverduePayment` flag, and staff are notified. `PaymentReminderJob` warns the homeowner 12 h before the deadline (v2 only) and reminds them 24 h and 72 h after the deadline while the job is still `AwaitingPayment`. A flagged homeowner cannot post or request jobs until the payment is verified.
 - **Payouts:** created when a job reaches `Completed` (v2: on verify). Weekly `PayoutBatchJob` (default Monday 02:00 UTC, `0 2 * * 1`) groups `Pending` payouts into a batch (`Scheduled`); admin transfers manually and marks each `Processed` with a reference; the tradie is pushed. Processing is disabled when bank details are missing. Financial records are never purged.
 - **Refunds (legacy and disputes):** admin queue `GET /api/admin/refunds/pending`, `POST /api/admin/refunds/{id}/process` (multipart proof); homeowner is pushed the amount and reference.
 - **Tradie earnings** (`GET /api/tradie/earnings`): server-computed decimals for the Pacific/Auckland Monday-start week: earned net, processed net, pending, failed. Gross bookings are never labelled as paid.
@@ -222,7 +222,7 @@ Quote vs estimate (estimate should land within 10–15%; a quote can't rise with
 | Section / key | Purpose |
 |---|---|
 | `Jwt:Secret` | Required; app fails fast if missing |
-| `PaymentOptions` | `AccountName`, `AccountNumber`, `ReferenceFormat`, `WindowHours` (24), `FirstReminderHours` (24) and `SecondReminderHours` (72), both counted from the deadline, 0 = off, `PaymentsContainer` |
+| `PaymentOptions` | `AccountName`, `AccountNumber`, `ReferenceFormat`, `WindowHours` (24), `DueSoonHours` (12, counted back from the deadline), `FirstReminderHours` (24) and `SecondReminderHours` (72), both counted from the deadline, 0 = off, `PaymentsContainer` |
 | `PayoutOptions` | `CommissionPercent` (12.5), `PayoutDay`, `MinimumPayoutAmount`, `PayoutBatchCron`, `CommissionAppliesTo` |
 | `OfferTimeoutMinutes`, `AutoCompleteWindowHours` | Legacy offer and confirm windows (v2 adds urgency-aware offer expiry, 48 h auto-approve, 15% tolerance, contract threshold 30,000, quote window 72 h, adjustment expiry 48 h) |
 | `JobFlow:Version` | 1 or 2 for newly created jobs |

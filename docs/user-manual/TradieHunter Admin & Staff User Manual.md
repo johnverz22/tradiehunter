@@ -217,7 +217,7 @@ Homeowners pay **after** approving the final amount, by bank transfer to the pla
 4. **Verify** — the job becomes **Completed** and a payout is created for the tradie (status Pending).
 5. **Reject** — a reason is required. The homeowner sees the reason, the job returns to *awaiting payment*, and they can upload again.
 
-The system blocks the same receipt file being used twice (duplicate detection). **Overdue** (`/payments/overdue`) lists new-flow jobs past their payment date. When the payment window ends (24 hours after approval by default), the homeowner is notified and gets an overdue-payment flag, which stops them posting new jobs until the payment is verified. Staff are alerted about Platform jobs. The homeowner is reminded again 24 and 72 hours after the window ends if the job is still unpaid. The job itself stays payable.
+The system blocks the same receipt file being used twice (duplicate detection). **Overdue** (`/payments/overdue`) lists new-flow jobs past their payment date. When the payment window ends (24 hours after approval by default), the homeowner is notified and gets an overdue-payment flag, which stops them posting new jobs until the payment is verified. Staff are alerted about Platform jobs. The homeowner is warned 12 hours before the window ends, and reminded again 24 and 72 hours after the window ends if the job is still unpaid. The job itself stays payable.
 
 ## 11. Payouts — paying tradies
 
