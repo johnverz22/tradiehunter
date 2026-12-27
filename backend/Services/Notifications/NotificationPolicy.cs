@@ -149,6 +149,7 @@ public static class NotificationEvents
     public const string PayoutBatchReady = "payout_batch_ready";
     public const string PayoutBatchCompleted = "payout_batch_completed";
     public const string AccountFlagThreshold = "account_flag_threshold";
+    public const string InactiveAccountsStaff = "inactive_accounts_staff";
 }
 
 /// <summary>
@@ -251,6 +252,7 @@ public static class NotificationPolicy
         Def(NotificationEvents.FeeReceiptAwaitingVerification, Staff, false, EmailPolicy.Always, "A tradie fee receipt is waiting for verification."),
         Def(NotificationEvents.FeeTradieFrozenStaff, Staff, false, EmailPolicy.Always, "A tradie was frozen for overdue fees."),
         Def(NotificationEvents.DirectReceiptAboveCapStaff, Staff, false, EmailPolicy.Always, "A direct receipt above the auto-confirm cap was not reviewed in time."),
+        Def(NotificationEvents.InactiveAccountsStaff, Staff, false, EmailPolicy.Always, "Accounts are due for an inactivity review."),
         Def(NotificationEvents.JobNeedsReview, Staff, false, EmailPolicy.Always, "Auto-complete escalated a job for staff review."),
         Def(NotificationEvents.PayoutBatchReady, Staff, false, EmailPolicy.Always, "A payout batch is ready to process."),
         Def(NotificationEvents.PayoutBatchCompleted, Staff, false, EmailPolicy.Always, "A payout batch was completed."),

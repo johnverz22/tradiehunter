@@ -8,7 +8,7 @@
 |---|---|---|---|
 | **v1.1** (M0–M5) | Sep 2026 | Scaffold, auth + profiles, job posting + matching, chat + job status, reviews + scheduling, admin + beta | ✅ Done, then superseded by v1.2 domain model |
 | **v1.2** (P0–P9) | 28–29 Sep | Manual-payment domain model | ✅ P0–P8 done · P9 mostly done (see open items) |
-| **v1.3** (P10–P11) | 1 Oct | Client-questionnaire gaps, payouts, rebrand, compliance | ✅ P10 done · ⏳ P11 not built |
+| **v1.3** (P10–P11) | 1 Oct | Client-questionnaire gaps, payouts, rebrand, compliance | ✅ P10 done · 🟡 P11 partly built (see open items) |
 | **v1.4** | 26 Oct | Rebrand to TradieHunter + functional/UI audit (18 findings) | ✅ Implemented |
 | **v1.5** | 27–29 Oct | Mobile UI trust, clarity, field usability (26 screen groups, 21 tasks) | ✅ Implemented · device-level acceptance partly open |
 | **v1.6** | 29 Oct – 10 Nov | Hierarchy, status clarity, touch targets, iPad; hard-coded value remediation; design system v1.7 | ✅ 26/26 tasks done |
@@ -78,7 +78,7 @@ Ordered by launch impact.
 | 2 | Flip `JobFlow:Version` to 2 only after item 1 passes | Engineering + product |
 | 3 | **Legal review** before enabling Project jobs in production (Building Act s362F summary is from government guidance, not legal advice) | Legal |
 | 4 | Pre-launch compliance checklist ([PRD §8](PRD.md#8-pre-launch-compliance-open)): FSPR, dispute scheme, AML/CFT, trust account, ToS, Privacy Policy | Business + legal |
-| 5 | **P11 data lifecycle** (retention config, purge jobs, anonymisation, ToS/Privacy links): spec exists, no code | Engineering |
+| 5 | **P11 data lifecycle:** 🟡 purge job and inactive-account review written, not yet compiled or run. Purge is off until `DataRetention:Enabled`. No anonymisation or deletion action | Engineering |
 | 6 | **P9 leftovers:** P9-07 release-build connectivity check, P9-08 release-safe logging, P9-11 FCM routing comment, P9-12 interceptor queue rejection, P9-14 in-memory access token. P9-06 refresh-token rotation is marked done in the spec but "open" in the QA guide: verify and settle. | Engineering |
 | 7 | v1.5 device acceptance: physical maps/tel launch, VoiceOver/TalkBack on device, final release sign-off | QA |
 | 8 | Visual verification of the 2026-11-09 mobile UI sprint on simulator/device (both themes) | QA |

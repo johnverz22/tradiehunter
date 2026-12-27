@@ -15,7 +15,7 @@
 ## Phase 1 — before turning on Direct mode
 Done when: QA §7a is recorded as passed and SPECS §15 matches it.
 - [ ] D1.1 Run `dotnet test`, apply all `P13…` migrations and run `flutter test`. SPECS §15 and MILESTONES 21e say parts were never run; if CI now covers them, update both notes.
-  - 2026-12-27: CI at `dd66dfc` builds the backend and passes `dotnet test`. The mobile job failed at the format check (now fixed), so analyze and tests were skipped. Open: green `flutter analyze` and `flutter test`, and the `P13` migrations on a real database.
+  - 2026-12-27: at `95e426b`, `dotnet test` (771), `flutter analyze` and `flutter test` (779) pass. Open: apply the `P13` migrations on a real database.
 - [ ] D1.2 Run QA §7a. SPECS §15 says to keep `Payments.Mode = Platform` until it passes.
 - [ ] D1.3 Re-run the Platform tour on a stack left on `Direct` (task 15 E2.3).
 - [ ] D1.4 Live run with two simulators: Platform, Direct, Platform (task 15 E8.4).
@@ -29,9 +29,12 @@ Done when: QA §7a is recorded as passed and SPECS §15 matches it.
 
 ## Phase 3 — data lifecycle (P11)
 Done when: the system does what the Privacy Policy says, or the policy says what is done by hand.
-- [ ] L3.1 Retention config and purge job for chat messages and job photos (about 2 years).
-- [ ] L3.2 Review or anonymise accounts inactive for about 24 months; keep financial records at least 7 years.
-- [ ] L3.3 Purge stale device push tokens and log every purge.
+- [x] L3.1 Retention config and purge job for chat messages and job photos (about 2 years).
+  - `DataRetentionJob`, config section `DataRetention`. Off by default (dry run); turn on per `docs/OPERATIONS.md`, otherwise nothing is deleted.
+- [x] L3.2 Review or anonymise accounts inactive for about 24 months; keep financial records at least 7 years.
+  - Built as review only: a monthly staff alert and audit entry. Nothing is anonymised. Financial records are not purged at all.
+- [x] L3.3 Purge stale device push tokens and log every purge.
+  - Tokens not refreshed for 270 days are purged; each real purge is logged and audited. Same switch as L3.1.
 - [ ] L3.4 Account closure and deletion: write the staff procedure for email requests (reply within 20 working days), then decide whether to build an admin action.
   - Staff procedure written (`docs/OPERATIONS.md`, Account closure requests). Open: whether to build a delete/anonymise admin action.
 

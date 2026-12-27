@@ -243,7 +243,7 @@ Quote vs estimate (estimate should land within 10–15%; a quote can't rise with
 
 ## 14. Deferred
 
-See [MVP §5](MVP.md#5-explicitly-out-of-scope). Spec'd but unbuilt: **P11 data lifecycle** (purge jobs for chat, photos, stale device tokens; anonymise inactive accounts; log purges; ToS/Privacy links in app) and the open checks of **P13 direct payment mode** ([§15](#15-direct-payment-mode-p13-partly-built)).
+See [MVP §5](MVP.md#5-explicitly-out-of-scope). **P11 data lifecycle** is built apart from account anonymisation and deletion: `DataRetentionJob` purges chat messages and job photos on closed jobs after `DataRetention:ChatAndPhotoMonths` (24) and device tokens after `DeviceTokenStaleDays` (270), holding jobs with an open dispute, flag or tradie report. It is a dry run until `DataRetention:Enabled` is true. Monthly it reports accounts inactive for `InactiveAccountMonths` (24) to staff and changes nothing. Financial records are never purged. Still unbuilt: the open checks of **P13 direct payment mode** ([§15](#15-direct-payment-mode-p13-partly-built)).
 
 ## 15. Direct payment mode (P13): partly built
 

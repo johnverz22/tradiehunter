@@ -366,5 +366,5 @@ Account active · verified (approved Identity or manual override) · available a
 Status at 27 December 2026:
 
 - **Legal (before launch):** a New Zealand lawyer has not yet reviewed the Terms and Privacy Policy. The company name and registration details, the "Need help?" wording and the security owner actions are also still to be confirmed. Project jobs need a legal review before they are enabled in production.
-- **Data lifecycle:** automatic purging and account deletion are not built. Staff handle requests by hand (see Account closure requests in `docs/OPERATIONS.md`).
+- **Data lifecycle:** old chat messages, job photos and push tokens can be purged automatically, but this is off until the system owner turns it on. Staff get a monthly list of inactive accounts to review. Account deletion is not built, so staff handle requests by hand (see `docs/OPERATIONS.md`).
 - **Parked for the Direct payment trial:** financial-services registration, a dispute-resolution scheme, AML/CFT assessment and trust-account separation. Revisit them before the free period ends or Platform mode is used.

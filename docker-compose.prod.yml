@@ -70,6 +70,7 @@ services:
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?set in .env}
       Firebase__ProjectId: ${FIREBASE_PROJECT_ID:?set in .env}
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-sa.json
+      DataRetention__Enabled: ${DATA_RETENTION_ENABLED:-false}
       AddressResolution__Provider: Linz
       AddressResolution__Linz__ApiKey: ${LINZ_API_KEY:-}
       AzureBlob__ServiceUrl: ${AZUREBLOB_SERVICEURL:?set in .env}

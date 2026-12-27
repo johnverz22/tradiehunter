@@ -73,6 +73,16 @@ Checks worth re-confirming in code (the old guide listed them as to-do while the
 - **Firebase keys (owner):** in Google Cloud, restrict the Android API key to the package name and release SHA-1, and the iOS key to the bundle ID.
 - **Full-screen intent:** the app does not request `USE_FULL_SCREEN_INTENT`, so there is no Play declaration for it. A background full-screen alert would need a data-only push shown by a local notification, plus the permission and the declaration.
 
+## Data retention
+
+`DataRetentionJob` runs daily (15:00 UTC) and is a **dry run by default**: it only logs how much it would delete.
+
+1. Read the `DataRetention dry run` log line and check the numbers look right.
+2. Take a database backup. Deletion can't be undone.
+3. Set `DATA_RETENTION_ENABLED=true` (`DataRetention__Enabled`) and restart the API.
+
+Each run removes at most `BatchSize` (500) of each kind, so a backlog clears over several days. Each real purge is written to the audit log (`retention.purge`). On the 1st of each month staff are alerted about inactive accounts; the full list is in the audit entry `retention.inactive_review`.
+
 ## Account closure requests
 
 For email requests to close an account or delete personal information. Reply **within 20 working days** (Privacy Policy, Privacy Act 2020).

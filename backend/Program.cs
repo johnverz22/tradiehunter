@@ -405,6 +405,8 @@ builder.Services.AddScoped<FixoApi.Jobs.PaymentExpiryJob>();
 builder.Services.AddScoped<FixoApi.Jobs.PayoutBatchJob>();
 builder.Services.AddScoped<FixoApi.Jobs.RevealReviewsJob>();
 builder.Services.AddScoped<FixoApi.Jobs.PaymentSlaJob>();
+builder.Services.Configure<FixoApi.Options.DataRetentionOptions>(builder.Configuration.GetSection("DataRetention"));
+builder.Services.AddScoped<FixoApi.Jobs.DataRetentionJob>(); // P11
 builder.Services.AddScoped<FixoApi.Jobs.DirectReceiptAutoConfirmJob>(); // P13 R3.7
 builder.Services.AddScoped<FixoApi.Jobs.FeeStatementJob>(); // P13 F5.2
 builder.Services.AddScoped<FixoApi.Jobs.FeeReminderJob>(); // P13 Z6.1
@@ -577,6 +579,16 @@ RecurringJob.AddOrUpdate<FixoApi.Jobs.FeeReminderJob>(
     "fee-reminder-job",
     j => j.ExecuteAsync(),
     "30 * * * *"); // P13 Z6.1: hourly; a no-op while nothing is due
+
+RecurringJob.AddOrUpdate<FixoApi.Jobs.DataRetentionJob>(
+    "data-retention-purge-job",
+    j => j.PurgeAsync(CancellationToken.None),
+    "0 15 * * *"); // P11: daily; a dry run until DataRetention:Enabled is true
+
+RecurringJob.AddOrUpdate<FixoApi.Jobs.DataRetentionJob>(
+    "data-retention-inactive-review-job",
+    j => j.ReviewInactiveAccountsAsync(CancellationToken.None),
+    "30 15 1 * *"); // P11: monthly
 
 RecurringJob.AddOrUpdate<FixoApi.Jobs.LicenceExpiryJob>(
     "licence-expiry-job",
