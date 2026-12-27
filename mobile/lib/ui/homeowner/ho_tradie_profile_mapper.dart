@@ -45,19 +45,6 @@ String? thMemberSince(UserProfile? profile) {
   return 'Member since ${DateFormat('MMMM yyyy').format(since.toLocal())}';
 }
 
-String? thProfileStatsLine({
-  required UserProfile? profile,
-  TradieListEntry? jobEntry,
-}) {
-  final parts = <String>[
-    if (jobEntry?.completedJobs != null)
-      '${jobEntry!.completedJobs} jobs completed',
-    if (thProfileRegistration(profile) != null)
-      'NZ Reg #${thProfileRegistration(profile)}',
-  ];
-  return parts.isEmpty ? null : parts.join(' · ');
-}
-
 List<ThProfileStat> thProfileStats({
   required UserProfile? profile,
   TradieListEntry? jobEntry,
@@ -78,14 +65,6 @@ List<ThProfileStat> thProfileStats({
   }
   if (jobEntry != null && jobEntry.hasDistance) {
     stats.add(ThProfileStat(value: thDistanceValue(jobEntry), label: 'Away'));
-  }
-  if (stats.length < 3 && profile?.memberSinceUtc != null) {
-    stats.add(
-      ThProfileStat(
-        value: DateFormat('yyyy').format(profile!.memberSinceUtc!.toLocal()),
-        label: 'Member since',
-      ),
-    );
   }
   return stats;
 }

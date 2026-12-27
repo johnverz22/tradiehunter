@@ -139,7 +139,7 @@ void main() {
     expect(find.text('Block user'), findsOneWidget);
   });
 
-  testWidgets('renders New to Fixo and no reviews note when rating is absent', (
+  testWidgets('renders New to TradieHunter and no reviews note when rating is absent', (
     tester,
   ) async {
     const unratedHomeowner = UserProfile(

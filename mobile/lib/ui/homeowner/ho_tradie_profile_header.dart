@@ -21,7 +21,7 @@ class ThProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stats = thProfileStats(profile: profile, jobEntry: jobEntry);
-    final statsLine = thProfileStatsLine(profile: profile, jobEntry: jobEntry);
+    final registration = thProfileRegistration(profile);
     final memberSince = thMemberSince(profile);
     final hasRating = thHasRating(profile);
 
@@ -53,12 +53,15 @@ class ThProfileHeader extends StatelessWidget {
                     style: THTextStyle.meta,
                     tone: THTone.onHeroSoft,
                   ),
-                  if (isTradie)
+                  if (!hasRating ||
+                      (isTradie &&
+                          (profile?.isVerified == true ||
+                              profile?.hasInsurance == true)))
                     Wrap(
                       spacing: Space.s2,
                       runSpacing: Space.s2,
                       children: [
-                        if (profile?.isVerified == true)
+                        if (isTradie && profile?.isVerified == true)
                           THBadge(
                             identityLabel(
                               notYetChecked: profile!.notYetChecked,
@@ -68,11 +71,17 @@ class ThProfileHeader extends StatelessWidget {
                                 ? null
                                 : Icons.verified_user_rounded,
                           ),
-                        if (profile?.hasInsurance == true)
+                        if (isTradie && profile?.hasInsurance == true)
                           THBadge(
                             insuranceLabel(
                               selfDeclared: profile!.insuranceSelfDeclared,
                             ),
+                            kind: THBadgeKind.glass,
+                          ),
+                        if (!hasRating)
+                          const THBadge(
+                            'New to TradieHunter',
+                            key: Key('profile_new_to_fixo'),
                             kind: THBadgeKind.glass,
                           ),
                       ],
@@ -82,15 +91,6 @@ class ThProfileHeader extends StatelessWidget {
             ),
           ],
         ),
-        if (!hasRating) ...[
-          const SizedBox(height: Space.s3),
-          const THText(
-            'New to Fixo',
-            key: Key('profile_new_to_fixo'),
-            style: THTextStyle.title,
-            tone: THTone.onHero,
-          ),
-        ],
         if (stats.isNotEmpty) ...[
           const SizedBox(height: Space.s4),
           Row(
@@ -100,7 +100,7 @@ class ThProfileHeader extends StatelessWidget {
                 if (i > 0) const SizedBox(width: Space.s4),
                 Expanded(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       THText(
                         stats[i].value,
@@ -119,10 +119,10 @@ class ThProfileHeader extends StatelessWidget {
             ],
           ),
         ],
-        if (statsLine != null) ...[
+        if (registration != null) ...[
           const SizedBox(height: Space.s3),
           THText(
-            statsLine,
+            'NZ Reg #$registration',
             key: const Key('profile_stats_line'),
             style: THTextStyle.meta,
             tone: THTone.onHeroSoft,

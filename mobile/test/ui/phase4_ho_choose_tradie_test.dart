@@ -144,7 +144,7 @@ void main() {
       final noCount = _entry('b', rating: 4.9, completedJobs: 48);
       expect(thTradieScore(noCount), isNull);
       expect(thTradieNoRatingFallback(noCount), '48 jobs completed');
-      expect(thTradieNoRatingFallback(_entry('c')), 'New to Fixo');
+      expect(thTradieNoRatingFallback(_entry('c')), 'New to TradieHunter');
     });
 
     test('distance prefers the server string, then km, then fallback', () {
