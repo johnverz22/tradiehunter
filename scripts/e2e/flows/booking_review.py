@@ -20,9 +20,13 @@ from e2e.flows import register
 from e2e.lib.api import get, post
 from e2e.lib.asserts import need
 from e2e.lib.flow import Flow, FlowContext, PersonaNeeds
+from e2e.lib.settings import pin_platform, restore_mode
 
 
 def _pre_roll(ctx: FlowContext) -> dict[str, str]:
+    # The Dart pre-roll completes a v2 job through Platform payment routes
+    # (receipt + staff verify), so pin Platform even on a Direct-left stack.
+    pin_platform(ctx)
     tr = ctx.token("tradie")
     post("/profile/availability", tr, {"available": True})
     prof = get("/profile", tr) or {}
@@ -67,6 +71,8 @@ FLOW = register(
         ),
         pre_roll=_pre_roll,
         post_asserts=_post_asserts,
+        cleanup=restore_mode,
+        payment_mode="Platform",
         job_scenarios={"job": "booking_review"},
     )
 )

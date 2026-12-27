@@ -281,10 +281,12 @@ Future<void> directRequestTradie(
   }
 
   final homeowner = await homeownerToken(manifest);
-  final tradie = await tradieToken(manifest);
+  // /offers/pending is caller-scoped: a tradie token only sees its own offer,
+  // but the homeowner sees the job's current pending offer for any tradie.
+  // Poll as the homeowner so requests to a non-manifest tradie (re-offer) work too.
   final offerArrived = await Demo.until(
     tester,
-    () async => await ApiHelper.getPendingOffer(jobId, tradie) != null,
+    () async => await ApiHelper.getPendingOffer(jobId, homeowner) != null,
     timeout: const Duration(seconds: 20),
   );
   if (!offerArrived) {
@@ -296,7 +298,7 @@ Future<void> directRequestTradie(
     Demo.require(
       await Demo.until(
         tester,
-        () async => await ApiHelper.getPendingOffer(jobId, tradie) != null,
+        () async => await ApiHelper.getPendingOffer(jobId, homeowner) != null,
       ),
       'pending offer did not arrive for job $jobId',
     );
@@ -404,6 +406,11 @@ Future<void> tradieCheckOut(
   int jobId,
 ) async {
   final tradie = await tradieToken(manifest);
+  // Leave and re-enter the job: `go` to the route we are already on is a
+  // no-op, and a stale detail (e.g. the disputed screen) would hide
+  // check_out_button. autoDispose refetches on re-entry.
+  appRouter.go('/tradie');
+  await Demo.beat(tester);
   appRouter.go('/tradie/jobs/$jobId');
   await Demo.beat(tester);
   await Demo.scrollScreen(tester, pixels: 350, scrollBack: false);
@@ -695,15 +702,18 @@ Future<void> tradieCancelBookedJob(
   await Demo.beat(tester, 2);
   await Demo.scrollScreen(tester, pixels: 350);
 
+  // Cancel lives in the app-bar overflow; the sheet's reason defaults to
+  // "I'm no longer available" and 'Cancel job' confirms.
   var cancelled = false;
-  if (await Demo.tapText(tester, 'Cancel job')) {
+  if (await Demo.tapKey(tester, 'job_overflow_menu')) {
     await Demo.beat(tester);
-    await Demo.tapText(tester, 'Schedule conflict') ||
-        await Demo.tapText(tester, 'Unavailable');
-    cancelled =
-        await Demo.tapText(tester, 'Confirm cancellation') ||
-        await Demo.tapText(tester, 'Cancel job');
-    await pumpFor(tester, kNetworkSettle);
+    if (await Demo.tapText(tester, 'Cancel Job')) {
+      await Demo.beat(tester);
+      cancelled =
+          await Demo.tapKey(tester, 'cancel_confirm_button') ||
+          await Demo.tapText(tester, 'Cancel job');
+      await pumpFor(tester, kNetworkSettle);
+    }
   }
   if (!cancelled) {
     await Demo.fallback('tradie', 'booked job cancelled via API');
@@ -729,19 +739,41 @@ Future<void> homeownerCancelJob(
   await Demo.beat(tester, 2);
   await Demo.scrollScreen(tester, pixels: 400);
 
-  if (dismissFirst && await Demo.tapKey(tester, 'cancel_job_button')) {
+  // Booked screen: 'cancel_job_button' in the sticky bar. InProgress screen:
+  // 'Cancel job' in the app-bar overflow. Both open HoCancelJobSheet, which
+  // needs a reason picked before 'Confirm cancellation' enables.
+  Future<bool> openCancelSheet() async {
+    if (await Demo.tapKey(tester, 'cancel_job_button')) return true;
+    if (await Demo.tapKey(tester, 'job_overflow_menu')) {
+      await Demo.beat(tester);
+      return await Demo.tapText(tester, 'Cancel job');
+    }
+    return false;
+  }
+
+  const reasonLabels = {
+    'homeowner_changed_mind': 'Changed my mind',
+    'emergency': 'Emergency situation',
+    'scope_change_declined': 'Scope changed — tradie declined',
+    'homeowner_issue': 'Personal / scheduling issue',
+  };
+  final reasonLabel = reasonLabels[reasonCode] ?? 'Changed my mind';
+
+  if (dismissFirst && await openCancelSheet()) {
     await Demo.beat(tester);
-    await Demo.tapText(tester, 'Keep job') ||
-        await Demo.tapText(tester, 'Dismiss');
+    await Demo.tapKey(tester, 'cancel_dismiss_button') ||
+        await Demo.tapText(tester, 'Keep job');
     await Demo.beat(tester);
   }
 
   var cancelled = false;
-  if (await Demo.tapKey(tester, 'cancel_job_button')) {
+  if (await openCancelSheet()) {
     await Demo.beat(tester);
+    await Demo.tapText(tester, reasonLabel);
+    await Demo.beat(tester, 2); // cancellation-fee quote resolves async
     cancelled =
-        await Demo.tapText(tester, 'Confirm cancellation') ||
-        await Demo.tapText(tester, 'Cancel job');
+        await Demo.tapKey(tester, 'cancel_confirm_button') ||
+        await Demo.tapText(tester, 'Yes, cancel');
     await pumpFor(tester, kNetworkSettle);
   }
   if (!cancelled ||

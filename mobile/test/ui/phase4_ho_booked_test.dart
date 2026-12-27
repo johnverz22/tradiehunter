@@ -87,9 +87,9 @@ void main() {
       find.text('Cancelling a booked job incurs a 10% platform fee.'),
       findsOneWidget,
     );
-    expect(find.text('Confirm cancellation'), findsOneWidget);
+    expect(find.text('Yes, cancel'), findsOneWidget);
     final cancelButton = find.ancestor(
-      of: find.text('Confirm cancellation'),
+      of: find.text('Yes, cancel'),
       matching: find.byType(THButton),
     );
     expect(tester.widget<THButton>(cancelButton).onPressed, isNull);

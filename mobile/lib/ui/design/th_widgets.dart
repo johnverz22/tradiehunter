@@ -630,8 +630,18 @@ class THTile extends StatelessWidget {
       color: ok ? c.successTint : c.tintBrand,
       borderRadius: BorderRadius.circular(Radii.tile),
     );
+    final color = ok ? c.success : c.textBrand;
+    // Labelled tiles scale the glyph with the tile; the inline box stays 22.
     final glyph = Center(
-      child: THGlyph(icon, size: 22, color: ok ? c.success : c.textBrand),
+      child: label == null
+          ? THGlyph(icon, size: 22, color: color)
+          : LayoutBuilder(
+              builder: (context, box) => THGlyph(
+                icon,
+                size: box.maxWidth * Sizes.tileGlyphRatio,
+                color: color,
+              ),
+            ),
     );
     // Unlabelled: a fixed 44×44 box that can sit inline in a Row.
     if (label == null) {
@@ -2156,6 +2166,22 @@ class _HuntPainter extends CustomPainter {
   bool shouldRepaint(_HuntPainter old) => old.color != color;
 }
 
+/// The mark on the Post job tile: the brand logo, tinted to [color].
+class THPostJobMark extends StatelessWidget {
+  const THPostJobMark({super.key, required this.size, required this.color});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SvgPicture.asset(
+    'assets/brand/logo/logo-white.svg',
+    width: size,
+    height: size,
+    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+    excludeFromSemantics: true,
+  );
+}
+
 class ThBrandMark extends StatelessWidget {
   const ThBrandMark({
     super.key,
@@ -2398,9 +2424,6 @@ class THDock extends StatelessWidget {
     // Opaque (S-01): `glass` is 82-86% alpha, so list rows showed through the
     // bar. Composite it over the page colour instead of blurring.
     final barColor = Color.alphaBlend(c.glass, c.paper);
-    // The homeowner FAB rises this far above the bar. The strip beside it is
-    // transparent and lets taps through to the content.
-    final lift = role == THDockRole.homeowner ? Sizes.dockFabLift : 0.0;
 
     // Only the label is clamped (audit P4-13d); the Semantics label and every
     // other text on screen keep the user's full text scale.
@@ -2448,123 +2471,95 @@ class THDock extends StatelessWidget {
       };
       final color = on ? c.textBrand : c.textSoft;
       return Expanded(
-        child: Padding(
-          padding: EdgeInsets.only(top: lift),
-          child: Semantics(
-            button: true,
-            selected: on,
-            identifier: dockId,
-            label: count > 0 ? '$text, $count unread' : text,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                key: dockKey,
-                onTap: onSelected == null ? null : () => onSelected!(t),
-                borderRadius: BorderRadius.circular(Radii.control),
-                child: slot(
-                  icon: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      THGlyph(icon, size: 22, color: color),
-                      if (badge != null)
-                        Positioned(
-                          top: -4,
-                          right: -8,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: Space.s1,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: c.accent,
-                              borderRadius: BorderRadius.circular(Radii.pill),
-                              // Same colour as the bar so the badge reads as cut out.
-                              border: Border.all(
-                                color: barColor,
-                                width: Sizes.borderStrong,
-                              ),
-                            ),
-                            child: Text(
-                              badge,
-                              style: THType.label.copyWith(
-                                fontSize: 9.5,
-                                letterSpacing: 0,
-                                color: c.onAccent,
-                              ),
-                            ),
+        child: Semantics(
+          button: true,
+          selected: on,
+          identifier: dockId,
+          label: count > 0 ? '$text, $count unread' : text,
+          child: InkWell(
+            key: dockKey,
+            onTap: onSelected == null ? null : () => onSelected!(t),
+            borderRadius: BorderRadius.circular(Radii.control),
+            child: slot(
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  THGlyph(icon, size: 22, color: color),
+                  if (badge != null)
+                    Positioned(
+                      top: -4,
+                      right: -8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.s1,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.accent,
+                          borderRadius: BorderRadius.circular(Radii.pill),
+                          // Same colour as the bar so the badge reads as cut out.
+                          border: Border.all(
+                            color: barColor,
+                            width: Sizes.borderStrong,
                           ),
                         ),
-                    ],
-                  ),
-                  text: label(text, color),
-                ),
+                        child: Text(
+                          badge,
+                          style: THType.label.copyWith(
+                            fontSize: 9.5,
+                            letterSpacing: 0,
+                            color: c.onAccent,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
+              text: label(text, color),
             ),
           ),
         ),
       );
     }
 
-    // The one gold action: a raised rounded square that breaks out of the top
-    // of the bar, as in the mockup. Icon-only; Semantics keeps it named.
-    final radius = BorderRadius.circular(Radii.control);
+    // The one gold action. In the row like the other items: no translate, no
+    // overflow past the bar, no ring. Icon-only (no title) and centred
+    // vertically in the dock; the semantics label keeps it accessible.
     final post = Expanded(
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: Semantics(
-          button: true,
-          identifier: 'post_job_fab',
-          label: 'New request',
-          excludeSemantics: true,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              boxShadow: [
-                BoxShadow(
-                  color: c.accent.withValues(alpha: 0.35),
-                  blurRadius: Space.s5,
-                  offset: const Offset(0, Space.s2),
-                ),
-              ],
-            ),
-            child: Material(
-              color: c.accent,
-              borderRadius: radius,
-              child: InkWell(
-                // Same key as the v1 FAB so integration helpers survive.
-                key: const Key('post_job_fab'),
-                onTap: onNewRequest,
-                borderRadius: radius,
-                child: SizedBox.square(
-                  dimension: Sizes.dockFab,
-                  child: Center(
-                    child: THHuntGlyph(
-                      size: Sizes.dockFabGlyph,
-                      color: c.onAccent,
-                    ),
-                  ),
-                ),
+      child: Semantics(
+        button: true,
+        identifier: 'post_job_fab',
+        label: 'New request',
+        excludeSemantics: true,
+        child: InkWell(
+          // Same key as the v1 FAB (Key('post_job_fab')) so integration
+          // helpers survive the shell swap.
+          key: const Key('post_job_fab'),
+          onTap: onNewRequest,
+          borderRadius: BorderRadius.circular(Radii.control),
+          child: Center(
+            child: Container(
+              width: Sizes.fab,
+              height: Sizes.fab,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: c.accent,
+                borderRadius: BorderRadius.circular(Radii.control),
               ),
+              child: THPostJobMark(size: Sizes.dockPostMark, color: c.onAccent),
             ),
           ),
         ),
       ),
     );
 
-    return Stack(
-      children: [
-        Positioned.fill(
-          top: lift,
-          child: Material(
-            color: barColor,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: c.line)),
-              ),
-            ),
-          ),
+    return Material(
+      color: barColor,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: c.line)),
         ),
-        Padding(
+        child: Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.viewPaddingOf(context).bottom,
           ),
@@ -2573,7 +2568,7 @@ class THDock extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: Sizes.dockMaxContent),
               child: SizedBox(
-                height: Sizes.dock + lift,
+                height: Sizes.dock,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -2588,7 +2583,7 @@ class THDock extends StatelessWidget {
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }

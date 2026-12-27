@@ -8,7 +8,6 @@ import 'package:dio/dio.dart';
 import 'package:fixo/models/marketplace.dart';
 import 'package:fixo/repositories/chat_reviews_repository.dart';
 import 'package:fixo/repositories/profile_repository.dart';
-import 'package:fixo/ui/design/th_tokens.dart';
 import 'package:fixo/ui/design/th_widgets.dart';
 import 'package:fixo/ui/shared/chat_unread_provider.dart';
 import 'package:fixo/ui/shared/th_shell.dart';
@@ -150,8 +149,7 @@ void main() {
     expect(dock.bottom, 1400);
     expect(
       tester.getRect(find.text('HOME SCREEN')).bottom,
-      // Only the raised Post job strip overlaps the content.
-      lessThanOrEqualTo(dock.top + Sizes.dockFabLift),
+      lessThanOrEqualTo(dock.top),
     );
 
     // Tap the Chat tab → /messages inside the same shell.

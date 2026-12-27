@@ -6,9 +6,8 @@
 //   • role-dependent landing route (tab 0 → /tradie or /home)
 //   • homeowner-only centre action → context.push('/jobs/new')
 //   • wide layout (≥1024): left rail replica in TH tokens
-//   • narrow layout: Stack(child, THDock): full-bleed bar flush with the
-//     bottom edge; routed content ends where the bar begins, and the raised
-//     homeowner Post job tile overlaps it
+//   • narrow layout: Column(Expanded(child), THDock): full-bleed bar flush
+//     with the bottom edge; routed content ends where the bar begins
 //
 // Visual layer is THDock / TH tokens. The rail is a needs-design stand-in
 // (D-4).
@@ -119,15 +118,11 @@ class _ThShellState extends ConsumerState<ThShell> {
               ],
             ),
           )
-        // Content ends where the bar begins; only the raised Post job tile
-        // (and its transparent strip) overlaps it.
-        : Stack(
+        : Column(
             children: [
-              Positioned.fill(
-                bottom: Sizes.dock + MediaQuery.viewPaddingOf(context).bottom,
-                child: _aboveDock(context, widget.child),
-              ),
-              Positioned(left: 0, right: 0, bottom: 0, child: chrome),
+              // Content ends where the bar begins (nothing renders behind it).
+              Expanded(child: _aboveDock(context, widget.child)),
+              chrome,
             ],
           );
   }
@@ -305,7 +300,7 @@ class _RailPostJobButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.th;
     // Same emphasis as the dock's Post job slot: gold rounded-square tile with
-    // the hunt glyph, "Post job" label in accentText. The single gold action.
+    // the brand mark, "Post job" label in accentText. The single gold action.
     return Semantics(
       button: true,
       label: 'New request',
@@ -329,8 +324,8 @@ class _RailPostJobButton extends StatelessWidget {
                     color: c.accent,
                     borderRadius: BorderRadius.circular(Radii.control),
                   ),
-                  child: THHuntGlyph(
-                    size: Sizes.dockPostGlyph,
+                  child: THPostJobMark(
+                    size: Sizes.dockPostMark,
                     color: c.onAccent,
                   ),
                 ),

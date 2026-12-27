@@ -3,12 +3,16 @@ import 'package:decimal/decimal.dart';
 import '../../models/trust_labels.dart';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../models/marketplace.dart';
 import '../../utils/money.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
+import 'ho_tradie_profile_mapper.dart';
 
+/// Matched-tradie card: who is doing the work, using only public profile
+/// fields that loaded. Tapping opens the full profile.
 class HoTradieSummary extends StatelessWidget {
   const HoTradieSummary({super.key, required this.name, required this.profile});
 
@@ -16,40 +20,88 @@ class HoTradieSummary extends StatelessWidget {
   final UserProfile? profile;
 
   @override
-  Widget build(BuildContext context) => THCard(
-    children: [
-      Row(
-        spacing: Space.s3,
-        children: [
-          if (profile != null) THAvatar(profile!.initials),
-          Expanded(child: THText(name, style: THTextStyle.title)),
-        ],
-      ),
-      if (profile?.isVerified == true || profile?.hasInsurance == true) ...[
-        const SizedBox(height: Space.s2),
-        Wrap(
-          spacing: Space.s2,
-          runSpacing: Space.s2,
-          children: [
-            if (profile?.isVerified == true)
-              THBadge(
-                identityLabel(notYetChecked: profile!.notYetChecked),
-                kind: profile!.notYetChecked
-                    ? THBadgeKind.brand
-                    : THBadgeKind.ok,
-              ),
-            if (profile?.hasInsurance == true)
-              THBadge(
-                insuranceLabel(selfDeclared: profile!.insuranceSelfDeclared),
-                kind: profile!.insuranceSelfDeclared
-                    ? THBadgeKind.brand
-                    : THBadgeKind.ok,
-              ),
-          ],
+  Widget build(BuildContext context) {
+    final p = profile;
+    final canOpen = p != null && p.id.isNotEmpty;
+    final trade = p?.tradeType?.trim() ?? '';
+    final reviews = p?.reviewCount;
+    final facts = [
+      if (trade.isNotEmpty) trade,
+      if (thHasRating(p))
+        '★ ${p!.averageRating!.toStringAsFixed(1)} '
+            '(${thReviewCountLabel(reviews!)})'
+      else if (reviews == 0)
+        'No reviews yet',
+    ].join(' · ');
+    final registration = thProfileRegistration(p);
+    final details = [
+      ?thMemberSince(p),
+      if (registration != null) 'NZ Reg #$registration',
+    ].join(' · ');
+
+    return THCard(
+      children: [
+        Semantics(
+          button: canOpen,
+          child: InkWell(
+            key: const Key('tradie_summary_profile'),
+            onTap: canOpen ? () => context.push('/tradie/${p.id}') : null,
+            borderRadius: BorderRadius.circular(Radii.control),
+            child: Row(
+              spacing: Space.s3,
+              children: [
+                if (p != null) THAvatar(p.initials),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Space.s1,
+                    children: [
+                      THText(name, style: THTextStyle.title),
+                      if (facts.isNotEmpty)
+                        THText(
+                          facts,
+                          style: THTextStyle.meta,
+                          tone: THTone.soft,
+                        ),
+                      if (p?.isVerified == true || p?.hasInsurance == true)
+                        Wrap(
+                          spacing: Space.s2,
+                          runSpacing: Space.s1,
+                          children: [
+                            if (p?.isVerified == true)
+                              THBadge(
+                                identityLabel(notYetChecked: p!.notYetChecked),
+                                kind: p.notYetChecked
+                                    ? THBadgeKind.brand
+                                    : THBadgeKind.ok,
+                              ),
+                            if (p?.hasInsurance == true)
+                              THBadge(
+                                insuranceLabel(
+                                  selfDeclared: p!.insuranceSelfDeclared,
+                                ),
+                                kind: p.insuranceSelfDeclared
+                                    ? THBadgeKind.brand
+                                    : THBadgeKind.ok,
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+                if (canOpen)
+                  const THIcon(Icons.chevron_right_rounded, tone: THTone.soft),
+              ],
+            ),
+          ),
         ),
+        if (details.isNotEmpty) ...[
+          const SizedBox(height: Space.s2),
+          THText(details, style: THTextStyle.meta, tone: THTone.soft),
+        ],
       ],
-    ],
-  );
+    );
+  }
 }
 
 class HoPendingAdjustmentCard extends StatelessWidget {

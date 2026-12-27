@@ -10,6 +10,7 @@ import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import '../feedback/th_notice.dart';
+import 'ho_booked_parts.dart';
 import 'ho_extra_cost_parts.dart';
 import 'ho_job_detail_providers.dart';
 
@@ -33,6 +34,16 @@ class HoExtraCostScreen extends ConsumerStatefulWidget {
 
 class _HoExtraCostScreenState extends ConsumerState<HoExtraCostScreen> {
   bool _busy = false;
+
+  Future<void> _cancel() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await hoCancelJobFlow(context, ref, widget.job);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _respond(bool approve) async {
     final adjustment = widget.adjustment;
@@ -110,6 +121,18 @@ class _HoExtraCostScreenState extends ConsumerState<HoExtraCostScreen> {
                   : subtitle == null || subtitle.isEmpty
                   ? 'Job in progress'
                   : 'In progress with $subtitle',
+              actions: [
+                PopupMenuButton<String>(
+                  key: const Key('job_overflow_menu'),
+                  enabled: !_busy,
+                  onSelected: (value) {
+                    if (value == 'cancel') _cancel();
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'cancel', child: Text('Cancel job')),
+                  ],
+                ),
+              ],
             ),
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

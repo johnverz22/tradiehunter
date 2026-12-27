@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:decimal/decimal.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/marketplace.dart';
+import '../../viewmodels/jobs_viewmodel.dart';
+import '../../viewmodels/theme_mode_viewmodel.dart';
+import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
+import '../feedback/th_notice.dart';
+import 'ho_job_detail_providers.dart';
 
 const bookedCancellationNotice =
     'Cancelling a booked job incurs a 10% platform fee.';
@@ -287,6 +293,13 @@ class _HoCancelJobSheetState extends State<HoCancelJobSheet> {
                     for (final (code, label) in _reasons)
                       RadioListTile<String>(
                         value: code,
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        horizontalTitleGap: Space.s2,
+                        minTileHeight: Sizes.buttonSm,
+                        minVerticalPadding: 0,
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         title: THText(label, style: THTextStyle.body),
                       ),
                   ],
@@ -297,27 +310,38 @@ class _HoCancelJobSheetState extends State<HoCancelJobSheet> {
                 style: THTextStyle.label,
               ),
               THTextField(controller: _notes, maxLines: 3),
-              THButton(
-                key: const Key('cancel_confirm_button'),
-                label: 'Confirm cancellation',
-                kind: THButtonKind.danger,
-                onPressed: _reason == null || _loadingQuote
-                    ? null
-                    : () => Navigator.pop(context, (
-                        reason: _reason!,
-                        notes: _notes.text.trim().isEmpty
-                            ? null
-                            : _notes.text.trim(),
-                        acknowledgedFee: widget.flowVersion >= Job.flowVersionV2
-                            ? _quote?.fee
-                            : null,
-                      )),
-              ),
-              THButton(
-                key: const Key('cancel_dismiss_button'),
-                label: 'Keep job',
-                kind: THButtonKind.ghost,
-                onPressed: () => Navigator.pop(context, null),
+              const SizedBox(height: Space.s1),
+              Row(
+                spacing: Space.s2,
+                children: [
+                  Expanded(
+                    child: THButton(
+                      key: const Key('cancel_dismiss_button'),
+                      label: 'Keep job',
+                      kind: THButtonKind.secondary,
+                      onPressed: () => Navigator.pop(context, null),
+                    ),
+                  ),
+                  Expanded(
+                    child: THButton(
+                      key: const Key('cancel_confirm_button'),
+                      label: 'Yes, cancel',
+                      kind: THButtonKind.danger,
+                      onPressed: _reason == null || _loadingQuote
+                          ? null
+                          : () => Navigator.pop(context, (
+                              reason: _reason!,
+                              notes: _notes.text.trim().isEmpty
+                                  ? null
+                                  : _notes.text.trim(),
+                              acknowledgedFee:
+                                  widget.flowVersion >= Job.flowVersionV2
+                                  ? _quote?.fee
+                                  : null,
+                            )),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -325,4 +349,65 @@ class _HoCancelJobSheetState extends State<HoCancelJobSheet> {
       ),
     ),
   );
+}
+
+/// Shared homeowner cancellation flow: opens [HoCancelJobSheet], submits with
+/// the chosen reason, retries once when the fee quote changed, then updates
+/// job state and notifies. Returns true when the job was cancelled.
+Future<bool> hoCancelJobFlow(
+  BuildContext context,
+  WidgetRef ref,
+  Job job, {
+  CancellationQuote? initialQuote,
+}) async {
+  final repo = ref.read(jobsRepositoryProvider);
+  // Read before the sheet opens: the builder can outlive this State (the
+  // screen may be swapped while the sheet is up), and `ref` throws once
+  // the element is disposed.
+  final themeMode = ref.read(themeModeProvider);
+  final result =
+      await showModalBottomSheet<
+        ({String reason, String? notes, double? acknowledgedFee})
+      >(
+        context: context,
+        isScrollControlled: true,
+        builder: (sheetContext) => ThScope(
+          themeMode: themeMode,
+          child: HoCancelJobSheet(
+            flowVersion: job.flowVersion,
+            initialQuote: initialQuote,
+            fetchQuote: (reasonCode) =>
+                repo.getCancellationQuote(job.id, reasonCode: reasonCode),
+          ),
+        ),
+      );
+  if (result == null || !context.mounted) return false;
+  try {
+    final ok = await repo.cancelJobWithReason(
+      job.id,
+      reasonCode: result.reason,
+      notes: result.notes,
+      acknowledgedFee: result.acknowledgedFee,
+    );
+    if (!context.mounted) return false;
+    if (ok) {
+      ref
+          .read(jobsViewModelProvider.notifier)
+          .applyStatusUpdate(job.id, 'Cancelled');
+      ref.invalidate(hoJobDetailProvider(job.id));
+      THNotice.success(context, NoticeCopy.jobCancelled);
+      return true;
+    }
+    THNotice.error(context, NoticeCopy.cancelFailed);
+    return false;
+  } on CancellationFeeChangedException catch (e) {
+    if (!context.mounted) return false;
+    THNotice.info(context, NoticeCopy.cancellationFeeChanged);
+    return hoCancelJobFlow(context, ref, job, initialQuote: e.updatedQuote);
+  } catch (_) {
+    if (context.mounted) {
+      THNotice.error(context, NoticeCopy.cancelFailed);
+    }
+    return false;
+  }
 }

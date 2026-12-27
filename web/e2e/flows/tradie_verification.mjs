@@ -100,8 +100,9 @@ export default async function run(ctx) {
 
     // The payout account is reviewed in a modal: Review opens it, "Account
     // name matches" switches to the confirm step, and the same button submits.
+    // Direct mode relabels the card "Pay-to bank details" — accept either.
     const payoutCard = ctx.page.locator('section.card', {
-      has: ctx.page.getByRole('heading', { name: 'Payout account' }),
+      has: ctx.page.getByRole('heading', { name: /Payout account|Pay-to bank details/ }),
     });
     await ctx.click(payoutCard.getByRole('button', { name: 'Review', exact: true }));
     const bankDialog = ctx.page.getByRole('dialog');
