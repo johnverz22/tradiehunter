@@ -202,6 +202,15 @@ Caddy obtains and renews Let's Encrypt certificates once DNS resolves. It has th
 - [ ] Before using Platform mode: platform bank account details are real, not the `00-0000-0000000-00` placeholder
 - [ ] The last `pg_dump` restores
 
+## 8.1 Before launch
+
+Do these in order, starting with the secrets.
+
+- [ ] **Secrets:** rotate `JWT_SECRET` (signs everyone out) and any exposed OAuth secret, rotate or delete the seeded accounts, and revoke the pasted GitHub token ([task 17](todos/17_security_remediation_tasks.md) O0.1 to O0.3).
+- [ ] **Company details:** add the NZBN, registered office and postal address to the Terms and Privacy pages.
+- [ ] **Legal links:** https://tradiehunter.com/terms/ and https://tradiehunter.com/privacy/ load, and no production setting still points to `.nz`.
+- [ ] **Payment window:** nothing in the production environment overrides the 24-hour window (`PaymentInstructions__WindowHours`).
+
 ## 9. Cost control & caveats
 
 - **Credit expiry:** $100 / 12 months. Set an Azure **budget alert** (Cost Management → Budgets) at $80 so you're not surprised.

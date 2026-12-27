@@ -81,6 +81,8 @@ Checks worth re-confirming in code (the old guide listed them as to-do while the
 2. Take a database backup. Deletion can't be undone.
 3. Set `DATA_RETENTION_ENABLED=true` (`DataRetention__Enabled`) and restart the API.
 
+This can wait after launch, but turn it on before any push token is 270 days old, or any chat message or job photo is 24 months old.
+
 Each run removes at most `BatchSize` (500) of each kind, so a backlog clears over several days. Each real purge is written to the audit log (`retention.purge`). On the 1st of each month staff are alerted about inactive accounts; the full list is in the audit entry `retention.inactive_review`.
 
 ## Account closure requests
