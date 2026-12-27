@@ -5,6 +5,7 @@ using FixoApi.Hubs;
 using Hangfire;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FixoApi.Services;
 
@@ -18,19 +19,22 @@ public class ScheduleService : IScheduleService
     private readonly PushNotificationService _push;
     private readonly IBackgroundJobClient _hangfire;
     private readonly ILogger<ScheduleService> _logger;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     public ScheduleService(
         FixoDbContext context,
         IHubContext<JobHub> hub,
         PushNotificationService push,
         IBackgroundJobClient hangfire,
-        ILogger<ScheduleService> logger)
+        ILogger<ScheduleService> logger,
+        IServiceScopeFactory scopeFactory)
     {
         _context  = context;
         _hub      = hub;
         _push     = push;
         _hangfire = hangfire;
         _logger   = logger;
+        _scopeFactory = scopeFactory;
     }
 
     // ── Propose or Confirm ────────────────────────────────────────────────────
@@ -101,14 +105,14 @@ public class ScheduleService : IScheduleService
         {
             var recipientId = isHomeowner ? job.MatchedTradieId : job.HomeownerId;
             if (recipientId != null)
-                _ = SendSchedulePushAsync(job, recipientId, slot, isConfirmation: false);
+                _ = SendSchedulePushInBackgroundAsync(job, recipientId, slot, isConfirmation: false);
         }
         else
         {
             // Notify both on confirmation.
             var recipients = new[] { job.HomeownerId, job.MatchedTradieId }
                 .Where(r => r != null).Cast<string>().ToList();
-            _ = SendSchedulePushAsync(job, recipients, slot, isConfirmation: true);
+            _ = SendSchedulePushInBackgroundAsync(job, recipients, slot, isConfirmation: true);
         }
 
         return dto;
@@ -182,6 +186,32 @@ public class ScheduleService : IScheduleService
     private async Task SendSchedulePushAsync(
         Models.Job job, string recipientId, ScheduleTimeSlot slot, bool isConfirmation)
         => await SendSchedulePushAsync(job, new[] { recipientId }, slot, isConfirmation);
+
+    /// <summary>Owns its DI scope — the push path's DbContext never races request/hub scope disposal.</summary>
+    private Task SendSchedulePushInBackgroundAsync(
+        Models.Job job, string recipientId, ScheduleTimeSlot slot, bool isConfirmation)
+        => SendSchedulePushInBackgroundAsync(job, new[] { recipientId }, slot, isConfirmation);
+
+    private async Task SendSchedulePushInBackgroundAsync(
+        Models.Job job,
+        IEnumerable<string> recipientIds,
+        ScheduleTimeSlot slot,
+        bool isConfirmation)
+    {
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var ctx  = scope.ServiceProvider.GetRequiredService<FixoDbContext>();
+            var push = scope.ServiceProvider.GetRequiredService<PushNotificationService>();
+            var logger = scope.ServiceProvider.GetRequiredService<ILogger<ScheduleService>>();
+            var svc = new ScheduleService(ctx, _hub, push, _hangfire, logger, _scopeFactory);
+            await svc.SendSchedulePushAsync(job, recipientIds, slot, isConfirmation);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Schedule push dispatch failed for job {JobId}", job.Id);
+        }
+    }
 
     private async Task SendSchedulePushAsync(
         Models.Job job,

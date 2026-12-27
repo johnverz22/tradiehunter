@@ -168,6 +168,17 @@ public class JobDto
 
     public DateTime? CompletionSubmittedAtUtc { get; set; }
 
+    // ── Project details (D7) — mirrored from AvailableJobDto so clients see
+    // the posted budget/scope on the job detail payloads too ────────────────
+
+    public string? ScopeNotes { get; set; }
+    public decimal? BudgetMin { get; set; }
+    public decimal? BudgetMax { get; set; }
+
+    /// <summary>"Tradie" | "Homeowner" | "Undecided".</summary>
+    public string MaterialsBy { get; set; } = string.Empty;
+    public bool SiteVisitWelcome { get; set; }
+
     /// <summary>
     /// DEPRECATED alias kept for one release (P12-02): FinalAmount ?? EstimatedTotal ?? 0.
     /// New clients must stop reading this and use the explicit fields above.

@@ -5,6 +5,7 @@ using FixoApi.Hubs;
 using FixoApi.Models;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using StackExchange.Redis;
 
 namespace FixoApi.Services;
@@ -25,6 +26,7 @@ public class ChatService : IChatService
     private readonly PushNotificationService _push;
     private readonly IConnectionMultiplexer? _redis;
     private readonly ILogger<ChatService> _logger;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     private const int PresenceFreshSeconds = 90;
 
@@ -33,12 +35,14 @@ public class ChatService : IChatService
         IHubContext<ChatHub> chatHub,
         PushNotificationService push,
         ILogger<ChatService> logger,
+        IServiceScopeFactory scopeFactory,
         IConnectionMultiplexer? redis = null)
     {
         _context = context;
         _chatHub  = chatHub;
         _push     = push;
         _logger   = logger;
+        _scopeFactory = scopeFactory;
         _redis    = redis;
     }
 
@@ -117,9 +121,36 @@ public class ChatService : IChatService
         }
 
         // FCM push to the offline recipient (fire-and-forget).
-        _ = SendChatPushAsync(jobId, senderId, content);
+        // FCM push must outlive this scope, so run it in a background scope of
+        // its own — using the invocation-scoped DbContext here races SignalR's
+        // scope disposal and has corrupted pooled Npgsql connections
+        // (ObjectDisposedException + protocol desync), hanging later sends.
+        _ = SendChatPushInBackgroundAsync(jobId, senderId, content);
 
         return dto;
+    }
+
+    /// <summary>
+    /// Runs <see cref="SendChatPushAsync"/> in a fresh DI scope so the
+    /// background task never touches the calling scope's already-disposed DbContext.
+    /// </summary>
+    private async Task SendChatPushInBackgroundAsync(int jobId, string senderId, string content)
+    {
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var ctx  = scope.ServiceProvider.GetRequiredService<FixoDbContext>();
+            var push = scope.ServiceProvider.GetRequiredService<PushNotificationService>();
+            var redis = scope.ServiceProvider.GetService<IConnectionMultiplexer>();
+            var logger = scope.ServiceProvider.GetRequiredService<ILogger<ChatService>>();
+            // Construct a minimal transient service that owns its own scope.
+            var svc = new ChatService(ctx, _chatHub, push, logger, _scopeFactory, redis);
+            await svc.SendChatPushAsync(jobId, senderId, content);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Chat FCM push dispatch failed for job {JobId} sender {SenderId}", jobId, senderId);
+        }
     }
 
     // ── Mark read ─────────────────────────────────────────────────────────────

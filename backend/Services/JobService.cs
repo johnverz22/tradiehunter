@@ -8,6 +8,7 @@ using FixoApi.Options;
 using Hangfire;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NetTopologySuite.Geometries;
 using System.Security.Cryptography;
@@ -37,7 +38,7 @@ public class JobService : IJobService
     private readonly IBackgroundJobClient? _hangfire;
     private readonly IPhotoUrlSigner _photoSigner; // §4: signed photo URLs
     private readonly ILogger<JobService> _logger;
-
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly JobGroupPruner? _pruner;
 
     public JobService(
@@ -52,6 +53,7 @@ public class JobService : IJobService
         IPaymentSettings paymentSettings,
         IPhotoUrlSigner photoSigner,
         ILogger<JobService> logger,
+        IServiceScopeFactory scopeFactory,
         IBackgroundJobClient? hangfire = null,
         JobGroupPruner? pruner = null)
     {
@@ -68,6 +70,7 @@ public class JobService : IJobService
         _hangfire        = hangfire;
         _photoSigner     = photoSigner;
         _logger          = logger;
+        _scopeFactory    = scopeFactory;
     }
 
     // ── CRUD ──────────────────────────────────────────────────────────────────
@@ -422,23 +425,41 @@ public class JobService : IJobService
                 .User(match.TradieId)
                 .SendAsync("NewJobMatch", payload);
 
-            // FCM — fire-and-forget; failures are caught and logged inside SendMulticastAsync.
-            _ = SendFcmToTradieAsync(match.TradieId, job);
+            // FCM — fire-and-forget in its own scope; failures are caught and logged inside SendMulticastAsync.
+            _ = SendFcmToTradieInBackgroundAsync(match.TradieId, job);
         }
     }
 
-    private async Task SendFcmToTradieAsync(string tradieId, Job job)
+    /// <summary>Owns its DI scope — token reads/writes never race the caller's scope disposal.</summary>
+    private async Task SendFcmToTradieInBackgroundAsync(string tradieId, Job job)
     {
         try
         {
-            var tokens = await _context.DeviceTokens
+            using var scope = _scopeFactory.CreateScope();
+            var ctx  = scope.ServiceProvider.GetRequiredService<FixoDbContext>();
+            var push = scope.ServiceProvider.GetRequiredService<PushNotificationService>();
+            var logger = scope.ServiceProvider.GetRequiredService<ILogger<JobService>>();
+            await SendFcmToTradieAsync(ctx, push, logger, tradieId, job);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "FCM dispatch failed for tradie {TradieId} job {JobId}", tradieId, job.Id);
+        }
+    }
+
+    private static async Task SendFcmToTradieAsync(
+        FixoDbContext context, PushNotificationService push, ILogger logger, string tradieId, Job job)
+    {
+        try
+        {
+            var tokens = await context.DeviceTokens
                 .Where(dt => dt.UserId == tradieId)
                 .Select(dt => dt.Token)
                 .ToListAsync();
 
             if (tokens.Count == 0) return;
 
-            var staleTokens = await _push.SendMulticastAsync(
+            var staleTokens = await push.SendMulticastAsync(
                 tokens,
                 title: "New job match",
                 body:  $"{job.Category}: {job.Title}",
@@ -452,16 +473,16 @@ public class JobService : IJobService
             // Clean up stale tokens so we don't retry them.
             if (staleTokens.Count > 0)
             {
-                var toRemove = await _context.DeviceTokens
+                var toRemove = await context.DeviceTokens
                     .Where(dt => dt.UserId == tradieId && staleTokens.Contains(dt.Token))
                     .ToListAsync();
-                _context.DeviceTokens.RemoveRange(toRemove);
-                await _context.SaveChangesAsync();
+                context.DeviceTokens.RemoveRange(toRemove);
+                await context.SaveChangesAsync();
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "FCM dispatch failed for tradie {TradieId} job {JobId}", tradieId, job.Id);
+            logger.LogError(ex, "FCM dispatch failed for tradie {TradieId} job {JobId}", tradieId, job.Id);
             // Deliberately swallowed — push failure must not break the matching flow.
         }
     }
@@ -591,6 +612,13 @@ public class JobService : IJobService
             FeeWaived        = job.PaymentMode == PaymentMode.Direct ? job.FeeWaived : null,
             CompletionSubmittedAtUtc = job.CompletionSubmittedAtUtc,
             JobType          = job.JobType.ToString(),
+            // Project details (D7) — the DTO declares them and mobile parses
+            // them; they were never mapped, so project budgets never reached clients.
+            ScopeNotes       = job.ScopeNotes,
+            BudgetMin        = job.JobType == JobType.Project ? job.BudgetMin : null,
+            BudgetMax        = job.JobType == JobType.Project ? job.BudgetMax : null,
+            MaterialsBy      = job.MaterialsBy.ToString(),
+            SiteVisitWelcome = job.SiteVisitWelcome,
             AgreedPricingModel = job.AgreedPricingModel?.ToString(),
             FlowVersion      = job.FlowVersion,
             IsAboveEstimateTolerance = aboveTolerance,
