@@ -227,6 +227,8 @@ We remind you **30 days** and **7 days** before a licence or insurance document 
 - You see only the suburb until a job is Booked. Don't ask for or share addresses off the app before then.
 - Keep communication **in the app**. With direct payment, pay by bank transfer and record it with a receipt in the app.
 - Your identity, licence, bank details and receipts are stored privately and shown only to you and authorised staff.
+- **Closing your account or deleting your data:** Email **support@tradiehunter.com** from the address on your account. We reply within 20 working days. Settle any open jobs, fees owed, payouts and disputes first. Some records are kept where the law requires it; see the [Privacy Policy](https://tradiehunter.com/privacy/).
+- **Support:** email **support@tradiehunter.com**, 8am–6pm NZT.
 
 ## 12. Frequently asked questions
 
@@ -234,7 +236,7 @@ We remind you **30 days** and **7 days** before a licence or insurance document 
 
 **Can I raise my price on the job?** Use an extra cost request for materials, extra labour or travel. The homeowner must approve it.
 
-**Do I get paid if the homeowner is slow to pay?** Your payout is created once the payment is verified. Overdue homeowners receive reminders and a posting block.
+**Do I get paid if the homeowner is slow to pay?** With direct payment, you are told when the 24-hour window passes and can escalate to staff from the job. With Platform payment, your payout is created once the payment is verified. In both cases the homeowner receives reminders and cannot post new jobs while the payment is overdue.
 
 **Can I see the homeowner's address before accepting?** No, only the suburb. The full address appears once the job is Booked.
 

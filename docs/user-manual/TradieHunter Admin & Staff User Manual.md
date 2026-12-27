@@ -155,6 +155,19 @@ The system reminds tradies 30 days and 7 days before a licence or insurance docu
 | **Reactivate** | Restores the account; a note is required and the user is emailed |
 | **Verify manually / Remove verification** | See section 6 |
 
+### Account closure requests
+
+For an email asking to close an account or delete personal information, reply **within 20 working days**.
+
+1. Check the request came from the address on the account. If in doubt, confirm who is asking.
+2. Check for open jobs, payments, fees owed, refunds, payouts and disputes, and say what must be settled first.
+3. **Deactivate** the account with a note giving the request date. The user gets the "account suspended" email, so tell them to expect it.
+4. Deactivating deletes nothing. Pass the deletion to the system owner, who does it by hand.
+5. Keep financial records for at least 7 years, plus anything needed for claims and safety.
+6. Reply saying what was closed, what was deleted, what is kept and why.
+
+Staff also get a monthly list of inactive accounts. Nothing on it is changed automatically.
+
 ### Types of flag
 
 Repeat canceller, repeat no-show, abuse (created by user reports), manual, low rating (average under 3.0 after at least 3 reviews) and overdue payment. Flags attach to a person, not a job. Low-rating flags never suspend automatically — you decide.
@@ -345,6 +358,9 @@ Account active · verified (approved Identity or manual override) · available a
 | Event | Timing |
 | --- | --- |
 | Staff invite link | 24 hours |
+| Homeowner payment window | 24 hours after approval (default) |
+| Payment due-soon warning | 12 hours before the window ends |
+| Overdue payment reminders | 24 and 72 hours after the window ends |
 | Application claim | lapses after 60 minutes |
 | Homeowner approval auto-approves | 48 hours after check-out, only if inside tolerance and no pending extras |
 | Price-adjustment request expires | 48 hours (reminder at 24) |
@@ -365,6 +381,7 @@ Account active · verified (approved Identity or manual override) · available a
 
 Status at 27 December 2026:
 
-- **Legal (before launch):** a New Zealand lawyer has not yet reviewed the Terms and Privacy Policy. The company name and registration details, the "Need help?" wording and the security owner actions are also still to be confirmed. Project jobs need a legal review before they are enabled in production.
-- **Data lifecycle:** old chat messages, job photos and push tokens can be purged automatically, but this is off until the system owner turns it on. Staff get a monthly list of inactive accounts to review. Account deletion is not built, so staff handle requests by hand (see `docs/OPERATIONS.md`).
+- **Legal (before launch):** a New Zealand lawyer has not yet reviewed the Terms and Privacy Policy. The company name and registration details, the "Need help?" wording and the security owner actions are also still to be confirmed.
+- **Project jobs:** enabled. The system owner has decided a separate legal review is not required.
+- **Data lifecycle:** old chat messages, job photos and push tokens can be purged automatically, but this is off until the system owner turns it on. Staff get a monthly list of inactive accounts to review. Account deletion is not built, so staff handle requests by hand (see [Account closure requests](#account-closure-requests)).
 - **Parked for the Direct payment trial:** financial-services registration, a dispute-resolution scheme, AML/CFT assessment and trust-account separation. Revisit them before the free period ends or Platform mode is used.

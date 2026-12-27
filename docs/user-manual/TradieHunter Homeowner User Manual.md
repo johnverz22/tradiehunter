@@ -168,7 +168,7 @@ If your receipt is rejected, you'll see the reason and can upload a new one. Par
 
 **Free period:** you pay only the job total. After it ends, jobs posted from then show a **TradieHunter fee** (1% of labour by default) as a separate line, paid to your tradie with the job total.
 
-**Overdue payments:** if the job isn't paid within the payment window (24 hours after you approve, by default), you're notified and your account is flagged, so you **can't post new jobs** until the job is paid in full. You get a warning 12 hours before the window ends. We remind you again 24 and 72 hours after that window ends if it is still unpaid. A receipt waiting for your tradie to check doesn't count as late.
+**Overdue payments:** if the job isn't paid within the payment window (24 hours after you approve, by default), you're notified and your account is flagged, so you **can't post new jobs** until the job is paid in full. You get a warning 12 hours before the window ends. We remind you again 24 and 72 hours after that window ends if it is still unpaid. Reminders stop once you upload a receipt; if it is rejected, a new 24-hour window starts. A receipt waiting for your tradie to check doesn't count as late.
 
 ### Approve and pay (Platform payment, only for jobs posted in that mode)
 
@@ -181,7 +181,7 @@ If your receipt is rejected, you'll see the reason and can upload a new one. Par
 
 If we can't verify the receipt, you'll see the reason and the job returns to *awaiting payment* so you can upload again. The same receipt file can't be used for two jobs.
 
-**Overdue payments:** if payment isn't verified within the payment window (24 hours after you approve, by default), you're notified and your account is flagged, so **you can't post new jobs until the payment is verified**. The job itself stays payable. You get a warning 12 hours before the window ends. We remind you again 24 and 72 hours after that window ends if it is still unpaid.
+**Overdue payments:** if payment isn't verified within the payment window (24 hours after you approve, by default), you're notified and your account is flagged, so **you can't post new jobs until the payment is verified**. The job itself stays payable. You get a warning 12 hours before the window ends. We remind you again 24 and 72 hours after that window ends if it is still unpaid. Reminders stop once you upload a receipt; if it is rejected, a new 24-hour window starts.
 
 ## 9. Reviews
 
@@ -219,7 +219,8 @@ If you and the tradie disagree about the work or the amount, open a **Dispute** 
 - **Prices:** shown prices are final and include GST where the tradie is registered. TradieHunter's commission is paid by the tradie and is not added to your price.
 - **Notifications:** your inbox lists each event once, and tapping a notification opens the right screen. Allow notifications so you hear about accepted requests and quotes promptly.
 - **Profile and Settings:** manage your details, theme and region from the Profile tab. Sign out from there.
-- **Support:** email support is available 8am–6pm NZT.
+- **Closing your account or deleting your data:** Email **support@tradiehunter.com** from the address on your account. We reply within 20 working days. Settle any open jobs, payments and disputes first. Some records are kept where the law requires it; see the [Privacy Policy](https://tradiehunter.com/privacy/).
+- **Support:** email **support@tradiehunter.com**, 8am–6pm NZT.
 
 ## 12. Frequently asked questions
 
