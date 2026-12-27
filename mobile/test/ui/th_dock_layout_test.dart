@@ -81,14 +81,18 @@ void main() {
         expect(bar.left, 0);
         expect(bar.right, width);
         expect(bar.bottom, _height);
-        expect(bar.height, Sizes.dock + _inset);
+        expect(bar.height, Sizes.dockFabLift + Sizes.dock + _inset);
 
         // Five equal-width slots, Post job exactly centred.
         final rects = [
           for (final k in _homeownerKeys) tester.getRect(find.byKey(k)),
         ];
-        for (final r in rects) {
-          expect(r.width, closeTo(rects.first.width, 0.01));
+        for (final (i, r) in rects.indexed) {
+          // The centre slot holds the fixed-size raised tile.
+          expect(
+            r.width,
+            closeTo(i == 2 ? Sizes.dockFab : rects.first.width, 0.01),
+          );
           expect(r.height, greaterThanOrEqualTo(Sizes.tapMin));
           expect(r.width, greaterThanOrEqualTo(Sizes.tapMin));
         }
@@ -112,34 +116,25 @@ void main() {
     }
   }
 
-  testWidgets(
-    'post job tile is in the row, sized by token, centred, no title',
-    (tester) async {
-      final semantics = tester.ensureSemantics();
-      try {
-        await _pump(tester, width: 393, role: THDockRole.homeowner);
-        final slot = tester.getRect(find.byKey(const Key('post_job_fab')));
-        final tile = tester.getRect(
-          find.descendant(
-            of: find.byKey(const Key('post_job_fab')),
-            matching: find.byType(Container),
-          ),
-        );
-        expect(tile.size, const Size.square(Sizes.dockPost));
-        // Inside the bar: no overflow past its top edge.
-        final bar = tester.getRect(find.byType(THDock));
-        expect(tile.top, greaterThanOrEqualTo(bar.top));
-        expect(slot.center.dx, closeTo(tile.center.dx, 0.01));
-        // Icon-only: vertically centred in the dock row.
-        final rowCentre = bar.top + Sizes.dock / 2;
-        expect(tile.center.dy, closeTo(rowCentre, 0.5));
-        expect(find.text('Post job'), findsNothing);
-        expect(find.bySemanticsLabel('New request'), findsOneWidget);
-      } finally {
-        semantics.dispose();
-      }
-    },
-  );
+  testWidgets('post job tile rises above the bar, centred, no title', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await _pump(tester, width: 393, role: THDockRole.homeowner);
+      final tile = tester.getRect(find.byKey(const Key('post_job_fab')));
+      final dock = tester.getRect(find.byType(THDock));
+      final home = tester.getRect(find.byKey(const Key('dock_home')));
+      expect(tile.size, const Size.square(Sizes.dockFab));
+      expect(tile.top, dock.top);
+      expect(home.top - tile.top, Sizes.dockFabLift);
+      expect(tile.center.dx, closeTo(393 / 2, 0.01));
+      expect(find.text('Post job'), findsNothing);
+      expect(find.bySemanticsLabel('New request'), findsOneWidget);
+    } finally {
+      semantics.dispose();
+    }
+  });
 
   testWidgets('tradie dock keeps four equal slots and no Post job', (
     tester,

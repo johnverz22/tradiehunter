@@ -6,8 +6,9 @@
 //   • role-dependent landing route (tab 0 → /tradie or /home)
 //   • homeowner-only centre action → context.push('/jobs/new')
 //   • wide layout (≥1024): left rail replica in TH tokens
-//   • narrow layout: Column(Expanded(child), THDock): full-bleed bar flush
-//     with the bottom edge; routed content ends where the bar begins
+//   • narrow layout: Stack(child, THDock): full-bleed bar flush with the
+//     bottom edge; routed content ends where the bar begins, and the raised
+//     homeowner Post job tile overlaps it
 //
 // Visual layer is THDock / TH tokens. The rail is a needs-design stand-in
 // (D-4).
@@ -118,11 +119,15 @@ class _ThShellState extends ConsumerState<ThShell> {
               ],
             ),
           )
-        : Column(
+        // Content ends where the bar begins; only the raised Post job tile
+        // (and its transparent strip) overlaps it.
+        : Stack(
             children: [
-              // Content ends where the bar begins (nothing renders behind it).
-              Expanded(child: _aboveDock(context, widget.child)),
-              chrome,
+              Positioned.fill(
+                bottom: Sizes.dock + MediaQuery.viewPaddingOf(context).bottom,
+                child: _aboveDock(context, widget.child),
+              ),
+              Positioned(left: 0, right: 0, bottom: 0, child: chrome),
             ],
           );
   }
@@ -256,7 +261,7 @@ class _RailItem extends StatelessWidget {
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Icon(_icons[tab], size: Sizes.iconLg, color: color),
+                    THGlyph(_icons[tab]!, size: Sizes.iconLg, color: color),
                     if (unread > 0)
                       Positioned(
                         top: -2,

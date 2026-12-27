@@ -120,6 +120,53 @@ class THText extends StatelessWidget {
   }
 }
 
+/// Outline paths copied from the mockup icon table (`ICONS` in
+/// `docs/design/mobile/tools/build.mjs`), keyed by the Material icon that the
+/// generated screens pass around. `test/ui/th_glyph_test.dart` keeps them equal.
+final Map<IconData, String> kThMockupGlyphs = {
+  Icons.home_rounded: 'M3 11l9-8 9 8M5 10v10h14V10',
+  Icons.work_rounded: 'M3 8h18v12H3zM9 8V5h6v3',
+  Icons.chat_bubble_rounded: 'M4 5h16v11H9l-5 4z',
+  Icons.person_rounded:
+      'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
+  Icons.water_drop_rounded: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',
+  Icons.bolt_rounded: 'M13 2L4 14h7l-1 8 9-12h-7z',
+  Icons.hardware_rounded: 'M14 4l6 6-3 3-6-6zM12 8L4 16l4 4 8-8',
+  Icons.format_paint_rounded: 'M4 20c0-3 2-4 4-4l9-9 3 3-9 9c0 2-1 4-4 4z',
+  Icons.eco_rounded: 'M5 19c0-8 5-14 15-14 0 10-6 15-14 15M5 19c3-5 6-8 10-10',
+  Icons.auto_awesome_rounded: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
+  Icons.more_horiz_rounded: 'M6 12h.01M12 12h.01M18 12h.01',
+};
+
+/// Draws the mockup outline glyph for [icon], or the Material icon if the
+/// mockup has none.
+class THGlyph extends StatelessWidget {
+  const THGlyph(
+    this.icon, {
+    super.key,
+    required this.size,
+    required this.color,
+  });
+  final IconData icon;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final path = kThMockupGlyphs[icon];
+    if (path == null) return Icon(icon, size: size, color: color);
+    return SvgPicture.string(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
+      'fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" '
+      'stroke-linejoin="round"><path d="$path"/></svg>',
+      width: size,
+      height: size,
+      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+      excludeFromSemantics: true,
+    );
+  }
+}
+
 class THIcon extends StatelessWidget {
   const THIcon(
     this.icon, {
@@ -510,18 +557,39 @@ class THGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Tile children (THTile) pair a fixed icon box with a text label, so the
-    // cell height must grow with the text scale or enlarged labels overflow
-    // the fixed-aspect cell. sqrt keeps 200% cells roomy without doubling.
-    final textScale = MediaQuery.textScalerOf(context).scale(1);
-    return GridView.count(
-      crossAxisCount: columns,
-      mainAxisSpacing: spacing,
-      crossAxisSpacing: spacing,
-      childAspectRatio: 0.82 / math.sqrt(textScale.clamp(1.0, 2.0)),
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      children: children,
+    final labelSize = MediaQuery.textScalerOf(context).scale(Sizes.tileLabel);
+    return Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        // Keeps tiles from ballooning on tablets.
+        constraints: const BoxConstraints(maxWidth: Sizes.dockMaxContent),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Each cell is a square tile plus its label, with no spare height.
+            final cell =
+                (constraints.maxWidth - spacing * (columns - 1)) / columns;
+            final lines = labelSize * 6 > cell ? 2 : 1;
+            final extent =
+                cell + Space.s1_5 + (lines * labelSize * 1.35).ceilToDouble();
+            // Ink surface that scrolls with the tiles.
+            return Material(
+              type: MaterialType.transparency,
+              child: GridView(
+                padding: EdgeInsets.zero,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  mainAxisSpacing: spacing,
+                  crossAxisSpacing: spacing,
+                  mainAxisExtent: extent,
+                ),
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                children: children,
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }
@@ -558,29 +626,40 @@ class THTile extends StatelessWidget {
       ),
     );
     if (big) return box;
-    // In small mode: fixed 44×44 icon box + label below. Using fixed size
-    // (not Expanded+AspectRatio) so THTile works both inside GridView cells
-    // and inline in a Row without unconstrained-height assertions.
-    final smallBox = Container(
-      width: 44,
-      height: 44,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: ok ? c.successTint : c.tintBrand,
-        borderRadius: BorderRadius.circular(Radii.tile),
-      ),
-      child: Icon(icon, size: 22, color: ok ? c.success : c.textBrand),
+    final decoration = BoxDecoration(
+      color: ok ? c.successTint : c.tintBrand,
+      borderRadius: BorderRadius.circular(Radii.tile),
     );
+    final glyph = Center(
+      child: THGlyph(icon, size: 22, color: ok ? c.success : c.textBrand),
+    );
+    // Unlabelled: a fixed 44×44 box that can sit inline in a Row.
+    if (label == null) {
+      return Container(
+        width: 44,
+        height: 44,
+        decoration: decoration,
+        child: glyph,
+      );
+    }
+    // Labelled (grid cell): a square tile as wide as the cell.
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        smallBox,
+        AspectRatio(
+          aspectRatio: 1,
+          child: Ink(decoration: decoration, child: glyph),
+        ),
         const SizedBox(height: Space.s1_5),
         Text(
-          label ?? '',
+          label!,
+          maxLines: 2,
+          textAlign: TextAlign.center,
           style: THType.meta.copyWith(
             fontFamily: THFonts.display,
-            fontSize: 11,
+            fontSize: Sizes.tileLabel,
+            height: 1.35,
             fontWeight: FW.medium,
             color: c.text,
           ),
@@ -2319,6 +2398,9 @@ class THDock extends StatelessWidget {
     // Opaque (S-01): `glass` is 82-86% alpha, so list rows showed through the
     // bar. Composite it over the page colour instead of blurring.
     final barColor = Color.alphaBlend(c.glass, c.paper);
+    // The homeowner FAB rises this far above the bar. The strip beside it is
+    // transparent and lets taps through to the content.
+    final lift = role == THDockRole.homeowner ? Sizes.dockFabLift : 0.0;
 
     // Only the label is clamped (audit P4-13d); the Semantics label and every
     // other text on screen keep the user's full text scale.
@@ -2366,95 +2448,123 @@ class THDock extends StatelessWidget {
       };
       final color = on ? c.textBrand : c.textSoft;
       return Expanded(
-        child: Semantics(
-          button: true,
-          selected: on,
-          identifier: dockId,
-          label: count > 0 ? '$text, $count unread' : text,
-          child: InkWell(
-            key: dockKey,
-            onTap: onSelected == null ? null : () => onSelected!(t),
-            borderRadius: BorderRadius.circular(Radii.control),
-            child: slot(
-              icon: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Icon(icon, size: 22, color: color),
-                  if (badge != null)
-                    Positioned(
-                      top: -4,
-                      right: -8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Space.s1,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.accent,
-                          borderRadius: BorderRadius.circular(Radii.pill),
-                          // Same colour as the bar so the badge reads as cut out.
-                          border: Border.all(
-                            color: barColor,
-                            width: Sizes.borderStrong,
+        child: Padding(
+          padding: EdgeInsets.only(top: lift),
+          child: Semantics(
+            button: true,
+            selected: on,
+            identifier: dockId,
+            label: count > 0 ? '$text, $count unread' : text,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: dockKey,
+                onTap: onSelected == null ? null : () => onSelected!(t),
+                borderRadius: BorderRadius.circular(Radii.control),
+                child: slot(
+                  icon: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      THGlyph(icon, size: 22, color: color),
+                      if (badge != null)
+                        Positioned(
+                          top: -4,
+                          right: -8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Space.s1,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: c.accent,
+                              borderRadius: BorderRadius.circular(Radii.pill),
+                              // Same colour as the bar so the badge reads as cut out.
+                              border: Border.all(
+                                color: barColor,
+                                width: Sizes.borderStrong,
+                              ),
+                            ),
+                            child: Text(
+                              badge,
+                              style: THType.label.copyWith(
+                                fontSize: 9.5,
+                                letterSpacing: 0,
+                                color: c.onAccent,
+                              ),
+                            ),
                           ),
                         ),
-                        child: Text(
-                          badge,
-                          style: THType.label.copyWith(
-                            fontSize: 9.5,
-                            letterSpacing: 0,
-                            color: c.onAccent,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+                    ],
+                  ),
+                  text: label(text, color),
+                ),
               ),
-              text: label(text, color),
             ),
           ),
         ),
       );
     }
 
-    // The one gold action. In the row like the other items: no translate, no
-    // overflow past the bar, no ring. Icon-only (no title) and centred
-    // vertically in the dock; the semantics label keeps it accessible.
+    // The one gold action: a raised rounded square that breaks out of the top
+    // of the bar, as in the mockup. Icon-only; Semantics keeps it named.
+    final radius = BorderRadius.circular(Radii.control);
     final post = Expanded(
-      child: Semantics(
-        button: true,
-        identifier: 'post_job_fab',
-        label: 'New request',
-        excludeSemantics: true,
-        child: InkWell(
-          // Same key as the v1 FAB (Key('post_job_fab')) so integration
-          // helpers survive the shell swap.
-          key: const Key('post_job_fab'),
-          onTap: onNewRequest,
-          borderRadius: BorderRadius.circular(Radii.control),
-          child: Center(
-            child: Container(
-              width: Sizes.dockPost,
-              height: Sizes.dockPost,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: c.accent,
-                borderRadius: BorderRadius.circular(Radii.control),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: Semantics(
+          button: true,
+          identifier: 'post_job_fab',
+          label: 'New request',
+          excludeSemantics: true,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              boxShadow: [
+                BoxShadow(
+                  color: c.accent.withValues(alpha: 0.35),
+                  blurRadius: Space.s5,
+                  offset: const Offset(0, Space.s2),
+                ),
+              ],
+            ),
+            child: Material(
+              color: c.accent,
+              borderRadius: radius,
+              child: InkWell(
+                // Same key as the v1 FAB so integration helpers survive.
+                key: const Key('post_job_fab'),
+                onTap: onNewRequest,
+                borderRadius: radius,
+                child: SizedBox.square(
+                  dimension: Sizes.dockFab,
+                  child: Center(
+                    child: THHuntGlyph(
+                      size: Sizes.dockFabGlyph,
+                      color: c.onAccent,
+                    ),
+                  ),
+                ),
               ),
-              child: THHuntGlyph(size: Sizes.dockPostGlyph, color: c.onAccent),
             ),
           ),
         ),
       ),
     );
 
-    return Material(
-      color: barColor,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: c.line)),
+    return Stack(
+      children: [
+        Positioned.fill(
+          top: lift,
+          child: Material(
+            color: barColor,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: c.line)),
+              ),
+            ),
+          ),
         ),
-        child: Padding(
+        Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.viewPaddingOf(context).bottom,
           ),
@@ -2463,7 +2573,7 @@ class THDock extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: Sizes.dockMaxContent),
               child: SizedBox(
-                height: Sizes.dock,
+                height: Sizes.dock + lift,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -2478,7 +2588,7 @@ class THDock extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

@@ -69,7 +69,7 @@ Add the fonts to `pubspec.yaml` (bundled assets, weights 400 to 800 for Lexend, 
 
 4pt scale: `s1` 4, `s1_5` 6, `s2` 8, `s2_5` 10, `s3` 12, `s3_5` 14, `s4` 16, `s5` 20, `s6` 24, `s7` 32.
 Radii: control 16, tile 18, card 20, hero 28, sheet 32, pill 999.
-Screen gutter 20. Button 54 (sm 44). Input 56. Tap target never below 44. Dock 72 (Post job tile 48, glyph 28, content cap 560, label clamp 1.3×), FAB 56.
+Screen gutter 20. Button 54 (sm 44). Input 56. Tap target never below 44. Dock 72 (Post job tile 62, glyph 32, raised 18; rail tile 48, content cap 560, label clamp 1.3×), FAB 56.
 Editable field labels use the small-caps uppercase treatment shown in the mockups; field labels and values sit inside the same outlined surface.
 Elevation: cards use a two-layer soft shadow in light mode and a 1px border only in dark mode. Hero cards use the gradient and a gold glow circle. No other shadows.
 Motion: 150 / 220 / 320 ms (`THDurations.fast/base/slow`). Use for toggles, dots, progress.
@@ -77,9 +77,9 @@ Motion: 150 / 220 / 320 ms (`THDurations.fast/base/slow`). Use for toggles, dots
 ## 5. Signature elements
 
 - **Hero card** (`hero`): navy gradient, gold eyebrow label, one large figure. Used for the attention item, amount to pay, offer countdown, net earnings.
-- **Bottom dock** with an in-line gold **Post job** slot (Semantics label `New request`). The tile carries a custom glyph: a hunter's crosshair with a plus at its centre (ring, four ticks, plus). It replaces the generic `+`. In Flutter it is `THHuntGlyph`, not an icon font entry. The bar is full-bleed (opaque, flush with the bottom edge, 1 px `line` top hairline, no radius or shadow). Full spec: COMPONENTS.md.
+- **Bottom dock** with a raised gold **Post job** tile (Semantics label `New request`). The tile carries a custom glyph: a hunter's crosshair with a plus at its centre (ring, four ticks, plus). It replaces the generic `+`. In Flutter it is `THHuntGlyph`, not an icon font entry. The bar is full-bleed (opaque, flush with the bottom edge, 1 px `line` top hairline, no radius or shadow). Full spec: COMPONENTS.md.
 
-  > **Deviation from the original mockups (2026-11-20).** The first mockups drew a floating, rounded, shadowed pill inset 14 px from the sides and 16 px from the bottom, with a raised 56 px gold FAB that broke out of it. Content showed through the gap around the pill, so it was replaced by the full-bleed bar above. `mockups/index.html` is regenerated from the AST. `mockups/png/*` still show the old pill until `mockup-shots.mjs` is re-run (needs network for fonts).
+  > **Deviation from the original mockups (2026-12-27).** The first mockups drew a floating pill; content showed through the gap around it, so the bar stays full-bleed. The raised Post job tile from those mockups is kept: it rises 18 px above the bar, has no visible label, and the strip beside it passes taps through. Dock and category icons are the mockup outline glyphs (`THGlyph`).
 - **Sticky action bar** (glass): decline and accept pairs, or a single CTA. Always above the home indicator.
 - **Progress segments** (`prog`): five segments for the job lifecycle (Posted, Requested, Booked, In progress, Complete). Green done, gold current.
 - **Timeline** (`timeline`): vertical, for what-happens-next and job history.
