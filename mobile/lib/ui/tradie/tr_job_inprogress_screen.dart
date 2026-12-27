@@ -41,16 +41,20 @@ class _TrJobInProgressScreenState extends ConsumerState<TrJobInProgressScreen> {
 
   Future<void> _checkOut() async {
     final approvedTotal = trApprovedAdjustmentsTotal(widget.adjustments);
-    final hours = await pushTrComplete(
+    final result = await pushTrCompleteDetails(
       context,
       job: widget.job,
       approvedAdjustmentsTotal: approvedTotal,
     );
-    if (hours == null || !mounted) return;
+    if (result == null || !mounted) return;
 
     setState(() => _busy = true);
     final repo = ref.read(jobsRepositoryProvider);
-    final summary = await repo.checkOut(widget.job.id, finalHours: hours);
+    final summary = await repo.checkOut(
+      widget.job.id,
+      finalHours: result.finalHours,
+      finalLabourAmount: result.finalLabourAmount,
+    );
     if (!mounted) return;
     if (summary != null) {
       ref

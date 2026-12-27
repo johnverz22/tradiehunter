@@ -18,14 +18,20 @@ Future<void> homeownerApproveAndPay(
   appRouter.go('/jobs/$jobId/detail');
   await Demo.beat(tester);
   if (!await Demo.tapKey(tester, 'approve_pay_button')) {
-    await Demo.note('homeowner', 'approve button not found; approved via API');
+    await Demo.fallback(
+      'homeowner',
+      'approve button not found; approved via API',
+    );
     await ApiHelper.approveJob(jobId, homeowner);
   }
   await Demo.beat(tester, 0.75);
-  await Demo.until(
-    tester,
-    () async =>
-        await ApiHelper.getJobStatus(jobId, homeowner) == 'AwaitingPayment',
+  Demo.require(
+    await Demo.until(
+      tester,
+      () async =>
+          await ApiHelper.getJobStatus(jobId, homeowner) == 'AwaitingPayment',
+    ),
+    'job $jobId did not reach AwaitingPayment after approve',
   );
   await pumpFor(tester, const Duration(seconds: 3));
 
@@ -36,7 +42,7 @@ Future<void> homeownerApproveAndPay(
   appRouter.go('/jobs/$jobId/payment');
   await Demo.beat(tester, 2);
   await Demo.scrollScreen(tester, pixels: 350);
-  await Demo.note(
+  await Demo.gap(
     'homeowner',
     'receipt uploaded via API (native photo picker cannot be driven)',
   );
@@ -53,9 +59,12 @@ Future<void> homeownerApproveAndPay(
   await Demo.signal('receipt_uploaded');
   await Demo.waitSignal(tester, 'payment_verified');
 
-  await Demo.until(
-    tester,
-    () async => await ApiHelper.getJobStatus(jobId, homeowner) == 'Completed',
+  Demo.require(
+    await Demo.until(
+      tester,
+      () async => await ApiHelper.getJobStatus(jobId, homeowner) == 'Completed',
+    ),
+    'job $jobId did not reach Completed after payment verification',
   );
   await Demo.step(
     'homeowner',
@@ -68,7 +77,7 @@ Future<void> homeownerApproveAndPay(
 
 Future<void> homeownerLeaveReview(WidgetTester tester, String text) async {
   if (!await Demo.tapKey(tester, 'leave_review_button')) {
-    await Demo.note('homeowner', 'review button not shown');
+    await Demo.fallback('homeowner', 'review button not shown');
     return;
   }
   await Demo.tapStar(tester, 5);

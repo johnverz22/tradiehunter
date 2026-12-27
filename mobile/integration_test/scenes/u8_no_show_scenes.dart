@@ -60,7 +60,7 @@ Future<void> _waitUntil(WidgetTester tester, DateTime openAt) async {
     final left = openAt.difference(DateTime.now().toUtc());
     if (DateTime.now().difference(lastNote) >= const Duration(minutes: 2)) {
       lastNote = DateTime.now();
-      await Demo.note(
+      await Demo.step(
         'homeowner',
         'Waiting for the no-show window: ${left.inMinutes}m ${left.inSeconds % 60}s left',
       );

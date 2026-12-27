@@ -1,3 +1,4 @@
+using FixoApi.Enums;
 using FixoApi.Options;
 using FixoApi.Services;
 using Xunit;
@@ -116,5 +117,47 @@ public class JobMoneyTests
         var commission = JobMoney.ComputeCommission(
             100m, 0m, 12.5m, CommissionBase.LabourOnly);
         Assert.Equal(0m, commission);
+    }
+
+    // ── Project pricing models at check-out (D1-D4) ──────────────────────────
+
+    [Fact]
+    public void Fixed_project_uses_agreed_amount_regardless_of_hours()
+    {
+        var labour = JobMoney.ResolveLabourAmount(
+            QuotePricingModel.Fixed, finalHours: 2m, hourlyRate: 0m, agreedAmount: 1200m);
+        Assert.Equal(1200.00m, labour);
+    }
+
+    [Fact]
+    public void HourlyWithCap_under_cap_uses_hours_times_rate()
+    {
+        var labour = JobMoney.ResolveLabourAmount(
+            QuotePricingModel.HourlyWithCap, finalHours: 8m, hourlyRate: 90m, cap: 900m);
+        Assert.Equal(720.00m, labour);
+    }
+
+    [Fact]
+    public void HourlyWithCap_over_cap_clamps_to_cap()
+    {
+        var labour = JobMoney.ResolveLabourAmount(
+            QuotePricingModel.HourlyWithCap, finalHours: 12m, hourlyRate: 90m, cap: 900m);
+        Assert.Equal(900.00m, labour);
+    }
+
+    [Fact]
+    public void EstimateRange_uses_entered_labour_amount()
+    {
+        var labour = JobMoney.ResolveLabourAmount(
+            QuotePricingModel.EstimateRange, finalHours: 5m, hourlyRate: 0m, enteredLabourAmount: 1000m);
+        Assert.Equal(1000.00m, labour);
+    }
+
+    [Fact]
+    public void Hourly_job_uses_hours_times_rate()
+    {
+        var labour = JobMoney.ResolveLabourAmount(
+            null, finalHours: 2.5m, hourlyRate: 85m);
+        Assert.Equal(212.50m, labour);
     }
 }

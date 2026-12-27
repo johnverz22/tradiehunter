@@ -72,7 +72,7 @@ class BookingProjectValidityTests(unittest.TestCase):
     def _patch(self, windows, **extra):
         from e2e.flows import booking_project as mod
 
-        patches = {"superadmin_token": lambda: "sa", "get": windows.get, "http": windows.http, **extra}
+        patches = {"pin_platform": lambda ctx: None, "superadmin_token": lambda: "sa", "get": windows.get, "http": windows.http, **extra}
         return mock.patch.multiple(mod, **patches)
 
     def test_quote_validity_check_accepts_the_set_value_and_rejects_another(self):

@@ -985,6 +985,7 @@ public partial class AdminService : IAdminService
                     TradieId = o.TradieId,
                     TradieName = o.Tradie.FullName,
                     OfferedAtUtc = o.OfferedAtUtc,
+                    ExpiresAtUtc = o.ExpiresAtUtc,
                     RespondedAtUtc = o.RespondedAtUtc,
                     Response = o.Response.ToString(),
                     Stage = o.Stage.ToString(),

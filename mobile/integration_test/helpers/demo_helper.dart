@@ -68,13 +68,45 @@ class Demo {
     return _call('POST', '/step', {'actor': actor, 'title': title});
   }
 
-  /// Records a place where the demo used the API instead of the UI.
-  static Future<void> note(String actor, String message) {
-    print('__DEMO_NOTE__ $actor | $message');
-    return _call('POST', '/note', {'actor': actor, 'message': message});
+  /// Records a known native-only limit (must be listed in `Flow.native_gaps`).
+  static Future<void> gap(String actor, String message) {
+    print('__DEMO_GAP__ $actor | $message');
+    return _call('POST', '/gap', {'actor': actor, 'message': message});
+  }
+
+  /// Records an unexpected API fallback (fails the flow unless `--allow-fallbacks`).
+  static Future<void> fallback(String actor, String message) {
+    print('__DEMO_FALLBACK__ $actor | $message');
+    return _call('POST', '/fallback', {'actor': actor, 'message': message});
+  }
+
+  /// Fails the scene immediately when [condition] is false.
+  static void require(bool condition, String message) {
+    if (!condition) {
+      fail(message);
+    }
   }
 
   static Future<void> signal(String name) => _call('POST', '/signal/$name');
+
+  /// Pumps until any of [names] is signalled; returns the one that fired.
+  static Future<String> waitSignalAny(
+    WidgetTester tester,
+    List<String> names, {
+    Duration timeout = const Duration(minutes: 15),
+  }) async {
+    final deadline = DateTime.now().add(timeout);
+    while (DateTime.now().isBefore(deadline)) {
+      final state = await _call('GET', '/state');
+      final signals = (state['signals'] as Map?) ?? const {};
+      for (final name in names) {
+        if (signals.containsKey(name)) return name;
+      }
+      await tester.pump(const Duration(milliseconds: 500));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    fail('timed out waiting for demo signals "${names.join('", "')}"');
+  }
 
   static Future<void> setData(String key, String value) =>
       _call('POST', '/data/$key', {'value': value});

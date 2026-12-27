@@ -124,7 +124,7 @@ Future<void> completeTradieSetupChecklist(
   await _tapKey(tester, const Key('setup_row_credentials'));
   await pumpFor(tester, kNetworkSettle);
   expect(find.byKey(const Key('upload_document_button')), findsOneWidget);
-  await Demo.note(
+  await Demo.gap(
     'tradie',
     'Native file picker cannot be driven by integration_test; Identity credential uploaded via API',
   );
@@ -212,7 +212,7 @@ Future<void> runTradieVerificationMobile(
   expect(rejected, isTrue, reason: 'rejected Insurance status never appeared');
   await Demo.beat(tester, 1.5);
 
-  await Demo.note(
+  await Demo.gap(
     'tradie',
     'Replacement Insurance document uploaded via API (native file picker gap)',
   );

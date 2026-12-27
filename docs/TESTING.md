@@ -138,6 +138,12 @@ Playwright specs are kept only as non-flow checks in `web/e2e/checks/` (`respons
 | `scripts/p3-smoke.sh`, `p4-smoke.sh` | Offer flows; payment data seeding (manual exploration only) | stack |
 | `scripts/p12-smoke.sh` | Full v2 flow: post → pick → accept → in progress → adjust → complete → approve → pay → verify → payout | stack, `JobFlow:Version=2` |
 | `scripts/address-resolution-tests`, `flutter test test/address_resolution_test.dart` | LINZ resolver contract and client behaviour | LINZ key (server) |
+| `scripts/e2e/api_project_money_test.py` | Project pricing models (Fixed, HourlyWithCap, EstimateRange) end-to-end money/commission/payout | stack up |
+| `scripts/e2e/api_posting_accepting_test.py` | Posting & accepting negatives (withdrawn, declined re-ask, other tradie, concurrent accept, 4th quote cap) | stack up |
+| `scripts/e2e/api_chat_test.py` | Chat paging (`beforeId`), REST & SignalR hub limits (2000/2001 chars, 30/min), closed-chat 409, project chat | stack up, `web/node_modules` |
+| `scripts/e2e/api_direct_payment_matrix_test.py` | Direct project matrix (Trial on/off), mid-flight trial stamping, Platform commission under trial, over-balance/part/double-confirm | stack up |
+
+New unified E2E flows (see `python3 scripts/e2e/run.py --list`): `booking_urgent_direct` (native post-job form for High-urgency hourly ~20m window + project form) and `booking_project_complete` (Fixed project check-out → approve → pay → admin verify → `Completed`). Use `--allow-fallbacks` when recording demos if you want API fallbacks not to fail a flow.
 
 `render-probe` renders a page with React, React Query and a `MemoryRouter` via `vite build --ssr`, stubs `localStorage` and the axios adapter, seeds the query cache under the page's own query key (`prefetch`), and asserts `expect` needles against the HTML (React's `<!-- -->` separators stripped). Example: `python3 scripts/web/render-probe.py --page features/credentials/pages/CredentialQueue --fixture scripts/web/fixtures/credentials/multi-page.json`. `--keep` leaves `web/.probe/` for debugging. Exit code is non-zero on failure, so it is CI-safe. `scripts/one-off/` holds spent helper scripts kept for provenance only.
 

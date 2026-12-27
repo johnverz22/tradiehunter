@@ -28,7 +28,7 @@ import json
 import time
 
 from e2e.flows import register
-from e2e.lib.api import get, post, _request
+from e2e.lib.api import expect_http_error, get, post, _request
 from e2e.lib.asserts import need
 from e2e.lib.flow import Flow, FlowContext, PersonaNeeds
 
@@ -79,10 +79,15 @@ def _post_asserts(ctx: FlowContext) -> None:
         expected = {**before, MONDAY: (NEW_START, before[MONDAY][1])}
         need(after == expected, f"weekly hours: expected {expected!r}, got {after!r}")
 
-        for profile in (ho, tr):
-            public = get(f"/profile/{profile['id']}") or {}
-            leaked = [f for f in PRIVATE_FIELDS if public.get(f)]
-            need(not leaked, f"public profile {profile['id']} exposes {leaked}")
+        # P2.4: public profiles require sign-in and only exist for active
+        # tradies — a homeowner id is a 404, a tradie must not leak privates.
+        expect_http_error(
+            f"public profile for homeowner {ho['id']}",
+            lambda: get(f"/profile/{ho['id']}", ho_token),
+        )
+        public = get(f"/profile/{tr['id']}", ho_token) or {}
+        leaked = [f for f in PRIVATE_FIELDS if public.get(f)]
+        need(not leaked, f"public profile {tr['id']} exposes {leaked}")
     finally:
         _request("PUT", "/profile", ho_token, json.loads(ctx.data["original_homeowner"]))
         _request("PUT", "/profile", tr_token, json.loads(ctx.data["original_tradie"]))
@@ -108,5 +113,6 @@ FLOW = register(
         ),
         pre_roll=_pre_roll,
         post_asserts=_post_asserts,
+        native_gaps=("Homeowners have no in-app link to their own public profile; opened by route.",),
     )
 )

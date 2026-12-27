@@ -163,7 +163,7 @@ Future<int> homeownerSearchAndRequest(
     await Demo.beat(tester, 1.5);
   } else {
     await requestManifestTradie(manifest, jobId, ho);
-    await Demo.note(
+    await Demo.fallback(
       'homeowner',
       'direct request sent via API fallback (tradie profile request button not shown)',
     );

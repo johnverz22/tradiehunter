@@ -516,6 +516,7 @@ class JobsRepository {
   Future<CheckOutSummary?> checkOut(
     String jobId, {
     required double finalHours,
+    double? finalLabourAmount,
     String? notes,
   }) async {
     final token = await _token();
@@ -525,6 +526,7 @@ class JobsRepository {
         '/api/jobs/$jobId/check-out',
         data: {
           'finalHours': finalHours,
+          'finalLabourAmount': ?finalLabourAmount,
           if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
         },
       );

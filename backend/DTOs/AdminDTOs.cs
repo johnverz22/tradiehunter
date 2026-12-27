@@ -294,6 +294,9 @@ public class AdminJobOfferDto
     public string TradieId { get; set; } = string.Empty;
     public string TradieName { get; set; } = string.Empty;
     public DateTime OfferedAtUtc { get; set; }
+
+    /// <summary>When the offer expires — the High/Emergency window is minutes, so staff need it.</summary>
+    public DateTime ExpiresAtUtc { get; set; }
     public DateTime? RespondedAtUtc { get; set; }
     public string Response { get; set; } = string.Empty;
     public string Stage { get; set; } = string.Empty;

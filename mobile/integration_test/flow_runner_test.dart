@@ -55,6 +55,10 @@ final Map<String, Map<String, FlowSceneFn>> _flows = {
     'homeowner': _bookingHourlyDirectHomeowner,
     'tradie': _bookingHourlyDirectTradie,
   },
+  'booking_urgent_direct': {
+    'homeowner': _bookingUrgentDirectHomeowner,
+    'tradie': _bookingUrgentDirectTradie,
+  },
   'booking_dispute': {
     'homeowner': _bookingDisputeHomeowner,
     'tradie': _bookingDisputeTradie,
@@ -75,6 +79,10 @@ final Map<String, Map<String, FlowSceneFn>> _flows = {
   'booking_project': {
     'homeowner': _bookingProjectHomeowner,
     'tradie': _bookingProjectTradie,
+  },
+  'booking_project_complete': {
+    'homeowner': _bookingProjectCompleteHomeowner,
+    'tradie': _bookingProjectCompleteTradie,
   },
   'booking_project_board': {
     'homeowner': _bookingProjectBoardHomeowner,
@@ -315,6 +323,83 @@ Future<void> _bookingHourlyDirectHomeowner(
     'Homeowner: tradie accepted — reviews the booked job',
   );
   await viewBookedJobHomeowner(tester, jobId);
+}
+
+Future<void> _bookingUrgentDirectHomeowner(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  final tradieId = await Demo.waitData(tester, 'tradie_id');
+  await gotoLogin(tester);
+  await Demo.signal('homeowner_ready');
+  await Demo.waitSignal(tester, 'go');
+
+  await signInAs(tester, manifest.homeownerEmail, manifest.homeownerPassword);
+
+  await Demo.step(
+    'homeowner',
+    'Homeowner: posts urgent (High) hourly job via real form',
+  );
+  final jobId = await postJobViaForm(
+    tester,
+    manifest,
+    isProject: false,
+    title: 'Burst pipe under sink — urgent',
+    description: 'Water leaking fast; need a plumber urgently.',
+    hours: 2,
+    urgency: 'High',
+  );
+  if (jobId == null) {
+    await Demo.setData('skipped_linz', 'true');
+    await Demo.signal('urgent_skipped');
+    return;
+  }
+  await Demo.setData('job', '$jobId');
+
+  await Demo.step('homeowner', 'Homeowner: sends direct request to tradie');
+  await directRequestTradie(tester, manifest, jobId, tradieId);
+  await Demo.signal('urgent_requested');
+
+  await Demo.waitSignal(tester, 'urgent_accepted');
+  await Demo.step('homeowner', 'Homeowner: posts project job via real form');
+  final projectId = await postJobViaForm(
+    tester,
+    manifest,
+    isProject: true,
+    title: 'Bathroom vanity replacement — project',
+    description: 'Full vanity removal and plumbing hook-up.',
+    budgetMin: '1000',
+    budgetMax: '1500',
+  );
+  Demo.require(projectId != null, 'project form submit failed');
+  await Demo.setData('project_job', '$projectId');
+}
+
+Future<void> _bookingUrgentDirectTradie(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  await gotoLogin(tester);
+  await Demo.signal('tradie_ready');
+  await Demo.waitSignal(tester, 'go');
+
+  await signInAs(tester, manifest.tradieEmail, manifest.tradiePassword);
+  final urgentSignal = await Demo.waitSignalAny(
+    tester,
+    const ['urgent_requested', 'urgent_skipped'],
+  );
+  if (urgentSignal == 'urgent_skipped') {
+    await Demo.gap(
+      'tradie',
+      'urgent offer not played — homeowner post-job form skipped '
+      '(LINZ_API_KEY missing or no address suggestions)',
+    );
+    return;
+  }
+  final jobId = int.parse(await Demo.waitData(tester, 'job'));
+  await Demo.step('tradie', 'Tradie: receives urgent offer and accepts');
+  await tradieReceiveAndAcceptOffer(tester, manifest, jobId);
+  await Demo.signal('urgent_accepted');
 }
 
 Future<void> _bookingHourlyDirectTradie(
@@ -618,6 +703,37 @@ Future<void> _bookingProjectHomeowner(
     'Homeowner: compares quotes and accepts winning Fixed quote',
   );
   await homeownerAcceptQuote(tester, manifest, jobId, winningAmount: '1700');
+}
+
+Future<void> _bookingProjectCompleteHomeowner(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  final jobId = int.parse(await Demo.waitData(tester, 'job'));
+  await gotoLogin(tester);
+  await Demo.signal('homeowner_ready');
+  await Demo.waitSignal(tester, 'go');
+
+  await signInAs(tester, manifest.homeownerEmail, manifest.homeownerPassword);
+  await Demo.waitSignal(tester, 'tradie_checked_out');
+  await homeownerApproveAndPay(tester, manifest, jobId);
+}
+
+Future<void> _bookingProjectCompleteTradie(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  final jobId = int.parse(await Demo.waitData(tester, 'job'));
+  await gotoLogin(tester);
+  await Demo.signal('tradie_ready');
+  await Demo.waitSignal(tester, 'go');
+
+  await signInAs(tester, manifest.tradieEmail, manifest.tradiePassword);
+  await Demo.step('tradie', 'Tradie: checks in on project job');
+  await tradieCheckIn(tester, manifest, jobId);
+  await Demo.step('tradie', 'Tradie: checks out on project job');
+  await tradieCheckOut(tester, manifest, jobId);
+  await Demo.signal('tradie_checked_out');
 }
 
 Future<void> _bookingProjectTradie(
@@ -1104,14 +1220,50 @@ Future<void> _chatHomeowner(WidgetTester tester, ManifestData manifest) async {
     'LIVE-MARKER-ONE: tap is under the sink',
     actor: 'homeowner',
   );
-  // Gate the signal on server persistence — the app sends hub-first with a
-  // slow REST fallback, so "sent" in the UI can lag the database.
-  await Demo.until(
-    tester,
-    () async => await ApiHelper.hasChatMessage(jobId, ho, 'LIVE-MARKER-ONE'),
-    timeout: const Duration(seconds: 60),
+  Demo.require(
+    await Demo.until(
+      tester,
+      () async => await ApiHelper.hasChatMessage(jobId, ho, 'LIVE-MARKER-ONE'),
+      timeout: const Duration(seconds: 60),
+    ),
+    'LIVE-MARKER-ONE did not persist',
   );
   await Demo.signal('msg1_sent');
+
+  await Demo.waitSignal(tester, 'tr_reply_1');
+  await waitForChatText(tester, 'TR-REPLY-1');
+
+  await sendChatMessageUi(
+    tester,
+    manifest,
+    jobId,
+    'HO-MSG-2: gate code is 1234',
+    actor: 'homeowner',
+  );
+  await Demo.signal('ho_msg_2');
+
+  await Demo.waitSignal(tester, 'tr_reply_2');
+  await waitForChatText(tester, 'TR-REPLY-2');
+
+  // Burst of 5 from homeowner.
+  for (final msg in [
+    'BURST-1: front door is unlocked',
+    'BURST-2: dog is inside',
+    'BURST-3: water main is by the garage',
+    'BURST-4: towels are on the bench',
+    'BURST-5: call if you need anything',
+  ]) {
+    await sendChatMessageUi(tester, manifest, jobId, msg, actor: 'homeowner');
+  }
+  Demo.require(
+    await Demo.until(
+      tester,
+      () async => await ApiHelper.hasChatMessage(jobId, ho, 'BURST-5'),
+      timeout: const Duration(seconds: 60),
+    ),
+    'BURST-5 did not persist',
+  );
+  await Demo.signal('burst_sent');
 
   await Demo.waitSignal(tester, 'tradie_on_messages');
   await sendChatMessageUi(
@@ -1121,10 +1273,13 @@ Future<void> _chatHomeowner(WidgetTester tester, ManifestData manifest) async {
     'LIVE-MARKER-TWO: spare key with neighbour',
     actor: 'homeowner',
   );
-  await Demo.until(
-    tester,
-    () async => await ApiHelper.hasChatMessage(jobId, ho, 'LIVE-MARKER-TWO'),
-    timeout: const Duration(seconds: 60),
+  Demo.require(
+    await Demo.until(
+      tester,
+      () async => await ApiHelper.hasChatMessage(jobId, ho, 'LIVE-MARKER-TWO'),
+      timeout: const Duration(seconds: 60),
+    ),
+    'LIVE-MARKER-TWO did not persist',
   );
   await Demo.signal('msg2_sent');
   await Demo.waitSignal(tester, 'tradie_reconnected');
@@ -1150,9 +1305,24 @@ Future<void> _chatTradie(WidgetTester tester, ManifestData manifest) async {
     tester,
     manifest,
     jobId,
-    'Thanks, on my way!',
+    'TR-REPLY-1: Thanks, on my way!',
     actor: 'tradie',
   );
+  await Demo.signal('tr_reply_1');
+
+  await Demo.waitSignal(tester, 'ho_msg_2');
+  await waitForChatText(tester, 'HO-MSG-2');
+  await sendChatMessageUi(
+    tester,
+    manifest,
+    jobId,
+    'TR-REPLY-2: Got it, 10 mins away',
+    actor: 'tradie',
+  );
+  await Demo.signal('tr_reply_2');
+
+  await Demo.waitSignal(tester, 'burst_sent');
+  await waitForChatText(tester, 'BURST-5');
 
   await Demo.step(
     'tradie',
@@ -1165,8 +1335,6 @@ Future<void> _chatTradie(WidgetTester tester, ManifestData manifest) async {
   await Demo.waitSignal(tester, 'msg2_sent');
   await Demo.beat(tester, 1.5);
   appRouter.go('/chat/$jobId');
-  // The reconnect path relies on fresh history; if the live event was missed
-  // (dead socket), re-entering the screen reloads it — retry once.
   var seen = await Demo.until(
     tester,
     () async => find.textContaining('LIVE-MARKER-TWO').evaluate().isNotEmpty,
@@ -1183,7 +1351,8 @@ Future<void> _chatTradie(WidgetTester tester, ManifestData manifest) async {
       timeout: const Duration(seconds: 25),
     );
   }
-  if (!seen) fail('expected chat text "LIVE-MARKER-TWO" after reconnect');
+  Demo.require(seen, 'expected chat text "LIVE-MARKER-TWO" after reconnect');
+  expect(find.textContaining('LIVE-MARKER-TWO'), findsOneWidget);
   await Demo.signal('tradie_reconnected');
 }
 

@@ -90,12 +90,16 @@ class ProfileSettingsAssertTests(unittest.TestCase):
         changed = [dict(s, startTime="09:00:00") if s["weekday"] == 1 else s for s in week]
         writes = []
 
+        from e2e.lib.api import StepFailed
+
         def get(path, token=None):
             if path == "/tradie/schedule":
                 return changed
             if path == "/profile":
                 return {"id": token, "phoneNumber": f"{token}-phone", "businessName": saved_business,
                         "bankAccountVerified": True}
+            if path == "/profile/homeowner":
+                raise StepFailed("GET /profile/homeowner -> HTTP 404")
             return {"id": path}
 
         data = {

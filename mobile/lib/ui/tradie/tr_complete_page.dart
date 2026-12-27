@@ -12,14 +12,22 @@ import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import 'tr_job_state.dart';
 
+/// Result returned by [pushTrCompleteDetails].
+class TrCompleteResult {
+  const TrCompleteResult(this.finalHours, {this.finalLabourAmount});
+
+  final double finalHours;
+  final double? finalLabourAmount;
+}
+
 /// Launches the v2 full-screen check-out page (D-P5-2) and returns the
-/// confirmed `finalHours` double, or `null` if cancelled.
-Future<double?> pushTrComplete(
+/// confirmed [TrCompleteResult], or `null` if cancelled.
+Future<TrCompleteResult?> pushTrCompleteDetails(
   BuildContext context, {
   required Job job,
   required Decimal approvedAdjustmentsTotal,
 }) {
-  return Navigator.of(context, rootNavigator: true).push<double?>(
+  return Navigator.of(context, rootNavigator: true).push<TrCompleteResult?>(
     MaterialPageRoute(
       fullscreenDialog: true,
       builder: (_) => TrCompletePage(
@@ -28,6 +36,21 @@ Future<double?> pushTrComplete(
       ),
     ),
   );
+}
+
+/// Launches the v2 full-screen check-out page (D-P5-2) and returns the
+/// confirmed `finalHours` double, or `null` if cancelled.
+Future<double?> pushTrComplete(
+  BuildContext context, {
+  required Job job,
+  required Decimal approvedAdjustmentsTotal,
+}) async {
+  final result = await pushTrCompleteDetails(
+    context,
+    job: job,
+    approvedAdjustmentsTotal: approvedAdjustmentsTotal,
+  );
+  return result?.finalHours;
 }
 
 class TrCompletePage extends ConsumerStatefulWidget {
@@ -50,24 +73,41 @@ class _TrCompletePageState extends ConsumerState<TrCompletePage> {
   static const double _maxHours = 24.0;
 
   late final TextEditingController _hoursController;
+  late final TextEditingController _amountController;
   bool _submitting = false;
+
+  bool get _isFixed => widget.job.agreedPricingModel == 'Fixed';
+  bool get _isHourlyWithCap => widget.job.agreedPricingModel == 'HourlyWithCap';
+  bool get _isEstimateRange => widget.job.agreedPricingModel == 'EstimateRange';
 
   @override
   void initState() {
     super.initState();
     final initial = widget.job.hours > 0 ? widget.job.hours.toDouble() : 1.0;
     _hoursController = TextEditingController(text: trFormatHours(initial));
+    final initialAmount = widget.job.estimatedTotal;
+    _amountController = TextEditingController(
+      text: initialAmount != null ? initialAmount.toStringAsFixed(2) : '',
+    );
   }
 
   @override
   void dispose() {
     _hoursController.dispose();
+    _amountController.dispose();
     super.dispose();
   }
 
   double? get _parsedHours {
     final parsed = double.tryParse(
       _hoursController.text.trim().replaceAll(',', '.'),
+    );
+    return parsed != null && parsed > 0 ? parsed : null;
+  }
+
+  double? get _parsedAmount {
+    final parsed = double.tryParse(
+      _amountController.text.trim().replaceAll(',', '.'),
     );
     return parsed != null && parsed > 0 ? parsed : null;
   }
@@ -82,8 +122,15 @@ class _TrCompletePageState extends ConsumerState<TrCompletePage> {
   void _submit() {
     final hours = _parsedHours;
     if (hours == null || _submitting) return;
+    double? amount;
+    if (_isEstimateRange) {
+      amount = _parsedAmount;
+      if (amount == null) return;
+    }
     setState(() => _submitting = true);
-    Navigator.of(context).pop(hours);
+    Navigator.of(
+      context,
+    ).pop(TrCompleteResult(hours, finalLabourAmount: amount));
   }
 
   @override
@@ -95,11 +142,29 @@ class _TrCompletePageState extends ConsumerState<TrCompletePage> {
   Widget _page(BuildContext context) {
     final hours = _parsedHours;
     final rate = widget.job.hourlyRate;
-    final labour = (hours != null && rate != null)
-        ? trLabourPreview(rate, hours)
-        : null;
+    final cap = widget.job.estimatedTotal;
+
+    Decimal? labour;
+    var capApplied = false;
+    if (_isFixed) {
+      labour = widget.job.estimatedTotal;
+    } else if (_isEstimateRange) {
+      final amt = _parsedAmount;
+      labour = amt != null ? Decimal.parse(amt.toStringAsFixed(2)) : null;
+    } else if (hours != null && rate != null) {
+      final raw = trLabourPreview(rate, hours);
+      if (_isHourlyWithCap && cap != null && raw > cap) {
+        labour = cap;
+        capApplied = true;
+      } else {
+        labour = raw;
+      }
+    }
+
     final extras = widget.approvedAdjustmentsTotal;
     final homeownerPays = labour != null ? (labour + extras) : null;
+    final canSubmit =
+        hours != null && (!_isEstimateRange || _parsedAmount != null);
 
     // P13: a Direct job has no platform commission, so no net figure.
     final commissionPercent = widget.job.isDirect
@@ -128,7 +193,7 @@ class _TrCompletePageState extends ConsumerState<TrCompletePage> {
             label: 'Send for approval',
             kind: THButtonKind.accent,
             loading: _submitting,
-            onPressed: (hours != null && !_submitting) ? _submit : null,
+            onPressed: (canSubmit && !_submitting) ? _submit : null,
           ),
         ],
       ),
@@ -185,12 +250,52 @@ class _TrCompletePageState extends ConsumerState<TrCompletePage> {
               ),
             ],
           ),
+          if (_isEstimateRange)
+            THCard(
+              padding: Space.s4,
+              children: [
+                const THText(
+                  'FINAL LABOUR AMOUNT',
+                  style: THTextStyle.label,
+                  tone: THTone.soft,
+                ),
+                const SizedBox(height: Space.s2_5),
+                TextField(
+                  key: const Key('checkout_amount_field'),
+                  controller: _amountController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    prefixText: '\$ ',
+                    hintText: 'Enter amount within quote range',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ],
+            ),
+          if (capApplied && cap != null)
+            THCard(
+              tone: THCardTone.accent,
+              padding: Space.s4,
+              children: [
+                THText(
+                  'Your hourly cap of ${formatMoney(cap)} applies — labour is capped at ${formatMoney(cap)}. Extras above the cap require an approved adjustment.',
+                  style: THTextStyle.body,
+                ),
+              ],
+            ),
           if (labour != null && homeownerPays != null)
             THCard(
               padding: Space.s4,
               children: [
                 THKeyValue(
-                  'Labour · ${trFormatHours(hours!)} h × ${formatMoney(rate!)}',
+                  _isFixed
+                      ? 'Agreed fixed price'
+                      : _isEstimateRange
+                      ? 'Quoted final labour'
+                      : 'Labour · ${trFormatHours(hours!)} h × ${formatMoney(rate!)}${capApplied ? ' (capped)' : ''}',
                   formatMoney(labour),
                   bold: true,
                 ),

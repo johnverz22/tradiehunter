@@ -146,7 +146,7 @@ Future<void> profileSettingsHomeowner(
   await Demo.beat(tester);
 
   await Demo.step('homeowner', 'Homeowner: own public profile');
-  await Demo.note(
+  await Demo.gap(
     'homeowner',
     'Gap: no in-app link to a homeowner own public profile; opened by route.',
   );

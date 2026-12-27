@@ -57,10 +57,17 @@ def _post_asserts(ctx: FlowContext) -> None:
     adj_total = dec(job.get("adjustmentsTotal")) or dec(0)
     need(adj_total == approved_sum, f"adjustmentsTotal {adj_total} != {approved_sum}")
 
+    quotes = get(f"/jobs/{job_id}/quotes", ho) or []
+    accepted = [q for q in quotes if q.get("status") == "Accepted"]
+    need(len(accepted) == 1, f"expected 1 Accepted quote on job {job_id}, got {quotes!r}")
+    agreed_quote = dec(accepted[0].get("amount"))
+    need(agreed_quote is not None and agreed_quote > 0, f"agreed quote amount invalid: {accepted[0]!r}")
+
     labour = dec(job.get("labourAmount"))
     final = dec(job.get("finalAmount"))
     need(labour is not None and final is not None, f"labour/final missing on job {job_id}: {job!r}")
-    need(final == labour + adj_total, f"finalAmount {final} != labour {labour} + adj {adj_total}")
+    need(labour == agreed_quote, f"labourAmount {labour} != agreed quote {agreed_quote}")
+    need(final == agreed_quote + approved_sum, f"finalAmount {final} != quote {agreed_quote} + approved {approved_sum}")
 
     if job.get("status") == "PaymentReview":
         post(f"/admin/payments/{job_id}/verify", st, {"note": "verified by booking_price_change"})

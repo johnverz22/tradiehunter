@@ -53,6 +53,7 @@ class _FakeJobsRepo extends JobsRepository {
   Future<CheckOutSummary?> checkOut(
     String jobId, {
     required double finalHours,
+    double? finalLabourAmount,
     String? notes,
   }) async {
     checkOutHours = finalHours;

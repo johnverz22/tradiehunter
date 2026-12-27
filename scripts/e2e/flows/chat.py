@@ -35,19 +35,40 @@ def _pre_roll(ctx: FlowContext) -> dict[str, str]:
 def _post_asserts(ctx: FlowContext) -> None:
     job_id = int(ctx.data["job"])
     ho = ctx.token("homeowner")
+    ho_id = ctx.persona("homeowner")["userId"]
+    tr_id = ctx.persona("tradie")["userId"]
 
-    msgs = get(f"/jobs/{job_id}/messages", ho)
-    # Response shape: {"messages": [{content, senderId, ...}], "hasMore", "oldestId"}
+    msgs = get(f"/jobs/{job_id}/messages?pageSize=50", ho)
+    # Response shape: {"messages": [{id, content, senderId, ...}], "hasMore", "oldestId"}
     items = (
         msgs.get("messages")
         if isinstance(msgs, dict)
         else (msgs or [])
     ) or []
-    bodies = [str(m.get("content") or "") for m in items]
-    joined = "\n".join(bodies)
-    need(len(items) >= 3, f"expected >= 3 messages on job {job_id}, got {len(items)}: {bodies!r}")
-    need("LIVE-MARKER-ONE" in joined, f"missing LIVE-MARKER-ONE in {bodies!r}")
-    need("LIVE-MARKER-TWO" in joined, f"missing LIVE-MARKER-TWO in {bodies!r}")
+    # History is newest-first; reverse to chronological order.
+    chron = list(reversed(items))
+    ids = [m.get("id") for m in chron]
+    need(len(ids) == len(set(ids)), f"duplicate message ids in {ids!r}")
+
+    expected = [
+        (ho_id, "LIVE-MARKER-ONE: tap is under the sink"),
+        (tr_id, "TR-REPLY-1: Thanks, on my way!"),
+        (ho_id, "HO-MSG-2: gate code is 1234"),
+        (tr_id, "TR-REPLY-2: Got it, 10 mins away"),
+        (ho_id, "BURST-1: front door is unlocked"),
+        (ho_id, "BURST-2: dog is inside"),
+        (ho_id, "BURST-3: water main is by the garage"),
+        (ho_id, "BURST-4: towels are on the bench"),
+        (ho_id, "BURST-5: call if you need anything"),
+        (ho_id, "LIVE-MARKER-TWO: spare key with neighbour"),
+    ]
+    need(len(chron) >= len(expected), f"expected >= {len(expected)} messages on job {job_id}, got {len(chron)}")
+    got_pairs = [(m.get("senderId"), str(m.get("content") or "")) for m in chron]
+    # Verify exact subsequence order and no duplicate contents.
+    need(len(got_pairs) == len(set(got_pairs)), f"duplicate messages found: {got_pairs!r}")
+    it = iter(got_pairs)
+    for pair in expected:
+        need(any(g == pair for g in it), f"missing or out-of-order message {pair!r} in {got_pairs!r}")
 
 
 FLOW = register(

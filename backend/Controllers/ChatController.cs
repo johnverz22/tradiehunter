@@ -66,6 +66,9 @@ public class ChatController : ControllerBase
         if (!await _chatService.IsParticipantAsync(jobId, userId))
             return NotFound();
 
+        if (!await _chatService.IsChatOpenAsync(jobId))
+            return Conflict(new { error = "Chat is closed for this job." });
+
         var content = request.Content?.Trim() ?? string.Empty;
         if (string.IsNullOrEmpty(content) || content.Length > 2000)
             return BadRequest("Content must be between 1 and 2000 characters.");

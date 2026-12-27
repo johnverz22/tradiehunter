@@ -23,7 +23,7 @@ Future<void> tradieSetAvailabilityUi(
 }) async {
   final switchFinder = find.byKey(const Key('availability_button'));
   if (switchFinder.evaluate().isEmpty) {
-    await Demo.note(
+    await Demo.fallback(
       'tradie',
       'Fallback: availability switch not on screen, toggled via the API.',
     );
@@ -123,7 +123,7 @@ Future<void> tradieJobsAndBoardUi(
 
   // Open-projects board.
   if (!await Demo.tapKey(tester, 'open_available_jobs_button')) {
-    await Demo.note(
+    await Demo.fallback(
       'tradie',
       'Fallback: Browse button not tappable, opened the board by route.',
     );
@@ -138,7 +138,7 @@ Future<void> tradieJobsAndBoardUi(
     await tester.ensureVisible(viewBtn.first);
     await tester.tap(viewBtn.first);
   } else {
-    await Demo.note(
+    await Demo.fallback(
       'tradie',
       'Fallback: board card not on screen, opened its detail by route.',
     );
@@ -156,7 +156,7 @@ Future<void> tradieJobsAndBoardUi(
     await tester.ensureVisible(card.first);
     await tester.tap(card.first);
   } else {
-    await Demo.note(
+    await Demo.fallback(
       'tradie',
       'Fallback: booked job card not on screen, opened its detail by route.',
     );

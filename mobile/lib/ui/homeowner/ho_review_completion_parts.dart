@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/marketplace.dart';
@@ -107,10 +108,20 @@ class HoCompletionBreakdown extends StatelessWidget {
               if (!hasLines)
                 THKeyValue('Final amount', formatMoney(job.finalAmount!)),
               if (job.finalHours != null && job.labourAmount != null)
-                THKeyValue(
-                  'Labour · ${job.finalHours} h × ${formatMoneyOrDash(job.hourlyRate)}',
-                  formatMoney(job.labourAmount!),
-                )
+                if (job.agreedPricingModel == 'Fixed' ||
+                    job.agreedPricingModel == 'EstimateRange' ||
+                    job.hourlyRate == null ||
+                    job.hourlyRate == Decimal.zero)
+                  THKeyValue(
+                    'Agreed quote (${job.finalHours} h)',
+                    formatMoney(job.labourAmount!),
+                  )
+                else
+                  THKeyValue(
+                    'Labour · ${job.finalHours} h × ${formatMoneyOrDash(job.hourlyRate)}'
+                    '${job.agreedPricingModel == 'HourlyWithCap' && job.estimatedTotal != null && job.labourAmount == job.estimatedTotal ? ' (capped)' : ''}',
+                    formatMoney(job.labourAmount!),
+                  )
               else if (job.labourAmount != null)
                 THKeyValue('Labour', formatMoney(job.labourAmount!)),
               for (final adjustment in approved)

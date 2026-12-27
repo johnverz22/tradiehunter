@@ -114,7 +114,7 @@ class OpsPreRollTests(unittest.TestCase):
         from e2e.flows import admin_ops as mod
 
         with mock.patch.multiple(
-            mod, superadmin_token=lambda: "sa", get=lambda path, token=None: {"boardWindowHours": board, "validityHours": validity},
+            mod, pin_platform=lambda ctx: None, superadmin_token=lambda: "sa", get=lambda path, token=None: {"boardWindowHours": board, "validityHours": validity},
         ):
             return mod._pre_roll(_Ctx())
 
@@ -134,7 +134,7 @@ class OpsPreRollTests(unittest.TestCase):
         def no_superadmin():
             raise RuntimeError("cannot log in as superadmin - set FIXO_ADMIN_EMAIL / FIXO_ADMIN_PASSWORD")
 
-        with mock.patch.multiple(mod, superadmin_token=no_superadmin, get=lambda *a, **k: {"boardWindowHours": 1, "validityHours": 1}):
+        with mock.patch.multiple(mod, pin_platform=lambda ctx: None, superadmin_token=no_superadmin, get=lambda *a, **k: {"boardWindowHours": 1, "validityHours": 1}):
             with self.assertRaises(RuntimeError) as err:
                 mod._pre_roll(_Ctx())
         self.assertIn("FIXO_ADMIN_EMAIL", str(err.exception))
@@ -294,7 +294,7 @@ class PayoutsCleanupTests(unittest.TestCase):
             return fn()
 
         with mock.patch.multiple(
-            mod, post=lambda *a, **k: None, get=fake_get, poll=no_clear,
+            mod, pin_platform=lambda ctx: None, post=lambda *a, **k: None, get=fake_get, poll=no_clear,
             _book_with_tradie=lambda *a: 7, _complete_job=lambda *a: None,
             _find_payout=lambda st, job: payout, _put_bank_number=lambda tr, n: None,
             _restore_bank=lambda tr, st, tid, num: restored.append((tid, num)),
@@ -416,7 +416,7 @@ class StaffInviteContractTests(unittest.TestCase):
             mod, superadmin_token=lambda: "sa", http=fake_http, get=fake_get,
             try_login=lambda *a: "new-tok",
             deactivate_user=lambda uid, st, reason="": deactivated.append(uid),
-        ), mock.patch.object(mod, "_cleanup", lambda st, uid, email, pw: deactivated.append(uid)):
+        ), mock.patch.object(mod, "_cleanup", lambda sa, st, uid, email, pw: deactivated.append(uid)):
             with self.assertRaises(StepFailed) as cm:
                 mod._post_asserts(_Ctx(data))
         self.assertIn("staff.invite audit row", str(cm.exception))

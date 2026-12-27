@@ -127,8 +127,10 @@ def assert_invite_audit(sa: str, user_id: str, email: str) -> None:
     need(activations[0].get("userId") == user_id, "staff.activate actor should be the invitee")
 
 
-def _cleanup(st: str, user_id: str, email: str, password: str) -> None:
-    deactivate_user(user_id, st, reason=DEACTIVATE_REASON)
+def _cleanup(sa: str, st: str, user_id: str, email: str, password: str) -> None:
+    # P2.7: only a Superadmin may deactivate staff accounts — the persona staff
+    # token gets 403 here, which `http` swallows, leaving the throwaway active.
+    deactivate_user(user_id, sa, reason=DEACTIVATE_REASON)
     detail = get(f"/admin/users/{user_id}", st) or {}
     need(detail.get("isActive") is False, f"throwaway staff {email} is still active after cleanup")
     need(try_login(email, password) is None, f"throwaway staff {email} can still sign in after cleanup")
@@ -159,7 +161,7 @@ def _pre_roll(ctx: FlowContext) -> dict[str, str]:
         need(path == ACTIVATE_PATH, f"the invite email should link to {ACTIVATE_PATH}, it links to {path or '(no link)'}")
     except Exception:
         if user_id:  # pre-roll failures skip post-asserts: never leave the throwaway behind
-            deactivate_user(user_id, st, reason=DEACTIVATE_REASON)
+            deactivate_user(user_id, sa, reason=DEACTIVATE_REASON)
         raise
 
     return {
@@ -210,7 +212,7 @@ def _post_asserts(ctx: FlowContext) -> None:
         # Audit (plan 12 D5): the invite and the activation each left one row.
         assert_invite_audit(sa, user_id, email)
     finally:
-        _cleanup(st, user_id, email, password)
+        _cleanup(sa, st, user_id, email, password)
 
 
 FLOW = register(

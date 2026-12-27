@@ -155,7 +155,7 @@ Future<void> notificationsTradieUi(WidgetTester tester) async {
   expect(find.text('Your licence expires soon'), findsOneWidget);
   // Known app gap (recorded, not fixed here): the 'account' category has no
   // filter chip and renders under the Jobs label.
-  await Demo.note(
+  await Demo.gap(
     'tradie',
     'Gap: account notices (credential/licence) show under the "Jobs" label; '
         'the inbox has no Account filter chip.',

@@ -50,6 +50,8 @@ class Show:
         self.data: dict[str, str] = {}
         self.steps: list[dict] = []
         self.notes: list[dict] = []
+        self.gaps: list[dict] = []
+        self.fallbacks: list[dict] = []
         self.t0: float | None = None
         self.say = say
         # step_callbacks are called with the step dict on every new step signal.
@@ -60,6 +62,14 @@ class Show:
 
     def add_note(self, actor: str, message: str) -> None:
         self.notes.append({"t": round(self.offset(), 1), "actor": actor, "message": message})
+        log("warn", f"{self.stamp()}  [{actor}] note: {message}")
+
+    def add_gap(self, actor: str, message: str) -> None:
+        self.gaps.append({"t": round(self.offset(), 1), "actor": actor, "message": message})
+        log("demo", f"{self.stamp()}  [{actor}] gap: {message}")
+
+    def add_fallback(self, actor: str, message: str) -> None:
+        self.fallbacks.append({"t": round(self.offset(), 1), "actor": actor, "message": message})
         log("warn", f"{self.stamp()}  [{actor}] fallback: {message}")
 
     def offset(self) -> float:
@@ -124,9 +134,11 @@ def make_handler(show: Show):
                     except Exception:  # noqa: BLE001
                         pass
             elif kind == "note":
-                actor, msg = body.get("actor", "?"), body.get("message", "")
-                show.notes.append({"t": round(show.offset(), 1), "actor": actor, "message": msg})
-                log("warn", f"{show.stamp()}  [{actor}] fallback: {msg}")
+                show.add_note(body.get("actor", "?"), body.get("message", ""))
+            elif kind == "gap":
+                show.add_gap(body.get("actor", "?"), body.get("message", ""))
+            elif kind == "fallback":
+                show.add_fallback(body.get("actor", "?"), body.get("message", ""))
             self._send({"ok": True})
 
     return Handler

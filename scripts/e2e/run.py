@@ -75,6 +75,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--runtime-budget", type=int, default=RUNTIME_BUDGET_S, metavar="SECONDS",
                     help="flag flows slower than this in the run summary (default 480; opt-in flows are exempt)")
     ap.add_argument("--fail-fast", action="store_true", help="stop on first flow failure")
+    ap.add_argument("--allow-fallbacks", action="store_true",
+                    help="allow API fallbacks without failing the flow (for demo recording)")
     ap.add_argument("--only-preflight", action="store_true", help="check the environment, change nothing")
     ap.add_argument("--manifest", metavar="PATH",
                     help="reuse an existing persona-fabric manifest instead of provisioning a new run "
@@ -322,6 +324,17 @@ def run_single_flow(
             log("demo", f"[{flow.id}] running post-assertions")
             ctx.data.update(show.snapshot()["data"])
             flow.post_asserts(ctx)
+
+        if show.gaps and not flow.native_gaps:
+            raise RuntimeError(
+                f"[{flow.id}] Demo.gap recorded ({show.gaps[0]['message']}) but Flow.native_gaps is empty"
+            )
+        if show.fallbacks and not getattr(args, "allow_fallbacks", False):
+            summary = "; ".join(f"[{f['actor']}] {f['message']}" for f in show.fallbacks)
+            raise RuntimeError(
+                f"[{flow.id}] {len(show.fallbacks)} API fallback(s) recorded "
+                f"(pass --allow-fallbacks to ignore): {summary}"
+            )
 
         ok = True
     except KeyboardInterrupt:

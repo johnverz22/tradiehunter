@@ -663,8 +663,11 @@ class PostJobNotifier extends StateNotifier<PostJobState> {
         if (state.timingPreference == 'DateRange' &&
             state.scheduledEndLocal != null)
           'scheduledEndUtc': state.scheduledEndLocal!.toUtc().toIso8601String(),
+        // The wire contract is int? (`CreateJobRequest.EstimatedHours`); sending
+        // the double as-is serialises "2.0", which System.Text.Json refuses to
+        // bind and POST /api/jobs fails with 400 before validation runs.
         if (state.estimatedHours != null)
-          'estimatedHours': state.estimatedHours,
+          'estimatedHours': state.estimatedHours!.round(),
         'jobType': state.jobType,
         if (state.isProject) ...{
           'openToBoard': state.openToBoard,

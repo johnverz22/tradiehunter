@@ -15,6 +15,12 @@ public class CheckOutRequest
     /// <summary>Actual hours worked. 0.25–500, one decimal place is enough.</summary>
     public decimal FinalHours { get; set; }
 
+    /// <summary>
+    /// For EstimateRange project quotes (D2): the tradie-entered final labour
+    /// amount within [MinAmount, MaxAmount]. Ignored for other pricing models.
+    /// </summary>
+    public decimal? FinalLabourAmount { get; set; }
+
     /// <summary>Optional completion notes shown to the homeowner.</summary>
     [MaxLength(2000)]
     public string? Notes { get; set; }

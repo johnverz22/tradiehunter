@@ -11,6 +11,32 @@ public static class JobMoney
     public static decimal ComputeLabourAmount(decimal finalHours, decimal hourlyRate) =>
         Math.Round(finalHours * hourlyRate, 2, MidpointRounding.AwayFromZero);
 
+    /// <summary>
+    /// Resolves the commissionable labour amount at v2 check-out according to the
+    /// agreed pricing model (D1-D4).
+    /// </summary>
+    public static decimal ResolveLabourAmount(
+        FixoApi.Enums.QuotePricingModel? pricingModel,
+        decimal finalHours,
+        decimal hourlyRate,
+        decimal? agreedAmount = null,
+        decimal? cap = null,
+        decimal? enteredLabourAmount = null)
+    {
+        return pricingModel switch
+        {
+            FixoApi.Enums.QuotePricingModel.Fixed =>
+                Math.Round(agreedAmount ?? 0m, 2, MidpointRounding.AwayFromZero),
+            FixoApi.Enums.QuotePricingModel.HourlyWithCap =>
+                cap.HasValue
+                    ? Math.Min(ComputeLabourAmount(finalHours, hourlyRate), Math.Round(cap.Value, 2, MidpointRounding.AwayFromZero))
+                    : ComputeLabourAmount(finalHours, hourlyRate),
+            FixoApi.Enums.QuotePricingModel.EstimateRange =>
+                Math.Round(enteredLabourAmount ?? 0m, 2, MidpointRounding.AwayFromZero),
+            _ => ComputeLabourAmount(finalHours, hourlyRate),
+        };
+    }
+
     /// <summary>Final = labour + approved adjustments. Adjustments never negative (validated > 0).</summary>
     public static decimal ComputeFinalAmount(decimal labourAmount, decimal adjustmentsTotal) =>
         Math.Round(labourAmount + adjustmentsTotal, 2, MidpointRounding.AwayFromZero);

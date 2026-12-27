@@ -25,21 +25,30 @@ Future<void> directPaymentHomeownerHappy(
   appRouter.go('/jobs/$jobId/detail');
   await Demo.beat(tester);
   if (!await Demo.tapKey(tester, 'approve_pay_button')) {
-    await Demo.note('homeowner', 'approve button not found; approved via API');
+    await Demo.fallback(
+      'homeowner',
+      'approve button not found; approved via API',
+    );
     await ApiHelper.approveJob(jobId, homeowner);
   }
-  await Demo.until(
-    tester,
-    () async =>
-        await ApiHelper.getJobStatus(jobId, homeowner) == 'AwaitingPayment',
+  Demo.require(
+    await Demo.until(
+      tester,
+      () async =>
+          await ApiHelper.getJobStatus(jobId, homeowner) == 'AwaitingPayment',
+    ),
+    'job $jobId did not reach AwaitingPayment after approve',
   );
 
   await Demo.step('homeowner', 'Homeowner: views Direct pay-to screen');
   appRouter.go('/jobs/$jobId/direct-payment');
-  await Demo.until(
-    tester,
-    () async =>
-        find.byKey(const Key('direct_payment_screen')).evaluate().isNotEmpty,
+  Demo.require(
+    await Demo.until(
+      tester,
+      () async =>
+          find.byKey(const Key('direct_payment_screen')).evaluate().isNotEmpty,
+    ),
+    'direct_payment_screen did not appear for job $jobId',
   );
   await Demo.beat(tester);
 
@@ -65,7 +74,7 @@ Future<void> directPaymentHomeownerHappy(
         .pop();
     await Demo.beat(tester, 0.5);
   }
-  await Demo.note(
+  await Demo.gap(
     'homeowner',
     'receipt uploaded via API (native photo picker cannot be driven)',
   );
@@ -77,9 +86,12 @@ Future<void> directPaymentHomeownerHappy(
   await Demo.signal('direct_receipt_uploaded');
   await Demo.waitSignal(tester, 'direct_receipt_confirmed');
 
-  await Demo.until(
-    tester,
-    () async => await ApiHelper.getJobStatus(jobId, homeowner) == 'Completed',
+  Demo.require(
+    await Demo.until(
+      tester,
+      () async => await ApiHelper.getJobStatus(jobId, homeowner) == 'Completed',
+    ),
+    'job $jobId did not reach Completed after direct receipt confirmation',
   );
   appRouter.go('/jobs/$jobId/detail');
   await Demo.beat(tester, 1.5);

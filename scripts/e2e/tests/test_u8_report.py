@@ -118,5 +118,55 @@ class RepeatTests(unittest.TestCase):
             flow_runner.main(["rep_probe", "--repeat", "0"])
 
 
+class FallbackAndGapTests(unittest.TestCase):
+    def _run_with_show(self, flow: Flow, show_setup, allow_fallbacks: bool = False):
+        import types
+
+        args = types.SimpleNamespace(
+            say=False, capture_sims=False, port=0, timeout=10,
+            pace=0, theme="light", no_arrange=True, countdown=0,
+            wait_enter=False, record=False, allow_fallbacks=allow_fallbacks,
+        )
+        show = Show(False)
+        show_setup(show)
+        show.signals["admin_done"] = 1.0
+        fake_server = mock.Mock()
+        with tempfile.TemporaryDirectory() as d, \
+             mock.patch.multiple(
+                 flow_runner,
+                 Show=lambda say: show,
+                 start_signal_server=lambda s, port: fake_server,
+                 http=lambda *a, **k: (200, {}),
+                 read_payment_header=lambda: None,
+             ):
+            # Prevent spawning real browser actor by overriding has_admin via a non-admin flow or mocking Actor.
+            ok, err = flow_runner.run_single_flow(
+                flow, args, Path(d) / "m.json", {}, {}, Path(d), False, False,
+            )
+            return ok, err, Path(d)
+
+    def test_fallback_fails_by_default_and_passes_with_allow_fallbacks(self):
+        flow = Flow(id="fb_probe", title="FB", actors=("admin",), done_signals=("admin_done",))
+        with mock.patch.object(flow_runner, "Actor", side_effect=AssertionError("should not spawn")), \
+             mock.patch.object(Flow, "has_admin", new_callable=mock.PropertyMock, return_value=False):
+            ok, err, _ = self._run_with_show(flow, lambda s: s.add_fallback("homeowner", "button missing"), allow_fallbacks=False)
+            self.assertFalse(ok)
+            self.assertIn("API fallback", err)
+
+            ok2, err2, _ = self._run_with_show(flow, lambda s: s.add_fallback("homeowner", "button missing"), allow_fallbacks=True)
+            self.assertTrue(ok2, err2)
+
+    def test_gap_requires_native_gaps_on_flow(self):
+        no_gaps = Flow(id="gap_bad", title="G", actors=("admin",), done_signals=("admin_done",))
+        with_gaps = Flow(id="gap_ok", title="G", actors=("admin",), done_signals=("admin_done",), native_gaps=("picker",))
+        with mock.patch.object(Flow, "has_admin", new_callable=mock.PropertyMock, return_value=False):
+            ok, err, _ = self._run_with_show(no_gaps, lambda s: s.add_gap("homeowner", "picker"))
+            self.assertFalse(ok)
+            self.assertIn("native_gaps is empty", err)
+
+            ok2, err2, _ = self._run_with_show(with_gaps, lambda s: s.add_gap("homeowner", "picker"))
+            self.assertTrue(ok2, err2)
+
+
 if __name__ == "__main__":
     unittest.main()

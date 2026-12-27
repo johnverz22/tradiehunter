@@ -1,4 +1,5 @@
 import 'package:fixo/router/app_router.dart';
+import 'package:fixo/ui/design/th_widgets.dart';
 import 'package:fixo/ui/homeowner/ho_matching_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,223 @@ import '../helpers/manifest_helper.dart';
 import '../helpers/test_config.dart';
 import 'api_scenes.dart';
 
+/// Rows of the service sheet's category browser (keys `category_*` /
+/// `service_*`) — present only while the sheet is open.
+Finder _serviceSheetRows() => find.byWidgetPredicate(
+      (w) {
+        final key = w.key;
+        if (key is! ValueKey<String>) return false;
+        return key.value.startsWith('category_') ||
+            key.value.startsWith('service_');
+      },
+    );
+
+/// Opens the post-job form's service sheet and selects the fabric's
+/// canonical service ([ManifestData.serviceId]) through the real category
+/// browser, so the submitted job stays eligible for the tradie persona.
+Future<void> _selectManifestService(
+  WidgetTester tester,
+  ManifestData manifest,
+) async {
+  var sheetOpen = false;
+  for (var attempt = 0; attempt < 3 && !sheetOpen; attempt++) {
+    Demo.require(
+      await Demo.tapKey(tester, 'service_dropdown'),
+      'service_dropdown not found on /jobs/new',
+    );
+    await pumpFor(tester, const Duration(seconds: 1));
+    sheetOpen = _serviceSheetRows().evaluate().isNotEmpty;
+    if (!sheetOpen) {
+      // Services may still be loading; give the catalog another beat.
+      await pumpFor(tester, const Duration(seconds: 2));
+      sheetOpen = _serviceSheetRows().evaluate().isNotEmpty;
+    }
+  }
+  Demo.require(sheetOpen, 'service sheet did not open from service_dropdown');
+
+  final serviceRow = find.byKey(Key('service_${manifest.serviceId}'));
+  if (serviceRow.evaluate().isEmpty) {
+    // Drill into the tradie's trade category; fall back to the first
+    // category row when the trade row is absent.
+    var category = find.byWidgetPredicate(
+      (w) =>
+          w is Semantics &&
+          w.properties.label?.startsWith(
+                'Category ${manifest.tradeType}',
+              ) ==
+              true,
+    );
+    if (category.evaluate().isEmpty) {
+      category = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key as ValueKey<String>).value.startsWith('category_'),
+      );
+    }
+    Demo.require(
+      category.evaluate().isNotEmpty,
+      'no category rows in the service sheet',
+    );
+    await tester.ensureVisible(category.first);
+    await tester.tap(category.first);
+    await pumpFor(tester, const Duration(milliseconds: 800));
+  }
+  Demo.require(
+    serviceRow.evaluate().isNotEmpty,
+    'service ${manifest.serviceId} row not found in the service sheet',
+  );
+  await tester.ensureVisible(serviceRow.first);
+  await tester.tap(serviceRow.first);
+  await pumpFor(tester, const Duration(seconds: 1));
+}
+
+/// Types the address query and taps a LINZ suggestion row. Returns whether a
+/// suggestion was confirmed (false when suggestions never appeared, e.g.
+/// `LINZ_API_KEY` missing).
+Future<bool> _pickJobAddress(WidgetTester tester) async {
+  final address = find.byKey(const Key('address_search_field'));
+  if (address.evaluate().isEmpty) return false;
+  await Demo.type(
+    tester,
+    address,
+    '1 Queen Street, Auckland Central, Auckland',
+  );
+
+  // The app debounces the query and LINZ answers asynchronously — poll for
+  // the suggestion rows instead of trusting a single fixed wait, and use the
+  // in-app retry button if the search errored. Suggestion rows carry the
+  // Semantics label 'Select <address>'; matching the typed street keeps the
+  // finder away from other 'Select …' controls on the screen.
+  final suggestion = find.byWidgetPredicate(
+    (w) =>
+        w is Semantics &&
+        (w.properties.label?.startsWith('Select 1 Queen Street') ?? false),
+  );
+  for (var attempt = 0; attempt < 10; attempt++) {
+    await pumpFor(tester, const Duration(seconds: 1));
+    if (suggestion.evaluate().isNotEmpty) {
+      await tester.ensureVisible(suggestion.first);
+      await tester.tap(suggestion.first);
+      await pumpFor(tester, const Duration(seconds: 1));
+      return true;
+    }
+    if (find.text('Retry address search').evaluate().isNotEmpty) {
+      await Demo.tapText(tester, 'Retry address search');
+    }
+  }
+  return false;
+}
+
+/// Submits `/jobs/new` via the native UI for either an hourly or project job.
+/// Returns the created job id, or `null` if LINZ address suggestions are
+/// unavailable (e.g. `LINZ_API_KEY` missing).
+Future<int?> postJobViaForm(
+  WidgetTester tester,
+  ManifestData manifest, {
+  required bool isProject,
+  required String title,
+  required String description,
+  int hours = 2,
+  String budgetMin = '1000',
+  String budgetMax = '1500',
+  String? urgency,
+}) async {
+  final homeowner = await homeownerToken(manifest);
+  final beforeJobs = await ApiHelper.getMyJobs(homeowner);
+  final beforeIds = beforeJobs.map((j) => j['id'] as int).toSet();
+
+  appRouter.go('/jobs/new');
+  await Demo.beat(tester);
+
+  Demo.require(
+    await Demo.tapKey(
+      tester,
+      isProject ? 'job_type_project' : 'job_type_hourly',
+    ),
+    'job type toggle not found on /jobs/new',
+  );
+  await Demo.type(tester, find.byKey(const Key('title_field')), title);
+  await Demo.type(
+    tester,
+    find.byKey(const Key('description_field')),
+    description,
+  );
+
+  if (isProject) {
+    await Demo.type(
+      tester,
+      find.byKey(const Key('budget_min_field')),
+      budgetMin,
+    );
+    await Demo.type(
+      tester,
+      find.byKey(const Key('budget_max_field')),
+      budgetMax,
+    );
+  } else {
+    final hoursField = find.byKey(const Key('hours_field'));
+    if (hoursField.evaluate().isNotEmpty) {
+      await Demo.type(tester, hoursField, '$hours');
+    }
+  }
+
+  await _selectManifestService(tester, manifest);
+
+  var addressPicked = await _pickJobAddress(tester);
+
+  if (!addressPicked) {
+    await Demo.gap(
+      'homeowner',
+      'LINZ_API_KEY missing or no address suggestions; skipped native post-job form',
+    );
+    return null;
+  }
+  Demo.require(
+    find.text('Address selected').evaluate().isNotEmpty,
+    'address suggestion tapped but the form did not confirm the address',
+  );
+
+  if (urgency != null) {
+    Demo.require(
+      await Demo.tapText(tester, urgency),
+      'urgency pill "$urgency" not found on /jobs/new',
+    );
+  }
+
+  // A disabled submit button silently swallows the tap, so assert it is
+  // enabled before pressing — otherwise the job never posts and the poll
+  // below fails with no clue why.
+  final submitButton = tester.widget<THButton>(
+    find.byKey(const Key('post_job_button')),
+  );
+  Demo.require(
+    submitButton.onPressed != null && !submitButton.loading,
+    'post_job_button is disabled — the form is still incomplete',
+  );
+
+  Demo.require(
+    await Demo.tapKey(tester, 'post_job_button'),
+    'post_job_button not tappable on /jobs/new',
+  );
+
+  int? createdId;
+  Demo.require(
+    await Demo.until(tester, () async {
+      final afterJobs = await ApiHelper.getMyJobs(homeowner);
+      for (final j in afterJobs) {
+        final id = j['id'] as int?;
+        if (id != null && !beforeIds.contains(id) && j['title'] == title) {
+          createdId = id;
+          return true;
+        }
+      }
+      return false;
+    }, timeout: const Duration(seconds: 20)),
+    'posted job "$title" did not appear in /api/jobs',
+  );
+  return createdId;
+}
+
 Future<int> postJobDirect(
   WidgetTester tester,
   ManifestData manifest, {
@@ -17,37 +235,24 @@ Future<int> postJobDirect(
   String description = 'Tap drips constantly and the washer looks worn out.',
   int hours = 2,
 }) async {
-  appRouter.go('/jobs/new');
-  await Demo.beat(tester);
-  await Demo.type(tester, find.byKey(const Key('title_field')), title);
-  await Demo.type(
+  final formJobId = await postJobViaForm(
     tester,
-    find.byKey(const Key('description_field')),
-    description,
-  );
-  final hoursField = find.byKey(const Key('hours_field'));
-  if (hoursField.evaluate().isNotEmpty) {
-    await Demo.type(tester, hoursField, '$hours');
-  }
-  final address = find.byKey(const Key('address_search_field'));
-  if (address.evaluate().isNotEmpty) {
-    await Demo.type(tester, address, '70 Symonds Street Auckland');
-    await pumpFor(tester, kNetworkSettle);
-    final candidate = find.text('70 Symonds Street, Grafton, Auckland');
-    if (candidate.evaluate().isNotEmpty) {
-      await tester.ensureVisible(candidate);
-      await tester.tap(candidate);
-      await Demo.beat(tester);
-    }
-  }
-
-  await Demo.note(
-    'homeowner',
-    'job created via API + direct request to the manifest tradie (same path as '
-        'the retired e2e-journey.py; the post-job form needs LINZ_API_KEY and quick match could '
-        'offer the job to a seeded tradie)',
+    manifest,
+    isProject: false,
+    title: title,
+    description: description,
+    hours: hours,
   );
   final homeowner = await homeownerToken(manifest);
+  if (formJobId != null) {
+    await requestManifestTradie(manifest, formJobId, homeowner);
+    return formJobId;
+  }
+
+  await Demo.fallback(
+    'homeowner',
+    'job created via API + direct request to the manifest tradie (post-job form did not complete)',
+  );
   final jobId = await ApiHelper.createJob(
     homeowner,
     title: title,
@@ -88,14 +293,17 @@ Future<void> directRequestTradie(
     timeout: const Duration(seconds: 20),
   );
   if (!offerArrived) {
-    await Demo.note(
+    await Demo.fallback(
       'homeowner',
       'direct request sent via API (request_this_tradie_button not tappable)',
     );
     await ApiHelper.requestTradie(jobId, tradieId, homeowner);
-    await Demo.until(
-      tester,
-      () async => await ApiHelper.getPendingOffer(jobId, tradie) != null,
+    Demo.require(
+      await Demo.until(
+        tester,
+        () async => await ApiHelper.getPendingOffer(jobId, tradie) != null,
+      ),
+      'pending offer did not arrive for job $jobId',
     );
   }
   appRouter.go('/jobs/$jobId/request');
@@ -117,10 +325,13 @@ Future<void> tradieReceiveAndAcceptOffer(
 ) async {
   final tradie = await tradieToken(manifest);
   Map<String, dynamic>? offer;
-  await Demo.until(tester, () async {
-    offer = await ApiHelper.getPendingOffer(jobId, tradie);
-    return offer != null;
-  }, timeout: const Duration(seconds: 120));
+  Demo.require(
+    await Demo.until(tester, () async {
+      offer = await ApiHelper.getPendingOffer(jobId, tradie);
+      return offer != null;
+    }, timeout: const Duration(seconds: 120)),
+    'pending offer did not arrive for tradie on job $jobId',
+  );
 
   appRouter.go('/tradie');
   await Demo.beat(tester, 2);
@@ -138,7 +349,7 @@ Future<void> tradieReceiveAndAcceptOffer(
     timeout: const Duration(seconds: 25),
   );
   if (!accepted && offer != null) {
-    await Demo.note(
+    await Demo.fallback(
       'tradie',
       'offer accepted via API (Accept button not tappable)',
     );
@@ -148,9 +359,12 @@ Future<void> tradieReceiveAndAcceptOffer(
       'Accepted',
       tradie,
     );
-    await Demo.until(
-      tester,
-      () async => await ApiHelper.getJobStatus(jobId, tradie) == 'Booked',
+    Demo.require(
+      await Demo.until(
+        tester,
+        () async => await ApiHelper.getJobStatus(jobId, tradie) == 'Booked',
+      ),
+      'job $jobId did not reach Booked after accept',
     );
   }
   await Demo.beat(tester, 0.75);
@@ -176,12 +390,15 @@ Future<void> tradieCheckIn(
 
   await Demo.step('tradie', 'Tradie: checks in — job moves to In Progress');
   if (!await Demo.tapKey(tester, 'check_in_button')) {
-    await Demo.note('tradie', 'checked in via API (button not found)');
+    await Demo.fallback('tradie', 'checked in via API (button not found)');
     await ApiHelper.checkIn(jobId, tradie);
   }
-  await Demo.until(
-    tester,
-    () async => await ApiHelper.getJobStatus(jobId, tradie) == 'InProgress',
+  Demo.require(
+    await Demo.until(
+      tester,
+      () async => await ApiHelper.getJobStatus(jobId, tradie) == 'InProgress',
+    ),
+    'job $jobId did not reach InProgress after check-in',
   );
   await Demo.beat(tester, 1.5);
 }
@@ -196,12 +413,12 @@ Future<void> tradieCheckOut(
   await Demo.beat(tester);
   await Demo.scrollScreen(tester, pixels: 350, scrollBack: false);
   if (!await Demo.tapKey(tester, 'check_out_button')) {
-    await Demo.note('tradie', 'checked out via API (button not found)');
+    await Demo.fallback('tradie', 'checked out via API (button not found)');
     await ApiHelper.checkOut(jobId, tradie);
   } else {
     await Demo.beat(tester);
     if (!await Demo.tapKey(tester, 'check_out_submit_button')) {
-      await Demo.note(
+      await Demo.fallback(
         'tradie',
         'checked out via API (complete page not shown)',
       );
@@ -214,15 +431,19 @@ Future<void> tradieCheckOut(
         await ApiHelper.getJobStatus(jobId, tradie) == 'AwaitingConfirmation',
   );
   if (!checkedOut) {
-    await Demo.note(
+    await Demo.fallback(
       'tradie',
       'checked out via API (job never reached AwaitingConfirmation)',
     );
     await ApiHelper.checkOut(jobId, tradie);
-    await Demo.until(
-      tester,
-      () async =>
-          await ApiHelper.getJobStatus(jobId, tradie) == 'AwaitingConfirmation',
+    Demo.require(
+      await Demo.until(
+        tester,
+        () async =>
+            await ApiHelper.getJobStatus(jobId, tradie) ==
+            'AwaitingConfirmation',
+      ),
+      'job $jobId did not reach AwaitingConfirmation after check-out',
     );
   }
   await Demo.tapText(tester, 'OK');
@@ -261,19 +482,22 @@ Future<int> postHourlyJobNativeAndMatch(
     await Demo.type(tester, hoursField, '$hours');
   }
 
-  var addressPicked = false;
-  final address = find.byKey(const Key('address_search_field'));
-  if (address.evaluate().isNotEmpty) {
-    await Demo.type(tester, address, '1 Queen Street, Auckland');
-    await pumpFor(tester, const Duration(seconds: 3));
-    final candidate = find.textContaining('1 Queen Street').last;
-    if (candidate.evaluate().isNotEmpty) {
-      await tester.ensureVisible(candidate);
-      await tester.tap(candidate);
-      await Demo.beat(tester);
-      addressPicked = true;
-    }
-  }
+  await _selectManifestService(tester, manifest);
+  await pumpFor(tester, const Duration(seconds: 1));
+
+  final addressPicked = await _pickJobAddress(tester);
+  Demo.require(
+    addressPicked || find.text('Address selected').evaluate().isNotEmpty,
+    'address suggestion tapped but the form did not confirm the address',
+  );
+
+  final submitButton = tester.widget<THButton>(
+    find.byKey(const Key('post_job_button')),
+  );
+  Demo.require(
+    submitButton.onPressed != null && !submitButton.loading,
+    'post_job_button is disabled — the form is still incomplete',
+  );
 
   int? createdId;
   if (addressPicked && await Demo.tapKey(tester, 'post_job_button')) {
@@ -292,7 +516,7 @@ Future<int> postHourlyJobNativeAndMatch(
 
   late final int jobId;
   if (createdId == null) {
-    await Demo.note(
+    await Demo.fallback(
       'homeowner',
       'job created via API fallback (LINZ_API_KEY missing or native submit did not complete)',
     );
@@ -315,17 +539,20 @@ Future<void> tradieDeclineOffer(
 }) async {
   final tradie = tradieTokenOverride ?? await tradieToken(manifest);
   Map<String, dynamic>? offer;
-  await Demo.until(tester, () async {
-    offer = await ApiHelper.getPendingOffer(jobId, tradie);
-    return offer != null;
-  }, timeout: const Duration(seconds: 60));
+  Demo.require(
+    await Demo.until(tester, () async {
+      offer = await ApiHelper.getPendingOffer(jobId, tradie);
+      return offer != null;
+    }, timeout: const Duration(seconds: 60)),
+    'pending offer did not arrive for tradie on job $jobId',
+  );
 
   appRouter.go('/tradie/requests/$jobId');
   await Demo.beat(tester, 2);
   await Demo.scrollScreen(tester, pixels: 350);
 
   if (!await Demo.tapText(tester, 'Decline')) {
-    await Demo.note(
+    await Demo.fallback(
       'tradie',
       'offer declined via API (Decline button not tappable)',
     );
@@ -394,7 +621,7 @@ Future<void> tradieSubmitQuote(
   submitted = submitted && landed;
 
   if (!submitted) {
-    await Demo.note(
+    await Demo.fallback(
       'tradie',
       'quote $amount submitted via API (quote sheet not tappable)',
     );
@@ -420,10 +647,13 @@ Future<void> homeownerAcceptQuote(
   await Demo.scrollScreen(tester, pixels: 350);
 
   List<Map<String, dynamic>> quotes = const [];
-  await Demo.until(tester, () async {
-    quotes = await ApiHelper.getQuotes(jobId, homeowner);
-    return quotes.isNotEmpty;
-  }, timeout: const Duration(seconds: 30));
+  Demo.require(
+    await Demo.until(tester, () async {
+      quotes = await ApiHelper.getQuotes(jobId, homeowner);
+      return quotes.isNotEmpty;
+    }, timeout: const Duration(seconds: 30)),
+    'quotes did not arrive for job $jobId',
+  );
   Map<String, dynamic>? winning;
   for (final q in quotes) {
     final amt = (q['amount'] as num?)?.toDouble();
@@ -447,11 +677,14 @@ Future<void> homeownerAcceptQuote(
     }
   }
   if (!accepted && winning != null) {
-    await Demo.note('homeowner', 'quote accepted via API');
+    await Demo.fallback('homeowner', 'quote accepted via API');
     await ApiHelper.acceptQuote(jobId, winning['id'] as int, homeowner);
-    await Demo.until(
-      tester,
-      () async => await ApiHelper.getJobStatus(jobId, homeowner) == 'Booked',
+    Demo.require(
+      await Demo.until(
+        tester,
+        () async => await ApiHelper.getJobStatus(jobId, homeowner) == 'Booked',
+      ),
+      'job $jobId did not reach Booked after accepting quote',
     );
   }
   appRouter.go('/jobs/$jobId/detail');
@@ -478,7 +711,7 @@ Future<void> tradieCancelBookedJob(
     await pumpFor(tester, kNetworkSettle);
   }
   if (!cancelled) {
-    await Demo.note('tradie', 'booked job cancelled via API');
+    await Demo.fallback('tradie', 'booked job cancelled via API');
     await ApiHelper.cancelJobWithReason(
       jobId,
       tradieTokenStr,
@@ -518,7 +751,7 @@ Future<void> homeownerCancelJob(
   }
   if (!cancelled ||
       await ApiHelper.getJobStatus(jobId, homeowner) != 'Cancelled') {
-    await Demo.note('homeowner', 'job cancelled via API');
+    await Demo.fallback('homeowner', 'job cancelled via API');
     await ApiHelper.cancelJobWithReason(
       jobId,
       homeowner,
@@ -526,9 +759,12 @@ Future<void> homeownerCancelJob(
       notes: 'Cancelled in E2E flow',
     );
   }
-  await Demo.until(
-    tester,
-    () async => await ApiHelper.getJobStatus(jobId, homeowner) == 'Cancelled',
+  Demo.require(
+    await Demo.until(
+      tester,
+      () async => await ApiHelper.getJobStatus(jobId, homeowner) == 'Cancelled',
+    ),
+    'job $jobId did not reach Cancelled',
   );
   await Demo.beat(tester);
 }

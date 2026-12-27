@@ -51,6 +51,7 @@ def write_report(show: Show, run_dir: Path, ok: bool, manifest_path: Path | None
     (run_dir / "timeline.json").write_text(json.dumps(
         {"ok": ok, "manifest": str(manifest_path) if manifest_path else None, "runId": run_id,
          "provisionedByDemo": provisioned, "demoJobs": jobs, "steps": show.steps, "notes": show.notes,
+         "gaps": show.gaps, "fallbacks": show.fallbacks,
          "nativeGaps": native_gaps or [], "runtimeSeconds": None if runtime_s is None else round(runtime_s, 1),
          "paymentSettings": payment_settings}, indent=2))
     lines = ["# e2e demo timeline", ""]
@@ -67,8 +68,12 @@ def write_report(show: Show, run_dir: Path, ok: bool, manifest_path: Path | None
     for s in show.steps:
         m, sec = divmod(int(s["t"]), 60)
         lines.append(f"| {m:02d}:{sec:02d} | {s['actor']} | {s['title']} |")
+    if show.fallbacks:
+        lines += ["", "## API fallbacks", ""] + [f"- [{n['actor']}] {n['message']}" for n in show.fallbacks]
+    if show.gaps:
+        lines += ["", "## Recorded gaps", ""] + [f"- [{n['actor']}] {n['message']}" for n in show.gaps]
     if show.notes:
-        lines += ["", "## API fallbacks", ""] + [f"- [{n['actor']}] {n['message']}" for n in show.notes]
+        lines += ["", "## Notes", ""] + [f"- [{n['actor']}] {n['message']}" for n in show.notes]
     if native_gaps:
         lines += ["", "## Native gaps", ""] + [f"- {g}" for g in native_gaps]
     (run_dir / "timeline.md").write_text("\n".join(lines) + "\n")

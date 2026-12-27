@@ -583,7 +583,27 @@ public class JobsController : ControllerBase
                 if (finalHours <= 0 || finalHours > 500)
                     return BadRequest(new { error = "finalHours must be between 0.25 and 500." });
 
-                var labour = JobMoney.ComputeLabourAmount(finalHours, job.HourlyRate);
+                var quote = job.AcceptedQuoteId.HasValue
+                    ? await _context.Quotes.FirstOrDefaultAsync(q => q.Id == job.AcceptedQuoteId.Value)
+                    : null;
+                if (job.AgreedPricingModel == QuotePricingModel.EstimateRange)
+                {
+                    var entered = request?.FinalLabourAmount;
+                    if (!entered.HasValue || entered.Value <= 0)
+                        return BadRequest(new { error = "finalLabourAmount is required for EstimateRange quotes." });
+                    if (quote?.MinAmount is decimal minAmt && entered.Value < minAmt)
+                        return BadRequest(new { error = $"finalLabourAmount must be at least {minAmt:0.00}." });
+                    if (quote?.MaxAmount is decimal maxAmt && entered.Value > maxAmt)
+                        return BadRequest(new { error = $"finalLabourAmount must be at most {maxAmt:0.00}. Use an adjustment for extras above the estimate." });
+                }
+
+                var labour = JobMoney.ResolveLabourAmount(
+                    job.AgreedPricingModel,
+                    finalHours,
+                    job.HourlyRate,
+                    agreedAmount: quote?.Amount ?? job.EstimatedTotal,
+                    cap: quote?.Cap ?? job.EstimatedTotal,
+                    enteredLabourAmount: request?.FinalLabourAmount);
                 var adjustmentsTotal = job.Adjustments
                     .Where(a => a.Status == AdjustmentStatus.Approved)
                     .Sum(a => a.Amount);

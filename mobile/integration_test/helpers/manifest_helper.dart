@@ -15,6 +15,8 @@ class ManifestData {
     required this.tradieEmail,
     required this.tradiePassword,
     required this.jobs,
+    this.serviceId = 1,
+    this.tradeType = 'Plumber',
     this.path,
   });
 
@@ -27,6 +29,14 @@ class ManifestData {
   final String tradieEmail;
   final String tradiePassword;
   final List<Map<String, dynamic>> jobs;
+
+  /// Canonical fabric service the tradie persona trades under — the
+  /// post-job form must submit a job under this service for the tradie to
+  /// stay eligible for the resulting offer/quote.
+  final int serviceId;
+
+  /// Category name backing [serviceId] (drill-down label in the service sheet).
+  final String tradeType;
 
   int? latestJobId(String scenario) {
     for (final job in jobs.reversed) {
@@ -88,6 +98,8 @@ class ManifestData {
       tradieEmail: tr?['email'] as String? ?? kTradieEmail,
       tradiePassword: tr?['password'] as String? ?? kTradiePassword,
       jobs: jobs,
+      serviceId: (json['serviceId'] as num?)?.toInt() ?? 1,
+      tradeType: json['tradeType'] as String? ?? 'Plumber',
       path: path,
     );
   }
