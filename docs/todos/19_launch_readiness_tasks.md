@@ -16,11 +16,12 @@
 Done when: QA §7a is recorded as passed and SPECS §15 matches it.
 - [ ] D1.1 Run `dotnet test`, apply all `P13…` migrations and run `flutter test`. SPECS §15 and MILESTONES 21e say parts were never run; if CI now covers them, update both notes.
   - 2026-12-27: at `95e426b`, `dotnet test` (771), `flutter analyze` and `flutter test` (779) pass. Open: apply the `P13` migrations on a real database.
+  - 2026-12-27: CI Pipeline run 274 (`c256ebd`) passed: backend tests, Dart format, `flutter analyze` and `flutter test`. CI does not apply migrations to a database.
 - [ ] D1.2 Run QA §7a. SPECS §15 says to keep `Payments.Mode = Platform` until it passes.
 - [ ] D1.3 Re-run the Platform tour on a stack left on `Direct` (task 15 E2.3).
 - [ ] D1.4 Live run with two simulators: Platform, Direct, Platform (task 15 E8.4).
 - [x] D1.5 Fix or rule out: `ResolveDisputeAsync` marks a Platform dispute resolved before a status change the transition table refuses (MILESTONES 21f).
-  - Ruled out by code review: the transition throws before `SaveChangesAsync`, so nothing is stored. Regression test added in `NotificationN2PathTests` (not yet run).
+  - Ruled out by code review: the transition throws before `SaveChangesAsync`, so nothing is stored. Regression test added in `NotificationN2PathTests` (passes in CI at `c256ebd`).
 
 ## Phase 2 — payment reminders
 - [ ] R2.1 Decide: build the 24 h and 72 h homeowner payment reminders, or drop them from the docs. Task 14 R3.9 says they are not built in either mode. The user manuals say they are sent.
@@ -40,7 +41,7 @@ Done when: the system does what the Privacy Policy says, or the policy says what
 
 ## Phase 4 — legal pages in the app
 - [x] A4.1 Bring `mobile/lib/ui/auth/terms_screen.dart` in line with web Terms v1.0, or open the web page. It is still marked DRAFT and has its own wording.
-  - The app screen now opens the web Terms and Privacy pages. Analyze and tests not yet run.
+  - The app screen now opens the web Terms and Privacy pages. Analyze and tests pass in CI at `c256ebd`.
 - [ ] A4.2 Check the live Privacy and Terms links. `appsettings.json` points to `tradiehunter.nz`, while deployment and support use `tradiehunter.com`, and `docker-compose.prod.yml` does not override it.
   - Default URLs now point to `https://tradiehunter.com/terms/` and `/privacy/`. Open: check they load on the deployed site and that no environment overrides them with `.nz`.
 
