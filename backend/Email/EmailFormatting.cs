@@ -159,7 +159,7 @@ public static class PlainTextComposer
         sb.AppendLine();
 
         var appName = string.IsNullOrWhiteSpace(brand.AppName) ? "TradieHunter" : brand.AppName;
-        var support = string.IsNullOrWhiteSpace(brand.SupportEmail) ? "support@tradiehunter.nz" : brand.SupportEmail;
+        var support = string.IsNullOrWhiteSpace(brand.SupportEmail) ? "support@tradiehunter.com" : brand.SupportEmail;
         var hours = string.IsNullOrWhiteSpace(brand.SupportHoursDisplay) ? "8am - 6pm NZT, Mon-Fri" : brand.SupportHoursDisplay;
         var address = string.IsNullOrWhiteSpace(brand.PostalAddress) ? "Auckland, New Zealand" : brand.PostalAddress;
 

@@ -401,6 +401,7 @@ builder.Services.AddScoped<FixoApi.Jobs.MatchingHoldExpiryJob>(); // 13b R3
 // P4-06: expires a job whose manual payment was never verified. Armed by
 // IJobStatusService whenever a job enters AwaitingPayment.
 builder.Services.AddScoped<FixoApi.Jobs.PaymentExpiryJob>();
+builder.Services.AddScoped<FixoApi.Jobs.PaymentReminderJob>();
 
 builder.Services.AddScoped<FixoApi.Jobs.PayoutBatchJob>();
 builder.Services.AddScoped<FixoApi.Jobs.RevealReviewsJob>();

@@ -28,7 +28,7 @@ Runbooks for email delivery and Firebase/Google sign-in. Secrets never go in the
 | `SandboxMode` | `true` | `false` |
 | `UseTemplates` | `true` | `true` after the client matrix passes |
 | `OtpOnly` | `false` | `true` for the soft trial — only `SendOtpAsync` and the staff sign-in code reach the relay; all other sends are logged and dropped (`OtpOnlyEmailSender`). User-facing comms are in-app + push. Flip to `false` to restore full email without a redeploy |
-| `MailDomain`, `BounceAddress` | `tradiehunter.nz`, `bounces@…` | authenticated domain; relay Return-Path |
+| `MailDomain`, `BounceAddress` | `tradiehunter.com`, `bounces@…` | authenticated domain; relay Return-Path |
 | `Brand:EmailLogoUrl` | `http://localhost:5000/email-assets/th-mark.png` (compose) | empty → `cid:th-mark` attachment. Dev uses the URL form because MailHog cannot parse the nested `multipart/related` that CID images require — its HTML preview only works without it |
 
 ### Going live (open items)
@@ -37,7 +37,7 @@ Runbooks for email delivery and Firebase/Google sign-in. Secrets never go in the
 3. ~~Host the header logo on the CDN~~ — no longer needed: the v2 header renders a text wordmark (Lexend, white + hero-gold accent). `Brand:EmailLogoUrl` is deprecated.
 4. Set `Brand:FrontendBaseUrl` once deep links resolve; supply the registered office in `Brand:PostalAddress`.
 5. Manual client matrix before the flip: Gmail (web/iOS/Android), Outlook 2016 + web, Apple Mail (light/dark), Yahoo.
-6. Confirm the sending domain (`tradiehunter.nz` vs `.co.nz` in older config samples).
+6. Confirm the sending domain (`tradiehunter.com` vs `.co.nz` in older config samples).
 
 ### Tests
 `dotnet test backend/FixoApi.Tests` runs renderer tests for all 8 templates, copy invariants (subjects, currency, NZT deadlines, text twin, preheaders) and golden snapshots under `Goldens/email/` (regenerate with the `UPDATE_` env var documented in the test). Metrics are in-memory counters (`IEmailMetrics`); expose them via a `/metrics` endpoint when infra adds one.

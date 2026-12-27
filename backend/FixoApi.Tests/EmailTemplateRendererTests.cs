@@ -47,7 +47,7 @@ public class EmailTemplateRendererTests
         Assert.DoesNotContain("<", rendered.Text);
         Assert.Contains(model.TextHeading.ToUpperInvariant(), rendered.Text);
         Assert.Contains("====", rendered.Text);
-        Assert.Contains("support@tradiehunter.nz", rendered.Text);
+        Assert.Contains("support@tradiehunter.com", rendered.Text);
     }
 
     [Fact]
@@ -91,9 +91,9 @@ public class EmailTemplateRendererTests
         Assert.Contains("456.00 NZD", rendered.Html);
         Assert.Contains("v:roundrect", rendered.Html);
         Assert.Contains("Open in admin", rendered.Html);
-        Assert.Contains("https://app.tradiehunter.nz/payments", rendered.Html);
+        Assert.Contains("https://app.tradiehunter.com/payments", rendered.Html);
 
-        Assert.Contains("https://app.tradiehunter.nz/payments", rendered.Text);
+        Assert.Contains("https://app.tradiehunter.com/payments", rendered.Text);
         Assert.Contains("Waiting", rendered.Text);
     }
 

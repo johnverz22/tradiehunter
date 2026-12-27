@@ -10,7 +10,7 @@
 - [ ] O0.2 Confirm the company name and registration (NZBN, registered office, postal address) and add them to both pages.
 - [ ] O0.3 Legal read of the "Need help?" wording (MILESTONES open item 21d).
 - [ ] O0.4 Security owner actions from task 17 (O0.1 to O0.3): rotate `JWT_SECRET` and any exposed OAuth secret, rotate or delete seeded accounts, revoke the pasted GitHub token.
-- [ ] O0.5 Legal review before enabling Project jobs in production (large-job contract rules, PRD §8). This applies in Direct mode too; park it only if Project jobs stay disabled.
+- [~] O0.5 Legal review before enabling Project jobs in production. Parked: owner decision 2026-12-27, Project jobs are on and the review is not required.
 
 ## Phase 1 — before turning on Direct mode
 Done when: QA §7a is recorded as passed and SPECS §15 matches it.
@@ -24,9 +24,10 @@ Done when: QA §7a is recorded as passed and SPECS §15 matches it.
   - Ruled out by code review: the transition throws before `SaveChangesAsync`, so nothing is stored. Regression test added in `NotificationN2PathTests` (passes in CI at `c256ebd`).
 
 ## Phase 2 — payment reminders
-- [ ] R2.1 Decide: build the 24 h and 72 h homeowner payment reminders, or drop them from the docs. Task 14 R3.9 says they are not built in either mode. The user manuals say they are sent.
-  - Owner decision. Admin and homeowner manuals now describe what the code does (no reminders). Terms §6 still says reminders are sent: the one sent when the window ends is the only one.
-- [ ] R2.2 Confirm the payment window. `WindowHours` is 2 in `appsettings.json`, so a homeowner can be flagged and blocked from posting soon after approving.
+- [x] R2.1 Homeowner payment reminders.
+  - Owner decision 2026-12-27: build. `PaymentReminderJob` sends at 24 h and 72 h after the deadline. Jobs already overdue at deploy get none. Not yet run.
+- [x] R2.2 Payment window.
+  - Owner decision 2026-12-27: `WindowHours` is 24.
 
 ## Phase 3 — data lifecycle (P11)
 Done when: the system does what the Privacy Policy says, or the policy says what is done by hand.
@@ -36,8 +37,8 @@ Done when: the system does what the Privacy Policy says, or the policy says what
   - Built as review only: a monthly staff alert and audit entry. Nothing is anonymised. Financial records are not purged at all.
 - [x] L3.3 Purge stale device push tokens and log every purge.
   - Tokens not refreshed for 270 days are purged; each real purge is logged and audited. Same switch as L3.1.
-- [ ] L3.4 Account closure and deletion: write the staff procedure for email requests (reply within 20 working days), then decide whether to build an admin action.
-  - Staff procedure written (`docs/OPERATIONS.md`, Account closure requests). Open: whether to build a delete/anonymise admin action.
+- [x] L3.4 Account closure and deletion: staff procedure for email requests (reply within 20 working days).
+  - Owner decision 2026-12-27: use the written procedure (`docs/OPERATIONS.md`); no admin action for now.
 
 ## Phase 4 — legal pages in the app
 - [x] A4.1 Bring `mobile/lib/ui/auth/terms_screen.dart` in line with web Terms v1.0, or open the web page. It is still marked DRAFT and has its own wording.
@@ -52,7 +53,7 @@ Done when: the system does what the Privacy Policy says, or the policy says what
 - [x] M5.4 Admin and homeowner manuals: an in-progress cancellation costs time worked **plus** the booking fee, capped at the estimate (Platform jobs).
 - [x] M5.5 Admin manual: list the Cancellation settings fields, and note that Staff and Superadmins can edit them.
 - [x] M5.6 Homeowner and admin manuals: correct the 24 h / 72 h reminder text to match R2.1 and R2.2.
-  - Matches current code (2 h window, no 24 h / 72 h reminders). Revisit if R2.1 or R2.2 changes it.
+  - Updated for R2.1 and R2.2: 24 h window, reminders 24 h and 72 h after it.
 - [x] M5.7 Replace the admin manual's "Notes on this manual" with the current status of Phases 0 and 3.
 
 ## Parked — PRD §8, not needed for the Direct payment trial
@@ -63,4 +64,4 @@ Revisit all of these **before ending the free period or switching to Platform mo
 - [~] K.4 Trust-account separation. Parked: there are no customer funds to separate.
 - [~] K.5 Per-country legal-entity review for white-label deployments. Parked: the trial is not a white-label deployment.
 
-Still open from PRD §8: lawyer review of Terms and Privacy (O0.1), data retention (Phase 3) and the Project jobs legal review (O0.5).
+Still open from PRD §8: lawyer review of Terms and Privacy (O0.1), data retention (Phase 3).

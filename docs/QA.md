@@ -74,7 +74,7 @@ Access and RBAC (Staff vs Superadmin) · dashboard (pending verifications equals
 - [ ] Rejected edges: `Requested→AwaitingPayment`, `PaymentReview→Booked`, `AwaitingConfirmation→Completed`, expiry of AwaitingPayment/PaymentReview.
 - [ ] Legacy v1 in-flight jobs finish on the old rules (verify → Booked, expiry → Expired, confirm → Completed).
 - [ ] Summary itemised; approve blocked (409) while an adjustment is Pending; "higher than estimate" banner exactly when above estimate + 15%; 48 h auto-approve only inside tolerance, otherwise escalates to staff.
-- [ ] Overdue: after 72 h reminders, `OverduePayment` flag, posting blocked, job stays payable (no cancellation).
+- [ ] Overdue: 24 h after approval the `OverduePayment` flag is set, posting is blocked and the job stays payable (no cancellation). Reminders follow 24 h and 72 h later and stop once a receipt is submitted.
 - [ ] Payout gross = `FinalAmount`; commission on labour only by default; toggling `CommissionAppliesTo` changes it.
 - [ ] Stepper and card copy ("$XX/hr · total confirmed on completion" / "est. $YYY", "date TBC"); admin queue row itemised with completion date; overdue view lists only past-due v2 jobs.
 

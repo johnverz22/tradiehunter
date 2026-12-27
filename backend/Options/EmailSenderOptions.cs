@@ -42,7 +42,7 @@ public class EmailSenderOptions
     public bool OtpOnly { get; set; } = false;
 
     /// <summary>Domain all From identities live on — one SPF/DKIM domain, no subdomain splitting in v1 (§4).</summary>
-    public string MailDomain { get; set; } = "tradiehunter.nz";
+    public string MailDomain { get; set; } = "tradiehunter.com";
 
     /// <summary>security@ — OTP + staff invites. No Reply-To (unmonitored replies would leak codes).</summary>
     public string? SecurityFromEmail { get; set; }
@@ -64,6 +64,6 @@ public class EmailSenderOptions
     private static string WithDefaultDomain(string? configured, string localPart)
     {
         if (!string.IsNullOrWhiteSpace(configured)) return configured;
-        return $"{localPart}@tradiehunter.nz";
+        return $"{localPart}@tradiehunter.com";
     }
 }

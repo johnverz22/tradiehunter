@@ -5,6 +5,7 @@ using FixoApi.Models;
 using FixoApi.Services;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -33,19 +34,22 @@ public class PaymentExpiryJob
     private readonly INotificationService _notifications;
     private readonly IBackgroundJobClient _hangfire;
     private readonly ILogger<PaymentExpiryJob> _logger;
+    private readonly PaymentOptions _options;
 
     public PaymentExpiryJob(
         FixoDbContext context,
         IJobStatusService jobStatus,
         INotificationService notifications,
         IBackgroundJobClient hangfire,
-        ILogger<PaymentExpiryJob> logger)
+        ILogger<PaymentExpiryJob> logger,
+        IOptions<PaymentOptions>? options = null)
     {
         _context       = context;
         _jobStatus     = jobStatus;
         _notifications = notifications;
         _hangfire      = hangfire;
         _logger        = logger;
+        _options       = options?.Value ?? new PaymentOptions();
     }
 
     /// <summary>
@@ -170,6 +174,8 @@ public class PaymentExpiryJob
         job.UpdatedAtUtc = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
+        ScheduleReminders(job);
+
         // P13 (R3.9): in Direct mode the tradie, who can escalate, is told instead of staff.
         if (job.PaymentMode == PaymentMode.Direct)
         {
@@ -198,6 +204,25 @@ public class PaymentExpiryJob
         _logger.LogInformation(
             "PaymentExpiryJob: overdue payment for job {JobId} — staff notified (amount={Amount}).",
             job.Id, overdueAmount);
+    }
+
+    private void ScheduleReminders(Job job)
+    {
+        if (job.PaymentDueAtUtc is not { } dueAt) return;
+
+        var jobId = job.Id;
+        foreach (var hours in new[] { _options.FirstReminderHours, _options.SecondReminderHours }.Where(h => h > 0).Distinct())
+        {
+            try
+            {
+                _hangfire.Schedule<PaymentReminderJob>(j => j.ExecuteAsync(jobId, dueAt, hours), dueAt.AddHours(hours));
+            }
+            catch (Exception ex)
+            {
+                // The overdue notices below must still go out.
+                _logger.LogError(ex, "Could not schedule a payment reminder for job {JobId}.", jobId);
+            }
+        }
     }
 
     /// <summary>

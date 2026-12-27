@@ -105,7 +105,7 @@ Resolved in these docs as noted; fix at source if the code disagrees.
 |---|---|
 | v1.7 spec header said "implementation not started", README said code-complete, tasks table said IN PROGRESS | Treated as code-complete, unverified (tasks README is the newest) |
 | v1.6 `tasks.md` header said "Draft — awaiting review" while all 26 rows were COMPLETE | Treated as complete |
-| Sending domain `tradiehunter.co.nz` (MVP v1.3 config sample, ToS URLs) vs `tradiehunter.nz` (email runbook) | Unresolved: confirm the registered domain and align `Brand`/`Locale`/`EmailSender` config |
+| Sending domain | Resolved 2026-12-27: `tradiehunter.com`. Dev seed logins stay `@tradiehunter.nz` |
 | .NET namespace written `Fixo.Api` and `FixoApi` | Written as `Fixo*` (project `FixoApi`) |
 | Design tokens: v1.6 docs use `DesignTokens`/`FixoTheme`; design bundle rules say `THColors`/`THType` | Both exist in code per the sprint notes; see [DESIGN.md](DESIGN.md#flutter-token-map) |
 | Firebase setup guide listed backend/mobile FCM steps as "to do" although push, device tokens and Google login ship | Setup guide trimmed to console steps and verification ([OPERATIONS.md](OPERATIONS.md)) |

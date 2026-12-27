@@ -125,6 +125,7 @@ public static class NotificationEvents
     public const string DirectReceiptAutoConfirmed = "direct_receipt_auto_confirmed";
     public const string DirectReceiptAboveCapStaff = "direct_receipt_above_cap_staff";
     public const string DirectPaymentOverdue = "direct_payment_overdue";
+    public const string PaymentOverdueReminder = "payment_overdue_reminder";
 
     // Direct payment mode fee statements (P13 F5.2 to F5.4): what the tradie owes TradieHunter.
     public const string FeeStatementIssued = "fee_statement_issued";
@@ -206,6 +207,7 @@ public static class NotificationPolicy
         Def(NotificationEvents.DirectReceiptRejected, Home, true, EmailPolicy.Fallback, "Direct payment: the tradie rejected your receipt, with the reason."),
         Def(NotificationEvents.DirectReceiptAutoConfirmed, Both, true, EmailPolicy.Fallback, "Direct payment: a receipt was auto-confirmed after the tradie did not respond."),
         Def(NotificationEvents.DirectPaymentOverdue, Both, true, EmailPolicy.Fallback, "Direct payment: the homeowner has not paid within the window."),
+        Def(NotificationEvents.PaymentOverdueReminder, Home, true, EmailPolicy.Fallback, "An overdue payment is still unpaid."),
         Def(NotificationEvents.FeeStatementIssued, Trade, true, EmailPolicy.Fallback, "Fee statement: this week's platform fees are ready to pay."),
         Def(NotificationEvents.FeeReceiptVerified, Trade, true, EmailPolicy.Fallback, "Fee statement: staff verified a fee payment."),
         Def(NotificationEvents.FeeReceiptRejected, Trade, true, EmailPolicy.Fallback, "Fee statement: staff rejected a fee receipt, with the reason."),

@@ -268,7 +268,7 @@ public sealed class AccountSuspendedModel : IEmailTextModel
     public required BrandOptions Brand { get; init; }
 
     private string AppName => string.IsNullOrWhiteSpace(Brand.AppName) ? "TradieHunter" : Brand.AppName;
-    private string SupportEmail => string.IsNullOrWhiteSpace(Brand.SupportEmail) ? "support@tradiehunter.nz" : Brand.SupportEmail;
+    private string SupportEmail => string.IsNullOrWhiteSpace(Brand.SupportEmail) ? "support@tradiehunter.com" : Brand.SupportEmail;
     private string SupportHours => string.IsNullOrWhiteSpace(Brand.SupportHoursDisplay) ? "8am - 6pm NZT, Mon-Fri" : Brand.SupportHoursDisplay;
 
     public string TextHeading => "Your account has been suspended";

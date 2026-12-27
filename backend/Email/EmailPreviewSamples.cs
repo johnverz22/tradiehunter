@@ -15,7 +15,7 @@ public static class EmailPreviewSamples
     public static BrandOptions SampleBrand { get; } = new()
     {
         AppName = "TradieHunter",
-        SupportEmail = "support@tradiehunter.nz",
+        SupportEmail = "support@tradiehunter.com",
         SupportHoursDisplay = "8am - 6pm NZT, Mon-Fri",
         FrontendBaseUrl = "", // CTAs omitted while no web app exists (Q1)
     };
@@ -24,9 +24,9 @@ public static class EmailPreviewSamples
     public static BrandOptions WithFrontend { get; } = new()
     {
         AppName = "TradieHunter",
-        SupportEmail = "support@tradiehunter.nz",
+        SupportEmail = "support@tradiehunter.com",
         SupportHoursDisplay = "8am - 6pm NZT, Mon-Fri",
-        FrontendBaseUrl = "https://app.tradiehunter.nz",
+        FrontendBaseUrl = "https://app.tradiehunter.com",
     };
 
     private static string? Link(BrandOptions brand, string path) =>

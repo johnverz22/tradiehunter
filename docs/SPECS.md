@@ -137,7 +137,7 @@ Net           = Gross − Commission
 - Bank details, account name and reference format come from `PaymentOptions`, never hard-coded. Missing or sentinel details show a "contact support" state, not a transferable placeholder. A unique reference code per job goes in the transfer reference.
 - One `Payment` row per job, reused across re-uploads; receipt SHA-256 is unique-indexed so one bank confirmation cannot back two payments.
 - **Staff queue:** shows expected amount beside the receipt and age since submission: amber over 15 min, red over 30 min, Hangfire escalation after 30 min (`PaymentSlaJob`).
-- **Overdue payment (v2):** `PaymentExpiryJob` no longer cancels. Reminders at 24 h and 72 h, then the homeowner gets an `OverduePayment` flag and staff are notified. A flagged homeowner cannot post or request jobs until the payment is verified.
+- **Overdue payment (v2):** `PaymentExpiryJob` no longer cancels. When the payment window (24 h after approval) ends, the homeowner is notified and gets an `OverduePayment` flag, and staff are notified. `PaymentReminderJob` reminds the homeowner 24 h and 72 h after the deadline while the job is still `AwaitingPayment`. A flagged homeowner cannot post or request jobs until the payment is verified.
 - **Payouts:** created when a job reaches `Completed` (v2: on verify). Weekly `PayoutBatchJob` (default Monday 02:00 UTC, `0 2 * * 1`) groups `Pending` payouts into a batch (`Scheduled`); admin transfers manually and marks each `Processed` with a reference; the tradie is pushed. Processing is disabled when bank details are missing. Financial records are never purged.
 - **Refunds (legacy and disputes):** admin queue `GET /api/admin/refunds/pending`, `POST /api/admin/refunds/{id}/process` (multipart proof); homeowner is pushed the amount and reference.
 - **Tradie earnings** (`GET /api/tradie/earnings`): server-computed decimals for the Pacific/Auckland Monday-start week: earned net, processed net, pending, failed. Gross bookings are never labelled as paid.
@@ -222,7 +222,7 @@ Quote vs estimate (estimate should land within 10–15%; a quote can't rise with
 | Section / key | Purpose |
 |---|---|
 | `Jwt:Secret` | Required; app fails fast if missing |
-| `PaymentOptions` | `AccountName`, `AccountNumber`, `ReferenceFormat`, `WindowHours` (v2 overdue window 72 h), `PaymentsContainer` |
+| `PaymentOptions` | `AccountName`, `AccountNumber`, `ReferenceFormat`, `WindowHours` (24), `FirstReminderHours` (24) and `SecondReminderHours` (72), both counted from the deadline, 0 = off, `PaymentsContainer` |
 | `PayoutOptions` | `CommissionPercent` (12.5), `PayoutDay`, `MinimumPayoutAmount`, `PayoutBatchCron`, `CommissionAppliesTo` |
 | `OfferTimeoutMinutes`, `AutoCompleteWindowHours` | Legacy offer and confirm windows (v2 adds urgency-aware offer expiry, 48 h auto-approve, 15% tolerance, contract threshold 30,000, quote window 72 h, adjustment expiry 48 h) |
 | `JobFlow:Version` | 1 or 2 for newly created jobs |
@@ -294,7 +294,7 @@ PlatformOwed = HomeownerFee + TradieFee                              // what the
 - **Duplicate receipts:** every upload path refuses a reused image with the same message.
 - **Staff resolving a disputed payment.** A dispute never changes the job's status, so a job in `AwaitingPayment` or `PaymentReview` would carry on once the dispute closed (auto-confirm would pick up an old receipt). Staff therefore choose a payment decision with the resolution: **Paid** (pending receipts confirmed, job `Completed`, fee charged; a note is required when receipts are short of the amount due), **NotPaid** (pending receipts rejected with the note, job back to `AwaitingPayment`, payment due again), or **CloseUnpaid** (pending receipts rejected, job `Cancelled`, no fee). `POST /api/admin/disputes/{jobId}/resolve` takes `paymentDecision` and refuses without it; the settlement and status change commit together before the dispute is marked resolved. For this the staff actor may move a Direct job `AwaitingPayment → Completed` and `AwaitingPayment` or `PaymentReview → Cancelled`; Platform jobs are unchanged.
 - **Resubmit:** the homeowner can submit a new receipt after a rejection. After two rejections on one job, the app offers "Escalate to staff" prominently; it is available at any time.
-- **Overdue homeowner:** the 24 h and 72 h reminders and the `OverduePayment` flag apply as in §6, but the notified party is the tradie (who may escalate), not staff.
+- **Overdue homeowner:** the `OverduePayment` flag and homeowner reminders apply as in §6, but the tradie (who may escalate) is told about the overdue payment instead of staff.
 - Every transition still goes through `IJobStatusService` (history + SignalR). Statuses, reason codes and the Platform path are untouched.
 
 ### Fee statements

@@ -8,7 +8,7 @@ import { fetchAppConfig, type BrandConfig } from '../../../services/adminApi';
  */
 export const FALLBACK_BRAND: BrandConfig = {
   appName: 'TradieHunter',
-  supportEmail: 'support@tradiehunter.nz',
+  supportEmail: 'support@tradiehunter.com',
   supportHoursDisplay: '8am – 6pm NZT, Mon–Fri',
 };
 

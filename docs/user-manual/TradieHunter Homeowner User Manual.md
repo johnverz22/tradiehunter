@@ -168,7 +168,7 @@ If your receipt is rejected, you'll see the reason and can upload a new one. Par
 
 **Free period:** you pay only the job total. After it ends, jobs posted from then show a **TradieHunter fee** (1% of labour by default) as a separate line, paid to your tradie with the job total.
 
-**Overdue payments:** if the job isn't paid within the payment window (2 hours after you approve, by default), you're notified and your account is flagged, so you **can't post new jobs** until the job is paid in full. A receipt waiting for your tradie to check doesn't count as late.
+**Overdue payments:** if the job isn't paid within the payment window (24 hours after you approve, by default), you're notified and your account is flagged, so you **can't post new jobs** until the job is paid in full. We remind you again 24 and 72 hours after that window ends if it is still unpaid. A receipt waiting for your tradie to check doesn't count as late.
 
 ### Approve and pay (Platform payment, only for jobs posted in that mode)
 
@@ -181,7 +181,7 @@ If your receipt is rejected, you'll see the reason and can upload a new one. Par
 
 If we can't verify the receipt, you'll see the reason and the job returns to *awaiting payment* so you can upload again. The same receipt file can't be used for two jobs.
 
-**Overdue payments:** if payment isn't verified within the payment window (2 hours after you approve, by default), you're notified and your account is flagged, so **you can't post new jobs until the payment is verified**. The job itself stays payable.
+**Overdue payments:** if payment isn't verified within the payment window (24 hours after you approve, by default), you're notified and your account is flagged, so **you can't post new jobs until the payment is verified**. The job itself stays payable. We remind you again 24 and 72 hours after that window ends if it is still unpaid.
 
 ## 9. Reviews
 

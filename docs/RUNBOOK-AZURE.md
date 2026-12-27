@@ -208,7 +208,7 @@ Caddy obtains and renews Let's Encrypt certificates once DNS resolves. It has th
 - **Deallocate when idle:** stopping the VM via portal deallocates compute billing (you still pay for the static IP + any disks). For a tester window, deallocating nights/weekends stretches the credit.
 - **Hangfire requires the VM on** — scheduled jobs (offer timeouts, payment expiry, reminders, receipt auto-confirm, weekly fee statements) don't run while the VM is off. That's fine for testing; remember it before demoing.
 - **One VM = single point of failure.** Acceptable for a pilot; move to Container Apps/App Service + Flexible Postgres later if it graduates.
-- **Domain mismatch:** repo config still uses `tradiehunter.nz` for emails/legal links. Reconcile `Brand`/`Locale`/`EmailSender` once live (docs-sync).
+- **Domain:** emails and legal links use `tradiehunter.com`. The seeded admin login default stays `admin@tradiehunter.nz`; set `ADMIN_SEED_EMAIL` before the first deploy to change it.
 - **Backups:** add a cron `pg_dump` to Blob storage or enable Azure Backup for the disk before real users.
 
 ## 10. Upgrade path (post-pilot)
