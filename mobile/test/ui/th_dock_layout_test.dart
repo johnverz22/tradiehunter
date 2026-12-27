@@ -141,7 +141,7 @@ void main() {
     },
   );
 
-  testWidgets('tradie dock keeps four equal slots and no Post job', (
+  testWidgets('tradie dock keeps five equal slots and no Post job', (
     tester,
   ) async {
     await _pump(tester, width: 393, role: THDockRole.tradie);
@@ -151,12 +151,13 @@ void main() {
         Key('dock_home'),
         Key('dock_jobs'),
         Key('dock_chat'),
+        Key('dock_notifications'),
         Key('dock_profile'),
       ])
         tester.getRect(find.byKey(k)),
     ];
     for (final r in rects) {
-      expect(r.width, closeTo(393 / 4, 0.01));
+      expect(r.width, closeTo(393 / 5, 0.01));
     }
     expect(tester.getRect(find.byType(THDock)).bottom, _height);
   });

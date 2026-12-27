@@ -83,7 +83,7 @@ Enter your **account name**, **account number**, business name, registration num
 
 ## 3. Moving around the app
 
-The bottom bar has **Home**, **Jobs**, **Chat** and **Profile**. The bell shows notifications and the earnings shortcut is on Home.
+The bottom bar has **Home**, **Jobs**, **Chat**, **Alerts** and **Profile**. **Alerts** shows your notifications, and the earnings shortcut is on Home.
 
 ### Home
 

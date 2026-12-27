@@ -126,6 +126,7 @@ void main() {
       '/jobs',
       '/messages',
       '/profile',
+      '/alerts',
       '/settings',
     ]);
     expect(

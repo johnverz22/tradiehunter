@@ -133,7 +133,7 @@ The **tradie lead** is a full screen, not a card. It shows the offer countdown, 
 
 | | Homeowner | Tradie |
 |---|---|---|
-| Dock | Home, Jobs, **Post job** (in-line, centre), Chat, Profile | Home, Jobs, Chat, Profile |
+| Dock | Home, Jobs, **Post job** (in-line, centre), Chat, Profile | Home, Jobs, Chat, Alerts, Profile |
 | Home hero | Approve final amount | Online switch and net this week |
 | Primary gold actions | Choose a tradie, Request, Approve, Upload receipt | Accept job, Check in, Send for approval |
 | Money shown | Total to pay, extras awaiting approval | Rate locked, commission, amount received |

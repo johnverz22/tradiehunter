@@ -41,7 +41,8 @@ enum THAvatarSize { sm, md, lg }
 
 enum THDockRole { homeowner, tradie }
 
-enum THDockTab { home, jobs, chat, profile }
+/// [notifications] is shown to tradies only.
+enum THDockTab { home, jobs, chat, notifications, profile }
 
 enum THTimelineState { done, cur, todo }
 
@@ -127,6 +128,7 @@ final Map<IconData, String> kThMockupGlyphs = {
   Icons.home_rounded: 'M3 11l9-8 9 8M5 10v10h14V10',
   Icons.work_rounded: 'M3 8h18v12H3zM9 8V5h6v3',
   Icons.chat_bubble_rounded: 'M4 5h16v11H9l-5 4z',
+  Icons.notifications_rounded: 'M6 17v-6a6 6 0 1 1 12 0v6l2 2H4zM10 21h4',
   Icons.person_rounded:
       'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
   Icons.water_drop_rounded: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',
@@ -2459,7 +2461,8 @@ class THDock extends StatelessWidget {
       ],
     );
 
-    Widget item(THDockTab t, IconData icon, String text) {
+    // [name] is the spoken name when the visible label is a shorter form.
+    Widget item(THDockTab t, IconData icon, String text, {String? name}) {
       final on = t == active;
       final count = badges[t] ?? 0;
       final badge = count > 0 ? (count > 99 ? '99+' : '$count') : null;
@@ -2468,6 +2471,10 @@ class THDock extends StatelessWidget {
         THDockTab.jobs => (const Key('dock_jobs'), 'dock_jobs'),
         THDockTab.chat => (const Key('dock_chat'), 'dock_chat'),
         THDockTab.profile => (const Key('dock_profile'), 'dock_profile'),
+        THDockTab.notifications => (
+          const Key('dock_notifications'),
+          'dock_notifications',
+        ),
       };
       final color = on ? c.textBrand : c.textSoft;
       return Expanded(
@@ -2475,7 +2482,11 @@ class THDock extends StatelessWidget {
           button: true,
           selected: on,
           identifier: dockId,
-          label: count > 0 ? '$text, $count unread' : text,
+          label: count > 0 ? '${name ?? text}, $count unread' : name ?? text,
+          excludeSemantics: name != null,
+          onTap: name == null || onSelected == null
+              ? null
+              : () => onSelected!(t),
           child: InkWell(
             key: dockKey,
             onTap: onSelected == null ? null : () => onSelected!(t),
@@ -2576,6 +2587,13 @@ class THDock extends StatelessWidget {
                     item(THDockTab.jobs, Icons.work_rounded, 'Jobs'),
                     if (role == THDockRole.homeowner) post,
                     item(THDockTab.chat, Icons.chat_bubble_rounded, 'Chat'),
+                    if (role == THDockRole.tradie)
+                      item(
+                        THDockTab.notifications,
+                        Icons.notifications_rounded,
+                        'Alerts',
+                        name: 'Notifications',
+                      ),
                     item(THDockTab.profile, Icons.person_rounded, 'Profile'),
                   ],
                 ),

@@ -420,6 +420,12 @@ final GoRouter appRouter = GoRouter(
           path: '/profile',
           builder: (context, state) => const ThProfileScreen(),
         ),
+        // Tradie Alerts tab: the inbox with the dock. '/notifications' stays
+        // outside the shell for pushes (homeowner bell, push taps, Profile).
+        GoRoute(
+          path: '/alerts',
+          builder: (context, state) => const ThNotificationsScreen(),
+        ),
         // 14-settings — inside shell so Profile tab stays active
         GoRoute(
           path: '/settings',

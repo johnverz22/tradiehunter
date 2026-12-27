@@ -309,9 +309,6 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
     final profile = profileState.profile;
     final online = profile?['online'] as bool? ?? false;
     final groups = TrHomeGroups.from(jobsState.jobs, DateTime.now());
-    final unreadNotifications = ref.watch(
-      notificationCenterProvider.select((c) => c.unreadCount),
-    );
 
     // The shell re-counts unread chat on navigation and new messages.
     ref.listen(chatUnreadProvider, (_, next) {
@@ -352,7 +349,6 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
                           earningsState: earningsState,
                           groups: groups,
                           online: online,
-                          unreadNotifications: unreadNotifications,
                         ),
                       ),
                     ),
@@ -377,7 +373,6 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
     required TradieEarningsState earningsState,
     required TrHomeGroups groups,
     required bool online,
-    required int unreadNotifications,
   }) {
     void openJob(Job j) => context.push('/tradie/jobs/${j.id}');
     final firstName = (profile?['firstName'] as String?)?.trim();
@@ -423,8 +418,6 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
           online: online,
           switchEnabled: !_availabilityLoading,
           onToggle: () => unawaited(_toggleAvailability(online)),
-          unreadCount: unreadNotifications,
-          onOpenNotifications: () => context.push('/notifications'),
         ),
         if (!online) const TrPausedBanner(),
         if (direct && feesData != null && feesData.frozen)
@@ -523,7 +516,7 @@ class _TradieHomeScreenState extends ConsumerState<TradieHomeScreen>
           isUnread: ref.read(notificationCenterProvider).isUnread,
           onOpenChat: (m) => unawaited(_pushAndRefresh('/chat/${m.jobId}')),
           onOpenMessages: () => context.go('/messages'),
-          onOpenNotifications: () => context.push('/notifications'),
+          onOpenNotifications: () => context.go('/alerts'),
         ),
         if (recentJobs != null)
           TrRecentJobsSection(

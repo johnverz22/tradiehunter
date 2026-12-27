@@ -15,7 +15,7 @@ import 'tr_job_card.dart';
 import 'tr_lead_card.dart';
 
 /// Top row, same shape as the homeowner home: greeting and first name on the
-/// left, then the availability button and the notification bell.
+/// left, then the availability button.
 class TrHomeHeader extends StatelessWidget {
   const TrHomeHeader({
     super.key,
@@ -23,8 +23,6 @@ class TrHomeHeader extends StatelessWidget {
     required this.online,
     required this.switchEnabled,
     required this.onToggle,
-    required this.onOpenNotifications,
-    this.unreadCount = 0,
   });
 
   /// Tradie first name. Omitted when unknown rather than replaced by a
@@ -33,10 +31,6 @@ class TrHomeHeader extends StatelessWidget {
   final bool online;
   final bool switchEnabled;
   final VoidCallback onToggle;
-  final VoidCallback onOpenNotifications;
-
-  /// Shows a dot on the bell while > 0.
-  final int unreadCount;
 
   @override
   Widget build(BuildContext context) {
@@ -66,15 +60,6 @@ class TrHomeHeader extends StatelessWidget {
           key: const Key('availability_button'),
           online: online,
           onPressed: switchEnabled ? onToggle : null,
-        ),
-        THIconButton(
-          icon: Icons.notifications_rounded,
-          kind: THButtonKind.secondary,
-          dot: unreadCount > 0,
-          semanticLabel: unreadCount > 0
-              ? 'Notifications, $unreadCount unread'
-              : 'Notifications',
-          onPressed: onOpenNotifications,
         ),
       ],
     );

@@ -19,6 +19,7 @@ import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import 'chat_unread_provider.dart';
+import 'notification_center.dart';
 import '../../viewmodels/profile_viewmodel.dart';
 import '../../viewmodels/theme_mode_viewmodel.dart';
 
@@ -59,6 +60,7 @@ class _ThShellState extends ConsumerState<ThShell> {
     if (location.startsWith('/profile') || location.startsWith('/settings')) {
       return THDockTab.profile;
     }
+    if (location.startsWith('/alerts')) return THDockTab.notifications;
     return THDockTab.home;
   }
 
@@ -67,6 +69,7 @@ class _ThShellState extends ConsumerState<ThShell> {
     THDockTab.jobs => context.go('/jobs'),
     THDockTab.chat => context.go('/messages'),
     THDockTab.profile => context.go('/profile'),
+    THDockTab.notifications => context.go('/alerts'),
   };
 
   @override
@@ -79,6 +82,9 @@ class _ThShellState extends ConsumerState<ThShell> {
     // role == 1 → Tradie. Any other value (including null while loading) →
     // Homeowner nav, matching v1 MainLayout and getRoleRoute's fallback.
     final isTradie = profileState.profile?['role'] == 1;
+    final alerts = isTradie
+        ? ref.watch(notificationCenterProvider.select((c) => c.unreadCount))
+        : 0;
     final useRail = width >= kThBreakpointLeftRail;
 
     // The shell rebuilds on every navigation — refresh the badge then, so
@@ -95,6 +101,7 @@ class _ThShellState extends ConsumerState<ThShell> {
               activeTab: _activeTab(location),
               isTradie: isTradie,
               unread: unread,
+              alerts: alerts,
               onSelected: (tab) => _go(tab, isTradie),
               onNewRequest: () => context.push('/jobs/new'),
             )
@@ -103,7 +110,7 @@ class _ThShellState extends ConsumerState<ThShell> {
           : THDock(
               role: isTradie ? THDockRole.tradie : THDockRole.homeowner,
               active: _activeTab(location),
-              badges: {THDockTab.chat: unread},
+              badges: {THDockTab.chat: unread, THDockTab.notifications: alerts},
               onSelected: (tab) => _go(tab, isTradie),
               onNewRequest: () => context.push('/jobs/new'),
             ),
@@ -157,6 +164,7 @@ class _ThNavRail extends StatelessWidget {
   final THDockTab activeTab;
   final bool isTradie;
   final int unread;
+  final int alerts;
   final ValueChanged<THDockTab> onSelected;
   final VoidCallback onNewRequest;
 
@@ -164,6 +172,7 @@ class _ThNavRail extends StatelessWidget {
     required this.activeTab,
     required this.isTradie,
     required this.unread,
+    required this.alerts,
     required this.onSelected,
     required this.onNewRequest,
   });
@@ -188,12 +197,18 @@ class _ThNavRail extends StatelessWidget {
               Divider(height: 1, color: c.line),
               const SizedBox(height: Space.s2),
             ],
-            // Navigation items — same four tabs as the dock.
-            for (final tab in THDockTab.values) ...[
+            // Navigation items — same tabs as the dock.
+            for (final tab in THDockTab.values.where(
+              (t) => isTradie || t != THDockTab.notifications,
+            )) ...[
               _RailItem(
                 tab: tab,
                 selected: tab == activeTab,
-                unread: tab == THDockTab.chat ? unread : 0,
+                unread: switch (tab) {
+                  THDockTab.chat => unread,
+                  THDockTab.notifications => alerts,
+                  _ => 0,
+                },
                 onTap: () => onSelected(tab),
               ),
               const SizedBox(height: Space.s1),
@@ -223,12 +238,14 @@ class _RailItem extends StatelessWidget {
     THDockTab.jobs: 'Jobs',
     THDockTab.chat: 'Chat',
     THDockTab.profile: 'Profile',
+    THDockTab.notifications: 'Alerts',
   };
   static const _icons = {
     THDockTab.home: Icons.home_rounded,
     THDockTab.jobs: Icons.work_rounded,
     THDockTab.chat: Icons.chat_bubble_rounded,
     THDockTab.profile: Icons.person_rounded,
+    THDockTab.notifications: Icons.notifications_rounded,
   };
 
   @override
