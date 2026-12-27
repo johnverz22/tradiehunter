@@ -6,6 +6,8 @@
 
 TradieHunter is a New Zealand marketplace that connects homeowners with tradies. Homeowners and tradies use the mobile app. **You use the admin web app**, which exists to keep the marketplace trustworthy: you vet tradies, verify payments, pay tradies out, resolve disputes and act on problem accounts.
 
+> **Current setting: Direct payment with the free period on.** Homeowners pay tradies directly and no fee is charged. You do not verify job payments or pay tradies out for these jobs. See section 15.1. The Payments, Payouts and Refunds sections (10 to 12) apply only to jobs posted in Platform mode.
+
 **Support hours:** 8am–6pm NZT. **Service targets:** verify a payment in under 30 minutes in business hours; resolve a dispute within 48 hours; review a tradie's documents within 24 hours.
 
 ### Staff vs Superadmin
@@ -55,7 +57,9 @@ The left sidebar (a slide-out drawer on phones) has these sections:
 | Disputes | Resolve disputes between homeowners and tradies |
 | Audit Logs | See who did what, with old and new values |
 | Services | Manage the service catalogue and its licence/insurance rules |
-| Settings | General, Quotes and Cancellation settings |
+| Fee statements | Direct mode: verify tradies' fee receipts |
+| Fee ledger | Direct mode: fees for each completed job, including waived ones |
+| Settings | General, Quotes, Cancellation, Payments and Verification settings |
 
 The **notification bell** in the top bar shows staff alerts (for example a payment waiting too long, a job nobody could take, or a payout held because bank details are unchecked). Every staff alert is also emailed to you.
 
@@ -203,6 +207,8 @@ If matching finds no eligible tradie, the job is **held open** (24 hours by defa
 
 ## 10. Payments — verifying receipts
 
+> Platform mode only. In Direct mode the tradie confirms the homeowner's receipt.
+
 Homeowners pay **after** approving the final amount, by bank transfer to the platform, then upload a receipt. Your job is to confirm the money actually arrived.
 
 1. Open **Payments**. Each row shows the age of the submission (amber over 15 minutes, red over 30).
@@ -214,6 +220,8 @@ Homeowners pay **after** approving the final amount, by bank transfer to the pla
 The system blocks the same receipt file being used twice (duplicate detection). **Overdue** (`/payments/overdue`) lists new-flow jobs past their payment date. Homeowners get reminders at 24 and 72 hours, then an overdue-payment flag which stops them posting new jobs until paid; the job itself stays payable.
 
 ## 11. Payouts — paying tradies
+
+> Platform mode only. Direct jobs create no payout and no commission.
 
 Each Monday (02:00 UTC) the system groups pending payouts into a **batch** (status Scheduled). Only tradies whose bank account name has been checked are included; others stay **Pending** and staff get an alert.
 
@@ -236,6 +244,8 @@ Example: 3.5 h at $80.00 = $280.00 labour, plus $120.00 approved materials = $40
 
 ## 12. Refunds
 
+> Platform mode only. In Direct mode the platform never holds the homeowner's money.
+
 The **Refund queue** shows amounts owed to homeowners — mainly after a dispute is resolved in the homeowner's favour once they have paid, and for older-flow jobs. Each row shows the suggested amount, any penalty, and the reason. You can edit the penalty and hours-worked amount. To process: transfer the money back, **upload proof**, and click **Process**. The homeowner is notified of the amount and reference. Under the new flow there are no refunds before completion, because nothing has been paid yet.
 
 ## 13. Disputes
@@ -247,6 +257,16 @@ Either party can open a dispute with a reason and evidence (photos, documents, t
 3. Add an **admin note**, confirm in the resolution dialog, and the job moves to Completed or Cancelled.
 
 Both users are notified and the decision is audited. There is no automated resolution — each dispute is a human decision. Aim to resolve within 48 hours.
+
+### Disputes about a direct payment
+
+Receipt problems stay between the homeowner and the tradie unless one of them escalates. While a Direct job is waiting for payment, choose a payment decision instead of a refund:
+
+| Decision | Result |
+| --- | --- |
+| **Payment received** | Pending receipts are confirmed and the job is Completed. Add a note if the receipts are short of the amount due |
+| **Not paid** | Pending receipts are rejected and payment is due again. A note is required |
+| **Close unpaid** | The job is cancelled with no fee |
 
 ## 14. Services
 
@@ -261,13 +281,34 @@ The **Services** page manages what homeowners can book. The catalogue has two le
 
 ## 15. Settings
 
-Settings has three tabs:
+Settings has five tabs:
 
+- **Payments** — payment mode, free period and fee settings (section 15.1). Staff and Superadmins can edit.
+- **Verification** — whether staff review tradies' documents, and related time limits.
 - **General** — currency code and symbol, timezone, phone format/country code, default match radius (km), and feature switches for Matching, Chat, Reviews and Scheduling. Click **Save changes**.
 - **Quotes** — how long an open project stays on the board and how long a quote stays valid (1–720 hours; defaults 72). Staff see this read-only; a Superadmin can save. New values apply to new jobs only.
 - **Cancellation** — the settings behind the cancellation fee homeowners pay for cancelling a booked or in-progress job.
 
 The cancellation rules in force by default: free within 30 minutes of booking and when cancelling more than 24 hours before a scheduled start; free for reasons such as tradie unavailable, tradie no-show, emergency or system failure; otherwise 10% of the estimate (minimum $20, maximum $100) for a booked job, or elapsed time billed in quarter-hours (minimum one hour) for a job in progress, capped at the estimate. The tradie receives 80% of the fee.
+
+### 15.1 Direct payment and the free period
+
+**To check or turn on:** Settings → **Payments** → set **Payment mode** to **Direct** → keep **Free period** on → **Save payment settings**. The change is audited.
+
+**What it means**
+
+- The homeowner pays the job price straight to the tradie's bank account. No TradieHunter fee is shown or charged.
+- The homeowner uploads a receipt and the **tradie** confirms or rejects it. Part payments are allowed.
+- A receipt the tradie ignores is confirmed automatically after 72 hours, up to NZ$500 per job. Above that it waits, and staff are alerted.
+- There are no cancellation fees, commission or payouts.
+- Completed jobs appear in the **Fee ledger** as waived, with no fee. No fee statements are issued.
+- A tradie with no bank account name and number gets no direct-payment work (`no_payment_details`).
+
+Changes apply only to jobs posted after saving. Menu items for the other mode are hidden unless they still hold open items.
+
+**Ending the free period:** fill in **Fee account name**, **Fee account number** and, if wanted, the reference format, then switch **Free period** off. Jobs posted during the free period stay free.
+
+**Once fees apply** (defaults): the homeowner pays 1% on top to the tradie, and the tradie owes that 1% plus their own 1%, both on labour only. Statements close on Monday and are due in 3 days. Open **Fee statements**, compare the receipt with your bank, then **Verify** with the amount actually received, or **Reject** with a reason. An overdue balance pauses the tradie's new work (`fees_overdue`) until it is paid.
 
 ## 16. Audit Logs
 

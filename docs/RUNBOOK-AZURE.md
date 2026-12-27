@@ -30,6 +30,8 @@ Deploys the .NET 10 API, React admin web app, PostgreSQL+PostGIS and Redis on a 
 - `appsettings.json` ships no passwords: set `ADMIN_SEED_PASSWORD` in `.env` for the first boot.
 - Take a nightly `pg_dump` off-box (cron → Blob storage) before real users.
 
+**Payments for this launch:** Direct payment mode with the free period on. The homeowner pays the tradie, and the platform collects no fee. It is a database setting, not an environment variable: turn it on after the first deploy (§5.1).
+
 ## Architecture
 
 ```
@@ -136,6 +138,40 @@ After the first boot, remove `ADMIN_SEED_PASSWORD` from `.env`.
 
 Moving a VM that ran the old `-f` layering: the `fixo-pgdata` and `fixo-redisdata` volumes are reused, so `POSTGRES_PASSWORD` must match the password the database was created with. Stop the old stack first (`docker compose down`, without `-v`).
 
+## 5.1 Turn on Direct payment with the free period
+
+Do this **after the first deploy and before anyone posts a job**. Each job keeps the payment mode, free-period flag and fee percentages that applied when it was posted.
+
+> SPECS §15 says to keep `Payments.Mode` on `Platform` until QA §7a passes. Confirm that check has passed before doing this on the live site.
+
+**Before you start**
+
+- Migrations are applied (§5). Direct mode needs the `P13…` migrations.
+- `JobFlow:Version` is `2`. This is the default in `appsettings.json`; do not override it. Otherwise saving fails with `409 flow_version_required`.
+- No `.env` or compose change is needed.
+
+**Steps**
+
+1. Sign in to `https://admin.tradiehunter.com` as Staff or Superadmin.
+2. Open **Settings → Payments**.
+3. Set **Payment mode** to **Direct (homeowner pays the tradie)**. The fee settings appear.
+4. Check that **Free period** is **on** (it is on by default).
+5. Leave the other values at their defaults unless the owner has decided otherwise: homeowner fee 1%, tradie fee 1%, statement closes Monday, 3 days to pay, auto-confirm after 72 hours.
+6. **Fee account name**, **number** and **reference format** can stay blank during the free period. Fill them in before ending it.
+7. Click **Save payment settings**.
+
+**Confirm it worked**
+
+- **Audit Logs** shows `settings.payments.update`.
+- `GET /api/config/payments` (signed in) returns mode `Direct` with the trial flag on.
+- The menu shows **Fee statements** and **Fee ledger**.
+
+**Tell tradies:** they must add their bank account name and number to their profile. Without both they get no direct-payment jobs.
+
+**Ending the free period later:** enter the real fee account details first, then switch **Free period** off and save. Only jobs posted afterwards are charged.
+
+**Rolling back:** set **Payment mode** to **Platform** and save. Jobs already posted stay Direct and finish that way. Before new Platform jobs reach payment, set real platform bank details.
+
 ## 6. Caddy and certificates
 
 Caddy obtains and renews Let's Encrypt certificates once DNS resolves. It has the fixed address `172.30.0.250`, which is the only proxy the API believes for client IP and scheme. If that subnet clashes with the host network, change it in both places in the compose file.
@@ -160,14 +196,17 @@ Caddy obtains and renews Let's Encrypt certificates once DNS resolves. It has th
 - [ ] `curl -I https://admin.tradiehunter.com` shows `content-security-policy`, `strict-transport-security` and `x-frame-options`
 - [ ] The browser console shows no CSP violations on photo, receipt and credential screens
 - [ ] A scan from outside shows only 22, 80, 443
-- [ ] Bank account details in the admin Settings page are real, not the `00-0000-0000000-00` placeholder
+- [ ] Settings → Payments shows **Direct** with **Free period** on (§5.1)
+- [ ] A test job runs end to end: tradie with bank details accepts, homeowner approves (no fee line), uploads a receipt, tradie confirms, job is **Completed**
+- [ ] The Fee ledger shows that job as waived with no fee, and no fee statement is created
+- [ ] Before using Platform mode: platform bank account details are real, not the `00-0000-0000000-00` placeholder
 - [ ] The last `pg_dump` restores
 
 ## 9. Cost control & caveats
 
 - **Credit expiry:** $100 / 12 months. Set an Azure **budget alert** (Cost Management → Budgets) at $80 so you're not surprised.
 - **Deallocate when idle:** stopping the VM via portal deallocates compute billing (you still pay for the static IP + any disks). For a tester window, deallocating nights/weekends stretches the credit.
-- **Hangfire requires the VM on** — scheduled jobs (offer timeouts, payment expiry, reminders) don't run while the VM is off. That's fine for testing; remember it before demoing.
+- **Hangfire requires the VM on** — scheduled jobs (offer timeouts, payment expiry, reminders, receipt auto-confirm, weekly fee statements) don't run while the VM is off. That's fine for testing; remember it before demoing.
 - **One VM = single point of failure.** Acceptable for a pilot; move to Container Apps/App Service + Flexible Postgres later if it graduates.
 - **Domain mismatch:** repo config still uses `tradiehunter.nz` for emails/legal links. Reconcile `Brand`/`Locale`/`EmailSender` once live (docs-sync).
 - **Backups:** add a cron `pg_dump` to Blob storage or enable Azure Backup for the disk before real users.

@@ -6,6 +6,8 @@
 
 TradieHunter sends you nearby jobs from homeowners, handles the payment, and builds your reputation through reviews. You set your own hourly rates, choose which jobs to accept, and are paid weekly by bank transfer after each job is approved and paid for.
 
+> **Now: homeowners pay you directly, and TradieHunter is in a free period.** You pay no fee or commission. Add your bank details or you won't get work. See section 7. Where this manual mentions staff verifying payments or weekly payouts, that applies only to Platform payment jobs.
+
 **How a job goes**
 
 1. A homeowner **requests you** (or you see a project on the **job board**).
@@ -37,7 +39,7 @@ You can't receive jobs until you are set up. The checklist lists what's missing:
 | **Hours** | Set the days and times you work using the time pickers (for example Mon–Fri 8:00–17:00). An end time before the start is refused |
 | **Trades and rates** | Tick each service you offer and enter your **hourly rate**. Services are grouped by trade. Pick a **headline trade** from the list |
 | **Credentials** | Declare your licence and insurance, or upload documents (see below) |
-| **Payout** | Enter your bank details so we can pay you |
+| **Payout** | Enter your bank details. With direct payment, homeowners pay into this account |
 | **Business profile** | Optional |
 
 Your progress is saved. If you lose signal, the app keeps what you typed and offers a retry. When nothing is missing the checklist shows **Go to home**. If you are not yet verified, your home shows a **"Not verified yet"** banner that takes you back to the checklist.
@@ -74,6 +76,8 @@ If a document is rejected you'll see the reason in standard wording (for example
 If our team warns you, you get an email and a notification. Open **Profile → Warnings** to read the reason. You can **dispute it once** before the date shown, with an explanation and up to 5 files (JPEG, PNG, HEIC or PDF, 10 MB each). Our team then upholds or withdraws it.
 
 ### Bank details for payouts
+
+With **direct payment**, your account name and number are required, and the assigned homeowner sees them once they approve the amount. Update them in **Profile → Personal details → Edit profile → Payment details**. The staff payout check below applies to Platform payment jobs.
 
 Enter your **account name**, **account number**, business name, registration number (up to 30 characters) and whether you're GST-registered. Staff check that the account name matches your identity. **Until that check is done, your payouts are held.** If you later change your bank details, the check is cleared and staff must confirm again. Your bank details are visible only to you.
 
@@ -167,6 +171,21 @@ The homeowner then reviews and approves. If they don't respond within **48 hours
 
 ## 7. Getting paid
 
+### Direct payment (current)
+
+1. After you check out, the homeowner approves the amount.
+2. They pay the job total into your bank account and upload a receipt.
+3. You get a notice. **Check your bank account first**, then open the job and tap **Confirm payment received** or **Reject receipt** (with a reason).
+4. The job is **Completed** once confirmed payments cover the total. Part payments are allowed.
+
+- If you do nothing for **72 hours**, a receipt is confirmed automatically, up to NZ$500 per job. So reject or escalate promptly if the money hasn't arrived.
+- If you can't agree with the homeowner, tap **Escalate to staff**.
+- **Free period:** you keep the full amount. No fee statements are issued for jobs posted during it.
+
+**After the free period**, new jobs carry a fee on labour only: 1% from the homeowner (paid to you with the job) and 1% from you. You pay both to TradieHunter from **Profile → Fees** on a weekly statement, due in 3 days by default, and upload a receipt for staff to check. An overdue statement pauses new offers, board jobs and quotes until it is paid. You can still finish current jobs.
+
+### Platform payment (only for jobs posted in that mode)
+
 ### How the money works
 
 The homeowner pays the **platform** by bank transfer **after** approving. Staff verify the receipt (target under 30 minutes in business hours). Then your payout is created as **Pending**, and every **Monday** payouts are grouped into a weekly batch. We pay you by bank transfer and mark it **Processed**; you get a notification.
@@ -206,7 +225,7 @@ We remind you **30 days** and **7 days** before a licence or insurance document 
 ## 11. Privacy and safety
 
 - You see only the suburb until a job is Booked. Don't ask for or share addresses off the app before then.
-- Keep communication and payment **in the app**. Platform payment protects you: your payout depends on verified payment.
+- Keep communication **in the app**. With direct payment, pay by bank transfer and record it with a receipt in the app.
 - Your identity, licence, bank details and receipts are stored privately and shown only to you and authorised staff.
 
 ## 12. Frequently asked questions

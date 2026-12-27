@@ -12,7 +12,9 @@ TradieHunter connects you with local, rated tradies in New Zealand — plumbers,
 2. Pick a tradie from a list showing their rating, hourly rate and badges (or let the app match you).
 3. The tradie accepts, and your job is **Booked**. Your exact address is shared and chat opens.
 4. The tradie does the work and records the hours.
-5. You check the itemised summary, **approve and pay** by bank transfer, then leave a review.
+5. You check the itemised summary, **approve**, pay your tradie by bank transfer, then leave a review.
+
+> **Now: you pay your tradie directly, and TradieHunter is in a free period.** No TradieHunter fee is added. See section 8.
 
 **You only pay after the work is done and you have approved the amount.** There are no deposits.
 
@@ -154,7 +156,21 @@ Example: 3.5 hours at $80.00 = $280.00, plus $120.00 approved materials = **$400
 
 If you disagree with the hours or amount, tap **Dispute** before approving (see section 10). If you do nothing for **48 hours**, the amount is approved automatically — but only when there are no pending extra costs and the total is within tolerance of the estimate; otherwise it's sent to our staff.
 
-### Approve and pay
+### Approve and pay (direct payment, current)
+
+1. Tap **Approve amount**.
+2. Open the payment screen to see **your tradie's** account name, number and the reference. Use that reference.
+3. Make the transfer in your banking app. If the tradie's account details are unavailable, do not transfer.
+4. Tap **Upload receipt**, enter the amount shown on your receipt and send it.
+5. Your **tradie** checks it. The job is **Completed** once confirmed payments cover the total. If the tradie does not respond within 72 hours, it is confirmed automatically, up to NZ$500 per job.
+
+If your receipt is rejected, you'll see the reason and can upload a new one. Part payments are allowed. If you can't agree, tap **Escalate to staff**.
+
+**Free period:** you pay only the job total. After it ends, jobs posted from then show a **TradieHunter fee** (1% of labour by default) as a separate line, paid to your tradie with the job total.
+
+**Overdue payments:** you'll get reminders, and your account can be flagged so you can't post new jobs until the job is paid in full.
+
+### Approve and pay (Platform payment, only for jobs posted in that mode)
 
 1. Tap **Approve & pay**.
 2. You'll see our **bank account details** (each can be copied) and a **unique reference code** for your job. Use that reference in your bank transfer so we can match it. If bank details aren't available the app tells you to contact support rather than showing a placeholder.
@@ -175,7 +191,7 @@ After completion, rate the tradie from 1 to 5 stars and add a comment if you lik
 
 ### Cancelling
 
-Tap **Cancel** on the job and choose a reason. The screen shows any fee **before** you confirm.
+Tap **Cancel** on the job and choose a reason. The screen shows any fee **before** you confirm. **Direct payment jobs have no cancellation fee**, so the table below applies to Platform payment jobs.
 
 | Situation | Fee |
 | --- | --- |
