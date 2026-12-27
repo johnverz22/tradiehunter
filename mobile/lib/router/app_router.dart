@@ -17,6 +17,7 @@ import '../ui/homeowner/ho_matching_screen.dart';
 import '../ui/homeowner/ho_direct_payment_screen.dart';
 import '../ui/homeowner/ho_payment_screen.dart';
 import '../services/secure_screen.dart';
+import '../ui/auth/terms_screen.dart';
 import '../ui/auth/splash_screen.dart';
 import '../ui/auth/onboarding_screen.dart';
 import '../ui/auth/sign_in_screen.dart';
@@ -103,6 +104,7 @@ final GoRouter appRouter = GoRouter(
     ),
     // 03-login
     GoRoute(path: '/auth', builder: (context, state) => const ThSignInScreen()),
+    GoRoute(path: '/terms', builder: (context, state) => const ThTermsScreen()),
     // 04-signup
     GoRoute(
       path: '/signup',

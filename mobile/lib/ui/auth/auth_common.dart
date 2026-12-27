@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../network/external_launcher.dart';
 import '../design/th_tokens.dart';
@@ -250,8 +251,8 @@ class ThRoleToggle extends StatelessWidget {
   }
 }
 
-/// Terms line. Links are only tappable when the backend supplies the URL
-/// (GET /api/config/locale); otherwise plain text — no invented destination.
+/// Terms line. Terms opens the bundled screen. Privacy Policy is tappable only
+/// when the backend supplies its URL (GET /api/config/locale).
 class ThTermsLine extends ConsumerWidget {
   const ThTermsLine({super.key});
 
@@ -264,11 +265,10 @@ class ThTermsLine extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.th;
     final config = ref.watch(localeConfigProvider).valueOrNull;
-    final terms = _url(config, 'termsOfServiceUrl');
     final privacy = _url(config, 'privacyPolicyUrl');
     final style = THType.meta.copyWith(color: c.textSoft);
 
-    Widget link(String label, String? url) => url == null
+    Widget link(String label, VoidCallback? onTap) => onTap == null
         ? Text(label, style: style)
         : TextButton(
             style: TextButton.styleFrom(
@@ -281,7 +281,7 @@ class ThTermsLine extends ConsumerWidget {
                 fontWeight: FW.semibold,
               ),
             ),
-            onPressed: () => ref.read(externalLauncherProvider).openWeb(url),
+            onPressed: onTap,
             child: Text(label),
           );
 
@@ -289,9 +289,14 @@ class ThTermsLine extends ConsumerWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text('By continuing you agree to our ', style: style),
-        link('Terms', terms),
+        link('Terms and Conditions', () => context.push('/terms')),
         Text(' and ', style: style),
-        link('Privacy Policy', privacy),
+        link(
+          'Privacy Policy',
+          privacy == null
+              ? null
+              : () => ref.read(externalLauncherProvider).openWeb(privacy),
+        ),
         Text('.', style: style),
       ],
     );

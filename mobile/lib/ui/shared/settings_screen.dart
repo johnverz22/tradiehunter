@@ -196,7 +196,7 @@ class _ThSettingsScreenState extends ConsumerState<ThSettingsScreen> {
                   tile(label: 'Help Center', onTap: () => _stub('Help center')),
                   tile(
                     label: 'Terms',
-                    onTap: () => _stub('Terms'),
+                    onTap: () => context.push('/terms'),
                     showDivider: false,
                   ),
                 ]),

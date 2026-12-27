@@ -235,6 +235,7 @@ class _ThSignInScreenState extends ConsumerState<ThSignInScreen> {
                     ThGoogleButton(
                       onPressed: authState.isLoading ? null : _googleLogin,
                     ),
+                    const Center(child: ThTermsLine()),
                     const SizedBox(height: Space.s3),
                     Wrap(
                       alignment: WrapAlignment.center,
