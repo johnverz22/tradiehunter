@@ -21,22 +21,50 @@ class ThAuthScroll extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
 
+  /// Sits at the bottom of the screen when the content is short, and scrolls
+  /// after the content when it is not (small screens, keyboard, large text).
+  final Widget? footer;
+
   const ThAuthScroll({
     super.key,
     required this.child,
+    this.footer,
     this.padding = const EdgeInsets.symmetric(horizontal: Sizes.gutter),
   });
 
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: padding,
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480), // one-off: v1 auth
-        child: AutofillGroup(child: child),
-      ),
+  static Widget _column(Widget child) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480), // one-off: v1 auth
+      child: child,
     ),
   );
+
+  @override
+  Widget build(BuildContext context) {
+    final body = _column(AutofillGroup(child: child));
+    if (footer == null) {
+      return SingleChildScrollView(padding: padding, child: body);
+    }
+    final vertical = padding.resolve(Directionality.of(context)).vertical;
+    return LayoutBuilder(
+      builder: (context, viewport) => SingleChildScrollView(
+        padding: padding,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: (viewport.maxHeight - vertical).clamp(
+              0.0,
+              double.infinity,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [body, _column(footer!)],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Inline error banner for auth state errors, wrapped in a liveRegion — the
@@ -281,6 +309,7 @@ class ThTermsLine extends ConsumerWidget {
           );
 
     return Wrap(
+      alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text('By continuing you agree to our ', style: style),

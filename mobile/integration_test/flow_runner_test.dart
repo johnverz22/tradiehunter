@@ -1455,8 +1455,12 @@ Future<void> _tradieDailyTradie(
 
   await Demo.step('tradie', 'Tradie: signs in -> /tradie dashboard');
   await signInAs(tester, manifest.tradieEmail, manifest.tradiePassword);
-  await pumpFor(tester, const Duration(seconds: 3));
-  expect(find.byKey(const Key('tradie_dashboard')), findsOneWidget);
+  final dashboardUp = await Demo.until(
+    tester,
+    () async => find.byKey(const Key('tradie_dashboard')).evaluate().isNotEmpty,
+    timeout: const Duration(seconds: 30),
+  );
+  expect(dashboardUp, isTrue, reason: 'tradie dashboard never appeared');
   expect(find.byKey(const Key('availability_button')), findsOneWidget);
   await Demo.beat(tester, 2);
 

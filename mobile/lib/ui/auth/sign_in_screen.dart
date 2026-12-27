@@ -116,6 +116,38 @@ class _ThSignInScreenState extends ConsumerState<ThSignInScreen> {
                 Sizes.gutter,
                 Space.s6,
               ),
+              footer: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.s2,
+                children: [
+                  const SizedBox(height: Space.s4),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: Space.s2,
+                    children: [
+                      Text(
+                        "Don't have an account?",
+                        style: THType.body.copyWith(color: context.th.textSoft),
+                      ),
+                      TextButton(
+                        onPressed: () => context.go('/signup'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(Sizes.tapMin, Sizes.tapMin),
+                        ),
+                        child: Text(
+                          'Create account',
+                          style: THType.button.copyWith(
+                            color: context.th.textBrand,
+                            fontWeight: FW.semibold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Center(child: ThTermsLine()),
+                ],
+              ),
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -234,34 +266,6 @@ class _ThSignInScreenState extends ConsumerState<ThSignInScreen> {
                     ),
                     ThGoogleButton(
                       onPressed: authState.isLoading ? null : _googleLogin,
-                    ),
-                    const Center(child: ThTermsLine()),
-                    const SizedBox(height: Space.s3),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: Space.s2,
-                      children: [
-                        Text(
-                          "Don't have an account?",
-                          style: THType.body.copyWith(
-                            color: context.th.textSoft,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => context.go('/signup'),
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(Sizes.tapMin, Sizes.tapMin),
-                          ),
-                          child: Text(
-                            'Create account',
-                            style: THType.button.copyWith(
-                              color: context.th.textBrand,
-                              fontWeight: FW.semibold,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ],
                 ),
