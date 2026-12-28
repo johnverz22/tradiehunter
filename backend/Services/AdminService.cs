@@ -928,6 +928,7 @@ public partial class AdminService : IAdminService
         return new AdminJobDetailDto
         {
             PaymentMode = job.PaymentMode.ToString(),
+            FlowVersion = job.FlowVersion,
             FeeWaived = isDirect ? job.FeeWaived : null,
             HomeownerFee = isDirect ? job.FeeHomeownerAmount : null,
             TradieFee = isDirect ? job.FeeTradieAmount : null,

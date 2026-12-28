@@ -114,45 +114,6 @@ HoStatusBadge thHomeStatusBadgeForJob(Job job) => job.hasQuoteActivity
     ? const HoStatusBadge('Quotes', THBadgeKind.ok)
     : thHomeStatusBadge(job.status);
 
-/// Segmented progress for a job card, or null when the status has no
-/// progress (cancelled / expired / disputed / unknown).
-class HoProgress {
-  const HoProgress({
-    required this.steps,
-    required this.done,
-    required this.current,
-  });
-  final int steps;
-  final int done;
-  final bool current;
-}
-
-HoProgress? thHomeProgress(Job job) {
-  const noProgress = {'Cancelled', 'Expired', 'Disputed'};
-  if (noProgress.contains(job.status)) return null;
-  if (job.usesV2Flow) {
-    // v1.7: Requested → Booked → In progress → Review & approve → Pay → Completed
-    const steps = 6;
-    final stage = job.stage.clamp(0, steps - 1);
-    return HoProgress(
-      steps: steps,
-      done: stage + 1,
-      current: stage + 1 < steps,
-    );
-  }
-  // Legacy flow: Requested → Booked → In progress → Done.
-  const steps = 4;
-  final stage = switch (job.status) {
-    'Requested' || 'Matching' || 'AwaitingPayment' || 'PaymentReview' => 0,
-    'Booked' => 1,
-    'InProgress' || 'AwaitingConfirmation' => 2,
-    'Completed' => 3,
-    _ => null,
-  };
-  if (stage == null) return null;
-  return HoProgress(steps: steps, done: stage + 1, current: stage + 1 < steps);
-}
-
 /// One-line subtitle under a job title, never inventing data.
 String thHomeJobSubtitle(Job job) {
   final tradie = job.matchedTradieName?.trim();

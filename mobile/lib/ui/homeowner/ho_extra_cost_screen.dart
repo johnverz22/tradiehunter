@@ -10,10 +10,10 @@ import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import '../feedback/th_notice.dart';
+import '../shared/job_progress.dart';
 import 'ho_booked_parts.dart';
 import 'ho_extra_cost_parts.dart';
 import 'ho_job_detail_providers.dart';
-import 'ho_home_mapper.dart';
 
 /// Shared InProgress detail. A pending adjustment is an optional section: the
 /// job remains useful to the homeowner while work continues without extras.
@@ -141,7 +141,7 @@ class _HoExtraCostScreenState extends ConsumerState<HoExtraCostScreen> {
               children: [
                 THCard(
                   children: [
-                    if (thHomeProgress(job) case final progress?)
+                    if (thJobProgress(job) case final progress?)
                       THProgress(
                         steps: progress.steps,
                         done: progress.done,

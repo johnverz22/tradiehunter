@@ -270,6 +270,9 @@ public class AdminJobDetailDto : AdminJobSummaryDto
     public List<AdminStatusHistoryDto> StatusHistory { get; set; } = new();
     public AdminCancellationFeeDto? CancellationFee { get; set; }
 
+    /// <summary>1 = legacy upfront payment, 2 = pay at completion. Picks the progress steps.</summary>
+    public int FlowVersion { get; set; }
+
     /// <summary>13b R2 follow-up: every offer made on the job, oldest first, with the saved match snapshot.</summary>
     public List<AdminJobOfferDto> Offers { get; set; } = new();
 

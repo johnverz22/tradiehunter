@@ -75,6 +75,7 @@ export const JobDetailPage: React.FC = () => {
           <JobProgressStepper
             status={job.status}
             statusHistory={job.statusHistory}
+            flowVersion={job.flowVersion}
           />
         </div>
       </section>

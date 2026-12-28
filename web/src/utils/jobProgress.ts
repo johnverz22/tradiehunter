@@ -1,15 +1,13 @@
 /**
  * jobProgress.ts
  *
- * Maps the backend JobStatus enum to the 4-step progress stepper shown on
- * the Job Detail page.  This file is the single source of truth for the
- * mapping, mirroring mobile/lib/views/widgets/compact_progress_bar.dart.
+ * Maps the backend JobStatus enum to the progress stepper on the Job Detail
+ * page. Mirrors mobile/lib/ui/shared/job_progress.dart: change them together.
  *
- * Steps (1-based):
- *   1 → Requested   (also covers AwaitingPayment, PaymentReview)
- *   2 → Booked
- *   3 → In progress (also covers AwaitingConfirmation)
- *   4 → Done        (Completed)
+ * Pay-at-completion jobs (flow version 2):
+ *   Requested → Booked → In progress → Review & approve → Pay → Completed
+ * Legacy upfront-payment jobs (flow version 1):
+ *   Requested → Booked → In progress → Done
  *
  * Terminal statuses (Cancelled, Expired, Disputed) derive their reached step
  * from the status history: the last non-terminal `toStatus` before the
@@ -35,7 +33,7 @@ export type StepState =
   | 'disputed';  // reached, but job is disputed here
 
 export interface JobProgressResult {
-  /** The 4 ordered steps. */
+  /** The ordered steps: 6 for flow version 2, 4 for version 1. */
   steps: StepInfo[];
   /** 0-based index of the step the job is currently at. */
   currentIndex: number;
@@ -55,24 +53,41 @@ export interface JobProgressResult {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const STEPS: StepInfo[] = [
-  { label: 'Requested',   index: 0 },
-  { label: 'Booked',      index: 1 },
-  { label: 'In progress', index: 2 },
-  { label: 'Done',        index: 3 },
-];
+const toSteps = (labels: string[]): StepInfo[] =>
+  labels.map((label, index) => ({ label, index }));
 
 const TERMINAL_STATUSES = new Set(['Cancelled', 'Expired', 'Disputed']);
 
-/** Maps each active backend status to a 0-based step index. */
-const ACTIVE_STEP: Record<string, number> = {
-  Requested:            0,
-  AwaitingPayment:      0,
-  PaymentReview:        0,
-  Booked:               1,
-  InProgress:           2,
-  AwaitingConfirmation: 2,
-  Completed:            3,
+interface Flow {
+  steps: StepInfo[];
+  /** Maps each active backend status to a 0-based step index. */
+  activeStep: Record<string, number>;
+}
+
+const FLOW_V1: Flow = {
+  steps: toSteps(['Requested', 'Booked', 'In progress', 'Done']),
+  activeStep: {
+    Requested:            0,
+    AwaitingPayment:      0,
+    PaymentReview:        0,
+    Booked:               1,
+    InProgress:           2,
+    AwaitingConfirmation: 2,
+    Completed:            3,
+  },
+};
+
+const FLOW_V2: Flow = {
+  steps: toSteps(['Requested', 'Booked', 'In progress', 'Review & approve', 'Pay', 'Completed']),
+  activeStep: {
+    Requested:            0,
+    Booked:               1,
+    InProgress:           2,
+    AwaitingConfirmation: 3,
+    AwaitingPayment:      4,
+    PaymentReview:        4,
+    Completed:            5,
+  },
 };
 
 /** Human sublabel for substatus stages (shown under the active dot). */
@@ -89,7 +104,7 @@ const SUBLABEL: Record<string, string> = {
  * terminal transition by scanning the status history for the last non-terminal
  * `toStatus`.
  */
-function reachedStepFromHistory(history: AdminStatusHistory[]): number {
+function reachedStepFromHistory(history: AdminStatusHistory[], activeStep: Flow['activeStep']): number {
   if (!history.length) return 0;
 
   const sorted = [...history].sort(
@@ -99,8 +114,8 @@ function reachedStepFromHistory(history: AdminStatusHistory[]): number {
   // Walk backwards to find the last non-terminal toStatus.
   for (let i = sorted.length - 1; i >= 0; i--) {
     const toStatus = sorted[i].toStatus;
-    if (!TERMINAL_STATUSES.has(toStatus) && ACTIVE_STEP[toStatus] !== undefined) {
-      return ACTIVE_STEP[toStatus];
+    if (!TERMINAL_STATUSES.has(toStatus) && activeStep[toStatus] !== undefined) {
+      return activeStep[toStatus];
     }
   }
 
@@ -112,18 +127,21 @@ function reachedStepFromHistory(history: AdminStatusHistory[]): number {
 export function getJobProgress(
   status: string,
   history: AdminStatusHistory[],
+  flowVersion = 2,
 ): JobProgressResult {
+  const { steps, activeStep } = flowVersion >= 2 ? FLOW_V2 : FLOW_V1;
+
   // --- Terminal statuses ---
   if (TERMINAL_STATUSES.has(status)) {
-    const reachedIndex = reachedStepFromHistory(history);
-    const stepLabel = STEPS[reachedIndex]?.label ?? 'Requested';
+    const reachedIndex = reachedStepFromHistory(history, activeStep);
+    const stepLabel = steps[reachedIndex]?.label ?? 'Requested';
     const terminalState: StepState =
       status === 'Cancelled' ? 'cancelled'
       : status === 'Expired'    ? 'expired'
       : 'disputed';
 
     return {
-      steps:        STEPS,
+      steps,
       currentIndex: reachedIndex,
       state:        terminalState,
       label:        status,                       // "Cancelled" / "Expired" / "Disputed"
@@ -133,24 +151,24 @@ export function getJobProgress(
   }
 
   // --- Active / normal statuses ---
-  if (ACTIVE_STEP[status] === undefined) {
+  if (activeStep[status] === undefined) {
     if (import.meta.env.DEV) {
       console.warn(`[jobProgress] Unknown JobStatus: "${status}" — falling back to step 1.`);
     }
   }
 
-  const idx = ACTIVE_STEP[status] ?? 0;
+  const idx = activeStep[status] ?? 0;
   const isCompleted = status === 'Completed';
-  const stepLabel = STEPS[idx]?.label ?? 'Requested';
+  const stepLabel = steps[idx]?.label ?? 'Requested';
 
   return {
-    steps:        STEPS,
+    steps,
     currentIndex: idx,
     state:        isCompleted ? 'done' : 'active',
     label:        stepLabel,
     sublabel:     SUBLABEL[status] ?? null,
     summary:      isCompleted
-      ? 'Step 4 of 4, Done'
-      : `Step ${idx + 1} of 4, ${SUBLABEL[status] ?? stepLabel}`,
+      ? `Step ${steps.length} of ${steps.length}, ${stepLabel}`
+      : `Step ${idx + 1} of ${steps.length}, ${SUBLABEL[status] ?? stepLabel}`,
   };
 }

@@ -9,6 +9,7 @@ import '../../network/external_launcher.dart';
 import '../../viewmodels/jobs_viewmodel.dart';
 import '../../viewmodels/locale_viewmodel.dart';
 import '../../viewmodels/theme_mode_viewmodel.dart';
+import '../shared/job_progress.dart';
 import '../shared/th_rating_sheet.dart';
 import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
@@ -54,7 +55,12 @@ class TrJobAwaitingConfirmationScreen extends ConsumerWidget {
         children: [
           THCard(
             children: [
-              const THProgress(steps: 5, done: 4, current: true),
+              if (thJobProgress(job) case final progress?)
+                THProgress(
+                  steps: progress.steps,
+                  done: progress.done,
+                  current: progress.current,
+                ),
               const SizedBox(height: Space.s3),
               const Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -221,7 +227,12 @@ class _TrJobCompletedScreenState extends ConsumerState<TrJobCompletedScreen> {
         children: [
           THCard(
             children: [
-              const THProgress(steps: 5, done: 5, current: true),
+              if (thJobProgress(job) case final progress?)
+                THProgress(
+                  steps: progress.steps,
+                  done: progress.done,
+                  current: progress.current,
+                ),
               const SizedBox(height: Space.s3),
               const Row(
                 crossAxisAlignment: CrossAxisAlignment.center,

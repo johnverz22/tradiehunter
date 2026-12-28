@@ -7,6 +7,7 @@ import '../../models/marketplace.dart';
 import '../../utils/money.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
+import '../shared/job_progress.dart';
 import 'tr_home_mapper.dart';
 
 class TrJobCard extends StatelessWidget {
@@ -31,7 +32,7 @@ class TrJobCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final overdue = _isOverdue;
     final badge = thTradieStatusBadge(job.status, isOverdue: overdue);
-    final progress = thTradieProgress(job);
+    final progress = thJobProgress(job);
     final subtitle = thTradieJobSubtitle(job);
     // The deprecated wire totalAmount is a non-nullable 0 when unpriced —
     // only a positive amount is real (never render $0.00 as a price).

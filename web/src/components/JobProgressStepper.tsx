@@ -1,8 +1,8 @@
 /**
  * JobProgressStepper
  *
- * 4-step stepper mirroring the mobile CompactProgressBar.
- * Steps: Requested → Booked → In progress → Done.
+ * Job lifecycle stepper with the same steps as the mobile progress bar
+ * (see utils/jobProgress.ts).
  *
  * Renders the design-system kit stepper (`.stepper`, COMPONENTS.md):
  * • Item states: `done` (check icon), `current`, `halt` (cross icon), and
@@ -25,13 +25,15 @@ import type { AdminStatusHistory } from '../services/adminApi';
 interface Props {
   status: string;
   statusHistory: AdminStatusHistory[];
+  flowVersion?: number;
 }
 
 export const JobProgressStepper: React.FC<Props> = ({
   status,
   statusHistory,
+  flowVersion,
 }) => {
-  const progress = getJobProgress(status, statusHistory);
+  const progress = getJobProgress(status, statusHistory, flowVersion);
   const { steps, currentIndex, state, summary } = progress;
   const isHalted = state === 'cancelled' || state === 'expired' || state === 'disputed';
 

@@ -8,6 +8,7 @@ import '../../models/marketplace.dart';
 import '../../utils/money.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
+import '../shared/job_progress.dart';
 import 'ho_home_mapper.dart';
 import 'ho_job_navigation.dart';
 
@@ -26,7 +27,7 @@ class HoJobCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badge = thHomeStatusBadgeForJob(job);
-    final progress = thHomeProgress(job);
+    final progress = thJobProgress(job);
     final subtitle = thHomeJobSubtitle(job);
     final amount = job.finalAmount ?? job.totalAmount ?? job.estimatedTotal;
     final canChat = thIsBookedJob(job.status) && job.matchedTradieId != null;

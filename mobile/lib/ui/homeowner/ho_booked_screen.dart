@@ -12,11 +12,11 @@ import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import '../feedback/th_notice.dart';
+import '../shared/job_progress.dart';
 import 'ho_booked_parts.dart';
 import 'ho_credential_check.dart';
 import 'ho_job_detail_providers.dart';
 import '../shared/th_dialog.dart';
-import 'ho_home_mapper.dart';
 
 class HoBookedScreen extends ConsumerStatefulWidget {
   const HoBookedScreen({
@@ -191,7 +191,7 @@ class _HoBookedScreenState extends ConsumerState<HoBookedScreen> {
           children: [
             THCard(
               children: [
-                if (thHomeProgress(job) case final progress?)
+                if (thJobProgress(job) case final progress?)
                   THProgress(
                     steps: progress.steps,
                     done: progress.done,

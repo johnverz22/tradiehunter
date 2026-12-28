@@ -465,6 +465,8 @@ export interface AdminJobDetail extends AdminJobSummary {
   photos: JobPhoto[];
   chatTranscript: AdminChatMessage[];
   statusHistory: AdminStatusHistory[];
+  /** 1 = legacy upfront payment, 2 = pay at completion. Absent from an older API. */
+  flowVersion?: number;
   cancellationFee?: AdminCancellationFee | null;
   /** Every offer made on the job, oldest first. Absent from an older API. */
   offers?: AdminJobOffer[];

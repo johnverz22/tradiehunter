@@ -182,21 +182,6 @@ TrStatusBadge thTradieStatusBadge(String status, {bool isOverdue = false}) {
   };
 }
 
-/// Progress mapping (0 to 3 of 4 stages: Requested -> Booked -> InProgress -> Completed).
-({int steps, int done, bool current})? thTradieProgress(Job job) {
-  const steps = 4;
-  final stage = switch (job.status) {
-    'Requested' => 0,
-    'Booked' => 1,
-    'InProgress' => 2,
-    'AwaitingConfirmation' => 2,
-    'Completed' => 3,
-    _ => null,
-  };
-  if (stage == null) return null;
-  return (steps: steps, done: stage + 1, current: stage + 1 < steps);
-}
-
 /// Subtitle for tradie job cards (e.g. "Plumbing · Tauranga · Today 1:30 pm").
 String thTradieJobSubtitle(Job job) {
   final parts = <String>[];

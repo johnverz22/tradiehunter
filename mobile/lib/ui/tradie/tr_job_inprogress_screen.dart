@@ -13,6 +13,7 @@ import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import '../feedback/th_notice.dart';
+import '../shared/job_progress.dart';
 import 'tr_complete_page.dart';
 import 'tr_extra_cost_page.dart';
 import 'tr_job_parts.dart';
@@ -234,7 +235,12 @@ class _TrJobInProgressScreenState extends ConsumerState<TrJobInProgressScreen> {
           // Step progress
           THCard(
             children: [
-              const THProgress(steps: 5, done: 3, current: true),
+              if (thJobProgress(job) case final progress?)
+                THProgress(
+                  steps: progress.steps,
+                  done: progress.done,
+                  current: progress.current,
+                ),
               const SizedBox(height: Space.s3),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,

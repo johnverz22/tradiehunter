@@ -14,6 +14,7 @@ import 'package:fixo/ui/design/th_widgets.dart';
 import 'package:fixo/ui/homeowner/ho_home_mapper.dart';
 import 'package:fixo/ui/homeowner/ho_home_screen.dart';
 import 'package:fixo/ui/homeowner/ho_job_navigation.dart';
+import 'package:fixo/ui/shared/job_progress.dart';
 import 'package:fixo/viewmodels/jobs_viewmodel.dart';
 import 'package:fixo/viewmodels/profile_viewmodel.dart';
 import 'package:fixo/ui/shared/notification_center.dart';
@@ -281,23 +282,33 @@ void main() {
   });
 
   group('progress and badges', () {
-    test('v1.7 flow has 6 steps, completed has none pending', () {
-      final p = thHomeProgress(_job('a', 'Booked'))!;
-      expect((p.steps, p.done, p.current), (6, 2, true));
-      final done = thHomeProgress(_job('b', 'Completed'))!;
+    test('v2 has 6 steps and highlights the current one', () {
+      const expected = {
+        'Requested': 0,
+        'Booked': 1,
+        'InProgress': 2,
+        'AwaitingConfirmation': 3,
+        'AwaitingPayment': 4,
+        'PaymentReview': 4,
+      };
+      for (final MapEntry(key: status, value: done) in expected.entries) {
+        final p = thJobProgress(_job('a', status))!;
+        expect((p.steps, p.done, p.current), (6, done, true), reason: status);
+      }
+      final done = thJobProgress(_job('b', 'Completed'))!;
       expect((done.steps, done.done, done.current), (6, 6, false));
     });
 
     test('legacy flow keeps the 4-step order', () {
-      final p = thHomeProgress(
+      final p = thJobProgress(
         _job('a', 'InProgress', flowVersion: Job.flowVersionLegacy),
       )!;
-      expect((p.steps, p.done), (4, 3));
+      expect((p.steps, p.done, p.current), (4, 2, true));
     });
 
     test('terminal states show no progress', () {
       for (final s in ['Cancelled', 'Expired', 'Disputed']) {
-        expect(thHomeProgress(_job('a', s)), isNull, reason: s);
+        expect(thJobProgress(_job('a', s)), isNull, reason: s);
       }
     });
 

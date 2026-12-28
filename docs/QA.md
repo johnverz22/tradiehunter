@@ -10,7 +10,7 @@ Manual release pass, organised by actor. Automated harnesses ([TESTING.md](TESTI
 - **Brand:** user-facing surfaces say **TradieHunter** ("Hunter" amber in the wordmark). `fixo` package and `Fixo*` namespaces are intentional, not bugs; the native bundle ID is `com.tradiehunter.app`.
 - **State-change triple (assert on every transition):** SignalR `JobStatusChanged` received · `JobStatusHistory` row with `ActorRole` (+ reason code) · correct new status. A missing leg is a bug even if the UI looks right.
 - **Commission** visible to tradies only. **Address privacy:** assigned tradie sees suburb/city only until `Booked`; any earlier leak is a `[BLOCKER]`.
-- **Homeowner UI shows 4 stages** (v2 stepper: Requested → Booked → In progress → Review & approve → Pay → Completed), a presentation of the 10 server states.
+- **Job progress** shows the same steps for homeowner, tradie and admin: 6 on flow v2 (Requested → Booked → In progress → Review & approve → Pay → Completed), 4 on flow v1. It is a presentation of the 10 server states (SPECS §10).
 
 ## 1. Environment and accounts
 
