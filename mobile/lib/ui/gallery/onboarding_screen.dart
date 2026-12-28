@@ -31,7 +31,11 @@ class OnboardingScreen extends StatelessWidget {
           THDots(count: 3, on: 0),
           const SizedBox(height: 20.0),
           THButton(label: 'Next', kind: THButtonKind.primary, onPressed: () {}),
-          THButton(label: 'Skip', kind: THButtonKind.ghost, onPressed: () {}),
+          THButton(
+            label: 'Skip',
+            kind: THButtonKind.secondary,
+            onPressed: () {},
+          ),
         ],
       ),
     );

@@ -81,6 +81,15 @@ Motion: 150 / 220 / 320 ms (`THDurations.fast/base/slow`). Use for toggles, dots
 
   > **Deviation from the original mockups (2026-12-27).** The first mockups drew a floating pill with a raised button. The bar is full-bleed and the Post job tile sits centred inside it, showing the brand mark (`THPostJobMark`) instead of the crosshair. Dock and category icons are the mockup outline glyphs (`THGlyph`).
 - **Sticky action bar** (glass): decline and accept pairs, or a single CTA. Always above the home indicator.
+- **Button placement** (reference: the tradie New request bar, `Decline` | `Accept Job`):
+
+  | Slot | Holds | Style |
+  |---|---|---|
+  | Left | Cancel, decline, back, withdraw, the alternative action | `secondary` |
+  | Right | The main action | `accent`; `primary` for non-committing actions such as Message; `danger` when confirming a destructive step |
+  | Stacked (dialogs, sheets) | Main action on top, the other below | Lower button `secondary`, never `ghost` |
+
+  Side-by-side buttons are equal width. At text scale 1.3 and above `THStickyBar` stacks left over right.
 - **Progress segments** (`prog`): five segments for the job lifecycle (Posted, Requested, Booked, In progress, Complete). Green done, gold current.
 - **Timeline** (`timeline`): vertical, for what-happens-next and job history.
 

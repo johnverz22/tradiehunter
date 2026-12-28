@@ -229,7 +229,7 @@ class _ThScheduleSheetState extends ConsumerState<ThScheduleSheet> {
                       ),
                       THButton(
                         label: 'Cancel',
-                        kind: THButtonKind.ghost,
+                        kind: THButtonKind.secondary,
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],

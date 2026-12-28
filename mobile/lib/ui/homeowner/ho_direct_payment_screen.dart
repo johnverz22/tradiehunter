@@ -188,12 +188,13 @@ class _HoDirectPaymentScreenState extends ConsumerState<HoDirectPaymentScreen>
     );
     return THStickyBar(
       children: [
+        // Secondary on the left, the gold action on the right.
         if (escalateFirst) ...[
+          if (canUpload) upload,
           escalate,
-          if (canUpload) upload,
         ] else ...[
-          if (canUpload) upload,
           if (canEscalate) escalate,
+          if (canUpload) upload,
         ],
       ],
     );

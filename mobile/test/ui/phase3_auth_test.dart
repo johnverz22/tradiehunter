@@ -548,10 +548,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    // No header wordmark; Skip is a ghost button under Next.
+    // No header wordmark; Skip is a secondary button under Next.
     expect(find.byType(THWordmark), findsNothing);
     final skip = tester.widget<THButton>(find.widgetWithText(THButton, 'Skip'));
-    expect(skip.kind, THButtonKind.ghost);
+    expect(skip.kind, THButtonKind.secondary);
     expect(
       tester.getTopLeft(find.text('Skip')).dy,
       greaterThan(tester.getTopLeft(find.text('Next')).dy),

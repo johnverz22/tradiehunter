@@ -14,11 +14,15 @@
 
 ## Phase 1 — before turning on Direct mode
 Done when: QA §7a is recorded as passed and SPECS §15 matches it.
-- [ ] D1.1 Run `dotnet test`, apply all `P13…` migrations and run `flutter test`. SPECS §15 and MILESTONES 21e say parts were never run; if CI now covers them, update both notes.
+- [x] D1.1 Run `dotnet test`, apply all `P13…` migrations and run `flutter test`. SPECS §15 and MILESTONES 21e say parts were never run; if CI now covers them, update both notes.
   - 2026-12-27: at `95e426b`, `dotnet test` (771), `flutter analyze` and `flutter test` (779) pass. Open: apply the `P13` migrations on a real database.
   - 2026-12-27: CI Pipeline run 274 (`c256ebd`) passed: backend tests, Dart format, `flutter analyze` and `flutter test`. CI does not apply migrations to a database.
-- [ ] D1.2 Run QA §7a. SPECS §15 says to keep `Payments.Mode = Platform` until it passes.
-- [ ] D1.3 Re-run the Platform tour on a stack left on `Direct` (task 15 E2.3).
+  - 2026-12-28: `make migrate` on the local dev database — all `P13*`/`P14*` migrations already applied; `direct_payment_receipts`, `fee_ledger_entries`, `fee_statements`, `fee_statement_receipts` exist. Production has no automatic step: the API never runs `Database.Migrate()`; migrations go through the one-off `migrate` compose service (`docker compose -f docker-compose.prod.yml run --rm --build migrate`), RUNBOOK-AZURE §5.
+- [x] D1.2 Run QA §7a. SPECS §15 says to keep `Payments.Mode = Platform` until it passes.
+  - 2026-12-27: the 5 Direct flows (`direct_payment_happy`, `direct_payment_part_and_reject`, `direct_payment_waived`, `direct_mode_stamping`, `admin_direct_ops`) passed in 909 s with `Payments.Mode = Platform` at start (run `20261227-171549`).
+  - 2026-12-28: full Direct block (all 8 flows incl. opt-ins) passed 8/8 in 1077 s, run `tour1228104502`; mode restored to `Platform` afterwards. Found and fixed a real bug: `AdminFeeStatementsController` returned 401 to cookie-authenticated staff on statement detail/verify/reject (`sub` claim missing under `AdminCookie`).
+- [x] D1.3 Re-run the Platform tour on a stack left on `Direct` (task 15 E2.3).
+  - 2026-12-27/28: every Platform-tour flow passed on a Direct-left stack across two segmented runs — `tour1227200041` (12 flows through `admin_ops`) and `tour1227204522` (remaining 7: `direct_fee_statement`, `direct_fee_freeze`, `direct_mode_stamping`, `admin_direct_ops`, `credential_confirm`, `credential_reject`, `warning_dispute`). Flow/scene fixes along the way: tradie dashboard poll, `profile_earnings_row` Direct-mode rule, fees-screen `Statements` heading.
 - [ ] D1.4 Live run with two simulators: Platform, Direct, Platform (task 15 E8.4).
 - [x] D1.5 Fix or rule out: `ResolveDisputeAsync` marks a Platform dispute resolved before a status change the transition table refuses (MILESTONES 21f).
   - Ruled out by code review: the transition throws before `SaveChangesAsync`, so nothing is stored. Regression test added in `NotificationN2PathTests` (passes in CI at `c256ebd`).

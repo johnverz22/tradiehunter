@@ -15,6 +15,23 @@ class HoJobBookedScreen extends StatelessWidget {
     return THScaffold(
       appBar: THAppBar(title: 'Leaking kitchen tap', subtitle: 'Booked'),
       dock: THDock(role: THDockRole.homeowner, active: THDockTab.jobs),
+      stickyBar: THStickyBar(children: [
+        Expanded(
+          child: THButton(
+          label: 'Cancel job',
+          kind: THButtonKind.secondary,
+          onPressed: () {},
+        ),
+        ),
+        Expanded(
+          child: THButton(
+          label: 'Message Aroha',
+          kind: THButtonKind.primary,
+          icon: Icons.chat_bubble_rounded,
+          onPressed: () {},
+        ),
+        ),
+      ]),
       scrollable: true,
       body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -77,17 +94,6 @@ class HoJobBookedScreen extends StatelessWidget {
             children: [
               THTimeline(items: [THTimelineItem('Request accepted', state: THTimelineState.done, subtitle: 'Aroha Plumbing · yesterday 4:12 pm'), THTimelineItem('Booked', state: THTimelineState.cur, subtitle: 'Tue 10:00 am'), THTimelineItem('Check-in on site', state: THTimelineState.todo), THTimelineItem('Work complete and hours entered', state: THTimelineState.todo), THTimelineItem('Approve final amount and pay', state: THTimelineState.todo)]),
             ],
-          ),
-          THButton(
-            label: 'Message Aroha',
-            kind: THButtonKind.primary,
-            icon: Icons.chat_bubble_rounded,
-            onPressed: () {},
-          ),
-          THButton(
-            label: 'Cancel job',
-            kind: THButtonKind.ghost,
-            onPressed: () {},
           ),
           ],
         ),

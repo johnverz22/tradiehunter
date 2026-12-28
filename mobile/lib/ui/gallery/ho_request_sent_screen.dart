@@ -17,10 +17,11 @@ class HoRequestSentScreen extends StatelessWidget {
       stickyBar: THStickyBar(
         children: [
           THButton(
-            label: 'Cancel request',
+            label: 'Withdraw request',
             kind: THButtonKind.secondary,
             onPressed: () {},
           ),
+          const THButton(label: 'Pick someone else', kind: THButtonKind.accent),
         ],
       ),
       scrollable: true,

@@ -162,18 +162,24 @@ class _HoCredentialCheckScreenState
       children: [
         if (_rejecting) ...[
           THButton(
+            label: 'Back',
+            kind: THButtonKind.secondary,
+            onPressed: _busy ? null : () => setState(() => _rejecting = false),
+          ),
+          THButton(
             key: const Key('credential_reject_submit'),
             label: 'Reject and cancel job',
             kind: THButtonKind.danger,
             loading: _busy,
             onPressed: _busy ? null : () => _respond(confirm: false),
           ),
-          THButton(
-            label: 'Back',
-            kind: THButtonKind.ghost,
-            onPressed: _busy ? null : () => setState(() => _rejecting = false),
-          ),
         ] else ...[
+          THButton(
+            key: const Key('credential_reject_start'),
+            label: 'Something’s wrong',
+            kind: THButtonKind.secondary,
+            onPressed: _busy ? null : () => setState(() => _rejecting = true),
+          ),
           if (!check.isConfirmed)
             THButton(
               key: const Key('credential_confirm'),
@@ -183,12 +189,6 @@ class _HoCredentialCheckScreenState
                   ? null
                   : () => _respond(confirm: true),
             ),
-          THButton(
-            key: const Key('credential_reject_start'),
-            label: 'Something’s wrong',
-            kind: THButtonKind.ghost,
-            onPressed: _busy ? null : () => setState(() => _rejecting = true),
-          ),
         ],
       ],
     );

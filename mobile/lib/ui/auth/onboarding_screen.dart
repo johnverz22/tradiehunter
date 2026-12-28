@@ -4,7 +4,7 @@
 // slides and assets (copy aligned to the mockup, S-03), same PageView flow,
 // same Semantics contract ('Step N of 3' on the indicator), same navigation
 // (Skip / last page → /auth). Layout follows the mockup: no header, with the
-// dots, Next and a ghost Skip stacked at the foot. Photographic slides sit
+// dots, Next and a secondary Skip stacked at the foot. Photographic slides sit
 // in a Radii.hero-rounded card with BoxFit.cover; the static background is
 // reduce-motion-safe by construction.
 import 'package:flutter/material.dart';
@@ -181,7 +181,7 @@ class _ThOnboardingScreenState extends ConsumerState<ThOnboardingScreen> {
                         THButton(
                           key: const Key('skip_button'),
                           label: 'Skip',
-                          kind: THButtonKind.ghost,
+                          kind: THButtonKind.secondary,
                           onPressed: () => context.go('/auth'),
                         ),
                       ],

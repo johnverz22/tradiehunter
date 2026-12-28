@@ -33,7 +33,7 @@ class OnboardingScreen extends StatelessWidget {
           ),
           THButton(
             label: 'Skip',
-            kind: THButtonKind.ghost,
+            kind: THButtonKind.secondary,
             onPressed: () {},
           ),
           ],

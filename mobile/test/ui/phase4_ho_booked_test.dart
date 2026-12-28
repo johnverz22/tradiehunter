@@ -54,7 +54,7 @@ void main() {
       findsOneWidget,
     );
     // Side by side (one Row in the sticky bar), not stacked.
-    expect(message.right, lessThanOrEqualTo(cancel.left));
+    expect(cancel.right, lessThanOrEqualTo(message.left));
     expect((message.center.dy - cancel.center.dy).abs(), lessThan(1));
     expect(cancel.bottom, lessThanOrEqualTo(view.bottom));
   });

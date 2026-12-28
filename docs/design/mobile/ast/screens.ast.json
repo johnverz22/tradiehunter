@@ -83,7 +83,7 @@
     {
      "t": "btn",
      "v": "Skip",
-     "k": "ghost"
+     "k": "secondary"
     }
    ]
   },
@@ -1937,8 +1937,16 @@
    "sticky": [
     {
      "t": "btn",
-     "v": "Cancel request",
-     "k": "secondary"
+     "v": "Withdraw request",
+     "k": "secondary",
+     "x": true
+    },
+    {
+     "t": "btn",
+     "v": "Pick someone else",
+     "k": "accent",
+     "x": true,
+     "dis": true
     }
    ],
    "body": [
@@ -1999,6 +2007,21 @@
    },
    "nav": "jobs",
    "dock": "homeowner",
+   "sticky": [
+    {
+     "t": "btn",
+     "v": "Cancel job",
+     "k": "secondary",
+     "x": true
+    },
+    {
+     "t": "btn",
+     "v": "Message Aroha",
+     "k": "primary",
+     "x": true,
+     "ic": "chat"
+    }
+   ],
    "body": [
     {
      "t": "card",
@@ -2140,17 +2163,6 @@
        ]
       }
      ]
-    },
-    {
-     "t": "btn",
-     "v": "Message Aroha",
-     "k": "primary",
-     "ic": "chat"
-    },
-    {
-     "t": "btn",
-     "v": "Cancel job",
-     "k": "ghost"
     }
    ]
   },

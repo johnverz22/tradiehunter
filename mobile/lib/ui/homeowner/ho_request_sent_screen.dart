@@ -59,16 +59,16 @@ class ThRequestSentScreen extends StatelessWidget {
             stickyBar: THStickyBar(
               children: [
                 THButton(
-                  key: const Key('pick_someone_else_button'),
-                  label: 'Pick someone else',
-                  kind: THButtonKind.secondary,
-                  onPressed: req == null || expired ? onPickSomeoneElse : null,
-                ),
-                THButton(
                   key: const Key('cancel_request_button'),
                   label: 'Withdraw request',
-                  kind: THButtonKind.ghost,
+                  kind: THButtonKind.secondary,
                   onPressed: req == null || expired ? null : onCancelRequest,
+                ),
+                THButton(
+                  key: const Key('pick_someone_else_button'),
+                  label: 'Pick someone else',
+                  kind: THButtonKind.accent,
+                  onPressed: req == null || expired ? onPickSomeoneElse : null,
                 ),
               ],
             ),

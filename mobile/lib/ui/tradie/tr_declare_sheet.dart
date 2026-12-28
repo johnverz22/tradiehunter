@@ -143,7 +143,7 @@ class _TrDeclareSheetState extends State<TrDeclareSheet> {
             THButton(
               key: const Key('declare_attach'),
               label: 'Attach a file and save',
-              kind: THButtonKind.ghost,
+              kind: THButtonKind.secondary,
               onPressed: () => _save(attachFile: true),
             ),
           ],

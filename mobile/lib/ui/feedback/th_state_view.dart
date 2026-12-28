@@ -209,7 +209,7 @@ class ThStateView extends StatelessWidget {
                         const SizedBox(height: Space.s3),
                         THButton(
                           label: secondaryLabel!,
-                          kind: THButtonKind.ghost,
+                          kind: THButtonKind.secondary,
                           onPressed: onSecondary,
                         ),
                       ],

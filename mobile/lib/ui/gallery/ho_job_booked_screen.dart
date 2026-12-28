@@ -15,6 +15,21 @@ class HoJobBookedScreen extends StatelessWidget {
     return THScaffold(
       appBar: THAppBar(title: 'Leaking kitchen tap', subtitle: 'Booked'),
       dock: THDock(role: THDockRole.homeowner, active: THDockTab.jobs),
+      stickyBar: THStickyBar(
+        children: [
+          THButton(
+            label: 'Cancel job',
+            kind: THButtonKind.secondary,
+            onPressed: () {},
+          ),
+          THButton(
+            label: 'Message Aroha',
+            kind: THButtonKind.primary,
+            icon: Icons.chat_bubble_rounded,
+            onPressed: () {},
+          ),
+        ],
+      ),
       scrollable: true,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -119,17 +134,6 @@ class HoJobBookedScreen extends StatelessWidget {
                 ],
               ),
             ],
-          ),
-          THButton(
-            label: 'Message Aroha',
-            kind: THButtonKind.primary,
-            icon: Icons.chat_bubble_rounded,
-            onPressed: () {},
-          ),
-          THButton(
-            label: 'Cancel job',
-            kind: THButtonKind.ghost,
-            onPressed: () {},
           ),
         ],
       ),

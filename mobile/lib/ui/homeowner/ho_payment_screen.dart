@@ -431,6 +431,11 @@ class _HoPaymentStatusScreenState extends ConsumerState<HoPaymentStatusScreen>
             ? null
             : THStickyBar(
                 children: [
+                  THButton(
+                    label: 'Back to job',
+                    kind: THButtonKind.secondary,
+                    onPressed: () => context.go('/jobs/${widget.jobId}/detail'),
+                  ),
                   if (stage == PaymentStage.rejected)
                     THButton(
                       label: 'Upload again',
@@ -456,11 +461,6 @@ class _HoPaymentStatusScreenState extends ConsumerState<HoPaymentStatusScreen>
                       label: 'Contact support',
                       onPressed: () => context.push('/settings'),
                     ),
-                  THButton(
-                    label: 'Back to job',
-                    kind: THButtonKind.secondary,
-                    onPressed: () => context.go('/jobs/${widget.jobId}/detail'),
-                  ),
                 ],
               ),
         scrollable: true,

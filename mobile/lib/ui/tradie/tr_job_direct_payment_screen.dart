@@ -83,7 +83,7 @@ class _TrJobDirectPaymentScreenState
             ),
             THButton(
               label: 'Not yet',
-              kind: THButtonKind.ghost,
+              kind: THButtonKind.secondary,
               onPressed: () => Navigator.pop(dialogContext, false),
             ),
           ],
@@ -362,7 +362,7 @@ class _TrJobDirectPaymentScreenState
         THButton(
           label: 'Message homeowner',
           icon: Icons.chat_bubble_outline_rounded,
-          kind: THButtonKind.ghost,
+          kind: THButtonKind.secondary,
           onPressed: () => context.push('/chat/${job.id}'),
         ),
         const ThNeedHelpCard(),

@@ -107,6 +107,12 @@ class ThRadarScreen extends StatelessWidget {
             scrollable: false,
             stickyBar: THStickyBar(
               children: [
+                THButton(
+                  key: const Key('radar_cancel_button'),
+                  label: noTradie ? 'Go Back' : 'Cancel',
+                  kind: THButtonKind.secondary,
+                  onPressed: noTradie ? onGoBack : onCancel,
+                ),
                 if (canRetry)
                   THButton(
                     key: const Key('radar_try_again_button'),
@@ -114,12 +120,6 @@ class ThRadarScreen extends StatelessWidget {
                     kind: THButtonKind.accent,
                     onPressed: busy ? null : onTryAgain,
                   ),
-                THButton(
-                  key: const Key('radar_cancel_button'),
-                  label: noTradie ? 'Go Back' : 'Cancel',
-                  kind: noTradie ? THButtonKind.secondary : THButtonKind.ghost,
-                  onPressed: noTradie ? onGoBack : onCancel,
-                ),
               ],
             ),
             // Centred, and scrollable so 200% text never overflows.

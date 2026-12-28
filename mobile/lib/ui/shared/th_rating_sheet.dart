@@ -159,7 +159,7 @@ class _ThRatingSheetState extends State<ThRatingSheet> {
                       ),
                       THButton(
                         label: 'Skip for now',
-                        kind: THButtonKind.ghost,
+                        kind: THButtonKind.secondary,
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],

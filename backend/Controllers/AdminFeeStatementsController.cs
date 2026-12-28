@@ -79,7 +79,8 @@ public class AdminFeeStatementsController : ControllerBase
 
     private async Task<IActionResult> Run(Func<string, Task<FeeStatementDetailDto>> action, int statementId)
     {
-        var userId = User.FindFirstValue("sub");
+        var userId = User.FindFirstValue("sub")
+            ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId == null) return Unauthorized();
 
         try

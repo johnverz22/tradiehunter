@@ -205,7 +205,7 @@ function html(n, prev) {
     case 'grid': return `<div class="grid" style="grid-template-columns:repeat(${n.cols},1fr);gap:${n.gap}px">${kids()}</div>`;
     case 'text': return `<div class="tx s-${n.s} c-${n.tone || 'default'}" style="${fx}${n.size ? `font-size:${n.size}px;` : ''}${n.bold ? 'font-weight:700;' : ''}${n.align ? `text-align:${n.align};` : ''}">${esc(n.v)}</div>`;
     case 'icon': return `<span class="ic c-${n.tone || 'default'}" style="${fx}">${svg(n.n, n.size || 20)}</span>`;
-    case 'btn': return `<div class="btn k-${n.k}${n.sz === 'sm' ? ' sm' : ''}" style="${n.w === 'auto' ? 'width:auto;padding:0 20px;' : ''}${fx}">${n.ic ? svg(n.ic, 18) : ''}${esc(n.v)}</div>`;
+    case 'btn': return `<div class="btn k-${n.k}${n.sz === 'sm' ? ' sm' : ''}" style="${n.w === 'auto' ? 'width:auto;padding:0 20px;' : ''}${n.dis ? 'opacity:.5;' : ''}${fx}">${n.ic ? svg(n.ic, 18) : ''}${esc(n.v)}</div>`;
     case 'ibtn': return `<div class="ibtn k-${n.k}" style="${fx}">${svg(n.ic, 20)}${n.dot ? '<i class="ping"></i>' : ''}</div>`;
     case 'badge': return `<span class="badge b-${n.k}" style="${fx}">${n.ic ? svg(n.ic, 12) : ''}${esc(n.v)}</span>`;
     case 'avatar': return `<div class="av ${n.sz}${n.inv ? ' inv' : ''}" style="${fx}">${esc(n.v)}</div>`;
@@ -243,7 +243,7 @@ function frame(s, mode) {
   const sticky = s.sticky ? `<div class="sticky">${s.sticky.map((c) => html(c)).join('')}</div>` : '';
   const body = s.body.map((c, i) => html(c, s.body[i - 1])).join('');
   const sb = `<div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div>`;
-  return `<div class="ph${s.bg === 'hero' ? ' herobg' : ''}" data-t="${mode}">${sb}${bar}<div class="sc" style="padding-bottom:${s.dock ? 24 : s.sticky ? 100 : 24}px"><div class="col body" style="gap:12px;padding:6px 20px 0">${body}</div></div>${sticky}${dock}</div>`;
+  return `<div class="ph${s.bg === 'hero' ? ' herobg' : ''}" data-t="${mode}">${sb}${bar}<div class="sc" style="padding-bottom:${s.sticky ? 100 : 24}px"><div class="col body" style="gap:12px;padding:6px 20px 0">${body}</div></div>${sticky}${dock}</div>`;
 }
 
 // ───────────────────────── 5. Dart emitter ─────────────────────────
@@ -271,7 +271,7 @@ function dart(n, d, prev, parent) {
     case 'grid': return w(`${ind(d)}THGrid(\n${ind(d + 1)}columns: ${n.cols},\n${ind(d + 1)}spacing: ${sp(n.gap)},\n${ind(d + 1)}children: ${list('grid')},\n${ind(d)})`);
     case 'text': return w(`${ind(d)}THText(${ds(n.v)}, ${P(`style: THTextStyle.${n.s}`, n.tone && n.tone !== 'default' ? `tone: ${tone(n.tone)}` : '', n.align ? `align: TextAlign.${n.align === 'end' ? 'end' : n.align}` : '', n.size ? `size: ${Number(n.size).toFixed(1)}` : '', n.bold ? 'bold: true' : '')})`);
     case 'icon': return w(`${ind(d)}THIcon(${I(n.n)}, ${P(n.size ? `size: ${Number(n.size).toFixed(1)}` : '', n.tone && n.tone !== 'default' ? `tone: ${tone(n.tone)}` : '')})`.replace(', )', ')'));
-    case 'btn': return w(`${ind(d)}THButton(\n${ind(d + 1)}label: ${ds(n.v)},\n${ind(d + 1)}kind: THButtonKind.${n.k},${n.sz === 'sm' ? `\n${ind(d + 1)}size: THButtonSize.sm,` : ''}${n.ic ? `\n${ind(d + 1)}icon: ${I(n.ic)},` : ''}${n.w === 'auto' ? `\n${ind(d + 1)}fullWidth: false,` : ''}\n${ind(d + 1)}onPressed: () {},\n${ind(d)})`);
+    case 'btn': return w(`${ind(d)}THButton(\n${ind(d + 1)}label: ${ds(n.v)},\n${ind(d + 1)}kind: THButtonKind.${n.k},${n.sz === 'sm' ? `\n${ind(d + 1)}size: THButtonSize.sm,` : ''}${n.ic ? `\n${ind(d + 1)}icon: ${I(n.ic)},` : ''}${n.w === 'auto' ? `\n${ind(d + 1)}fullWidth: false,` : ''}\n${ind(d + 1)}onPressed: ${n.dis ? 'null' : '() {}'},\n${ind(d)})`);
     case 'ibtn': return w(`${ind(d)}THIconButton(icon: ${I(n.ic)}, kind: THButtonKind.${n.k}${n.dot ? ', dot: true' : ''}, semanticLabel: ${ds(n.ic)}, onPressed: () {})`);
     case 'badge': return w(`${ind(d)}THBadge(${ds(n.v)}, kind: THBadgeKind.${n.k}${n.ic ? (n.ic === 'dot' ? ', dot: true' : `, icon: ${I(n.ic)}`) : ''})`);
     case 'avatar': return w(`${ind(d)}THAvatar(${ds(n.v)}, size: THAvatarSize.${n.sz}${n.inv ? ', inverse: true' : ''})`);

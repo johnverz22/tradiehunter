@@ -15,10 +15,19 @@ class HoRequestSentScreen extends StatelessWidget {
     return THScaffold(
       appBar: THAppBar(title: 'Request sent'),
       stickyBar: THStickyBar(children: [
-        THButton(
-          label: 'Cancel request',
+        Expanded(
+          child: THButton(
+          label: 'Withdraw request',
           kind: THButtonKind.secondary,
           onPressed: () {},
+        ),
+        ),
+        Expanded(
+          child: THButton(
+          label: 'Pick someone else',
+          kind: THButtonKind.accent,
+          onPressed: null,
+        ),
         ),
       ]),
       scrollable: true,

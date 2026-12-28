@@ -103,7 +103,7 @@ Future<bool> showThConfirmDialog(
         THButton(
           label: cancelLabel,
           size: THButtonSize.sm,
-          kind: THButtonKind.ghost,
+          kind: THButtonKind.secondary,
           onPressed: () => Navigator.pop(ctx, false),
         ),
       ],
@@ -159,7 +159,7 @@ class _ThReportDialogState extends State<_ThReportDialog> {
         THButton(
           label: 'Cancel',
           size: THButtonSize.sm,
-          kind: THButtonKind.ghost,
+          kind: THButtonKind.secondary,
           onPressed: () => Navigator.pop(context),
         ),
       ],
