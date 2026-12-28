@@ -487,11 +487,10 @@ class _HoPaymentStatusScreenState extends ConsumerState<HoPaymentStatusScreen>
                 spacing: Space.s3,
                 children: [
                   const SizedBox(height: Space.s3),
-                  THBadge(title, kind: kind),
-                  THText(
-                    description,
-                    style: THTextStyle.body,
-                    tone: THTone.soft,
+                  _StatusHeader(
+                    title: title,
+                    description: description,
+                    kind: kind,
                   ),
                   THCard(
                     children: [
@@ -518,6 +517,62 @@ class _HoPaymentStatusScreenState extends ConsumerState<HoPaymentStatusScreen>
                   ),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+/// Centred outcome of the payment: icon, headline and what happens next.
+class _StatusHeader extends StatelessWidget {
+  const _StatusHeader({
+    required this.title,
+    required this.description,
+    required this.kind,
+  });
+
+  final String title;
+  final String description;
+  final THBadgeKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.th;
+    final (tint, color, icon) = switch (kind) {
+      THBadgeKind.ok => (c.successTint, c.success, Icons.check_rounded),
+      THBadgeKind.danger => (
+        c.dangerTint,
+        c.danger,
+        Icons.priority_high_rounded,
+      ),
+      _ => (c.accentTint, c.accentText, Icons.hourglass_top_rounded),
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.s3),
+      child: Column(
+        spacing: Space.s3,
+        children: [
+          ExcludeSemantics(
+            child: Container(
+              width: Sizes.avatar,
+              height: Sizes.avatar,
+              decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
+              child: Icon(icon, size: Sizes.iconLg, color: color),
+            ),
+          ),
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: THType.title.copyWith(color: c.text),
+            ),
+          ),
+          Text(
+            description,
+            textAlign: TextAlign.center,
+            style: THType.body.copyWith(color: c.textSoft),
+          ),
+        ],
       ),
     );
   }

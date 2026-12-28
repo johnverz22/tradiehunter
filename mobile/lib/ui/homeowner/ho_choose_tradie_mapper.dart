@@ -117,7 +117,7 @@ ChooseTradieEmptyAction thChooseTradieEmptyAction(TradieListState state) =>
 
 /// Mockup pill labels: "Sort" is the server's best-match ranking.
 String thTradieSortLabel(TradieListSort sort) => switch (sort) {
-  TradieListSort.best => 'Sort',
+  TradieListSort.best => 'Best match',
   TradieListSort.rating => 'Rating',
   TradieListSort.distance => 'Distance',
   TradieListSort.rate => 'Rate',

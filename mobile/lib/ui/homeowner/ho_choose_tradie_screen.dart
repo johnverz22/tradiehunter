@@ -137,6 +137,8 @@ class _ThChooseTradieScreenState extends ConsumerState<ThChooseTradieScreen> {
       themeMode: ref.watch(themeModeProvider),
       child: Builder(
         builder: (context) {
+          // Equal-width rows; large text wraps instead of shrinking labels.
+          final equalRows = MediaQuery.textScalerOf(context).scale(10) < 13;
           return Scaffold(
             key: const Key('choose_tradie'),
             backgroundColor: context.th.paper,
@@ -155,6 +157,7 @@ class _ThChooseTradieScreenState extends ConsumerState<ThChooseTradieScreen> {
                     ),
                     child: ThChoicePills(
                       key: const Key('tradie_sort_bar'),
+                      singleRow: equalRows,
                       items: [
                         for (final sort in TradieListSort.values)
                           ThChoicePillItem(
@@ -176,6 +179,7 @@ class _ThChooseTradieScreenState extends ConsumerState<ThChooseTradieScreen> {
                       0,
                     ),
                     child: ThChoicePills(
+                      singleRow: equalRows,
                       items: [
                         ThChoicePillItem(
                           key: const Key('tradie_filter_verified'),

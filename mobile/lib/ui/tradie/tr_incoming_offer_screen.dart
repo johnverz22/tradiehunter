@@ -9,6 +9,7 @@ import 'dart:math' as math;
 
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -30,6 +31,14 @@ String incomingCountdownLabel(Duration remaining) {
 
 /// Last minute turns the countdown badge red.
 const Duration incomingUrgentThreshold = Duration(minutes: 1);
+
+/// White status and navigation bar icons over the always-dark gradient.
+const _overlayStyle = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.light,
+  statusBarBrightness: Brightness.dark,
+  systemNavigationBarIconBrightness: Brightness.light,
+);
 
 class TrIncomingOfferScreen extends ConsumerStatefulWidget {
   const TrIncomingOfferScreen({super.key});
@@ -120,106 +129,112 @@ class _TrIncomingOfferScreenState extends ConsumerState<TrIncomingOfferScreen> {
 
     final queue = ref.watch(incomingOfferCoordinatorProvider);
     if (!_booted || queue.isEmpty) {
-      return Scaffold(
-        backgroundColor: c.heroStart,
-        body: Center(child: CircularProgressIndicator(color: c.onHero)),
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: _overlayStyle,
+        child: Scaffold(
+          backgroundColor: c.heroStart,
+          body: Center(child: CircularProgressIndicator(color: c.onHero)),
+        ),
       );
     }
 
     final count = queue.length;
-    return Scaffold(
-      backgroundColor: c.heroStart,
-      body: Stack(
-        children: [
-          const Positioned.fill(child: _IncomingBackdrop()),
-          SafeArea(
-            bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Sizes.gutter,
-                    Space.s3,
-                    Sizes.gutter,
-                    Space.s5,
-                  ),
-                  child: Row(
-                    children: [
-                      const _RequestMedallion(),
-                      const SizedBox(width: Space.s3),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            THText(
-                              count == 1
-                                  ? '1 request waiting'
-                                  : '$count requests waiting',
-                              style: THTextStyle.h1,
-                              tone: THTone.onHero,
-                            ),
-                            const SizedBox(height: Space.s1),
-                            THText(
-                              'Open a request to review it, then accept or decline.',
-                              style: THTextStyle.meta,
-                              tone: THTone.onHeroSoft,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: ListView.separated(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _overlayStyle,
+      child: Scaffold(
+        backgroundColor: c.heroStart,
+        body: Stack(
+          children: [
+            const Positioned.fill(child: _IncomingBackdrop()),
+            SafeArea(
+              bottom: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
                     padding: const EdgeInsets.fromLTRB(
                       Sizes.gutter,
-                      0,
+                      Space.s3,
                       Sizes.gutter,
-                      Space.s4,
+                      Space.s5,
                     ),
-                    itemCount: count,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: Space.s3),
-                    itemBuilder: (context, i) {
-                      final offer = queue.offers[i];
-                      return _RequestCard(
-                        key: ValueKey('incoming_${offer.id}'),
-                        offer: offer,
-                        remaining: queue.remaining(offer),
-                        onTap: () => _openDetails(offer),
-                      );
-                    },
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Sizes.gutter,
-                    Space.s2,
-                    Sizes.gutter,
-                    Space.s3,
-                  ),
-                  child: SafeArea(
-                    top: false,
-                    child: THButton(
-                      key: const Key('incoming_close'),
-                      label: 'Close',
-                      kind: THButtonKind.inverse,
-                      onPressed: _close,
+                    child: Row(
+                      children: [
+                        const _RequestMedallion(),
+                        const SizedBox(width: Space.s3),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              THText(
+                                count == 1
+                                    ? '1 request waiting'
+                                    : '$count requests waiting',
+                                style: THTextStyle.h1,
+                                tone: THTone.onHero,
+                              ),
+                              const SizedBox(height: Space.s1),
+                              THText(
+                                'Open a request to review it, then accept or decline.',
+                                style: THTextStyle.meta,
+                                tone: THTone.onHeroSoft,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(
+                        Sizes.gutter,
+                        0,
+                        Sizes.gutter,
+                        Space.s4,
+                      ),
+                      itemCount: count,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: Space.s3),
+                      itemBuilder: (context, i) {
+                        final offer = queue.offers[i];
+                        return _RequestCard(
+                          key: ValueKey('incoming_${offer.id}'),
+                          offer: offer,
+                          remaining: queue.remaining(offer),
+                          onTap: () => _openDetails(offer),
+                        );
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Sizes.gutter,
+                      Space.s2,
+                      Sizes.gutter,
+                      Space.s3,
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: THButton(
+                        key: const Key('incoming_close'),
+                        label: 'Close',
+                        kind: THButtonKind.inverse,
+                        onPressed: _close,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// On-hero medallion carrying the "new request" hunt glyph.
+/// On-hero medallion carrying the app logo.
 class _RequestMedallion extends StatelessWidget {
   const _RequestMedallion();
 
@@ -229,7 +244,7 @@ class _RequestMedallion extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Space.s3),
       decoration: BoxDecoration(color: c.heroGlow, shape: BoxShape.circle),
-      child: THHuntGlyph(size: Sizes.iconLg, color: c.heroGold),
+      child: THPostJobMark(size: Sizes.dockPostMark, color: c.onHero),
     );
   }
 }
@@ -250,7 +265,7 @@ class _IncomingBackdrop extends StatelessWidget {
         ),
       ),
       child: CustomPaint(
-        painter: _IncomingArtwork(glow: c.heroGlow, ring: c.heroGold),
+        painter: _IncomingArtwork(glow: c.heroGlow),
         child: const SizedBox.expand(),
       ),
     );
@@ -258,10 +273,9 @@ class _IncomingBackdrop extends StatelessWidget {
 }
 
 class _IncomingArtwork extends CustomPainter {
-  _IncomingArtwork({required this.glow, required this.ring});
+  _IncomingArtwork({required this.glow});
 
   final Color glow;
-  final Color ring;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -283,19 +297,10 @@ class _IncomingArtwork extends CustomPainter {
         arc,
       );
     }
-
-    final dot = Paint()..color = ring;
-    canvas.drawCircle(origin, Space.s1, dot);
-    canvas.drawCircle(
-      Offset(size.width * 0.08, size.height * 0.46),
-      Space.s1_5,
-      dot,
-    );
   }
 
   @override
-  bool shouldRepaint(_IncomingArtwork old) =>
-      old.glow != glow || old.ring != ring;
+  bool shouldRepaint(_IncomingArtwork old) => old.glow != glow;
 }
 
 /// One waiting request. Display only: the whole card is the tap target.
@@ -332,23 +337,8 @@ class _RequestCard extends StatelessWidget {
           child: THCard(
             tone: urgent ? THCardTone.danger : THCardTone.defaultTone,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: THType.title.copyWith(color: c.text),
-                    ),
-                  ),
-                  const SizedBox(width: Space.s2),
-                  Icon(Icons.chevron_right, color: c.textSoft),
-                ],
-              ),
-              const SizedBox(height: Space.s2_5),
               Wrap(
+                alignment: WrapAlignment.spaceBetween,
                 spacing: Space.s2,
                 runSpacing: Space.s2,
                 children: [
@@ -356,21 +346,21 @@ class _RequestCard extends StatelessWidget {
                     offer.isQuoteRequest ? 'Quote request' : 'Hourly job',
                     kind: THBadgeKind.brand,
                   ),
+                  // Not `glass`: that is white, and invisible on this card.
                   THBadge(
                     'Respond in ${incomingCountdownLabel(remaining)}',
-                    kind: urgent ? THBadgeKind.danger : THBadgeKind.glass,
+                    kind: urgent ? THBadgeKind.danger : THBadgeKind.accent,
                     icon: Icons.timer_outlined,
                   ),
                 ],
               ),
-              // Rate is shown only when the server supplied a real one.
-              if (rate != null && rate > Decimal.zero) ...[
-                const SizedBox(height: Space.s3),
-                Text(
-                  formatRate(rate),
-                  style: THType.money.copyWith(color: c.text),
-                ),
-              ],
+              const SizedBox(height: Space.s3),
+              Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: THType.title.copyWith(color: c.text),
+              ),
               if (message != null && message.isNotEmpty) ...[
                 const SizedBox(height: Space.s2),
                 Text(
@@ -380,6 +370,34 @@ class _RequestCard extends StatelessWidget {
                   style: THType.body.copyWith(color: c.textSoft),
                 ),
               ],
+              const SizedBox(height: Space.s3),
+              const THDivider(),
+              const SizedBox(height: Space.s3),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Space.s3,
+                runSpacing: Space.s2,
+                children: [
+                  // Rate is shown only when the server supplied a real one.
+                  if (rate != null && rate > Decimal.zero)
+                    Text(
+                      formatRate(rate),
+                      style: THType.money.copyWith(color: c.text),
+                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: Space.s1,
+                    children: [
+                      Text(
+                        'Review request',
+                        style: THType.button.copyWith(color: c.textBrand),
+                      ),
+                      Icon(Icons.chevron_right, color: c.textBrand),
+                    ],
+                  ),
+                ],
+              ),
             ],
           ),
         ),

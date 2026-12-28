@@ -202,7 +202,7 @@ void main() {
 
     test('sort pill labels match the mockup', () {
       expect(TradieListSort.values.map(thTradieSortLabel), [
-        'Sort',
+        'Best match',
         'Rating',
         'Distance',
         'Rate',
