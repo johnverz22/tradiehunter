@@ -125,7 +125,7 @@ void main() {
     }
 
     Future<void> showAll(WidgetTester tester) async {
-      final chip = find.widgetWithText(ChoiceChip, 'All');
+      final chip = find.byKey(const Key('tradie_job_filter_all'));
       await tester.ensureVisible(chip);
       await tester.tap(chip);
       await tester.pumpAndSettle();

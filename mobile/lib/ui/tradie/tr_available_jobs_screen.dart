@@ -148,6 +148,7 @@ class _TrAvailableJobsScreenState extends ConsumerState<TrAvailableJobsScreen> {
                 children: [
                   intro,
                   ThChoicePills(
+                    scrollable: true,
                     items: [
                       for (final option in [null, ...trades])
                         ThChoicePillItem(

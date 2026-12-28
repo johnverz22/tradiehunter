@@ -15,7 +15,8 @@
 //   • truthful failed-send retry ('Not sent — tap to retry')
 //   • locked composer for Completed/Cancelled/Disputed (ChatService.IsChatOpenAsync)
 //   • status pill ('Step N of 4 · …'), chat-closed banner, date separators
-//   • scroll-to-bottom on new messages / first load; loadMore at the top
+//   • reversed list: newest sits above the composer at offset 0, loadMore
+//     near the far end; an incoming message never moves someone reading history
 //   • approved extra costs render inline as the mockup's accent system card.
 //     The chat has no server-side system messages, so the card is derived from
 //     GET /api/jobs/{id}/adjustments (amount + responded-at, nothing invented)
@@ -31,6 +32,8 @@ import '../../utils/money.dart';
 import '../../viewmodels/jobs_viewmodel.dart';
 import '../../viewmodels/chat_viewmodel.dart';
 import '../../viewmodels/profile_viewmodel.dart';
+import 'chat_bubble.dart';
+import 'th_fade_end.dart';
 import 'th_schedule_sheet.dart';
 import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
@@ -69,6 +72,15 @@ const _contactableStatuses = {
 /// server-side for Completed, Cancelled and Disputed jobs.
 const _lockedStatuses = {'Completed', 'Cancelled', 'Disputed'};
 
+/// How close (logical pixels) to either end of the list counts as being there.
+const _edgeSlop = 50.0;
+
+/// Messages from one sender closer together than this form one group.
+const _groupWindow = Duration(minutes: 5);
+
+/// A silence at least this long gets a time divider.
+const _dividerAfter = Duration(minutes: 15);
+
 /// Extra costs for a job, read to draw approved ones as system cards. The
 /// repository returns an empty list when the call fails, so this never
 /// surfaces an error into the chat.
@@ -92,6 +104,12 @@ class _ThChatScreenState extends ConsumerState<ThChatScreen>
   final _inputCtrl = TextEditingController();
   final _inputFocus = FocusNode();
   final _scrollCtrl = ScrollController();
+  static const _historyKey = ValueKey('chat_history');
+
+  /// Ids on screen when the reader left the bottom; null while they are at
+  /// it. Incoming messages not in here are laid out on the far side of the
+  /// scroll anchor, so they do not move what is being read.
+  Set<String>? _seenWhenAway;
 
   JobContact? _contact;
   bool _contactFetched = false;
@@ -116,13 +134,19 @@ class _ThChatScreenState extends ConsumerState<ThChatScreen>
     }
   }
 
-  /// Jump to the newest message. Called after the first history load and
-  /// whenever a new message is appended.
+  bool get _atBottom {
+    if (!_scrollCtrl.hasClients) return true;
+    final position = _scrollCtrl.position;
+    return position.pixels <= position.minScrollExtent + _edgeSlop;
+  }
+
+  /// Return to the newest message (offset 0, or below it while messages that
+  /// arrived during reading are still held past the anchor).
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scrollCtrl.hasClients) return;
+      if (!mounted || !_scrollCtrl.hasClients) return;
       _scrollCtrl.animateTo(
-        _scrollCtrl.position.maxScrollExtent,
+        _scrollCtrl.position.minScrollExtent,
         duration: THMotion.duration(context, THMotion.chatScroll),
         curve: THMotion.curve(context, THMotion.chatCurve),
       );
@@ -130,10 +154,37 @@ class _ThChatScreenState extends ConsumerState<ThChatScreen>
   }
 
   void _onScroll() {
-    if (_scrollCtrl.position.pixels <=
-        _scrollCtrl.position.minScrollExtent + 50) {
+    final position = _scrollCtrl.position;
+    if (!_atBottom) {
+      _seenWhenAway ??= _currentIds();
+    }
+    if (position.pixels >= position.maxScrollExtent - _edgeSlop) {
       ref.read(chatNotifierProvider(widget.jobId).notifier).loadMore();
     }
+  }
+
+  Set<String> _currentIds() => {
+    for (final m in ref.read(chatNotifierProvider(widget.jobId)).messages) m.id,
+    // Only if already loaded: reading it cold would start a request.
+    if (ref.exists(_chatAdjustmentsProvider(widget.jobId)))
+      for (final a
+          in ref.read(_chatAdjustmentsProvider(widget.jobId)).valueOrNull ??
+              const <JobAdjustment>[])
+        a.id,
+  };
+
+  /// Back at the bottom: fold held messages into the history, which makes the
+  /// newest one offset 0 again.
+  bool _onScrollEnd(ScrollEndNotification notification) {
+    if (_seenWhenAway == null || !_atBottom) return false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _seenWhenAway == null || !_atBottom) return;
+      setState(() => _seenWhenAway = null);
+      if (_scrollCtrl.hasClients && _scrollCtrl.position.pixels < 0) {
+        _scrollCtrl.jumpTo(0);
+      }
+    });
+    return false;
   }
 
   /// Deep links can land here with the jobs list not loaded — fetch the job
@@ -269,18 +320,18 @@ class _ThChatScreenState extends ConsumerState<ThChatScreen>
     final quickReplies = role == 1 ? _tradieReplies : _homeownerReplies;
     final hasPhone = _contact?.phoneNumber?.trim().isNotEmpty == true;
 
-    // Auto-scroll to bottom when new messages arrive.
+    // Follow new messages only if the reader sent one or is already at the
+    // bottom. Older pages leave the newest id unchanged.
     ref.listen(chatNotifierProvider(widget.jobId), (prev, next) {
-      if (prev == null) return;
-      if (next.messages.length > prev.messages.length) {
-        _scrollToBottom();
-        // A reply often follows a decision on an extra cost: re-read it.
-        ref.invalidate(_chatAdjustmentsProvider(widget.jobId));
+      if (prev == null || next.messages.length <= prev.messages.length) return;
+      final newest = next.messages.last;
+      if (prev.messages.isNotEmpty && prev.messages.last.id == newest.id) {
+        return;
       }
-      // Also scroll on first load.
-      if (prev.isLoading && !next.isLoading && next.messages.isNotEmpty) {
-        _scrollToBottom();
-      }
+      if (newest.sentByMe) _seenWhenAway = null;
+      if (newest.sentByMe || _atBottom) _scrollToBottom();
+      // A reply often follows a decision on an extra cost: re-read it.
+      ref.invalidate(_chatAdjustmentsProvider(widget.jobId));
     });
 
     // Verified: we treat InProgress / Booked / Completed as verified contexts.
@@ -297,7 +348,31 @@ class _ThChatScreenState extends ConsumerState<ThChatScreen>
       chatState.messages,
       adjustments,
       hasMore: chatState.hasMore,
+      seenWhenAway: _seenWhenAway,
     );
+    // items[split..] arrived while the reader was away from the bottom.
+    final split = _heldSplit(items, _seenWhenAway);
+
+    Widget row(_ListItem item) => switch (item) {
+      _DateSeparatorItem(:final timestamp) => _ThChatDateSeparator(
+        timestampUtc: timestamp,
+      ),
+      _SystemEventItem(:final text) => Padding(
+        padding: const EdgeInsets.only(bottom: Space.s3),
+        child: _ThChatSystemCard(text: text),
+      ),
+      _MessageItem(:final message, :final isLastInGroup) => Padding(
+        padding: EdgeInsets.only(bottom: isLastInGroup ? Space.s3 : Space.s1),
+        child: ThChatBubble(
+          message: message,
+          isLastInGroup: isLastInGroup,
+          failed: chatState.failedIds.contains(message.id),
+          onRetry: () => ref
+              .read(chatNotifierProvider(widget.jobId).notifier)
+              .retryMessage(message.id),
+        ),
+      ),
+    };
 
     return ThScope(
       themeMode: ref.watch(themeModeProvider),
@@ -427,63 +502,60 @@ class _ThChatScreenState extends ConsumerState<ThChatScreen>
                               constraints: const BoxConstraints(
                                 maxWidth: kThMaxContentWidth,
                               ),
-                              child: ListView.builder(
-                                controller: _scrollCtrl,
-                                padding: const EdgeInsets.all(Space.s4),
-                                itemCount:
-                                    items.length + (chatState.hasMore ? 1 : 0),
-                                itemBuilder: (context, index) {
-                                  if (chatState.hasMore && index == 0) {
-                                    return Center(
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(Space.s2),
-                                        child: SizedBox.square(
-                                          dimension: Sizes.iconLg,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.5,
-                                            color: c.brand,
-                                          ),
+                              child: NotificationListener<ScrollEndNotification>(
+                                onNotification: _onScrollEnd,
+                                // Index 0 of the history is the newest item.
+                                // Held messages grow the other way from the
+                                // anchor.
+                                child: CustomScrollView(
+                                  controller: _scrollCtrl,
+                                  reverse: true,
+                                  center: _historyKey,
+                                  slivers: [
+                                    if (split < items.length)
+                                      SliverPadding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          Space.s4,
+                                          0,
+                                          Space.s4,
+                                          Space.s4,
+                                        ),
+                                        sliver: SliverList.builder(
+                                          itemCount: items.length - split,
+                                          itemBuilder: (context, index) =>
+                                              row(items[split + index]),
                                         ),
                                       ),
-                                    );
-                                  }
-                                  final offset = chatState.hasMore ? 1 : 0;
-                                  final item = items[index - offset];
-                                  if (item is _DateSeparatorItem) {
-                                    return _ThChatDateSeparator(
-                                      timestampUtc: item.timestamp,
-                                    );
-                                  }
-                                  if (item is _SystemEventItem) {
-                                    return Padding(
-                                      padding: const EdgeInsets.only(
-                                        bottom: Space.s3,
+                                    SliverPadding(
+                                      key: _historyKey,
+                                      padding: const EdgeInsets.all(Space.s4),
+                                      sliver: SliverList.builder(
+                                        itemCount:
+                                            split + (chatState.hasMore ? 1 : 0),
+                                        itemBuilder: (context, index) {
+                                          if (index == split) {
+                                            return Center(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  Space.s2,
+                                                ),
+                                                child: SizedBox.square(
+                                                  dimension: Sizes.iconLg,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        strokeWidth: 2.5,
+                                                        color: c.brand,
+                                                      ),
+                                                ),
+                                              ),
+                                            );
+                                          }
+                                          return row(items[split - 1 - index]);
+                                        },
                                       ),
-                                      child: _ThChatSystemCard(text: item.text),
-                                    );
-                                  }
-                                  final mi = item as _MessageItem;
-                                  return Padding(
-                                    padding: EdgeInsets.only(
-                                      bottom: mi.isGrouped
-                                          ? Space.s1
-                                          : Space.s3,
                                     ),
-                                    child: _ThChatBubble(
-                                      message: mi.message,
-                                      isGrouped: mi.isGrouped,
-                                      failed: chatState.failedIds.contains(
-                                        mi.message.id,
-                                      ),
-                                      onRetry: () => ref
-                                          .read(
-                                            chatNotifierProvider(widget.jobId)
-                                                .notifier,
-                                          )
-                                          .retryMessage(mi.message.id),
-                                    ),
-                                  );
-                                },
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -556,8 +628,10 @@ class _DateSeparatorItem extends _ListItem {
 
 class _MessageItem extends _ListItem {
   final ChatMessage message;
-  final bool isGrouped;
-  _MessageItem(this.message, {this.isGrouped = false});
+
+  /// Carries the time and the tail corner, and the wider gap below.
+  bool isLastInGroup = true;
+  _MessageItem(this.message);
 }
 
 /// A job event drawn between bubbles (the mockup's accent system card).
@@ -573,12 +647,12 @@ class _SystemEventItem extends _ListItem {
 }
 
 /// Builds the interleaved list of separators, bubbles and system cards.
-/// A separator is inserted:
-///   • Before the first message
-///   • When > 5 minutes pass between consecutive messages from different sessions
-/// A bubble is "grouped" (no sender name, tighter gap) when:
-///   • Same sender as the previous message AND
-///   • Within 60 seconds AND no system card sits between them
+/// A separator is inserted before the first message, on a new (local) day, and
+/// after [_dividerAfter] of silence since the previous message.
+/// Messages share a group when they have the same sender, are less than
+/// [_groupWindow] apart, and no separator or system card sits between them.
+/// With [seenWhenAway] set, a group also ends where unseen incoming messages
+/// begin, so their arrival does not resize the bubble being read.
 /// A system card is shown for each *approved* extra cost, placed by its
 /// responded-at time (created-at if the server sent none). While older pages
 /// of history are still unloaded ([hasMore]) a card older than the oldest
@@ -587,6 +661,7 @@ List<_ListItem> _buildChatItems(
   List<ChatMessage> messages,
   List<JobAdjustment> adjustments, {
   bool hasMore = false,
+  Set<String>? seenWhenAway,
 }) {
   final oldestLoaded = messages.isEmpty ? null : messages.first.sentAtUtc;
   final events =
@@ -605,43 +680,75 @@ List<_ListItem> _buildChatItems(
         ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
 
   final items = <_ListItem>[];
-  DateTime? lastSeparatorTime;
-  ChatMessage? prev;
+  ChatMessage? previousMessage;
+  _MessageItem? groupTail; // null once something ends the group
   var nextEvent = 0;
 
   void flushEventsBefore(DateTime? limit) {
     while (nextEvent < events.length &&
         (limit == null || events[nextEvent].timestamp.isBefore(limit))) {
       items.add(events[nextEvent++]);
-      prev = null; // a card ends the visual group
+      groupTail = null; // a card ends the visual group
     }
   }
 
   for (final m in messages) {
     flushEventsBefore(m.sentAtUtc);
 
-    // Insert separator if this is the first message or > 5 min gap.
+    final before = previousMessage;
     final needsSeparator =
-        lastSeparatorTime == null ||
-        m.sentAtUtc.difference(lastSeparatorTime).abs().inMinutes >= 5;
+        before == null ||
+        !DateUtils.isSameDay(
+          before.sentAtUtc.toLocal(),
+          m.sentAtUtc.toLocal(),
+        ) ||
+        m.sentAtUtc.difference(before.sentAtUtc) >= _dividerAfter;
     if (needsSeparator) {
       items.add(_DateSeparatorItem(m.sentAtUtc));
-      lastSeparatorTime = m.sentAtUtc;
+      groupTail = null;
     }
 
-    // Group with previous if same sender and < 60 seconds apart.
-    final p = prev;
-    final isGrouped =
-        p != null &&
-        p.sentByMe == m.sentByMe &&
-        m.sentAtUtc.difference(p.sentAtUtc).inSeconds.abs() < 60 &&
-        !needsSeparator;
-
-    items.add(_MessageItem(m, isGrouped: isGrouped));
-    prev = m;
+    final tail = groupTail;
+    final item = _MessageItem(m);
+    if (tail != null &&
+        _sameSender(tail.message, m) &&
+        m.sentAtUtc.difference(tail.message.sentAtUtc).abs() < _groupWindow &&
+        !_startsUnseen(tail.message, m, seenWhenAway)) {
+      tail.isLastInGroup = false;
+    }
+    items.add(item);
+    groupTail = item;
+    previousMessage = m;
   }
   flushEventsBefore(null);
   return items;
+}
+
+bool _sameSender(ChatMessage a, ChatMessage b) =>
+    a.sentByMe == b.sentByMe &&
+    (a.sentByMe || a.senderId.toLowerCase() == b.senderId.toLowerCase());
+
+bool _startsUnseen(ChatMessage before, ChatMessage next, Set<String>? seen) =>
+    seen != null &&
+    !next.sentByMe &&
+    seen.contains(before.id) &&
+    !seen.contains(next.id);
+
+/// Where the trailing run of unseen items begins ([items.length] if none).
+int _heldSplit(List<_ListItem> items, Set<String>? seen) {
+  var split = items.length;
+  if (seen == null) return split;
+  while (split > 0) {
+    final unseen = switch (items[split - 1]) {
+      _DateSeparatorItem() => true,
+      _MessageItem(:final message) =>
+        !message.sentByMe && !seen.contains(message.id),
+      _SystemEventItem(:final id) => !seen.contains(id),
+    };
+    if (!unseen) break;
+    split--;
+  }
+  return split;
 }
 
 /// Human-readable step label from raw status string (v1 _ChatStatusPill).
@@ -696,128 +803,6 @@ extension on THAvatar {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// A single chat bubble: sender name (incoming, first in a group), body,
-/// localized time — or the truthful "Not sent — tap to retry" state wired to
-/// [onRetry]. TH-token repaint of v1 ChatBubble.
-class _ThChatBubble extends StatelessWidget {
-  final ChatMessage message;
-  final bool failed;
-  final bool isGrouped;
-  final VoidCallback? onRetry;
-
-  const _ThChatBubble({
-    required this.message,
-    this.failed = false,
-    this.isGrouped = false,
-    this.onRetry,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.th;
-    final m = message;
-
-    return Align(
-      alignment: m.sentByMe ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.8,
-        ),
-        child: Column(
-          crossAxisAlignment: m.sentByMe
-              ? CrossAxisAlignment.end
-              : CrossAxisAlignment.start,
-          spacing: Space.s1,
-          children: [
-            // Sender name (incoming only, first in a group)
-            if (!m.sentByMe && m.senderName.isNotEmpty && !isGrouped)
-              Text(
-                m.senderName,
-                style: THType.meta.copyWith(
-                  fontWeight: FW.semibold,
-                  color: c.textBrand,
-                ),
-              ),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Space.s4,
-                vertical: Space.s3,
-              ),
-              decoration: BoxDecoration(
-                color: m.sentByMe ? c.brand : c.surface,
-                border: m.sentByMe ? null : Border.all(color: c.line),
-                borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(Radii.chatBubble),
-                  topRight: const Radius.circular(Radii.chatBubble),
-                  bottomLeft: Radius.circular(
-                    m.sentByMe ? Radii.chatBubble : Radii.chatBubbleTail,
-                  ),
-                  bottomRight: Radius.circular(
-                    m.sentByMe ? Radii.chatBubbleTail : Radii.chatBubble,
-                  ),
-                ),
-              ),
-              child: Text(
-                m.text ?? '',
-                style: THType.body.copyWith(
-                  height: 1.45,
-                  color: m.sentByMe ? c.onBrand : c.text,
-                ),
-              ),
-            ),
-            // Timestamp or failed state
-            if (failed)
-              InkWell(
-                onTap: onRetry,
-                borderRadius: BorderRadius.circular(Radii.control),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Space.s1,
-                    vertical: Space.s3,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: Space.s1,
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: Sizes.iconSm,
-                        color: c.danger,
-                      ),
-                      Flexible(
-                        child: Text(
-                          'Not sent — tap to retry',
-                          style: THType.meta.copyWith(
-                            fontWeight: FW.semibold,
-                            color: c.danger,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            else
-              Padding(
-                padding: EdgeInsets.only(
-                  left: m.sentByMe ? 0 : Space.s2,
-                  right: m.sentByMe ? Space.s2 : 0,
-                ),
-                child: Text(
-                  DateFormat('h:mm a').format(m.sentAtUtc.toLocal()),
-                  style: THType.meta.copyWith(
-                    fontSize: THType.compact.fontSize,
-                    color: c.textSoft,
-                  ),
-                ),
-              ),
-          ],
-        ),
       ),
     );
   }
@@ -946,7 +931,7 @@ class _ThChatComposer extends StatelessWidget {
         // text is never truncated (a long reply just scrolls), and the end
         // fades out so a chip cut by the edge reads as "more this way".
         if (quickReplies.isNotEmpty)
-          _ThFadeEnd(
+          ThFadeEnd(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsetsDirectional.only(
@@ -1058,38 +1043,6 @@ class _ThChatComposer extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-/// Fades the trailing edge of a horizontal scroller to transparent over
-/// [Space.s6]. The scroller's end padding is the same width, so the last item
-/// is fully visible once scrolled to the end. Direction-aware (RTL fades left).
-class _ThFadeEnd extends StatelessWidget {
-  final Widget child;
-
-  const _ThFadeEnd({required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        if (!width.isFinite || width <= Space.s6) return child;
-        final start = 1 - Space.s6 / width;
-        // Only alpha matters for dstIn; an opaque theme token supplies it.
-        final opaque = context.th.paper;
-        return ShaderMask(
-          blendMode: BlendMode.dstIn,
-          shaderCallback: (bounds) => LinearGradient(
-            begin: AlignmentDirectional.centerStart,
-            end: AlignmentDirectional.centerEnd,
-            colors: [opaque, opaque, opaque.withValues(alpha: 0)],
-            stops: [0, start, 1],
-          ).createShader(bounds, textDirection: Directionality.of(context)),
-          child: child,
-        );
-      },
     );
   }
 }

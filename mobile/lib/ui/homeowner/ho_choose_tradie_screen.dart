@@ -9,8 +9,8 @@
 // the matching screen, with the v1 warning notice when it cannot start.
 //
 // The mockup omits the verified/insured/available filters, but they are the
-// only way to filter, so they stay as a second pill row (`needs-design`, gap
-// G-7). The header subtitle comes from a one-shot job read and is omitted
+// only way to filter, so they follow the sort pills in the same scrolling row,
+// after a divider (`needs-design`, gap G-7). The header subtitle comes from a one-shot job read and is omitted
 // when that fails (gap G-6) — nothing is invented.
 import 'dart:async';
 
@@ -137,8 +137,6 @@ class _ThChooseTradieScreenState extends ConsumerState<ThChooseTradieScreen> {
       themeMode: ref.watch(themeModeProvider),
       child: Builder(
         builder: (context) {
-          // Equal-width rows; large text wraps instead of shrinking labels.
-          final equalRows = MediaQuery.textScalerOf(context).scale(10) < 13;
           return Scaffold(
             key: const Key('choose_tradie'),
             backgroundColor: context.th.paper,
@@ -149,15 +147,11 @@ class _ThChooseTradieScreenState extends ConsumerState<ThChooseTradieScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      Sizes.gutter,
-                      Space.s2,
-                      Sizes.gutter,
-                      0,
-                    ),
+                    padding: const EdgeInsets.only(top: Space.s2),
                     child: ThChoicePills(
                       key: const Key('tradie_sort_bar'),
-                      singleRow: equalRows,
+                      scrollable: true,
+                      gutter: Sizes.gutter,
                       items: [
                         for (final sort in TradieListSort.values)
                           ThChoicePillItem(
@@ -168,23 +162,12 @@ class _ThChooseTradieScreenState extends ConsumerState<ThChooseTradieScreen> {
                               notifier.setSort(sort);
                             },
                           ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      Sizes.gutter,
-                      Space.s2,
-                      Sizes.gutter,
-                      0,
-                    ),
-                    child: ThChoicePills(
-                      singleRow: equalRows,
-                      items: [
                         ThChoicePillItem(
                           key: const Key('tradie_filter_verified'),
                           label: 'Verified',
                           selected: state.verifiedOnly,
+                          icon: state.verifiedOnly ? Icons.check_rounded : null,
+                          dividerBefore: true,
                           onSelected: () {
                             notifier.toggleVerified();
                           },
@@ -193,6 +176,7 @@ class _ThChooseTradieScreenState extends ConsumerState<ThChooseTradieScreen> {
                           key: const Key('tradie_filter_insured'),
                           label: 'Insured',
                           selected: state.insuredOnly,
+                          icon: state.insuredOnly ? Icons.check_rounded : null,
                           onSelected: () {
                             notifier.toggleInsured();
                           },
@@ -201,6 +185,9 @@ class _ThChooseTradieScreenState extends ConsumerState<ThChooseTradieScreen> {
                           key: const Key('tradie_filter_available'),
                           label: 'Available now',
                           selected: state.availableNowOnly,
+                          icon: state.availableNowOnly
+                              ? Icons.check_rounded
+                              : null,
                           onSelected: () {
                             notifier.toggleAvailableNow();
                           },

@@ -9,6 +9,7 @@ import '../../viewmodels/theme_mode_viewmodel.dart';
 import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
+import '../shared/th_choice_pills.dart';
 
 /// Launches the v2 full-screen extra-cost request page (D-P5-2) and returns
 /// the `(kind, amount, description)` tuple expected by `JobsRepository.createAdjustment`.
@@ -106,19 +107,19 @@ class _TrExtraCostPageState extends ConsumerState<TrExtraCostPage> {
         spacing: Space.s3,
         children: [
           const THText('TYPE', style: THTextStyle.label, tone: THTone.soft),
-          Wrap(
-            spacing: Space.s2,
-            runSpacing: Space.s2,
-            children: _kinds
-                .map(
-                  (k) => ChoiceChip(
-                    key: Key('extra_cost_kind_${k.$1}'),
-                    label: Text(k.$2),
-                    selected: _kind == k.$1,
-                    onSelected: (_) => setState(() => _kind = k.$1),
-                  ),
-                )
-                .toList(),
+          ThChoicePills(
+            scrollable: true,
+            gutter: Sizes.gutter,
+            bleed: true,
+            items: [
+              for (final k in _kinds)
+                ThChoicePillItem(
+                  key: Key('extra_cost_kind_${k.$1}'),
+                  label: k.$2,
+                  selected: _kind == k.$1,
+                  onSelected: () => setState(() => _kind = k.$1),
+                ),
+            ],
           ),
           THTextField(
             key: const Key('extra_cost_amount_field'),

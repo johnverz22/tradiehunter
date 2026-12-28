@@ -377,12 +377,34 @@ void main() {
       expect(repo.calls.last.verified, isFalse);
     });
 
+    testWidgets('sort and filters stay on one row at 320 px, text 2x', (
+      tester,
+    ) async {
+      await pump(tester, entries: const [], textScale: 2.0);
+      tester.view.physicalSize = const Size(320, 1600);
+      await tester.pumpAndSettle();
+      final row = tester.getCenter(find.text('Rating')).dy;
+      for (final id in ['verified', 'insured', 'available']) {
+        final pill = find.byKey(Key('tradie_filter_$id'));
+        expect(tester.getCenter(pill).dy, closeTo(row, 1), reason: id);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('filter pill toggles on and off', (tester) async {
       final repo = await pump(tester, entries: sample);
+      await tester.ensureVisible(
+        find.byKey(const Key('tradie_filter_verified')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('tradie_filter_verified')));
       await tester.pumpAndSettle();
       expect(repo.calls.last.verified, isTrue);
 
+      await tester.ensureVisible(
+        find.byKey(const Key('tradie_filter_verified')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('tradie_filter_verified')));
       await tester.pumpAndSettle();
       expect(repo.calls.last.verified, isFalse);
@@ -409,6 +431,10 @@ void main() {
       expect(repo.loads, before + 1);
       expect(repo.calls.last.verified, isFalse);
 
+      await tester.ensureVisible(
+        find.byKey(const Key('tradie_filter_insured')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('tradie_filter_insured')));
       await tester.pumpAndSettle();
       expect(repo.calls.last.insured, isTrue);

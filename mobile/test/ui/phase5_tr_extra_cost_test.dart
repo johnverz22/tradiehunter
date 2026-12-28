@@ -133,9 +133,12 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
 
-      await tester.tap(
-        find.byKey(const Key('extra_cost_kind_${JobAdjustment.kindTravel}')),
+      final travel = find.byKey(
+        const Key('extra_cost_kind_${JobAdjustment.kindTravel}'),
       );
+      await tester.ensureVisible(travel);
+      await tester.pumpAndSettle();
+      await tester.tap(travel);
       await tester.enterText(
         find.byKey(const Key('extra_cost_amount_field')),
         '35.00',

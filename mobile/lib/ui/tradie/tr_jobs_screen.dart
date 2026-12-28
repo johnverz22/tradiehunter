@@ -10,6 +10,7 @@ import '../design/th_scope.dart';
 import '../design/th_tokens.dart';
 import '../design/th_widgets.dart';
 import '../feedback/th_state_view.dart';
+import '../shared/th_choice_pills.dart';
 import '../shared/th_shell.dart' show kThBreakpointMasterDetail;
 import 'tr_home_mapper.dart';
 import 'tr_job_card.dart';
@@ -174,18 +175,21 @@ class _TrJobsScreenState extends ConsumerState<TrJobsScreen> {
             key: const Key('tr_jobs_master_panel'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SingleChildScrollView(
-                key: const Key('tradie_filter_row'),
-                scrollDirection: Axis.horizontal,
+              Padding(
                 padding: const EdgeInsets.only(bottom: Space.s3),
-                child: Row(
-                  spacing: Space.s2,
-                  children: [
+                child: ThChoicePills(
+                  key: const Key('tradie_filter_row'),
+                  scrollable: true,
+                  // The wide master pane must not paint over the detail pane.
+                  gutter: isWide ? 0 : Sizes.gutter,
+                  bleed: !isWide,
+                  items: [
                     for (final f in TrJobFilter.values)
-                      ChoiceChip(
-                        label: Text(_filterLabel(f)),
+                      ThChoicePillItem(
+                        key: Key('tradie_job_filter_${f.name}'),
+                        label: _filterLabel(f),
                         selected: _filter == f,
-                        onSelected: (_) => setState(() {
+                        onSelected: () => setState(() {
                           _filter = f;
                           _selectedJobId = null;
                         }),

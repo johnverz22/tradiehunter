@@ -25,10 +25,12 @@ import 'package:fixo/viewmodels/locale_viewmodel.dart';
 import 'package:fixo/viewmodels/profile_viewmodel.dart';
 import 'package:fixo/ui/shared/notification_center.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'phase3_test_setup.dart';
@@ -61,6 +63,11 @@ class _ChatRepo extends ChatRepository {
   bool restSendThrows = false;
   int markReadAfterReload = 0;
 
+  /// Older page, served for a `beforeId` request once [olderGate] completes.
+  List<ChatMessage> older = const [];
+  Completer<void>? olderGate;
+  final incoming = StreamController<ChatMessage>.broadcast();
+
   int joinCalls = 0;
   int historyCalls = 0;
   final hubSends = <String>[];
@@ -70,7 +77,7 @@ class _ChatRepo extends ChatRepository {
   _ChatRepo() : super(Dio(), const FlutterSecureStorage());
 
   @override
-  Stream<ChatMessage> get onNewMessage => const Stream.empty();
+  Stream<ChatMessage> get onNewMessage => incoming.stream;
   @override
   Stream<void> get onReconnected => const Stream.empty();
 
@@ -90,9 +97,13 @@ class _ChatRepo extends ChatRepository {
   }) async {
     historyCalls++;
     if (historyThrow) throw const ProfileApiException('offline');
+    if (beforeId != null) {
+      await olderGate?.future;
+      return ChatHistoryResult(messages: older, hasMore: false, oldestId: null);
+    }
     return ChatHistoryResult(
       messages: history,
-      hasMore: false,
+      hasMore: older.isNotEmpty,
       oldestId: history.isEmpty ? null : int.tryParse(history.last.id),
     );
   }
@@ -301,10 +312,132 @@ void main() {
     expect(find.text('Mere'), findsOneWidget);
     expect(find.text('Fix leaking tap'), findsOneWidget);
     expect(find.text('Kia ora'), findsOneWidget);
-    // The incoming bubble still shows the sender name above it.
-    expect(find.text('Rangi'), findsOneWidget);
+    // No name above the bubble; screen readers still hear it.
+    expect(find.text('Rangi'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Rangi, Kia ora, ')), findsOneWidget);
     // Status pill carries the v1 step copy.
     expect(find.text('Step 2 of 4 · Booked'), findsOneWidget);
+  });
+
+  DateTime at(int minute) =>
+      DateTime.utc(2026, 11, 3, 9).add(Duration(minutes: minute));
+  String clock(DateTime utc) => DateFormat('h:mm a').format(utc.toLocal());
+  final dividers = find.byWidgetPredicate(
+    (w) => w.runtimeType.toString() == '_ThChatDateSeparator',
+  );
+
+  /// Newest first, as the server sends them; senders alternate.
+  List<ChatMessage> longHistory() => [
+    for (var i = 30; i >= 1; i--)
+      _msg(
+        '$i',
+        senderId: i.isEven ? 'other' : 'someone-else',
+        text: 'm$i',
+        sentAt: at(i),
+      ),
+  ];
+
+  testWidgets('v2 chat: one time per group, groups end after 5 minutes', (
+    tester,
+  ) async {
+    await mountChat(
+      tester,
+      _ChatRepo()
+        ..history = [
+          _msg('4', text: 'd', sentAt: at(7)),
+          _msg('3', text: 'c', sentAt: at(2)),
+          _msg('2', text: 'b', sentAt: at(1)),
+          _msg('1', text: 'a', sentAt: at(0)),
+        ],
+      _JobsRepo(job: _job('Booked')),
+    );
+    expect(find.text(clock(at(0))), findsNothing);
+    expect(find.text(clock(at(1))), findsNothing);
+    expect(find.text(clock(at(2))), findsOneWidget);
+    expect(find.text(clock(at(7))), findsOneWidget);
+  });
+
+  testWidgets('v2 chat: a continuous conversation has one divider', (
+    tester,
+  ) async {
+    await mountChat(
+      tester,
+      _ChatRepo()
+        ..history = [
+          for (var i = 5; i >= 0; i--) _msg('${i + 1}', sentAt: at(i * 4)),
+        ],
+      _JobsRepo(job: _job('Booked')),
+    );
+    expect(dividers, findsOneWidget);
+  });
+
+  testWidgets('v2 chat: loading older messages does not move the reader', (
+    tester,
+  ) async {
+    final chat = _ChatRepo()
+      ..history = longHistory()
+      ..older = [_msg('0', text: 'older', sentAt: at(-60))]
+      ..olderGate = Completer<void>();
+    await mountChat(tester, chat, _JobsRepo(job: _job('Booked')));
+    final controller = tester
+        .widget<CustomScrollView>(find.byType(CustomScrollView))
+        .controller!;
+    for (var i = 0; i < 2; i++) {
+      controller.jumpTo(controller.position.maxScrollExtent);
+      await tester.pump();
+    }
+    final before = tester.getTopLeft(find.text('m2')).dy;
+
+    chat.olderGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('older', skipOffstage: false), findsOneWidget);
+    expect(tester.getTopLeft(find.text('m2')).dy, closeTo(before, 1));
+  });
+
+  testWidgets('v2 chat: an incoming message does not move a history reader', (
+    tester,
+  ) async {
+    final chat = _ChatRepo()..history = longHistory();
+    await mountChat(tester, chat, _JobsRepo(job: _job('Booked')));
+    final controller = tester
+        .widget<CustomScrollView>(find.byType(CustomScrollView))
+        .controller!;
+    controller.jumpTo(500);
+    await tester.pumpAndSettle();
+    final before = tester.getTopLeft(find.text('m18')).dy;
+
+    chat.incoming.add(_msg('31', text: 'new one', sentAt: at(31)));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('m18')).dy, closeTo(before, 1));
+  });
+
+  testWidgets('v2 chat: long press copies the message', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await mountChat(
+      tester,
+      _ChatRepo()..history = [_msg('1', text: 'Gate code 4471')],
+      _JobsRepo(job: _job('Booked')),
+    );
+    await tester.longPress(find.text('Gate code 4471'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy'));
+    await tester.pumpAndSettle();
+    expect(copied, 'Gate code 4471');
   });
 
   testWidgets('v2 chat: send goes through the existing hub path', (
