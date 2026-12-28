@@ -77,7 +77,7 @@ class HoHomeScreen extends StatelessWidget {
               THTile(Icons.format_paint_rounded, label: 'Painting'),
               THTile(Icons.eco_rounded, label: 'Gardening'),
               THTile(Icons.auto_awesome_rounded, label: 'Cleaning'),
-              THTile(Icons.home_rounded, label: 'Roofing'),
+              THTile(Icons.roofing_rounded, label: 'Roofing'),
               THTile(Icons.more_horiz_rounded, label: 'More'),
             ],
           ),

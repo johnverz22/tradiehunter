@@ -38,7 +38,7 @@ screen({ id: 'ho_home', title: 'Home', route: '/home', role: 'homeowner', nav: '
   hero(T('NEEDS YOUR ATTENTION', 'label', { tone: 'gold' }), gap(8), T('Approve final amount', 'h2', { tone: 'onHero' }), T('Leaking kitchen tap · Aroha Plumbing', 'meta', { tone: 'onHeroSoft' }), gap(16),
     row({ align: 'end' }, col({ x: true }, T('$261.00', 'moneyLg', { tone: 'onHero' }), T('Incl. GST · 2.5 h + 1 extra', 'meta', { tone: 'onHeroSoft', size: 11.5 })), btn('Review', 'inverse', { sz: 'sm', w: 'auto' }))), gap(16),
   field('', 'What needs doing?', { ic: 'search', ph: true }),
-  grid({ cols: 4, gap: 10 }, tile('drop', 'Plumbing'), tile('bolt', 'Electrical'), tile('ham', 'Carpentry'), tile('brush', 'Painting'), tile('leaf', 'Gardening'), tile('spark', 'Cleaning'), tile('home', 'Roofing'), tile('dots', 'More')), gap(16),
+  grid({ cols: 4, gap: 10 }, tile('drop', 'Plumbing'), tile('bolt', 'Electrical'), tile('ham', 'Carpentry'), tile('brush', 'Painting'), tile('leaf', 'Gardening'), tile('spark', 'Cleaning'), tile('roof', 'Roofing'), tile('dots', 'More')), gap(16),
   row({}, T('Active jobs', 'title', { x: true }), T('See all', 'title', { tone: 'brand', size: 13 })), gap(8),
   jobCard('Repaint hallway', 'Waiting for Kiri Painters', 'Requested', 'accent', 1, 1), gap(4),
   row({}, T('Top rated near you', 'title', { x: true }), T('See all', 'title', { tone: 'brand', size: 13 })), tradieCard('Aroha Plumbing', 'AP', '4.9', 128, '2.4 km', 85), tradieCard('Kiri Painters', 'KP', '4.8', 73, '4.0 km', 70),

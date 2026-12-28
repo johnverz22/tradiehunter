@@ -48,7 +48,7 @@ const List<(IconData, String)> kThHomeCategories = [
   (Icons.format_paint_rounded, 'Painting'),
   (Icons.eco_rounded, 'Gardening'),
   (Icons.auto_awesome_rounded, 'Cleaning'),
-  (Icons.home_rounded, 'Roofing'),
+  (Icons.roofing_rounded, 'Roofing'),
 ];
 
 /// Active jobs shown on the home screen; the rest sit behind "See all jobs"
@@ -351,54 +351,79 @@ class _HomeHero extends StatelessWidget {
         ? 'Incl. GST'
         : (scheduled == null ? null : DateFormat.jm().format(scheduled));
 
+    final action = THButton(
+      key: const Key('home_hero_action'),
+      label: hero.actionLabel,
+      kind: THButtonKind.inverse,
+      size: THButtonSize.sm,
+      fullWidth: false,
+      onPressed: () {
+        final job = hero.job;
+        if (job == null) {
+          context.push('/find-tradie');
+        } else {
+          thOpenHomeownerJob(context, job);
+        }
+      },
+    );
+    final title = [
+      THText(hero.headline, style: THTextStyle.h2, tone: THTone.onHero),
+      THText(hero.subtitle, style: THTextStyle.meta, tone: THTone.onHeroSoft),
+    ];
+    // With no amount or date, the button sits beside the title instead of on
+    // an empty row. Large text keeps the stacked layout.
+    final compact =
+        value == null && MediaQuery.textScalerOf(context).scale(10) < 13;
+
     return THHero(
       children: [
         THText(hero.eyebrow, style: THTextStyle.label, tone: THTone.gold),
         const SizedBox(height: Space.s2),
-        THText(hero.headline, style: THTextStyle.h2, tone: THTone.onHero),
-        THText(hero.subtitle, style: THTextStyle.meta, tone: THTone.onHeroSoft),
-        const SizedBox(height: Space.s4),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: value == null
-                  ? const SizedBox.shrink()
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        THText(
-                          value,
-                          style: THTextStyle.moneyLg,
-                          tone: THTone.onHero,
-                        ),
-                        if (note != null)
+        if (compact)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            spacing: Space.s3,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: title,
+                ),
+              ),
+              action,
+            ],
+          )
+        else ...[
+          ...title,
+          const SizedBox(height: Space.s4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: value == null
+                    ? const SizedBox.shrink()
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
                           THText(
-                            note,
-                            style: THTextStyle.meta,
-                            tone: THTone.onHeroSoft,
-                            size: 11.5,
+                            value,
+                            style: THTextStyle.moneyLg,
+                            tone: THTone.onHero,
                           ),
-                      ],
-                    ),
-            ),
-            THButton(
-              key: const Key('home_hero_action'),
-              label: hero.actionLabel,
-              kind: THButtonKind.inverse,
-              size: THButtonSize.sm,
-              fullWidth: false,
-              onPressed: () {
-                final job = hero.job;
-                if (job == null) {
-                  context.push('/find-tradie');
-                } else {
-                  thOpenHomeownerJob(context, job);
-                }
-              },
-            ),
-          ],
-        ),
+                          if (note != null)
+                            THText(
+                              note,
+                              style: THTextStyle.meta,
+                              tone: THTone.onHeroSoft,
+                              size: 11.5,
+                            ),
+                        ],
+                      ),
+              ),
+              action,
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -417,7 +442,11 @@ class _CategoryGrid extends StatelessWidget {
         key: Key('home_category_$label'),
         borderRadius: BorderRadius.circular(Radii.tile),
         onTap: onTap,
-        child: THTile(icon, label: label),
+        child: THTile(
+          icon,
+          label: label,
+          outlined: icon == Icons.more_horiz_rounded,
+        ),
       ),
     );
 

@@ -61,8 +61,9 @@ abstract class Sizes {
   static const double dockPost = 48.0;
   static const double dockPostGlyph = 28.0;
   static const double dockPostMark = 36.0;
-  static const double tileLabel = 11.0;
-  static const double tileGlyphRatio = 0.4;
+  static const double tileLabel = 12.0;
+  static const double tileHeight = 72.0;
+  static const double tileGlyph = 30.0;
   static const double dockMaxContent = 560.0;
   static const double dockLabelMaxScale = 1.3;
   static const double fab = 56.0;

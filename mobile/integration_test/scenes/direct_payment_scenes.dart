@@ -239,7 +239,23 @@ Future<void> tradieFeesAndStatement(
   appRouter.go('/profile');
   await Demo.beat(tester);
   expect(find.byKey(const Key('profile_fees_row')), findsOneWidget);
-  expect(find.byKey(const Key('profile_earnings_row')), findsNothing);
+  // P13 (M8.5): Earnings stays reachable in Direct mode only while a Platform
+  // payout is still outstanding, so earlier Platform-pinned tour flows can
+  // legitimately leave the row visible.
+  final earnings = await ApiHelper.getTradieEarnings(tradie);
+  final pendingNet = num.tryParse('${earnings['pendingNet']}') ?? 0;
+  if (pendingNet > 0) {
+    await Demo.until(
+      tester,
+      () async =>
+          find.byKey(const Key('profile_earnings_row')).evaluate().isNotEmpty,
+      timeout: const Duration(seconds: 20),
+    );
+  }
+  expect(
+    find.byKey(const Key('profile_earnings_row')),
+    pendingNet > 0 ? findsOneWidget : findsNothing,
+  );
 
   appRouter.go('/tradie/fees');
   await Demo.until(
@@ -248,7 +264,7 @@ Future<void> tradieFeesAndStatement(
         find.byKey(const Key('tradie_fees_screen')).evaluate().isNotEmpty,
   );
   expect(find.byKey(const Key('fees_accrued_hero')), findsOneWidget);
-  expect(find.textContaining('Fees to pay'), findsWidgets);
+  expect(find.text('Statements'), findsWidgets);
 
   final fees = await ApiHelper.getTradieFees(tradie);
   final statements = (fees['statements'] as List?) ?? [];

@@ -295,6 +295,9 @@ class ApiHelper {
   static Future<Map<String, dynamic>> getTradieFees(String tradieToken) =>
       _get('/tradie/fees', token: tradieToken);
 
+  static Future<Map<String, dynamic>> getTradieEarnings(String tradieToken) =>
+      _get('/tradie/earnings', token: tradieToken);
+
   static Future<Map<String, dynamic>> submitFeeReceipt(
     int statementId,
     num amount,

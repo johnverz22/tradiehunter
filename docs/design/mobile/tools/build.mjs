@@ -159,6 +159,7 @@ abstract class THTheme {
 
 // ───────────────────────── 3. icon + node tables ─────────────────────────
 const ICONS = {
+  roof: ['M2 14l10-9 10 9M6 19l6-5 6 5M16 8.5V5h3v6', 'roofing_rounded'],
   home: ['M3 11l9-8 9 8M5 10v10h14V10', 'home_rounded'], job: ['M3 8h18v12H3zM9 8V5h6v3', 'work_rounded'], chat: ['M4 5h16v11H9l-5 4z', 'chat_bubble_rounded'],
   user: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6', 'person_rounded'], plus: ['M12 5v14M5 12h14', 'add_rounded'], minus: ['M5 12h14', 'remove_rounded'],
   search: ['M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4', 'search_rounded'], bell: ['M6 17v-6a6 6 0 1 1 12 0v6l2 2H4zM10 21h4', 'notifications_rounded'],
@@ -167,7 +168,7 @@ const ICONS = {
   back: ['M15 5l-7 7 7 7', 'arrow_back_rounded'], chev: ['M9 5l7 7-7 7', 'chevron_right_rounded'], copy: ['M9 9h11v11H9zM5 15V5h10', 'content_copy_rounded'],
   up: ['M12 16V4M7 9l5-5 5 5M4 20h16', 'upload_rounded'], bolt: ['M13 2L4 14h7l-1 8 9-12h-7z', 'bolt_rounded'], cam: ['M4 8h4l2-3h4l2 3h4v11H4zM12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'photo_camera_rounded'],
   cal: ['M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', 'calendar_today_rounded'], drop: ['M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z', 'water_drop_rounded'],
-  ham: ['M14 4l6 6-3 3-6-6zM12 8L4 16l4 4 8-8', 'hardware_rounded'], brush: ['M4 20c0-3 2-4 4-4l9-9 3 3-9 9c0 2-1 4-4 4z', 'format_paint_rounded'],
+  ham: ['M5 4h9c3 0 5 2 6 5-2-1-3-1-5-1v1H5zM9 9h4v12H9z', 'hardware_rounded'], brush: ['M4 3h13v6H4zM17 6h3v6h-8v3M10.5 15h3v6h-3z', 'format_paint_rounded'],
   leaf: ['M5 19c0-8 5-14 15-14 0 10-6 15-14 15M5 19c3-5 6-8 10-10', 'eco_rounded'], spark: ['M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', 'auto_awesome_rounded'],
   dots: ['M6 12h.01M12 12h.01M18 12h.01', 'more_horiz_rounded'], x: ['M6 6l12 12M18 6L6 18', 'close_rounded'], mail: ['M3 6h18v12H3zM3 7l9 6 9-6', 'mail_outline_rounded'],
   lock: ['M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', 'lock_outline_rounded'], eye: ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'visibility_outlined'],

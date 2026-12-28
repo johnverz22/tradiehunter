@@ -16,6 +16,7 @@ import 'ho_booked_parts.dart';
 import 'ho_credential_check.dart';
 import 'ho_job_detail_providers.dart';
 import '../shared/th_dialog.dart';
+import 'ho_home_mapper.dart';
 
 class HoBookedScreen extends ConsumerStatefulWidget {
   const HoBookedScreen({
@@ -190,7 +191,12 @@ class _HoBookedScreenState extends ConsumerState<HoBookedScreen> {
           children: [
             THCard(
               children: [
-                THProgress(steps: 5, done: 2, current: true),
+                if (thHomeProgress(job) case final progress?)
+                  THProgress(
+                    steps: progress.steps,
+                    done: progress.done,
+                    current: progress.current,
+                  ),
                 const SizedBox(height: Space.s3),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,

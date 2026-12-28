@@ -133,8 +133,9 @@ final Map<IconData, String> kThMockupGlyphs = {
       'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
   Icons.water_drop_rounded: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',
   Icons.bolt_rounded: 'M13 2L4 14h7l-1 8 9-12h-7z',
-  Icons.hardware_rounded: 'M14 4l6 6-3 3-6-6zM12 8L4 16l4 4 8-8',
-  Icons.format_paint_rounded: 'M4 20c0-3 2-4 4-4l9-9 3 3-9 9c0 2-1 4-4 4z',
+  Icons.hardware_rounded: 'M5 4h9c3 0 5 2 6 5-2-1-3-1-5-1v1H5zM9 9h4v12H9z',
+  Icons.format_paint_rounded: 'M4 3h13v6H4zM17 6h3v6h-8v3M10.5 15h3v6h-3z',
+  Icons.roofing_rounded: 'M2 14l10-9 10 9M6 19l6-5 6 5M16 8.5V5h3v6',
   Icons.eco_rounded: 'M5 19c0-8 5-14 15-14 0 10-6 15-14 15M5 19c3-5 6-8 10-10',
   Icons.auto_awesome_rounded: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
   Icons.more_horiz_rounded: 'M6 12h.01M12 12h.01M18 12h.01',
@@ -148,7 +149,9 @@ class THGlyph extends StatelessWidget {
     super.key,
     required this.size,
     required this.color,
+    this.strokeWidth = 1.9,
   });
+  final double strokeWidth;
   final IconData icon;
   final double size;
   final Color color;
@@ -159,7 +162,8 @@ class THGlyph extends StatelessWidget {
     if (path == null) return Icon(icon, size: size, color: color);
     return SvgPicture.string(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
-      'fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" '
+      'fill="none" stroke="black" stroke-width="$strokeWidth" '
+      'stroke-linecap="round" '
       'stroke-linejoin="round"><path d="$path"/></svg>',
       width: size,
       height: size,
@@ -332,7 +336,7 @@ class THIconButton extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Icon(
+                THGlyph(
                   icon,
                   size: Sizes.icon,
                   color: primary ? c.onBrand : c.text,
@@ -567,12 +571,14 @@ class THGrid extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: Sizes.dockMaxContent),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // Each cell is a square tile plus its label, with no spare height.
+            // Each cell is a tile plus its label, with no spare height.
             final cell =
                 (constraints.maxWidth - spacing * (columns - 1)) / columns;
             final lines = labelSize * 6 > cell ? 2 : 1;
             final extent =
-                cell + Space.s1_5 + (lines * labelSize * 1.35).ceilToDouble();
+                math.min(cell, Sizes.tileHeight) +
+                Space.s1_5 +
+                (lines * labelSize * 1.35).ceilToDouble();
             // Ink surface that scrolls with the tiles.
             return Material(
               type: MaterialType.transparency,
@@ -603,11 +609,15 @@ class THTile extends StatelessWidget {
     this.label,
     this.big = false,
     this.tone = THBadgeKind.brand,
+    this.outlined = false,
   });
   final IconData icon;
   final String? label;
   final bool big;
   final THBadgeKind tone;
+
+  /// An unfilled, outlined tile for an action that is not a trade ("More").
+  final bool outlined;
 
   @override
   Widget build(BuildContext context) {
@@ -629,21 +639,20 @@ class THTile extends StatelessWidget {
     );
     if (big) return box;
     final decoration = BoxDecoration(
-      color: ok ? c.successTint : c.tintBrand,
+      color: outlined ? null : (ok ? c.successTint : c.tintBrand),
+      border: outlined ? Border.all(color: c.line, width: 1.5) : null,
       borderRadius: BorderRadius.circular(Radii.tile),
     );
     final color = ok ? c.success : c.textBrand;
-    // Labelled tiles scale the glyph with the tile; the inline box stays 22.
     final glyph = Center(
-      child: label == null
-          ? THGlyph(icon, size: 22, color: color)
-          : LayoutBuilder(
-              builder: (context, box) => THGlyph(
-                icon,
-                size: box.maxWidth * Sizes.tileGlyphRatio,
-                color: color,
-              ),
-            ),
+      child: THGlyph(
+        icon,
+        size: label == null ? 22 : Sizes.tileGlyph,
+        color: color,
+        // Labelled glyphs are larger, so the line is thinner; the dots of
+        // "More" need more weight to be seen.
+        strokeWidth: outlined ? 2.6 : (label == null ? 1.9 : 1.6),
+      ),
     );
     // Unlabelled: a fixed 44×44 box that can sit inline in a Row.
     if (label == null) {
@@ -654,14 +663,16 @@ class THTile extends StatelessWidget {
         child: glyph,
       );
     }
-    // Labelled (grid cell): a square tile as wide as the cell.
+    // Labelled (grid cell): as wide as the cell, at most tileHeight tall.
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AspectRatio(
-          aspectRatio: 1,
-          child: Ink(decoration: decoration, child: glyph),
+        LayoutBuilder(
+          builder: (context, box) => SizedBox(
+            height: math.min(box.maxWidth, Sizes.tileHeight),
+            child: Ink(decoration: decoration, child: glyph),
+          ),
         ),
         const SizedBox(height: Space.s1_5),
         Text(
