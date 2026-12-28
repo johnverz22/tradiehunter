@@ -58,6 +58,42 @@ void main() {
   }
 
   group('TrEarningsScreen', () {
+    testWidgets('shows the NZ week from the server calendar dates', (
+      tester,
+    ) async {
+      // The UTC instants fall on 27 Dec and 3 Jan: converting them to device
+      // time is what showed the wrong days.
+      final repo = _FakeProfileRepo(
+        earnings: TradieEarnings.fromJson(const {
+          'periodStartUtc': '2026-12-27T11:00:00Z',
+          'periodEndUtc': '2027-01-03T11:00:00Z',
+          'periodStartDate': '2026-12-28',
+          'periodEndDate': '2027-01-03',
+          'asOfUtc': '2026-12-28T08:00:00Z',
+          'timeZone': 'Pacific/Auckland',
+          'earnedNet': '170.00',
+        }),
+      );
+      await tester.pumpWidget(buildScreen(repo));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mon 28 Dec – Sun 3 Jan (NZ time)'), findsOneWidget);
+      expect(
+        find.text('NZD · job total less TradieHunter commission'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows no week when the server sends no calendar dates', (
+      tester,
+    ) async {
+      final repo = _FakeProfileRepo(earnings: _earnings());
+      await tester.pumpWidget(buildScreen(repo));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('NZ time'), findsNothing);
+    });
+
     testWidgets('renders loaded amounts in light and dark', (tester) async {
       final repo = _FakeProfileRepo(
         earnings: _earnings(

@@ -21,8 +21,12 @@ import '../design/th_widgets.dart';
 import '../shared/job_live_updates.dart';
 
 class HoPaymentScreen extends ConsumerStatefulWidget {
-  const HoPaymentScreen({super.key, required this.jobId});
+  const HoPaymentScreen({super.key, required this.jobId, this.pickReceipt});
   final String jobId;
+
+  /// Returns the path of the chosen receipt. The gallery picker unless a test
+  /// supplies its own.
+  final Future<String?> Function()? pickReceipt;
 
   @override
   ConsumerState<HoPaymentScreen> createState() => _HoPaymentScreenState();
@@ -53,19 +57,24 @@ class _HoPaymentScreenState extends ConsumerState<HoPaymentScreen> {
     );
   }
 
-  Future<void> _upload() async {
+  Future<String?> _pickFromGallery() async {
     final picked = await _picker.pickImage(
       source: ImageSource.gallery,
       maxWidth: 2000,
       maxHeight: 2000,
       imageQuality: 90,
     );
-    if (picked == null || !mounted) return;
+    return picked?.path;
+  }
+
+  Future<void> _upload() async {
+    final path = await (widget.pickReceipt ?? _pickFromGallery)();
+    if (path == null || !mounted) return;
     // On success the new state is "submitted", and build() hands over to the
     // status screen.
     await ref
         .read(paymentViewModelProvider(widget.jobId).notifier)
-        .uploadReceipt(picked.path);
+        .uploadReceipt(path);
   }
 
   Future<void> _copy(String value, String label) async {

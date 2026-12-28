@@ -211,6 +211,25 @@ void main() {
     });
   });
 
+  group('trFeePeriodLabel', () {
+    // The period closes at midnight UTC, so device-local formatting shifts the
+    // last day east or west of UTC. A UTC machine cannot tell the difference:
+    // run with TZ=Pacific/Auckland to exercise it.
+    test('shows the UTC days of the period, end exclusive', () {
+      final statement = FeeStatementSummary.tryFromJson({
+        'id': 1,
+        'periodStartUtc': '2026-12-21T00:00:00Z',
+        'periodEndUtc': '2026-12-28T00:00:00Z',
+        'dueAtUtc': '2026-12-31T00:00:00Z',
+        'status': 'Issued',
+        'totalDue': '10',
+        'netDue': '10',
+        'balance': '10',
+      })!;
+      expect(trFeePeriodLabel(statement), 'Dec 21 – Dec 27');
+    });
+  });
+
   group('trFeeStatementBadge', () {
     FeeStatementSummary statement(String status, {String balance = '10'}) =>
         FeeStatementSummary.tryFromJson({

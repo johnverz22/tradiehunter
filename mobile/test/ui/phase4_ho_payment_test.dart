@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:fixo/models/payment.dart';
 import 'package:fixo/repositories/payments_repository.dart';
 import 'package:fixo/ui/design/th_scope.dart';
@@ -104,6 +105,8 @@ void main() {
       expect(find.text(r'$171.00 NZD'), findsOneWidget);
       expect(find.text('FX-42'), findsOneWidget);
       expect(find.text('Back to job'), findsOneWidget);
+      // No submittedAtUtc in this fixture, so no row is invented.
+      expect(find.text('Submitted'), findsNothing);
     },
   );
 
@@ -243,6 +246,123 @@ void main() {
     expect(find.byKey(const Key('upload_receipt_button')), findsNothing);
     expect(find.textContaining('payment window has closed'), findsOneWidget);
   });
+
+  group('hand-off between payment and status', () {
+    for (final entry in {
+      'under-review': _submittedPayment,
+      'verified': _verifiedPayment,
+    }.entries) {
+      testWidgets('an ${entry.key} payment opens status, not instructions', (
+        tester,
+      ) async {
+        final app = await _pumpFlow(tester, _PaymentFixture(entry.value));
+        app.router.push('/jobs/42/payment');
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('payment_status_screen')), findsOneWidget);
+        expect(find.byKey(const Key('payment_screen')), findsNothing);
+        expect(find.textContaining('Do not transfer'), findsNothing);
+        expect(find.text('AMOUNT TO PAY'), findsNothing);
+        expect(app.observer.statusOpens, 1);
+
+        // Status replaced the payment screen, so Back skips it.
+        app.router.pop();
+        await tester.pumpAndSettle();
+        expect(find.text('START'), findsOneWidget);
+      });
+    }
+
+    testWidgets('an upload opens the status screen exactly once', (
+      tester,
+    ) async {
+      final repo = _PaymentFixture(
+        _validBankPayment,
+        afterUpload: _submittedPayment,
+      );
+      final app = await _pumpFlow(tester, repo);
+      app.router.push('/jobs/42/payment');
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('upload_receipt_button')));
+      await tester.pumpAndSettle();
+
+      expect(repo.uploads, ['receipt.jpg']);
+      expect(find.byKey(const Key('payment_status_screen')), findsOneWidget);
+      expect(app.observer.statusOpens, 1);
+    });
+
+    testWidgets(
+      'Upload again opens the payment screen, not the screen behind',
+      (tester) async {
+        final app = await _pumpFlow(tester, _PaymentFixture(_rejectedPayment));
+        app.router.push('/jobs/42/payment/status');
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Upload again'));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('payment_screen')), findsOneWidget);
+        expect(find.text('START'), findsNothing);
+      },
+    );
+  });
+}
+
+/// Records every time the status route lands on the navigator.
+class _StatusObserver extends NavigatorObserver {
+  int statusOpens = 0;
+
+  void _record(Route<dynamic>? route) {
+    if (route?.settings.name == '/jobs/:id/payment/status') statusOpens++;
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _record(route);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) =>
+      _record(newRoute);
+}
+
+Future<({GoRouter router, _StatusObserver observer})> _pumpFlow(
+  WidgetTester tester,
+  _PaymentFixture repo,
+) async {
+  final observer = _StatusObserver();
+  final router = GoRouter(
+    observers: [observer],
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => const Text('START')),
+      GoRoute(
+        path: '/jobs/:id/payment',
+        builder: (_, state) => ThScope(
+          child: HoPaymentScreen(
+            jobId: state.pathParameters['id']!,
+            pickReceipt: () async => 'receipt.jpg',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/jobs/:id/payment/status',
+        builder: (_, state) => ThScope(
+          child: HoPaymentStatusScreen(jobId: state.pathParameters['id']!),
+        ),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        paymentsRepositoryProvider.overrideWithValue(repo),
+        paymentJobProvider('42').overrideWith((ref) async => null),
+      ],
+      child: MaterialApp.router(routerConfig: router),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return (router: router, observer: observer);
 }
 
 final _unavailableBankPayment = PaymentStatus.fromJson({
@@ -340,12 +460,23 @@ final _expiredPayment = PaymentStatus.fromJson({
 });
 
 class _PaymentFixture extends PaymentsRepository {
-  _PaymentFixture(this.payment) : super(Dio(), const FlutterSecureStorage());
+  _PaymentFixture(this.payment, {this.afterUpload})
+    : super(Dio(), const FlutterSecureStorage());
 
-  final PaymentStatus payment;
+  PaymentStatus payment;
+
+  /// What the server holds once a receipt is in.
+  final PaymentStatus? afterUpload;
+  final List<String> uploads = [];
 
   @override
   Future<PaymentStatus> getPayment(String jobId) async => payment;
+
+  @override
+  Future<PaymentStatus> uploadReceipt(String jobId, String filePath) async {
+    uploads.add(filePath);
+    return payment = afterUpload!;
+  }
 }
 
 Map<String, dynamic> _expiredJson({required bool canUpload}) => {
