@@ -141,8 +141,20 @@ final Map<IconData, String> kThMockupGlyphs = {
   Icons.more_horiz_rounded: 'M6 12h.01M12 12h.01M18 12h.01',
 };
 
+/// Solid versions of the tab glyphs, for the selected tab. Home and Jobs need
+/// their own shape (their outlines do not close into one); the others close and
+/// fill the outline. The bell's clapper stays a stroke.
+final Map<IconData, String> _kThFilledGlyphs = {
+  Icons.home_rounded: 'M12 3l9 8h-2v9H5v-9H3z',
+  Icons.work_rounded: 'M3 8h18v12H3zM8 8V4h8v4h-2V6h-4v2z',
+  Icons.chat_bubble_rounded: 'M4 5h16v11H9l-5 4z',
+  Icons.notifications_rounded: 'M6 17v-6a6 6 0 1 1 12 0v6l2 2H4zM10 21h4',
+  Icons.person_rounded:
+      'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6z',
+};
+
 /// Draws the mockup outline glyph for [icon], or the Material icon if the
-/// mockup has none.
+/// mockup has none. [filled] draws the solid version where there is one.
 class THGlyph extends StatelessWidget {
   const THGlyph(
     this.icon, {
@@ -150,7 +162,9 @@ class THGlyph extends StatelessWidget {
     required this.size,
     required this.color,
     this.strokeWidth = 1.9,
+    this.filled = false,
   });
+  final bool filled;
   final double strokeWidth;
   final IconData icon;
   final double size;
@@ -158,11 +172,13 @@ class THGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final path = kThMockupGlyphs[icon];
+    final solid = filled ? _kThFilledGlyphs[icon] : null;
+    final path = solid ?? kThMockupGlyphs[icon];
     if (path == null) return Icon(icon, size: size, color: color);
     return SvgPicture.string(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
-      'fill="none" stroke="black" stroke-width="$strokeWidth" '
+      'fill="${solid == null ? 'none' : 'black'}" stroke="black" '
+      'stroke-width="$strokeWidth" '
       'stroke-linecap="round" '
       'stroke-linejoin="round"><path d="$path"/></svg>',
       width: size,
@@ -546,6 +562,104 @@ class THHero extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Summary hero for one large figure: details on the left, figure on the right.
+/// The figure moves under the details on large text or when it would take more
+/// than half the width (narrow screen, long amount), and is scaled down rather
+/// than cut if even the full width is too small.
+class THAmountHero extends StatelessWidget {
+  const THAmountHero({
+    super.key,
+    required this.eyebrow,
+    required this.amount,
+    this.details = const <String>[],
+    this.trailing,
+  });
+
+  /// Gold label above, e.g. `AMOUNT TO PAY`.
+  final String eyebrow;
+  final String amount;
+
+  /// Short lines that explain the figure.
+  final List<String> details;
+
+  /// Optional widget at the end of the eyebrow row, e.g. a badge.
+  final Widget? trailing;
+
+  static const double _maxSideShare = 0.5;
+  static const double _stackAtScale = 1.3;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = THText(eyebrow, style: THTextStyle.label, tone: THTone.gold);
+    return THHero(
+      children: [
+        if (trailing == null)
+          label
+        else
+          Row(
+            children: [
+              Expanded(child: label),
+              trailing!,
+            ],
+          ),
+        const SizedBox(height: Space.s2),
+        LayoutBuilder(builder: _body),
+      ],
+    );
+  }
+
+  Widget _body(BuildContext context, BoxConstraints box) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final painter = TextPainter(
+      text: TextSpan(text: amount, style: THType.moneyLg),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final amountWidth = painter.width;
+    painter.dispose();
+
+    final stacked =
+        scaler.scale(1) >= _stackAtScale ||
+        amountWidth > box.maxWidth * _maxSideShare;
+    final figure = THText(
+      amount,
+      style: THTextStyle.moneyLg,
+      tone: THTone.onHero,
+    );
+    final lines = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final line in details)
+          THText(line, style: THTextStyle.meta, tone: THTone.onHeroSoft),
+      ],
+    );
+
+    if (details.isEmpty || stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.s1,
+        children: [
+          if (details.isNotEmpty) lines,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: figure,
+          ),
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: Space.s3,
+      children: [
+        Expanded(child: lines),
+        figure,
+      ],
     );
   }
 }
@@ -2407,6 +2521,35 @@ class THStickyBar extends StatelessWidget {
 /// ([Sizes.dockClearance]), with no dock height and no home-indicator inset.
 double thDockClearance(BuildContext context) => Sizes.dockClearance;
 
+/// The icon of a dock or rail tab. The selected one sits on a brand-tint pill;
+/// the pill's space is kept when unselected, so nothing moves on a tab change.
+class THNavIcon extends StatelessWidget {
+  const THNavIcon({
+    super.key,
+    required this.selected,
+    required this.horizontalPadding,
+    required this.child,
+  });
+  final bool selected;
+  final double horizontalPadding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.symmetric(
+      horizontal: horizontalPadding,
+      vertical: Space.s1,
+    ),
+    decoration: selected
+        ? BoxDecoration(
+            color: context.th.tintBrand,
+            borderRadius: BorderRadius.circular(Radii.pill),
+          )
+        : null,
+    child: child,
+  );
+}
+
 /// The bottom navigation bar (S-01, revised): full-bleed, flush with the
 /// bottom edge, opaque, one 1 px top hairline. Homeowner has five equal slots
 /// (Home, Jobs, Post job, Chat, Profile) with Post job as the centre slot;
@@ -2440,21 +2583,22 @@ class THDock extends StatelessWidget {
 
     // Only the label is clamped (audit P4-13d); the Semantics label and every
     // other text on screen keep the user's full text scale.
-    Widget label(String text, Color color) => MediaQuery.withClampedTextScaling(
-      maxScaleFactor: Sizes.dockLabelMaxScale,
-      child: Text(
-        text,
-        maxLines: 1,
-        softWrap: false,
-        textAlign: TextAlign.center,
-        style: THType.label.copyWith(
-          fontSize: 10.5,
-          letterSpacing: 0,
-          fontWeight: FW.medium,
-          color: color,
-        ),
-      ),
-    );
+    Widget label(String text, Color color, {bool selected = false}) =>
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: Sizes.dockLabelMaxScale,
+          child: Text(
+            text,
+            maxLines: 1,
+            softWrap: false,
+            textAlign: TextAlign.center,
+            style: THType.label.copyWith(
+              fontSize: 10.5,
+              letterSpacing: 0,
+              fontWeight: selected ? FW.bold : FW.medium,
+              color: color,
+            ),
+          ),
+        );
 
     // Every slot shares one layout: a Sizes.dockPost-high icon area (icon or
     // Post job tile centred in it) and a label below, so icons and labels sit
@@ -2503,41 +2647,45 @@ class THDock extends StatelessWidget {
             onTap: onSelected == null ? null : () => onSelected!(t),
             borderRadius: BorderRadius.circular(Radii.control),
             child: slot(
-              icon: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  THGlyph(icon, size: 22, color: color),
-                  if (badge != null)
-                    Positioned(
-                      top: -4,
-                      right: -8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Space.s1,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.accent,
-                          borderRadius: BorderRadius.circular(Radii.pill),
-                          // Same colour as the bar so the badge reads as cut out.
-                          border: Border.all(
-                            color: barColor,
-                            width: Sizes.borderStrong,
+              icon: THNavIcon(
+                selected: on,
+                horizontalPadding: Space.s4,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    THGlyph(icon, size: 22, color: color, filled: on),
+                    if (badge != null)
+                      Positioned(
+                        top: -4,
+                        right: -8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Space.s1,
+                            vertical: 1,
                           ),
-                        ),
-                        child: Text(
-                          badge,
-                          style: THType.label.copyWith(
-                            fontSize: 9.5,
-                            letterSpacing: 0,
-                            color: c.onAccent,
+                          decoration: BoxDecoration(
+                            color: c.accent,
+                            borderRadius: BorderRadius.circular(Radii.pill),
+                            // Same colour as the bar so the badge reads as cut out.
+                            border: Border.all(
+                              color: barColor,
+                              width: Sizes.borderStrong,
+                            ),
+                          ),
+                          child: Text(
+                            badge,
+                            style: THType.label.copyWith(
+                              fontSize: 9.5,
+                              letterSpacing: 0,
+                              color: c.onAccent,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-              text: label(text, color),
+              text: label(text, color, selected: on),
             ),
           ),
         ),

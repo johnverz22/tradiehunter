@@ -935,6 +935,12 @@ class UserProfile {
 class TradieEarnings {
   final DateTime periodStartUtc;
   final DateTime periodEndUtc;
+
+  /// First and last day (inclusive) of the week as calendar dates in
+  /// [timeZone]. Display them as they are: never convert them between zones.
+  /// Null from a server that does not send them.
+  final DateTime? periodStartDate;
+  final DateTime? periodEndDate;
   final DateTime asOfUtc;
   final String timeZone;
   final Decimal? earnedNet;
@@ -945,6 +951,8 @@ class TradieEarnings {
   const TradieEarnings({
     required this.periodStartUtc,
     required this.periodEndUtc,
+    this.periodStartDate,
+    this.periodEndDate,
     required this.asOfUtc,
     required this.timeZone,
     this.earnedNet,
@@ -961,6 +969,8 @@ class TradieEarnings {
   factory TradieEarnings.fromJson(Map<String, dynamic> json) => TradieEarnings(
     periodStartUtc: DateTime.parse(json['periodStartUtc'] as String).toUtc(),
     periodEndUtc: DateTime.parse(json['periodEndUtc'] as String).toUtc(),
+    periodStartDate: DateTime.tryParse('${json['periodStartDate']}'),
+    periodEndDate: DateTime.tryParse('${json['periodEndDate']}'),
     asOfUtc: DateTime.parse(json['asOfUtc'] as String).toUtc(),
     timeZone: json['timeZone'] as String? ?? 'Pacific/Auckland',
     earnedNet: _amount(json['earnedNet']),

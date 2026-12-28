@@ -64,7 +64,6 @@ class _TrEarningsScreenState extends ConsumerState<TrEarningsScreen> {
 
     return THScaffold(
       appBar: const THAppBar(title: 'Earnings'),
-      dock: const THDock(role: THDockRole.tradie, active: THDockTab.profile),
       scrollable: summary == null,
       body: body,
     );
@@ -81,11 +80,17 @@ class _LoadedEarningsBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final startLocal = summary.periodStartUtc.toLocal();
-    final endLocal = summary.periodEndUtc.toLocal();
+    // Calendar dates from the server: formatted as they are, never converted.
+    final start = summary.periodStartDate;
+    final end = summary.periodEndDate;
+    final day = DateFormat('EEE d MMM');
+    final zone = summary.timeZone == 'Pacific/Auckland'
+        ? 'NZ time'
+        : summary.timeZone;
+    final periodLabel = start == null || end == null
+        ? null
+        : '${day.format(start)} – ${day.format(end)} ($zone)';
     final asOfLocal = summary.asOfUtc.toLocal();
-    final periodLabel =
-        '${DateFormat.MMMd().format(startLocal)} – ${DateFormat.MMMd().format(endLocal)} (${summary.timeZone})';
     final asOfLabel = 'As of ${DateFormat.MMMd().add_jm().format(asOfLocal)}';
 
     final failed = summary.failedNet;
@@ -94,26 +99,13 @@ class _LoadedEarningsBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: Space.s6),
       children: [
-        THHero(
-          children: [
-            const THText(
-              'NET THIS WEEK',
-              style: THTextStyle.label,
-              tone: THTone.gold,
-            ),
-            const SizedBox(height: Space.s1_5),
-            THText(
-              _amountOrMissing(summary.earnedNet),
-              style: THTextStyle.moneyLg,
-              tone: THTone.onHero,
-            ),
-            const SizedBox(height: Space.s1),
-            THText(
-              periodLabel,
-              style: THTextStyle.meta,
-              tone: THTone.onHeroSoft,
-            ),
-            THText(asOfLabel, style: THTextStyle.meta, tone: THTone.onHeroSoft),
+        THAmountHero(
+          eyebrow: 'NET THIS WEEK',
+          amount: _amountOrMissing(summary.earnedNet),
+          details: [
+            ?periodLabel,
+            asOfLabel,
+            'NZD · job total less TradieHunter commission',
           ],
         ),
         const SizedBox(height: Space.s3),
@@ -121,7 +113,7 @@ class _LoadedEarningsBody extends StatelessWidget {
           padding: Space.s4,
           children: [
             THKeyValue(
-              'Processed',
+              'Processed this week',
               _amountOrMissing(summary.processedNet),
               bold: true,
             ),

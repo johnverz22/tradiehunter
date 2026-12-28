@@ -18,6 +18,9 @@ public sealed class TradieEarningsService(FixoDbContext context)
         {
             PeriodStartUtc = start,
             PeriodEndUtc = end,
+            PeriodStartDate = LocalDate(start),
+            // The end instant is next Monday 00:00, so the last day is the day before.
+            PeriodEndDate = LocalDate(end.AddTicks(-1)),
             AsOfUtc = nowUtc,
             TimeZone = EarningsWeek.TimeZoneId,
             EarnedNet = (totals?.Earned ?? 0m).ToString("0.00", CultureInfo.InvariantCulture),
@@ -26,6 +29,10 @@ public sealed class TradieEarningsService(FixoDbContext context)
             FailedNet = (totals?.Failed ?? 0m).ToString("0.00", CultureInfo.InvariantCulture),
         };
     }
+
+    private static string LocalDate(DateTime utc) => TimeZoneInfo
+        .ConvertTimeFromUtc(utc, TimeZoneInfo.FindSystemTimeZoneById(EarningsWeek.TimeZoneId))
+        .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     public sealed record EarningsTotals(decimal Earned, decimal Processed, decimal Pending, decimal Failed);
 

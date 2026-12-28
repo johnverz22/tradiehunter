@@ -266,24 +266,11 @@ class _TrJobDirectPaymentScreenState
             ],
           ],
         ),
-        THHero(
-          children: [
-            const THText(
-              'STILL TO RECEIVE',
-              style: THTextStyle.label,
-              tone: THTone.gold,
-            ),
-            const SizedBox(height: Space.s2),
-            THText(
-              formatMoney(summary.balance),
-              style: THTextStyle.moneyLg,
-              tone: THTone.onHero,
-            ),
-            const THText(
-              'The homeowner pays you directly, into your bank account.',
-              style: THTextStyle.meta,
-              tone: THTone.onHeroSoft,
-            ),
+        THAmountHero(
+          eyebrow: 'STILL TO RECEIVE',
+          amount: formatMoney(summary.balance),
+          details: const [
+            'The homeowner pays you directly, into your bank account.',
           ],
         ),
         THCard(

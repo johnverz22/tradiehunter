@@ -101,7 +101,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text(r'$171.00'), findsOneWidget);
+      expect(find.text(r'$171.00 NZD'), findsOneWidget);
       expect(find.text('FX-42'), findsOneWidget);
       expect(find.text('Back to job'), findsOneWidget);
     },

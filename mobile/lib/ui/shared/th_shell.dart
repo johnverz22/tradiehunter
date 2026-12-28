@@ -2,7 +2,8 @@
 //
 // Behaviour:
 //   • role from profileViewModelProvider (`profile['role'] == 1` → tradie)
-//   • prefix-based active-tab detection (/jobs*, /messages*|/chat*, /profile*|/settings*)
+//   • prefix-based active-tab detection (/jobs*, /messages*|/chat*, /profile*|/settings*,
+//     plus /tradie/earnings and /tradie/fees under Profile)
 //   • role-dependent landing route (tab 0 → /tradie or /home)
 //   • homeowner-only centre action → context.push('/jobs/new')
 //   • wide layout (≥1024): left rail replica in TH tokens
@@ -57,7 +58,10 @@ class _ThShellState extends ConsumerState<ThShell> {
     if (location.startsWith('/messages') || location.startsWith('/chat')) {
       return THDockTab.chat;
     }
-    if (location.startsWith('/profile') || location.startsWith('/settings')) {
+    if (location.startsWith('/profile') ||
+        location.startsWith('/settings') ||
+        location == '/tradie/earnings' ||
+        location == '/tradie/fees') {
       return THDockTab.profile;
     }
     if (location.startsWith('/alerts')) return THDockTab.notifications;
@@ -270,24 +274,33 @@ class _RailItem extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 2,
               children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    THGlyph(_icons[tab]!, size: Sizes.iconLg, color: color),
-                    if (unread > 0)
-                      Positioned(
-                        top: -2,
-                        right: -6,
-                        child: Container(
-                          width: Sizes.unreadDot,
-                          height: Sizes.unreadDot,
-                          decoration: BoxDecoration(
-                            color: c.accent,
-                            shape: BoxShape.circle,
+                THNavIcon(
+                  selected: selected,
+                  horizontalPadding: Space.s3,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      THGlyph(
+                        _icons[tab]!,
+                        size: Sizes.iconLg,
+                        color: color,
+                        filled: selected,
+                      ),
+                      if (unread > 0)
+                        Positioned(
+                          top: -2,
+                          right: -6,
+                          child: Container(
+                            width: Sizes.unreadDot,
+                            height: Sizes.unreadDot,
+                            decoration: BoxDecoration(
+                              color: c.accent,
+                              shape: BoxShape.circle,
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
                 Text(
                   _labels[tab]!,

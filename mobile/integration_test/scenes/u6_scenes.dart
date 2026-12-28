@@ -98,7 +98,7 @@ Future<void> tradieJobsAndBoardUi(
   }
   await pumpFor(tester, kNetworkSettle);
   if (find.text('My jobs').evaluate().isEmpty) {
-    // Screens outside ThShell (e.g. /tradie/earnings) render THDock with onSelected: null.
+    // Root-level screens have no dock, so fall back to the route.
     appRouter.go('/jobs');
     await pumpFor(tester, kNetworkSettle);
   }

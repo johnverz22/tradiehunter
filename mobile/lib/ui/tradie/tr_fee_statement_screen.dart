@@ -123,25 +123,12 @@ class _TrFeeStatementScreenState extends ConsumerState<TrFeeStatementScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.s3,
       children: [
-        THHero(
-          children: [
-            THText(
-              settled ? 'PAID' : 'STILL TO PAY',
-              style: THTextStyle.label,
-              tone: THTone.gold,
-            ),
-            const SizedBox(height: Space.s2),
-            THText(
-              formatMoney(settled ? s.netDue : s.balance),
-              style: THTextStyle.moneyLg,
-              tone: THTone.onHero,
-            ),
+        THAmountHero(
+          eyebrow: settled ? 'PAID' : 'STILL TO PAY',
+          amount: formatMoney(settled ? s.netDue : s.balance),
+          details: [
             if (!settled)
-              THText(
-                'Due ${DateFormat.MMMEd().format(s.dueAtUtc.toLocal())}',
-                style: THTextStyle.meta,
-                tone: THTone.onHeroSoft,
-              ),
+              'Due ${DateFormat.MMMEd().format(s.dueAtUtc.toLocal())}',
           ],
         ),
         THCard(

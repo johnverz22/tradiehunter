@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import 'ho_completion_feedback.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../models/marketplace.dart';
+import '../../utils/money.dart';
 import '../../viewmodels/jobs_viewmodel.dart';
 import '../../viewmodels/theme_mode_viewmodel.dart';
 import '../design/th_scope.dart';
@@ -31,6 +34,10 @@ class HoReviewScreen extends ConsumerStatefulWidget {
 class _HoReviewScreenState extends ConsumerState<HoReviewScreen> {
   bool _hasReview = false;
   bool _busy = false;
+
+  /// What was sent from this screen, to show it back. Null for a review sent
+  /// earlier: the app has no read for it.
+  ({int rating, String comment})? _submitted;
 
   @override
   void initState() {
@@ -65,7 +72,10 @@ class _HoReviewScreenState extends ConsumerState<HoReviewScreen> {
             revieweeId: tradieId,
           );
       if (!mounted) return;
-      setState(() => _hasReview = true);
+      setState(() {
+        _hasReview = true;
+        _submitted = result;
+      });
       THNotice.success(context, 'Your review has been submitted.');
     } on ProfileApiException catch (error) {
       if (mounted) THNotice.errorDynamic(context, error.message);
@@ -92,20 +102,26 @@ class _HoReviewScreenState extends ConsumerState<HoReviewScreen> {
   Widget build(BuildContext context) => ThScope(
     themeMode: ref.watch(themeModeProvider),
     child: THScaffold(
-      appBar: THAppBar(title: 'How did it go?', subtitle: _tradieName),
-      stickyBar: _hasReview || widget.job.matchedTradieId == null
-          ? null
-          : THStickyBar(
-              children: [
-                THButton(
-                  key: const Key('leave_review_button'),
-                  label: _busy ? 'Submitting…' : 'Leave a review',
-                  loading: _busy,
-                  kind: THButtonKind.accent,
-                  onPressed: _busy ? null : _showReviewSheet,
-                ),
-              ],
+      appBar: const THAppBar(title: 'How did it go?'),
+      stickyBar: THStickyBar(
+        children: [
+          // This screen is the completed job's detail, so "back" is the list.
+          THButton(
+            key: const Key('back_to_jobs_button'),
+            label: 'Back to my jobs',
+            kind: THButtonKind.secondary,
+            onPressed: () => context.go('/jobs'),
+          ),
+          if (!_hasReview && widget.job.matchedTradieId != null)
+            THButton(
+              key: const Key('leave_review_button'),
+              label: _busy ? 'Submitting…' : 'Leave a review',
+              loading: _busy,
+              kind: THButtonKind.accent,
+              onPressed: _busy ? null : _showReviewSheet,
             ),
+        ],
+      ),
       scrollable: true,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -138,6 +154,13 @@ class _HoReviewScreenState extends ConsumerState<HoReviewScreen> {
             children: [
               THText(widget.job.title, style: THTextStyle.title),
               const SizedBox(height: Space.s1),
+              if (widget.job.completionSubmittedAtUtc case final done?)
+                THKeyValue(
+                  'Completed',
+                  DateFormat.MMMEd().format(done.toLocal()),
+                ),
+              if (widget.job.finalAmount case final amount?)
+                THKeyValue('Final amount', formatMoney(amount), bold: true),
               const THText(
                 'Your feedback helps other homeowners choose with confidence.',
                 style: THTextStyle.body,
@@ -147,12 +170,20 @@ class _HoReviewScreenState extends ConsumerState<HoReviewScreen> {
           ),
           HoCompletionFeedbackCard(jobId: widget.job.id),
           if (_hasReview)
-            const THCard(
+            THCard(
               tone: THCardTone.accent,
               children: [
-                THText('Review submitted', style: THTextStyle.title),
-                SizedBox(height: Space.s1),
-                THText(
+                const THText('Review submitted', style: THTextStyle.title),
+                const SizedBox(height: Space.s1),
+                if (_submitted case final review?) ...[
+                  Semantics(
+                    label: 'Your rating: ${review.rating} out of 5 stars',
+                    child: THStars(review.rating),
+                  ),
+                  if (review.comment.isNotEmpty) THText(review.comment),
+                  const SizedBox(height: Space.s2),
+                ],
+                const THText(
                   'Your review is private until both parties review or the review period ends.',
                   style: THTextStyle.body,
                   tone: THTone.soft,

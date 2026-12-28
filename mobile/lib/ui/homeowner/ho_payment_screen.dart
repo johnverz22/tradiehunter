@@ -31,6 +31,20 @@ class HoPaymentScreen extends ConsumerStatefulWidget {
 class _HoPaymentScreenState extends ConsumerState<HoPaymentScreen> {
   final _picker = ImagePicker();
 
+  /// Guards the hand-off to the status screen: rebuilds during the route
+  /// transition must not navigate a second time.
+  bool _leaving = false;
+
+  void _showStatus() {
+    if (_leaving) return;
+    _leaving = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.pushReplacement('/jobs/${widget.jobId}/payment/status');
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -47,11 +61,11 @@ class _HoPaymentScreenState extends ConsumerState<HoPaymentScreen> {
       imageQuality: 90,
     );
     if (picked == null || !mounted) return;
-    final ok = await ref
+    // On success the new state is "submitted", and build() hands over to the
+    // status screen.
+    await ref
         .read(paymentViewModelProvider(widget.jobId).notifier)
         .uploadReceipt(picked.path);
-    if (!mounted) return;
-    if (ok) await context.push('/jobs/${widget.jobId}/payment/status');
   }
 
   Future<void> _copy(String value, String label) async {
@@ -67,12 +81,18 @@ class _HoPaymentScreenState extends ConsumerState<HoPaymentScreen> {
     final payment = state.payment;
     final bank = payment?.bankDetails;
     final bankReady = bank?.isAvailable ?? false;
+    // Nothing left to pay once a receipt is in review or verified, so no
+    // transfer instructions or warnings: show the status screen instead.
+    final settled =
+        payment?.stage == PaymentStage.submitted ||
+        payment?.stage == PaymentStage.verified;
+    if (settled) _showStatus();
     return ThScope(
       themeMode: ref.watch(themeModeProvider),
       child: THScaffold(
         key: const Key('payment_screen'),
         appBar: THAppBar(title: 'Payment', subtitle: payment?.jobTitle),
-        stickyBar: payment?.canUploadReceipt == true
+        stickyBar: !settled && payment?.canUploadReceipt == true
             ? THStickyBar(
                 children: [
                   if (!bankReady)
@@ -114,7 +134,7 @@ class _HoPaymentScreenState extends ConsumerState<HoPaymentScreen> {
               )
             : null,
         scrollable: true,
-        body: state.isLoading && payment == null
+        body: settled || (state.isLoading && payment == null)
             ? const Center(child: CircularProgressIndicator())
             : payment == null
             ? Column(
@@ -158,24 +178,13 @@ class _HoPaymentScreenState extends ConsumerState<HoPaymentScreen> {
       spacing: Space.s3,
       children: [
         if (state.error != null) THText(state.error!, tone: THTone.danger),
-        THHero(
-          children: [
-            const THText(
-              'AMOUNT TO PAY',
-              style: THTextStyle.label,
-              tone: THTone.gold,
-            ),
-            const SizedBox(height: Space.s2),
-            THText(
-              formatMoney(payment.amount),
-              style: THTextStyle.moneyLg,
-              tone: THTone.onHero,
-            ),
-            THText(
-              '${payment.currency} · incl. GST',
-              style: THTextStyle.meta,
-              tone: THTone.onHeroSoft,
-            ),
+        THAmountHero(
+          eyebrow: 'AMOUNT TO PAY',
+          amount: formatMoney(payment.amount),
+          details: [
+            // Only when the labour line accounts for the amount by itself.
+            if (!hasExtras && (hasLabour || hasLegacy)) _labourLabel(job!),
+            '${payment.currency} · incl. GST',
           ],
         ),
         THCard(
@@ -440,13 +449,9 @@ class _HoPaymentStatusScreenState extends ConsumerState<HoPaymentStatusScreen>
                     THButton(
                       label: 'Upload again',
                       kind: THButtonKind.accent,
-                      onPressed: () {
-                        if (context.canPop()) {
-                          context.pop();
-                        } else {
-                          context.push('/jobs/${widget.jobId}/payment');
-                        }
-                      },
+                      onPressed: () => context.pushReplacement(
+                        '/jobs/${widget.jobId}/payment',
+                      ),
                     ),
                   if (payment.isOverdueButPayable)
                     THButton(
@@ -496,7 +501,7 @@ class _HoPaymentStatusScreenState extends ConsumerState<HoPaymentStatusScreen>
                     children: [
                       THKeyValue(
                         'Amount',
-                        formatMoney(payment.amount),
+                        '${formatMoney(payment.amount)} ${payment.currency}',
                         bold: true,
                       ),
                       THKeyValue(
@@ -505,6 +510,12 @@ class _HoPaymentStatusScreenState extends ConsumerState<HoPaymentStatusScreen>
                         bold: true,
                         divider: true,
                       ),
+                      if (payment.submittedAtUtc case final submitted?)
+                        THKeyValue(
+                          'Submitted',
+                          DateFormat.MMMEd().add_jm().format(submitted),
+                          divider: true,
+                        ),
                       THKeyValue(
                         'Status',
                         payment.displayLabel,

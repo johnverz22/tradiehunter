@@ -27,12 +27,13 @@ import '../design/th_widgets.dart';
   return ('Status unavailable', THBadgeKind.glass);
 }
 
-/// "Mar 3 – Mar 9" from the statement's UTC period, in local time. The end
-/// of a period is exclusive, so the last day shown is the day before it.
+/// "Mar 3 – Mar 9" from the statement's period. The server closes periods on
+/// UTC days, so the dates are read in UTC and every device shows the same ones.
+/// The end of a period is exclusive, so the last day shown is the day before it.
 String trFeePeriodLabel(FeeStatementSummary statement) {
   final fmt = DateFormat.MMMd();
-  final start = statement.periodStartUtc.toLocal();
-  final end = statement.periodEndUtc.toLocal().subtract(
+  final start = statement.periodStartUtc.toUtc();
+  final end = statement.periodEndUtc.toUtc().subtract(
     const Duration(seconds: 1),
   );
   return '${fmt.format(start)} – ${fmt.format(end)}';

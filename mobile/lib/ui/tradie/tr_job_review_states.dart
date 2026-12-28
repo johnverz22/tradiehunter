@@ -3,6 +3,7 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../models/marketplace.dart';
 import '../../network/external_launcher.dart';
@@ -165,6 +166,9 @@ class TrJobCompletedScreen extends ConsumerStatefulWidget {
 class _TrJobCompletedScreenState extends ConsumerState<TrJobCompletedScreen> {
   bool _hasReview = false;
 
+  /// The stars sent from this screen.
+  int? _rating;
+
   void _rateHomeowner() {
     final homeownerId = widget.job.homeownerId ?? '';
     if (homeownerId.isEmpty) return;
@@ -182,7 +186,10 @@ class _TrJobCompletedScreenState extends ConsumerState<TrJobCompletedScreen> {
           revieweeId: homeownerId,
         );
         if (mounted) {
-          setState(() => _hasReview = true);
+          setState(() {
+            _hasReview = true;
+            _rating = rating;
+          });
           THNotice.success(context, 'Review submitted. Thank you!');
         }
       },
@@ -254,6 +261,16 @@ class _TrJobCompletedScreenState extends ConsumerState<TrJobCompletedScreen> {
                   THBadge('Completed', kind: THBadgeKind.ok),
                 ],
               ),
+              if (widget.contact?.firstName.isNotEmpty == true)
+                THKeyValue('Homeowner', widget.contact!.firstName),
+              if (job.completionSubmittedAtUtc case final done?)
+                THKeyValue(
+                  'Completed on',
+                  DateFormat.MMMEd().format(done.toLocal()),
+                  divider: widget.contact?.firstName.isNotEmpty == true,
+                ),
+              if (_rating case final stars?)
+                THKeyValue('Your rating', '$stars out of 5', divider: true),
               if (job.referenceCode?.isNotEmpty == true) ...[
                 const SizedBox(height: Space.s2),
                 Align(

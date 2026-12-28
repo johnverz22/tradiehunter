@@ -75,7 +75,7 @@ void main() {
         expect(find.text('Earnings'), findsOneWidget);
         expect(find.text('NET THIS WEEK'), findsOneWidget);
         expect(find.text('\$1,284.50'), findsOneWidget);
-        expect(find.text('Processed'), findsOneWidget);
+        expect(find.text('Processed this week'), findsOneWidget);
         expect(find.text('Outstanding (all time)'), findsOneWidget);
         expect(find.text('Failed payouts'), findsNothing);
       }

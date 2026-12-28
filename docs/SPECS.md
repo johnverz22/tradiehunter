@@ -140,7 +140,7 @@ Net           = Gross − Commission
 - **Overdue payment (v2):** `PaymentExpiryJob` no longer cancels. When the payment window (24 h after approval) ends, the homeowner is notified and gets an `OverduePayment` flag, and staff are notified. `PaymentReminderJob` warns the homeowner 12 h before the deadline (v2 only) and reminds them 24 h and 72 h after the deadline while the job is still `AwaitingPayment`. A flagged homeowner cannot post or request jobs until the payment is verified.
 - **Payouts:** created when a job reaches `Completed` (v2: on verify). Weekly `PayoutBatchJob` (default Monday 02:00 UTC, `0 2 * * 1`) groups `Pending` payouts into a batch (`Scheduled`); admin transfers manually and marks each `Processed` with a reference; the tradie is pushed. Processing is disabled when bank details are missing. Financial records are never purged.
 - **Refunds (legacy and disputes):** admin queue `GET /api/admin/refunds/pending`, `POST /api/admin/refunds/{id}/process` (multipart proof); homeowner is pushed the amount and reference.
-- **Tradie earnings** (`GET /api/tradie/earnings`): server-computed decimals for the Pacific/Auckland Monday-start week: earned net, processed net, pending, failed. Gross bookings are never labelled as paid.
+- **Tradie earnings** (`GET /api/tradie/earnings`): server-computed decimals for the Pacific/Auckland Monday-start week: earned net, processed net, pending, failed. Gross bookings are never labelled as paid. The response also carries `periodStartDate` and `periodEndDate` (inclusive Pacific/Auckland calendar dates, `yyyy-MM-dd`); clients show these without time-zone conversion.
 
 ## 7. Job execution
 

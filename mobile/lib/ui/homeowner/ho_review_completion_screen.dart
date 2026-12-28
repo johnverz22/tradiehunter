@@ -162,28 +162,15 @@ class _HoReviewCompletionScreenState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Space.s3,
         children: [
-          THHero(
-            children: [
-              const THText(
-                'FINAL AMOUNT',
-                style: THTextStyle.label,
-                tone: THTone.gold,
-              ),
-              const SizedBox(height: Space.s2),
-              THText(
-                widget.job.finalAmount == null
-                    ? 'Not ready'
-                    : formatMoney(widget.job.finalAmount!),
-                style: THTextStyle.moneyLg,
-                tone: THTone.onHero,
-              ),
-              THText(
-                widget.job.isDirect
-                    ? 'After you approve, you pay your tradie directly.'
-                    : 'Payment happens after you approve.',
-                style: THTextStyle.meta,
-                tone: THTone.onHeroSoft,
-              ),
+          THAmountHero(
+            eyebrow: 'FINAL AMOUNT',
+            amount: widget.job.finalAmount == null
+                ? 'Not ready'
+                : formatMoney(widget.job.finalAmount!),
+            details: [
+              widget.job.isDirect
+                  ? 'After you approve, you pay your tradie directly.'
+                  : 'Payment happens after you approve.',
             ],
           ),
           if (widget.job.isAboveEstimateTolerance)

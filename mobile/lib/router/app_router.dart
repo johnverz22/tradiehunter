@@ -337,27 +337,14 @@ final GoRouter appRouter = GoRouter(
       path: TrSetupChecklistScreen.route,
       builder: (context, state) => const TrSetupChecklistScreen(),
     ),
-    // D-P5-1 tradie earnings. Declared before `/tradie/:id` so the static
-    // segment wins over the public-profile parameter.
-    //   context.push('/tradie/earnings')
-    GoRoute(
-      path: '/tradie/earnings',
-      builder: (context, state) =>
-          const SecureScreen(child: TrEarningsScreen()),
-    ),
     // P14 (M7.6): warnings and disputes. Before `/tradie/:id`.
     GoRoute(
       path: TrWarningsScreen.route,
       builder: (context, state) => const TrWarningsScreen(),
     ),
-    // P13 (M8.4): tradie fee statements. Both before `/tradie/:id`, which
-    // would otherwise read "fees" as a profile id.
-    //   context.push('/tradie/fees')
+    // P13 (M8.4): one fee statement. Before `/tradie/:id`. The list itself,
+    // like earnings, lives in the shell below.
     //   context.push('/tradie/fees/:statementId')
-    GoRoute(
-      path: TrFeesScreen.route,
-      builder: (context, state) => const SecureScreen(child: TrFeesScreen()),
-    ),
     GoRoute(
       path: '/tradie/fees/:statementId',
       builder: (context, state) {
@@ -369,18 +356,6 @@ final GoRouter appRouter = GoRouter(
             statementId: id,
           ),
         );
-      },
-    ),
-    // 12-profile (tradie public/self). v1.7 P12-07: an optional `jobId`
-    // query parameter switches the screen into job context — the tradie's
-    // rate for the job's service + a sticky "Request this tradie" CTA
-    // (POST /api/jobs/:id/request). Without it the screen is unchanged.
-    GoRoute(
-      path: '/tradie/:id',
-      builder: (context, state) {
-        final profileId = state.pathParameters['id']!;
-        final jobId = state.uri.queryParameters['jobId'];
-        return ThTradieProfileRoute(profileId: profileId, jobId: jobId);
       },
     ),
     // 15-homeowner-profile (public)
@@ -431,7 +406,35 @@ final GoRouter appRouter = GoRouter(
           path: '/settings',
           builder: (context, state) => const ThSettingsScreen(),
         ),
+        // D-P5-1 tradie earnings and P13 fee statements — inside the shell so
+        // the dock works and the Profile tab stays active.
+        //   context.push('/tradie/earnings')
+        //   context.push('/tradie/fees')
+        GoRoute(
+          path: '/tradie/earnings',
+          builder: (context, state) =>
+              const SecureScreen(child: TrEarningsScreen()),
+        ),
+        GoRoute(
+          path: TrFeesScreen.route,
+          builder: (context, state) =>
+              const SecureScreen(child: TrFeesScreen()),
+        ),
       ],
+    ),
+    // Declared after the shell: earlier, it would read "earnings" and "fees"
+    // as profile ids.
+    // 12-profile (tradie public/self). v1.7 P12-07: an optional `jobId`
+    // query parameter switches the screen into job context — the tradie's
+    // rate for the job's service + a sticky "Request this tradie" CTA
+    // (POST /api/jobs/:id/request). Without it the screen is unchanged.
+    GoRoute(
+      path: '/tradie/:id',
+      builder: (context, state) {
+        final profileId = state.pathParameters['id']!;
+        final jobId = state.uri.queryParameters['jobId'];
+        return ThTradieProfileRoute(profileId: profileId, jobId: jobId);
+      },
     ),
   ],
 );

@@ -115,11 +115,8 @@ void main() {
       '/tradie/jobs/:jobId',
       '/tradie/onboarding',
       '/tradie/setup',
-      '/tradie/earnings',
       '/tradie/warnings',
-      '/tradie/fees',
       '/tradie/fees/:statementId',
-      '/tradie/:id',
       '/users/:id',
       '/home',
       '/tradie',
@@ -128,6 +125,9 @@ void main() {
       '/profile',
       '/alerts',
       '/settings',
+      '/tradie/earnings',
+      '/tradie/fees',
+      '/tradie/:id',
     ]);
     expect(
       _paths(appRouter.configuration.routes),

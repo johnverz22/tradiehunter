@@ -31,7 +31,6 @@ class TrFeesScreen extends ConsumerWidget {
       child: THScaffold(
         key: const Key('tradie_fees_screen'),
         appBar: const THAppBar(title: 'Fees'),
-        dock: const THDock(role: THDockRole.tradie, active: THDockTab.profile),
         scrollable: true,
         body: fees.when(
           loading: () => const ThStateView.loading(label: 'Loading fees...'),
@@ -66,34 +65,17 @@ class _FeesBody extends StatelessWidget {
       children: [
         if (fees.frozen || overdueCount > 0)
           TrFreezeBanner(overdueCount: overdueCount == 0 ? 1 : overdueCount),
-        THHero(
+        THAmountHero(
           key: const Key('fees_accrued_hero'),
-          children: [
-            const THText(
-              'BUILDING UP FOR YOUR NEXT STATEMENT',
-              style: THTextStyle.label,
-              tone: THTone.gold,
-            ),
-            const SizedBox(height: Space.s2),
-            THText(
-              formatMoney(fees.accruedAmount),
-              style: THTextStyle.moneyLg,
-              tone: THTone.onHero,
-            ),
-            THText(
-              fees.accruedJobCount == 1
-                  ? 'From 1 completed job'
-                  : 'From ${fees.accruedJobCount} completed jobs',
-              style: THTextStyle.meta,
-              tone: THTone.onHeroSoft,
-            ),
+          eyebrow: 'BUILDING UP FOR YOUR NEXT STATEMENT',
+          amount: formatMoney(fees.accruedAmount),
+          details: [
+            fees.accruedJobCount == 1
+                ? 'From 1 completed job'
+                : 'From ${fees.accruedJobCount} completed jobs',
             if (fees.creditAvailable > Decimal.zero)
-              THText(
-                '${formatMoney(fees.creditAvailable)} credit comes off your '
-                'next statement.',
-                style: THTextStyle.meta,
-                tone: THTone.onHeroSoft,
-              ),
+              '${formatMoney(fees.creditAvailable)} credit comes off your '
+                  'next statement.',
           ],
         ),
         if (fees.contactSupport)

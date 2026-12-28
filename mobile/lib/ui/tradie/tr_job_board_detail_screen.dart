@@ -148,34 +148,13 @@ class _TrJobBoardDetailScreenState
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            THHero(
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: THText(
-                        'QUOTES CLOSE IN',
-                        style: THTextStyle.label,
-                        tone: THTone.gold,
-                      ),
-                    ),
-                    const THBadge('Open project', kind: THBadgeKind.glass),
-                  ],
-                ),
-                const SizedBox(height: Space.s1_5),
-                THText(
-                  closeShort,
-                  style: THTextStyle.moneyLg,
-                  tone: THTone.onHero,
-                ),
-                if (job.quoteValidityHours != null) ...[
-                  const SizedBox(height: Space.s1),
-                  THText(
-                    'Quote valid for ${job.quoteValidityHours} hours once submitted.',
-                    style: THTextStyle.meta,
-                    tone: THTone.onHeroSoft,
-                  ),
-                ],
+            THAmountHero(
+              eyebrow: 'QUOTES CLOSE IN',
+              trailing: const THBadge('Open project', kind: THBadgeKind.glass),
+              amount: closeShort,
+              details: [
+                if (job.quoteValidityHours != null)
+                  'Quote valid for ${job.quoteValidityHours} hours once submitted.',
               ],
             ),
             const SizedBox(height: Space.s4),

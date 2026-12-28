@@ -213,26 +213,13 @@ class _HoDirectPaymentScreenState extends ConsumerState<HoDirectPaymentScreen>
       spacing: Space.s3,
       children: [
         if (error != null) THText(error, tone: THTone.danger),
-        THHero(
-          children: [
-            const THText(
-              'STILL TO PAY',
-              style: THTextStyle.label,
-              tone: THTone.gold,
-            ),
-            const SizedBox(height: Space.s2),
-            THText(
-              formatMoney(summary.balance),
-              style: THTextStyle.moneyLg,
-              tone: THTone.onHero,
-            ),
-            THText(
-              tradieName == null
-                  ? 'Pay your tradie directly, then upload the receipt.'
-                  : 'Pay $tradieName directly, then upload the receipt.',
-              style: THTextStyle.meta,
-              tone: THTone.onHeroSoft,
-            ),
+        THAmountHero(
+          eyebrow: 'STILL TO PAY',
+          amount: formatMoney(summary.balance),
+          details: [
+            tradieName == null
+                ? 'Pay your tradie directly, then upload the receipt.'
+                : 'Pay $tradieName directly, then upload the receipt.',
           ],
         ),
         THCard(
